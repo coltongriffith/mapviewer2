@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BC Placer Claims Map: Search Gold &amp; Placer Tenure</title>
+<meta name="description" content="Map BC placer and mineral claims from public registry data: search by owner, tenure number or area, see each tenure's type and good-to date, and export.">
+<link rel="canonical" href="https://www.explorationmaps.com/bc-placer-claims-map/">
+
+<meta property="og:title" content="BC Placer Claims Map: Search Gold &amp; Placer Tenure">
+<meta property="og:description" content="Map BC placer and mineral claims from public registry data: search by owner, tenure number or area, see each tenure's type and good-to date, and export.">
+<meta property="og:url" content="https://www.explorationmaps.com/bc-placer-claims-map/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Exploration Maps">
+<meta property="og:image" content="https://www.explorationmaps.com/og/bc-placer-claims-map.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BC Placer Claims Map: Search Gold &amp; Placer Tenure">
+<meta name="twitter:description" content="Map BC placer and mineral claims from public registry data: search by owner, tenure number or area, see each tenure's type and good-to date, and export.">
+<meta name="twitter:image" content="https://www.explorationmaps.com/og/bc-placer-claims-map.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.explorationmaps.com"},{"@type":"ListItem","position":2,"name":"BC Placer and Mineral Claims Map","item":"https://www.explorationmaps.com/bc-placer-claims-map/"}]}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{font-family:'Source Sans 3','Segoe UI',system-ui,-apple-system,sans-serif;color:#142126;background:#fff;line-height:1.6}
+a{color:#142126;text-decoration:underline;text-decoration-color:#c6cecf;text-underline-offset:3px}a:hover{text-decoration-color:#c65322}
+img{max-width:100%;height:auto}
+/* Nav */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;border-bottom:1px solid #dde3e3;background:#fff;position:sticky;top:0;z-index:100}
+.nav-brand{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#142126;text-decoration:none}
+.nav-brand svg{flex-shrink:0}
+.nav-cta{background:#142126;color:#fff;padding:7px 16px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap}
+.nav-cta:hover{background:#2c3d42;text-decoration:none}
+/* Layout */
+.page-wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+.blog-layout{display:grid;grid-template-columns:1fr 280px;gap:48px;padding:48px 0 80px;align-items:start}
+/* Grid items default to min-width:auto, so a wide child sizes the column
+   instead of scrolling inside it — which is how one six-column table set
+   the page width on a phone and dragged every paragraph out with it. */
+.blog-layout>*{min-width:0}
+@media(max-width:768px){.blog-layout{grid-template-columns:1fr;padding:32px 0 60px}}
+/* Article */
+article h1{font-size:2rem;font-weight:800;line-height:1.2;color:#142126;margin-bottom:16px}
+@media(max-width:600px){article h1{font-size:1.5rem}}
+.direct-answer{font-size:1.05rem;color:#5f6e72;background:#f6f8f7;border-left:4px solid #142126;padding:14px 18px;border-radius:0 8px 8px 0;margin-bottom:32px;line-height:1.65}
+.breadcrumb{font-size:13px;color:#5f6e72;margin-bottom:20px}
+.breadcrumb a{color:#5f6e72}
+.breadcrumb span{margin:0 6px}
+article h2{font-size:1.35rem;font-weight:700;color:#142126;margin:40px 0 12px;padding-bottom:8px;border-bottom:2px solid #dde3e3}
+article h2:first-of-type{margin-top:0}
+article h3{font-size:1.05rem;font-weight:700;color:#142126;margin:28px 0 8px}
+article p{margin-bottom:16px;color:#5f6e72;line-height:1.75}
+article ul,article ol{padding-left:22px;margin-bottom:16px}
+article li{margin-bottom:6px;color:#5f6e72;line-height:1.65}
+article strong{color:#142126}
+/* Steps */
+.steps-list{list-style:none;padding:0;counter-reset:step}
+.steps-list li{counter-increment:step;display:flex;gap:14px;margin-bottom:16px;align-items:flex-start}
+.steps-list li::before{content:counter(step);display:flex;align-items:center;justify-content:center;width:28px;height:28px;min-width:28px;background:#142126;color:#fff;border-radius:50%;font-size:13px;font-weight:700;margin-top:2px}
+/* Comparison table */
+.comparison-table{width:100%;border-collapse:collapse;margin:20px 0;font-size:14px}
+.comparison-table th{background:#142126;color:#fff;padding:10px 14px;text-align:left;font-weight:600}
+.comparison-table td{padding:9px 14px;border-bottom:1px solid #dde3e3;vertical-align:top}
+.comparison-table tr:nth-child(even) td{background:#f6f8f7}
+.comparison-table tr:first-child td:first-child{font-weight:600}
+/* FAQ */
+.faq-section{margin:48px 0 0}
+.faq-section h2{font-size:1.35rem;font-weight:700;color:#142126;margin-bottom:20px;padding-bottom:8px;border-bottom:2px solid #dde3e3}
+.faq-item{border:1px solid #dde3e3;border-radius:10px;margin-bottom:12px;overflow:hidden}
+.faq-q{font-weight:700;color:#142126;padding:14px 18px;font-size:0.95rem;background:#f6f8f7}
+.faq-a{padding:12px 18px;color:#5f6e72;font-size:0.9rem;line-height:1.7;border-top:1px solid #dde3e3}
+/* Sidebar */
+.sidebar-card{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:24px;margin-bottom:24px}
+.sidebar-card h3{font-size:14px;font-weight:700;color:#142126;margin-bottom:12px;text-transform:uppercase;letter-spacing:0.05em}
+.sidebar-card ul{list-style:none;padding:0}
+.sidebar-card li{margin-bottom:8px;font-size:14px}
+.sidebar-card a{color:#142126}
+.cta-card{background:#142126;border-radius:12px;padding:28px 24px;color:#fff;text-align:center;margin-bottom:24px}
+.cta-card h3{font-size:1.1rem;font-weight:700;margin-bottom:10px;color:#fff}
+.cta-card p{font-size:13px;color:#dde3e3;margin-bottom:18px;line-height:1.6}
+.cta-btn{display:inline-block;background:#fff;color:#142126;padding:10px 22px;border-radius:8px;font-weight:700;font-size:14px;text-decoration:none}
+.cta-btn:hover{background:#f6f8f7;text-decoration:none}
+/* Blog index */
+.blog-index-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px;padding:24px 0 40px}
+.blog-card{border:1px solid #dde3e3;border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:8px;transition:border-color .15s,box-shadow .15s}
+.blog-card:hover{border-color:#142126;box-shadow:0 4px 16px rgba(37,99,235,0.1)}
+.blog-card-tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#142126}
+.blog-card h3{font-size:1rem;font-weight:700;color:#142126;line-height:1.35}
+.blog-card p{font-size:13px;color:#5f6e72;line-height:1.6;flex:1}
+.blog-card a{font-size:13px;font-weight:600;color:#142126}
+/* Hero */
+.page-hero{padding:48px 0 32px;border-bottom:1px solid #dde3e3;margin-bottom:0}
+.page-hero-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#142126;margin-bottom:10px}
+.page-hero h1{font-size:2.2rem;font-weight:800;color:#142126;max-width:720px;line-height:1.2;margin-bottom:12px}
+@media(max-width:600px){.page-hero h1{font-size:1.6rem}}
+.page-hero p{font-size:1.05rem;color:#5f6e72;max-width:580px;line-height:1.65}
+/* Index section headers */
+.index-section-head{display:flex;align-items:baseline;justify-content:space-between;margin:40px 0 4px;padding-top:8px;border-top:2px solid #dde3e3}
+.index-section-head h2{font-size:1.1rem;font-weight:700;color:#142126}
+.index-section-head a{font-size:13px;color:#142126}
+.table-scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;margin:16px 0}
+.table-scroll .data-table{margin:0;min-width:520px}
+.index-count{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#eef2f7;color:#5f6e72;font-size:12px;font-weight:600;vertical-align:middle}
+.index-section-intro{margin:0 0 16px;color:#5f6e72;font-size:14px;max-width:60ch}
+.index-foot{text-align:center;color:#5f6e72;font-size:14px;padding:48px 0}
+.index-foot a{color:#142126}
+/* Index TOC */
+.index-toc{display:flex;flex-wrap:wrap;gap:8px;padding:24px 0 8px;border-bottom:1px solid #dde3e3;margin-bottom:8px}
+.index-toc a{font-size:13px;font-weight:600;color:#5f6e72;background:#f6f8f7;padding:4px 12px;border-radius:999px;text-decoration:none}
+.index-toc a:hover{background:#f6f8f7;color:#2c3d42}
+/* Location table */
+.location-table{width:100%;border-collapse:collapse;font-size:13px;margin:12px 0 32px}
+.location-table th{background:#f6f8f7;text-align:left;padding:8px 12px;font-weight:700;color:#5f6e72;border:1px solid #dde3e3}
+.location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
+.location-table tr:nth-child(even) td{background:#f6f8f7}
+/* Category hub */
+.definition-box{border:1px solid #c6cecf;border-radius:10px;padding:16px 20px;margin:0 0 14px;background:#fff}
+article .definition-box h2,.definition-box h2{font-size:1.1rem;margin:0 0 6px;padding:0;border:0}
+.definition-box p{margin:0;color:#142126;line-height:1.65}
+.jump-links{font-size:15px;margin:0 0 20px !important}
+.jump-links .jump-primary{font-weight:700;color:#142126;text-decoration-color:#c65322}
+.jump-links span{color:#9aa5a8}
+.jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
+article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
+.jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.jurisdiction-nav li{margin:0;font-size:15px;color:#142126}
+.jurisdiction-nav li span{color:#5f6e72;font-size:13px}
+.jurisdiction-nav li[aria-current] {font-weight:700}
+.jurisdiction-nav p{margin:0;font-size:14px}
+.hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;padding:24px 0 48px}
+.hub-card{border:1px solid #dde3e3;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:6px}
+.hub-card h3{font-size:0.95rem;font-weight:700;color:#142126}
+.hub-card p{font-size:13px;color:#5f6e72;line-height:1.55;flex:1}
+.hub-card a{font-size:13px;font-weight:600;color:#142126}
+/* Tip box */
+.tip-box{background:#f0fdf4;border-left:4px solid #287454;padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;color:#5f6e72;line-height:1.7}
+/* Data sources table */
+.data-table{width:100%;border-collapse:collapse;font-size:13px;margin:12px 0 20px}
+.data-table th{background:#f6f8f7;text-align:left;padding:8px 12px;font-weight:700;color:#5f6e72;border:1px solid #dde3e3}
+.data-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72;vertical-align:top}
+.data-table tr:nth-child(even) td{background:#f6f8f7}
+/* Post date */
+.post-date{color:#5f6e72;font-size:12px}
+/* SEO landing page */
+.lp-wrap{max-width:820px;margin:0 auto;padding:0 24px}
+.lp article h2{font-size:1.45rem}
+.lp-intro{font-size:1.15rem;color:#5f6e72;line-height:1.7;margin:0 0 8px}
+.lp .lp-plan-note{font-size:0.9rem;margin-bottom:24px}
+.lp-cta{background:#142126;border-radius:14px;padding:32px 28px;color:#fff;text-align:center;margin:40px 0}
+.lp-cta h2{color:#fff !important;border:none !important;margin:0 0 8px !important;padding:0 !important;font-size:1.3rem}
+.lp-cta p{color:#dde3e3;margin:0 0 18px;font-size:0.98rem}
+.lp-cta a{display:inline-block;background:#fff;color:#142126;padding:12px 26px;border-radius:9px;font-weight:700;font-size:15px;text-decoration:none}
+.lp-cta a:hover{background:#f6f8f7;text-decoration:none}
+.lp-related{border-top:2px solid #dde3e3;margin-top:48px;padding-top:24px}
+.lp-related h2{font-size:1.2rem;border:none;padding:0}
+.lp-related-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:8px}
+.lp-related-card{border:1px solid #dde3e3;border-radius:10px;padding:16px 18px;display:block;text-decoration:none}
+.lp-related-card:hover{border-color:#142126;box-shadow:0 4px 14px rgba(37,99,235,0.1);text-decoration:none}
+.lp-related-card strong{display:block;color:#142126;font-size:0.98rem;margin-bottom:4px}
+.lp-related-card span{color:#5f6e72;font-size:13px;line-height:1.5}
+.disclaimer-box{background:#faf5ea;border-left:4px solid #9a6715;padding:14px 18px;border-radius:0 8px 8px 0;margin:24px 0;color:#5f6e72;line-height:1.7;font-size:0.95rem}
+/* Inline CTA band */
+.inline-cta{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#f6f8f7;border:1px solid #c7d7fe;border-radius:12px;padding:18px 22px;margin:28px 0}
+.inline-cta-copy{display:flex;flex-direction:column;gap:2px}
+.inline-cta-copy strong{font-size:1.02rem;color:#142126;font-weight:700}
+.inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
+.inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
+.inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+/* Screenshot figure placeholder */
+.blog-figure{margin:22px 0}
+.blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
+.blog-figure.narrow img{max-width:380px;margin:0 auto}
+.screenshot-frame{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:180px;background:repeating-linear-gradient(45deg,#f6f8f7,#f6f8f7 12px,#f6f8f7 12px,#f6f8f7 24px);border:1.5px dashed #c6cecf;border-radius:10px;color:#5f6e72;font-size:0.9rem;font-weight:600;text-align:center;padding:24px}
+.screenshot-frame-icon{font-size:28px;color:#5f6e72;line-height:1}
+.blog-figure figcaption{margin-top:8px;font-size:13px;color:#5f6e72;text-align:center;font-style:italic}
+/* Checklist */
+.checklist{list-style:none;padding:0;margin:16px 0}
+.checklist li{position:relative;padding-left:30px;margin-bottom:10px;color:#5f6e72;line-height:1.6}
+.checklist li::before{content:'✓';position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;width:20px;height:20px;background:#287454;color:#fff;border-radius:50%;font-size:12px;font-weight:700}
+/* Source / verify / capability boxes */
+.box-title{display:block;font-size:0.95rem;font-weight:700;margin-bottom:6px}
+.source-box{background:#f6f8f7;border-left:4px solid #5f6e72;padding:14px 18px;border-radius:0 8px 8px 0;margin:24px 0;color:#5f6e72;line-height:1.7;font-size:0.92rem}
+.source-box .box-title{color:#5f6e72}
+.verify-box{background:#faf5ea;border-left:4px solid #9a6715;padding:14px 18px;border-radius:0 8px 8px 0;margin:24px 0;color:#5f6e72;line-height:1.7;font-size:0.92rem}
+.verify-box .box-title{color:#9a6715}
+.capability-box{background:#f6f8f7;border-left:4px solid #142126;padding:14px 18px;border-radius:0 8px 8px 0;margin:24px 0;color:#5f6e72;line-height:1.7;font-size:0.92rem}
+.capability-box .box-title{color:#2c3d42}
+.capability-box ul{padding-left:20px;margin:6px 0}
+.note-box{background:#f6f8f7;border-left:4px solid #5f6e72;padding:14px 18px;border-radius:0 8px 8px 0;margin:24px 0;color:#5f6e72;line-height:1.7;font-size:0.92rem}
+/* Footer */
+.site-footer{border-top:1px solid #dde3e3;padding:28px 24px;text-align:center;font-size:13px;color:#5f6e72;margin-top:40px}
+.site-footer-links{margin-bottom:8px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
+.site-footer a{color:#5f6e72}
+.site-footer-sep{color:#c6cecf}
+
+.claim-search{background:#f6f8f7;border:1px solid #c6cecf;border-radius:12px;padding:18px 20px;margin:0 0 28px}
+.claim-search-label{display:block;font-weight:700;color:#142126;font-size:1.02rem;margin-bottom:10px}
+.claim-search-row{display:flex;gap:8px;flex-wrap:wrap}
+.claim-search select,.claim-search input{font:inherit;font-size:16px;border:1px solid #c6cecf;border-radius:8px;padding:10px 12px;background:#fff;color:#142126;min-height:44px}
+.claim-search input{flex:1 1 220px;min-width:0}
+.claim-search button{font:inherit;font-weight:700;font-size:15px;background:#142126;color:#fff;border:0;border-radius:8px;padding:10px 18px;min-height:44px;cursor:pointer}
+.claim-search button:hover{background:#2c3d42}
+.claim-search-note{margin:10px 0 0 !important;font-size:13px;color:#5f6e72;line-height:1.5}
+@media(max-width:600px){.claim-search input{order:-1;flex-basis:100%}.claim-search select,.claim-search button{flex:1 1 40%;min-width:0}.claim-search{padding:14px;margin-bottom:22px}.claim-search-label{font-size:.95rem;margin-bottom:8px}.direct-answer{font-size:.98rem;line-height:1.55;padding:10px 14px;margin-bottom:16px}.breadcrumb{margin-bottom:12px}}
+</style>
+<!-- Google tag (gtag.js) — the config lives in /gtag-init.js rather than inline
+     because our CSP is script-src 'self' with no 'unsafe-inline'. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
+<script defer src="/gtag-init.js"></script>
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Nj1JOEhHV5bRKYBBoUJVVg" async></script>
+<script defer src="/acquisition.js"></script>
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-brand" href="/">
+    <svg width="20" height="20" viewBox="0 0 480 520" fill="none" aria-hidden="true"><path fill="#142126" d="M60 40H180V85H410V250H445V480H30V385H60Z"/><path fill="none" stroke="#ffffff" stroke-width="22" d="M18 180H132L205 250H240V325L320 400V490"/><path fill="none" stroke="#ffffff" stroke-width="22" d="M205 250L260 195"/><rect x="250" y="145" width="90" height="90" fill="#ffffff"/><rect x="273" y="168" width="44" height="44" fill="#c65322"/></svg>
+    Exploration Maps
+  </a>
+  <a class="nav-cta" href="/?intent=claims&amp;region=british-columbia&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=bc-placer-claims-map">Search claims →</a>
+</nav>
+
+<div class="lp-wrap lp">
+  <div class="page-hero">
+    <p class="page-hero-label">BC Placer Claims</p>
+    <h1>BC Placer and Mineral Claims Map</h1>
+  </div>
+  <article>
+    <p class="lp-intro">Search British Columbia's public tenure data by owner, tenure number or area and see placer and mineral claims on one map, each labelled with its tenure type and good-to date. Free, no login.</p>
+    <form class="claim-search" action="/" method="get" role="search" aria-label="Search BC placer and mineral claims by owner, tenure number or area">
+  <input type="hidden" name="intent" value="claims">
+  <input type="hidden" name="region" value="british-columbia">
+  <input type="hidden" name="utm_source" value="blog">
+  <input type="hidden" name="utm_medium" value="cta">
+  <input type="hidden" name="utm_campaign" value="bc-placer-claims-map">
+  <input type="hidden" name="utm_content" value="search-box">
+  <label class="claim-search-label" for="claim-search-q">Search BC placer and mineral claims by owner, tenure number or area</label>
+  <div class="claim-search-row">
+    <select name="mode" aria-label="Search by">
+      <option value="company">Company</option>
+      <option value="number">Claim number(s)</option>
+      <option value="area">Area (latitude, longitude)</option>
+    </select>
+    <input id="claim-search-q" name="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="e.g. owner name, 1044501, or 53.0, -121.5">
+    <button type="submit">Search claims</button>
+  </div>
+  <p class="claim-search-note">Free · no login · public registry data (live DataBC tenure query, verify in MTO)</p>
+</form>
+    <p class="lp-plan-note">Start free. Free PNG exports keep a small Exploration Maps credit. Pro removes that credit for US$29/month or US$290/year.</p>
+    <h2>What the map shows</h2><p>The BC search reads the province's public acquired-tenure layer, the Mineral Titles Online data published through DataBC. It holds both mineral tenure and placer tenure, so placer claims and placer leases appear alongside mineral claims. Click any claim to see its owner, claim name, tenure number, type (for example Placer Claim or Placer Lease), area, issue date and good-to date. On 30 November 2026 the layer held 32,607 mineral and 9,012 placer tenures, including 8,295 placer claims and 198 placer leases.</p><p>How the underlying registry works is covered in the <a href="/blog/bc-mineral-titles-online-guide/">BC Mineral Titles Online guide</a>.</p>
+<h2>Placer tenure and mineral tenure</h2><p>BC registers placer and mineral tenure as separate titles. Under the Mineral Tenure Act, a placer mineral is ore of metal or another natural substance that can be mined and is loose or in fragmentary or broken rock, as in loose earth, gravel and sand. A mineral is a natural substance that can be mined and is still in the place where it formed or was deposited. A placer claim gives its holder the placer minerals in the claim and a mineral claim gives the minerals, and BC's Mineral Titles office notes that a mineral claim cannot be used for placer work or the reverse. A placer claim and a mineral claim can both be registered over the same cell. The map labels each claim with the type the registry records for it.</p>
+<h2>Looking for gold claims</h2><p>The registry records who holds a claim and what kind of tenure it is, not which mineral it was staked for, so there is no separate 'gold claims' layer to search. To see placer ground in an area, search the area and look at the claim types; to see what a company or prospector holds, search the owner's registered name.</p>
+<h2>Abandoned and forfeited claims</h2><p>This map shows tenure as it is currently registered, not a history of past claims. A claim forfeits to the government at the end of its expiry date if the required exploration and development has not been registered, and BC's Mineral Titles office says the cells of a forfeited cell claim then become available for registration as a new cell claim. A gap between claims still does not mean the ground is open: reserves, parks and other interests can prevent registration. Confirm the status of any ground in Mineral Titles Online before planning work or staking.</p><div class="verify-box"><strong class="box-title">The registry is the record</strong><div>Public tenure data can lag the official record. Confirm ownership, status and good-to dates in <a href="https://www.mtonline.gov.bc.ca/mtov/home" rel="noopener">Mineral Titles Online</a>.</div></div>
+<h2>Map, monitor and export</h2><p>Add the claims you need to a map, style placer and mineral ground differently, add roads and a location inset, and export a PNG for a report or deck. Free PNG exports keep a small Exploration Maps credit; Pro removes it.</p><p>Placer claims and leases can be added to <a href="/mineral-tenure-monitoring/">mineral tenure monitoring</a> by tenure number, the same way as mineral claims, to get reminders before good-to dates. For claim maps in other provinces, see <a href="/blog/canadian-mineral-claim-registries/">the Canadian claim registries compared</a>.</p>
+    
+    <div class="lp-cta">
+      <h2>Make your first map</h2>
+      <p>Find or upload your claims, choose an investor layout, and download your map.</p>
+      <a href="/?intent=claims&amp;region=british-columbia&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=bc-placer-claims-map">Search claims →</a>
+    </div>
+    
+    <section class="faq-section" aria-label="Frequently Asked Questions">
+  <h2>Frequently Asked Questions</h2>
+  <div class="faq-item">
+    <div class="faq-q">Does the map show BC placer claims?</div>
+    <div class="faq-a">Yes. The BC search reads the public acquired-tenure layer, which includes placer claims and placer leases as well as mineral claims. Each claim shows its tenure type.</div>
+  </div>
+<div class="faq-item">
+    <div class="faq-q">Can I see only gold claims?</div>
+    <div class="faq-a">No. BC tenure records do not say which mineral a claim was staked for. You can see placer and mineral tenure, and search by owner or area.</div>
+  </div>
+<div class="faq-item">
+    <div class="faq-q">Does it show abandoned or expired BC gold claims?</div>
+    <div class="faq-a">No. It shows tenure as it is currently registered. Check the history and status of any ground in Mineral Titles Online.</div>
+  </div>
+<div class="faq-item">
+    <div class="faq-q">Is it free?</div>
+    <div class="faq-a">Searching and mapping claims is free with no login. Free PNG exports carry a small Exploration Maps credit; Pro removes it and adds HD, SVG and PDF export.</div>
+  </div>
+</section>
+    <section class="lp-related"><h2>Related tools and guides</h2><div class="lp-related-grid"><a class="lp-related-card" href="/bc-mineral-claims-map/"><strong>BC Mineral Claims Map Tool</strong><span>Search BC mineral claims by tenure number or owner, map the boundaries and track good-to-dates. Public MTO tenure data; verify in Mineral Titles Online.</span></a>
+<a class="lp-related-card" href="/mineral-tenure-monitoring/"><strong>Mineral Tenure Monitoring &amp; Claim Expiry Reminders</strong><span>Track mineral claim expiry dates with email reminders before each good-to-date. Monitor 10 BC claims free, including ground you don't own.</span></a>
+<a class="lp-related-card" href="/mining-claim-search-by-company-name/"><strong>Mining Claim Search by Company Name</strong><span>Search mineral claims by company name in six Canadian jurisdictions: BC, Ontario, Quebec, Saskatchewan, Newfoundland &amp; Labrador and Yukon. Then map them.</span></a></div></section>
+  </article>
+</div>
+<footer class="site-footer">
+  <div class="site-footer-links">
+    <a href="/mining-map-software/">Mining Map Software</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/mineral-tenure-monitoring/">Tenure Monitoring</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/bc-mineral-claims-map/">BC Claims Map</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/mining-claim-search-by-company-name/">Claim Search by Company</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/shapefile-to-map/">Shapefile to Map</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/drill-results-map/">Drill Results Map</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/companies/">Claim Maps by Company</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/3d">3D Drill Figures (beta)</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/teams/">For Teams</a>
+  </div>
+  <div class="site-footer-links">
+    <a href="/">Home</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/about/">About</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/blog/">Guides</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/mcp/">Claude Connector</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/agent/">Agent API</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/privacy/">Privacy</a>
+  </div>
+  <p>© 2026 Exploration Maps</p>
+</footer>
+</body>
+</html>
