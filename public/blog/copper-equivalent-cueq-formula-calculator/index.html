@@ -116,6 +116,13 @@ article strong{color:#142126}
 .location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
 .location-table tr:nth-child(even) td{background:#f6f8f7}
 /* Category hub */
+.jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
+article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
+.jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.jurisdiction-nav li{margin:0;font-size:15px;color:#142126}
+.jurisdiction-nav li span{color:#5f6e72;font-size:13px}
+.jurisdiction-nav li[aria-current] {font-weight:700}
+.jurisdiction-nav p{margin:0;font-size:14px}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;padding:24px 0 48px}
 .hub-card{border:1px solid #dde3e3;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:6px}
 .hub-card h3{font-size:0.95rem;font-weight:700;color:#142126}
@@ -223,6 +230,7 @@ article strong{color:#142126}
 <h2>The calculator in Exploration Maps 3D</h2><p>In the Layout step of Exploration Maps 3D, open Metal equivalent (CuEq, AuEq…). Choose the base metal, enter its price and recovery, tick the other metals and enter theirs. The tool adds a calculated column, for example CuEq_calc, shows the formula with each factor to three significant figures, and colours the holes by it. While the column is in use, the formula, prices and recoveries are written into the figure's footnote, so the figure cannot be separated from its assumptions. Defaults are illustrative (Cu US$4.50/lb, Au US$3,000/oz, Ag US$35/oz, Mo US$20/lb, Zn US$1.30/lb, recoveries 90%); replace them with yours.</p><p>Two behaviours matter for honest numbers. An interval missing any metal in the formula gets no equivalent value rather than being treated as zero. And a value written as "&lt;0.01" is read as 0.01, so if your convention for below-detection results is half the detection limit or zero, convert the column before loading it. Try it on the sample in <a href="/3d">Exploration Maps 3D</a>, or follow <a href="/blog/how-to-make-a-3d-drill-hole-figure/">the full 3D figure guide</a>.</p><figure class="blog-figure narrow"><img src="/blog-img/3d/metal-equivalent-calculator.webp" alt="Metal equivalent panel in Exploration Maps 3D with copper as the base metal, gold ticked, prices, recoveries and the resulting CuEq formula" width="380" height="452" srcset="/blog-img/3d/metal-equivalent-calculator.webp 380w, /blog-img/3d/metal-equivalent-calculator@2x.webp 686w" sizes="(max-width: 428px) calc(100vw - 48px), 380px" decoding="async" loading="lazy"><figcaption>The calculator with the example 1 assumptions: CuEq = Cu + 0.864 × Au.</figcaption></figure>
 <figure class="blog-figure"><img src="/blog-img/3d/example-ridge-cueq.webp" alt="Example Ridge sample 3D figure coloured by calculated CuEq with the formula, prices and recoveries printed in the footnote" width="800" height="533" srcset="/blog-img/3d/example-ridge-cueq.webp 800w, /blog-img/3d/example-ridge-cueq@2x.webp 1600w" sizes="(max-width: 768px) calc(100vw - 48px), 724px" decoding="async" loading="lazy"><figcaption>Holes coloured by CuEq_calc; the footnote carries the formula and assumptions automatically (illustrative data).</figcaption></figure>
 <h2>What to state next to a CuEq number</h2><ul class="checklist"><li>The formula, with each factor</li><li>Metal prices and the date or basis they were chosen on</li><li>Recoveries used and their basis, or that the equivalent is in situ</li><li>Which metals are included, and how missing or below-detection values were handled</li><li>That the equivalent is calculated, not assayed, with the individual metal grades also reported</li></ul><div class="verify-box"><strong class="box-title">Not legal advice</strong><div>Reporting rules for metal equivalents differ between jurisdictions and codes. This page explains the arithmetic; the issuer and its Qualified Person decide what must be disclosed and how. Have the QP approve the formula and assumptions before a CuEq figure is published.</div></div>
+      <section class="next-steps" aria-labelledby="next-steps-title"><h2 id="next-steps-title">Where to go next</h2><ul><li>Show the holes in plan view with labelled intercepts: <a href="/blog/how-to-make-a-drill-results-map/">How to make a drill results map</a>.</li><li>Label holes still waiting on assays: <a href="/blog/how-to-show-assays-pending-drill-holes/">Show assays-pending holes</a>.</li><li>Put the drilling in its land context with the claim boundaries: <a href="/blog/how-to-make-a-mining-claims-map/">How to make a mining claims map</a>.</li></ul></section>
       <div class="inline-cta">
   <div class="inline-cta-copy">
     <strong>Put the formula on the figure.</strong>
@@ -230,6 +238,7 @@ article strong{color:#142126}
   </div>
   <a class="inline-cta-btn" href="/3d?utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=copper-equivalent-cueq-formula-calculator&amp;utm_content=bottom">Open Exploration Maps 3D →</a>
 </div>
+      
       <section class="faq-section" aria-label="Frequently Asked Questions">
   <h2>Frequently Asked Questions</h2>
   <div class="faq-item">

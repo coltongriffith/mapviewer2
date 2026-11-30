@@ -331,7 +331,8 @@ const BUDGETS = {
   // Signed-out map carried across the sign-in link (lazy utils/signupHandoff.js), the export cap
   // tolerance and the holder spelling notice (#430): measured 1206.7.
   // Handoff follow-ups: retryable claim, held-locally check, workspace guard: measured 1207.4.
-  totalAuthJsGzipKb: 1207.8,
+  // SEO: same lazy claim-guide chunk: measured 1208.0.
+  totalAuthJsGzipKb: 1208.4,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -428,7 +429,8 @@ const BUDGETS = {
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 1132.0.
   // Place-shaped claim searches + lookup card for article visitors (#429): measured 1136.0.
   // Sign-in map handoff (lazy helper), export cap tolerance, spelling notice (#430): measured 1136.6.
-  totalJsGzipKb: 1137.0,
+  // SEO: homepage claim-guide links as their own lazy chunk (LandingClaimGuides): measured 1137.6.
+  totalJsGzipKb: 1138.0,
 
   // 940.9 → 957.8 (measured 957.5): Excel import, as totalAuthJsGzipKb above.
   // 940.9 → 944.8 (P2-8, measured 944.6): the same lazy property recipe path
@@ -767,7 +769,8 @@ const BUDGETS = {
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 356.5.
   // Place-search and lookup-card wiring (#429), as editorJsGzipKb: measured 357.1.
   // Sign-in map handoff claim/stash wiring in App, helper lazy (#430): measured 357.7.
-  editorAuthJsGzipKb: 358.1,
+  // SEO: the lazy import and Suspense for the claim-guide chunk in LandingPage: measured 358.1.
+  editorAuthJsGzipKb: 358.5,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.

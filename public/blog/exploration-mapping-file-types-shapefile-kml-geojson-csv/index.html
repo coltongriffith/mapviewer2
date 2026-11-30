@@ -116,6 +116,13 @@ article strong{color:#142126}
 .location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
 .location-table tr:nth-child(even) td{background:#f6f8f7}
 /* Category hub */
+.jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
+article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
+.jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.jurisdiction-nav li{margin:0;font-size:15px;color:#142126}
+.jurisdiction-nav li span{color:#5f6e72;font-size:13px}
+.jurisdiction-nav li[aria-current] {font-weight:700}
+.jurisdiction-nav p{margin:0;font-size:14px}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;padding:24px 0 48px}
 .hub-card{border:1px solid #dde3e3;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:6px}
 .hub-card h3{font-size:0.95rem;font-weight:700;color:#142126}
@@ -218,6 +225,7 @@ article strong{color:#142126}
 <h2>KML — the Google Earth format</h2><p>KML (and its zipped sibling KMZ) is how boundaries get sketched and shared by people who don't run GIS. Geometry imports fine; Google Earth's styling (icons, colours) doesn't — you'll restyle with layer roles anyway, which is faster than fixing inherited styles.</p>
 <h2>CSV — points with coordinates</h2><p>A spreadsheet with latitude/longitude columns is the natural format for drill collars, soil samples, and showings. On import you map which columns are coordinates and identifiers — hole ID and coordinates are enough; extra columns (depth, azimuth, assay) survive for labels and callouts.</p><p>For the collar-specific workflow — column mapping, callouts, badge labels — see <a href="/blog/how-to-import-csv-data-mining-map/">How to Import CSV Data into a Mining Map</a>.</p>
 <h2>The universal fix</h2><div class="tip-box"><strong class="box-title">When in doubt: mapshaper.org</strong><div>Free, browser-based, nothing uploads to a server. It opens Shapefile/GeoJSON/KML/CSV, reprojects (<code>-proj wgs84</code>), simplifies heavy geometry, and exports clean GeoJSON. It untangles 90% of exploration data problems.</div></div>
+      
       <div class="inline-cta">
   <div class="inline-cta-copy">
     <strong>Import your file and export an investor-ready map.</strong>
@@ -225,6 +233,7 @@ article strong{color:#142126}
   </div>
   <a class="inline-cta-btn" href="/?intent=claims-upload&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=exploration-mapping-file-types-shapefile-kml-geojson-csv&amp;utm_content=bottom">Upload my data →</a>
 </div>
+      
       <section class="faq-section" aria-label="Frequently Asked Questions">
   <h2>Frequently Asked Questions</h2>
   <div class="faq-item">

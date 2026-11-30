@@ -331,9 +331,11 @@
 .lm-ticker-list a:focus-visible, .lm-company-all:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { .lm-ticker-list a { transition: none; } }
 @media (max-width: 1000px) { .lm-ticker-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Nine jurisdiction guides read best as a 3×3 grid rather than 6 + 3. */
+.lm-ticker-list.lm-guide-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 600px) {
   .lm-company-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
-  .lm-ticker-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .lm-ticker-list, .lm-ticker-list.lm-guide-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
 }
 
 /* Legacy social-proof block (still gated off) */

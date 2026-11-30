@@ -116,6 +116,13 @@ article strong{color:#142126}
 .location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
 .location-table tr:nth-child(even) td{background:#f6f8f7}
 /* Category hub */
+.jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
+article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
+.jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.jurisdiction-nav li{margin:0;font-size:15px;color:#142126}
+.jurisdiction-nav li span{color:#5f6e72;font-size:13px}
+.jurisdiction-nav li[aria-current] {font-weight:700}
+.jurisdiction-nav p{margin:0;font-size:14px}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;padding:24px 0 48px}
 .hub-card{border:1px solid #dde3e3;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:6px}
 .hub-card h3{font-size:0.95rem;font-weight:700;color:#142126}
@@ -217,6 +224,7 @@ article strong{color:#142126}
 <h2>Search by owner, or by grant number</h2><p>Owner search matches on each meaningful word in the name, in any order, so “Klondike Gold Corp.” and “klondike gold” find the same holder. Grant-number search takes the number recorded against the claim.</p><ul><li>In Exploration Maps: Add Claims → Search Claims Registry → Yukon</li><li>Search an owner name, or a grant number if you have one from a technical report</li><li>Results group geographically — a company with ground in two districts shows as two blocks you can add separately</li><li>Add to map: boundaries load as a styled claims layer</li><li>Trim what you don't need, add drillholes and targets, then export</li></ul>
 <h2>If an owner search comes back empty</h2><p>A registry records the legal entity on title, which for an operating company is very often a project subsidiary rather than the name on the news release. An empty result is not a statement that a company holds no ground in Yukon.</p><p><a href="https://yukon.ca/en/mining" target="_blank" rel="noopener noreferrer">Check the official Yukon mining resources</a> or <a href="/contact/">ask for help finding your claim</a>. For placer ground, use the separate placer records; a quartz search cannot establish whether that ground is held.</p><ul><li>Try one distinctive word from the name rather than the full legal name</li><li>Try the subsidiary that holds the project, if you know it</li><li>Try a grant number from a technical report or news release</li><li>Check whether the ground is placer rather than quartz — placer claims are not in this dataset</li></ul>
 <h2>Verify before you rely on it</h2><div class="note-box"><strong class="box-title">The registry is the record, not this map</strong><div>Claim boundaries here come from Yukon's published mapping data and are a snapshot, not a live view of the register. Ownership, good standing and expiry must be confirmed with the Yukon Mining Recorder before any transaction or deadline decision.</div></div>
+      <section class="next-steps" aria-labelledby="next-steps-title"><h2 id="next-steps-title">Where to go next</h2><ul><li>Turn the claims you found into a finished property map: <a href="/blog/how-to-make-a-mining-claims-map/">How to make a mining claims map</a>.</li><li>Keep track of good-to dates once the claims are yours: <a href="/blog/how-to-track-bc-mineral-claim-good-to-dates/">Track BC claim good-to dates</a>.</li><li>Plot drill collars and intercepts on the same ground: <a href="/blog/how-to-make-a-drill-results-map/">How to make a drill results map</a>.</li></ul></section>
       <div class="inline-cta">
   <div class="inline-cta-copy">
     <strong>Make a map from your Yukon quartz claims.</strong>
@@ -224,6 +232,7 @@ article strong{color:#142126}
   </div>
   <a class="inline-cta-btn" href="/?intent=claims&amp;region=yukon&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-search-yukon-quartz-claims&amp;utm_content=bottom">Search Yukon quartz claims →</a>
 </div>
+      <nav class="jurisdiction-nav" aria-labelledby="jurisdiction-nav-title"><h2 id="jurisdiction-nav-title">Claim search by jurisdiction</h2><ul><li><a href="/bc-mineral-claims-map/">British Columbia claims map</a> <span>(Mineral Titles Online)</span></li><li><a href="/blog/how-to-map-bc-mineral-claims-live-registry/">BC claims search</a> <span>(MTO, live)</span></li><li><a href="/blog/bc-mineral-titles-online-guide/">BC Mineral Titles Online guide</a> <span>(MTO)</span></li><li><a href="/blog/how-to-search-ontario-mining-claims/">Ontario</a> <span>(MLAS)</span></li><li><a href="/blog/how-to-search-quebec-mining-claims/">Quebec</a> <span>(GESTIM)</span></li><li><a href="/blog/how-to-search-manitoba-mining-claims/">Manitoba</a> <span>(iMaQs)</span></li><li><a href="/blog/how-to-search-saskatchewan-mineral-claims/">Saskatchewan</a> <span>(MARS)</span></li><li><a href="/blog/how-to-search-newfoundland-mineral-claims/">Newfoundland and Labrador</a> <span>(GeoAtlas)</span></li><li aria-current="page">Yukon quartz claims <span>(quartz only)</span></li></ul><p><a href="/blog/canadian-mineral-claim-registries/">All Canadian claim registries compared →</a></p></nav>
       <section class="faq-section" aria-label="Frequently Asked Questions">
   <h2>Frequently Asked Questions</h2>
   <div class="faq-item">

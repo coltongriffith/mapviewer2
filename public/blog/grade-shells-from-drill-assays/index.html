@@ -116,6 +116,13 @@ article strong{color:#142126}
 .location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
 .location-table tr:nth-child(even) td{background:#f6f8f7}
 /* Category hub */
+.jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
+article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
+.jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.jurisdiction-nav li{margin:0;font-size:15px;color:#142126}
+.jurisdiction-nav li span{color:#5f6e72;font-size:13px}
+.jurisdiction-nav li[aria-current] {font-weight:700}
+.jurisdiction-nav p{margin:0;font-size:14px}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;padding:24px 0 48px}
 .hub-card{border:1px solid #dde3e3;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:6px}
 .hub-card h3{font-size:0.95rem;font-weight:700;color:#142126}
@@ -220,6 +227,7 @@ article strong{color:#142126}
 <h2>Choosing the cut-off</h2><p>Pick a cut-off that matches how the release describes the mineralisation, usually the broad-interval cut-off used for the callouts. Then try a cut-off either side. If a small change makes the shell grow or shrink dramatically, the drilling is not constraining it and the figure should not lean on its shape. The Advanced settings let you set the search radius and cell size; leave them automatic unless you can explain the change, and record any change you make.</p>
 <h2>How to label it on a public figure</h2><p>When the shell is shown, Exploration Maps 3D adds this line to the figure's footnote: &quot;Grade shell: exploratory envelope interpolated from drill assays (≥ cut-off); not a geological model or mineral resource.&quot; The legend names it with its cut-off. Keep both. If you crop the figure or hand the layers to a designer, make sure the disclosure line survives, because the image will be shared without the release around it.</p><div class="verify-box"><strong class="box-title">Disclosure note</strong><div>This page explains a visualisation method; it is not legal or regulatory advice. Whether a grade shell may appear in a public figure, and how it must be described, is for the issuer and its Qualified Person to decide under the rules that apply to them. Mineral resources are estimated and disclosed under their own standards, which this method does not attempt.</div></div>
 <h2>A checklist before you publish a shell</h2><p>To see the effect of the cut-off yourself, load the sample in <a href="/3d">Exploration Maps 3D</a>, turn on Grade shell from assays in the Layout step, and change the value. The full figure workflow is in <a href="/blog/how-to-make-a-3d-drill-hole-figure/">how to make a 3D drill hole figure</a>.</p><ul class="checklist"><li>The figure says it is an exploratory envelope, with its cut-off</li><li>The grade column is the one the release reports (Cu, or a stated CuEq)</li><li>The shell was checked at cut-offs either side of the one shown</li><li>Edges are not described as limits of mineralisation</li><li>No volume, tonnage or contained metal is quoted from the shell</li><li>The QP has reviewed the figure</li></ul>
+      <section class="next-steps" aria-labelledby="next-steps-title"><h2 id="next-steps-title">Where to go next</h2><ul><li>Work out a copper equivalent grade from prices and recoveries: <a href="/blog/copper-equivalent-cueq-formula-calculator/">CuEq formula and calculator</a>.</li><li>Show the holes in plan view with labelled intercepts: <a href="/blog/how-to-make-a-drill-results-map/">How to make a drill results map</a>.</li><li>Label holes still waiting on assays: <a href="/blog/how-to-show-assays-pending-drill-holes/">Show assays-pending holes</a>.</li></ul></section>
       <div class="inline-cta">
   <div class="inline-cta-copy">
     <strong>Show the drilling, labelled honestly.</strong>
@@ -227,6 +235,7 @@ article strong{color:#142126}
   </div>
   <a class="inline-cta-btn" href="/3d?utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=grade-shells-from-drill-assays&amp;utm_content=bottom">Open Exploration Maps 3D →</a>
 </div>
+      
       <section class="faq-section" aria-label="Frequently Asked Questions">
   <h2>Frequently Asked Questions</h2>
   <div class="faq-item">

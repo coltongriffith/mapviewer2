@@ -116,6 +116,13 @@ article strong{color:#142126}
 .location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
 .location-table tr:nth-child(even) td{background:#f6f8f7}
 /* Category hub */
+.jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
+article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
+.jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.jurisdiction-nav li{margin:0;font-size:15px;color:#142126}
+.jurisdiction-nav li span{color:#5f6e72;font-size:13px}
+.jurisdiction-nav li[aria-current] {font-weight:700}
+.jurisdiction-nav p{margin:0;font-size:14px}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;padding:24px 0 48px}
 .hub-card{border:1px solid #dde3e3;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:6px}
 .hub-card h3{font-size:0.95rem;font-weight:700;color:#142126}
@@ -225,6 +232,7 @@ article strong{color:#142126}
 <h2>What it deliberately does not do</h2><p>Tenure Monitor is read-only with respect to government transactions. It reads public data, calculates dates, sends reminders, records what you decided, and links you to MTO.</p><ul><li>It does not log into MTO for you, and never stores MTO credentials</li><li>It does not file assessment work or pay cash in lieu</li><li>It does not register, transfer or acquire title</li><li>It does not automatically stake released ground</li><li>A reminder from Exploration Maps is not a legal notice from the province</li></ul><div class="capability-box"><strong class="box-title">What Exploration Maps can and cannot tell you</strong><div>It can tell you what the province's public tenure dataset said as of the last successful synchronization, and it shows you that timestamp. It cannot tell you the state of the registry right now, and it is not the registry. Government title records and Exploration Maps monitoring results should be verified in the official Mineral Titles Online registry before a transaction or deadline decision.</div></div>
 <h2>Where the data comes from</h2><div class="source-box"><strong class="box-title">Public B.C. tenure data</strong><div>Tenure Monitor reads the B.C. mineral tenure dataset published by DataBC. Contains information licensed under the Open Government Licence – British Columbia. The province does not document an update frequency, so the product never claims to be live — it shows the timestamp of the last successful synchronization and nothing stronger.</div></div>
 <h2>What it costs</h2><div class="table-scroll"><table class="data-table"><thead><tr><th></th><th>Free</th><th>Pro</th></tr></thead><tbody><tr><td>Monitored B.C. tenures</td><td>10</td><td>50</td></tr><tr><td>Portfolios</td><td>1</td><td>Several</td></tr><tr><td>Reminder thresholds</td><td>90, 30, 1 days</td><td>90, 30, 7, 1 days</td></tr><tr><td>Reminder recipients</td><td>1</td><td>2</td></tr><tr><td>Claim table, portfolio map, CSV export</td><td>Yes</td><td>Yes</td></tr><tr><td>Open claims in the map editor</td><td>Yes</td><td>Yes</td></tr><tr><td>Clean high-resolution map exports</td><td>—</td><td>Yes</td></tr></tbody></table></div>
+      <section class="next-steps" aria-labelledby="next-steps-title"><h2 id="next-steps-title">Where to go next</h2><ul><li>Turn the claims you found into a finished property map: <a href="/blog/how-to-make-a-mining-claims-map/">How to make a mining claims map</a>.</li><li>Plot drill collars and intercepts on the same ground: <a href="/blog/how-to-make-a-drill-results-map/">How to make a drill results map</a>.</li></ul></section>
       <div class="inline-cta">
   <div class="inline-cta-copy">
     <strong>Get reminders before your claims reach their good-to-dates.</strong>
@@ -232,6 +240,7 @@ article strong{color:#142126}
   </div>
   <a class="inline-cta-btn" href="/tenure-monitor?utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-track-bc-mineral-claim-good-to-dates&amp;utm_content=bottom">Monitor my claims →</a>
 </div>
+      
       <section class="faq-section" aria-label="Frequently Asked Questions">
   <h2>Frequently Asked Questions</h2>
   <div class="faq-item">

@@ -24,6 +24,7 @@ const mapTypes      = JSON.parse(readFileSync(join(__dirname, 'blog-data', 'map-
 const seoPages      = JSON.parse(readFileSync(join(__dirname, 'blog-data', 'seo-pages.json'), 'utf8'));
 const redirectMap   = JSON.parse(readFileSync(join(__dirname, 'blog-data', 'redirects.json'), 'utf8'));
 const imageVariants = JSON.parse(readFileSync(join(__dirname, 'blog-data', 'image-variants.json'), 'utf8'));
+const claimGuides   = JSON.parse(readFileSync(join(ROOT, 'shared', 'claimGuides.json'), 'utf8'));
 
 // The five clusters the site is organised around. Ordered by how close the
 // topic sits to what Exploration Maps actually does — mineral claim search and
@@ -90,6 +91,51 @@ function relatedLinks(slugs, allPosts) {
 }
 
 // ─── CSS (inline on every page, small and fast) ───────────────────────────────
+
+// "Claim search by jurisdiction": every provincial/territorial claim guide,
+// linked to every other one. Data in shared/claimGuides.json (the homepage
+// reads the same file). The page being read is named but not linked.
+const CLAIM_GUIDE_PATHS = new Set([...claimGuides.guides.map(g => g.href), claimGuides.hub.href]);
+function jurisdictionNav(currentPath = '') {
+  const items = claimGuides.guides.map(g => (g.href === currentPath
+    ? `<li aria-current="page">${esc(g.label)} <span>(${esc(g.registry)})</span></li>`
+    : `<li><a href="${g.href}">${esc(g.label)}</a> <span>(${esc(g.registry)})</span></li>`)).join('');
+  const hub = currentPath === claimGuides.hub.href ? '' : `<p><a href="${claimGuides.hub.href}">${esc(claimGuides.hub.label)} →</a></p>`;
+  return `<nav class="jurisdiction-nav" aria-labelledby="jurisdiction-nav-title"><h2 id="jurisdiction-nav-title">Claim search by jurisdiction</h2><ul>${items}</ul>${hub}</nav>`;
+}
+
+// Contextual "where to go next" links between the three clusters that feed
+// each other: finding claims -> mapping them -> showing drill results on them.
+// Sentences, not a bare list, so each link says why the reader would follow it.
+const NEXT_STEPS = {
+  claims: [
+    ['/blog/how-to-make-a-mining-claims-map/', 'Turn the claims you found into a finished property map', 'How to make a mining claims map'],
+    ['/blog/how-to-track-bc-mineral-claim-good-to-dates/', 'Keep track of good-to dates once the claims are yours', 'Track BC claim good-to dates'],
+    ['/blog/how-to-make-a-drill-results-map/', 'Plot drill collars and intercepts on the same ground', 'How to make a drill results map'],
+  ],
+  maps: [
+    ['/blog/canadian-mineral-claim-registries/', 'Pull the claim boundaries from the official registry for your jurisdiction', 'Canadian claim registries compared'],
+    ['/blog/how-to-make-a-drill-results-map/', 'Add drill results to the property map', 'How to make a drill results map'],
+    ['/blog/copper-equivalent-cueq-formula-calculator/', 'Report polymetallic intercepts as a copper equivalent', 'CuEq formula and calculator'],
+  ],
+  drill: [
+    ['/blog/copper-equivalent-cueq-formula-calculator/', 'Work out a copper equivalent grade from prices and recoveries', 'CuEq formula and calculator'],
+    ['/blog/how-to-make-a-drill-results-map/', 'Show the holes in plan view with labelled intercepts', 'How to make a drill results map'],
+    ['/blog/how-to-show-assays-pending-drill-holes/', 'Label holes still waiting on assays', 'Show assays-pending holes'],
+    ['/blog/how-to-make-a-mining-claims-map/', 'Put the drilling in its land context with the claim boundaries', 'How to make a mining claims map'],
+  ],
+};
+const MAP_HOWTOS = new Set(['how-to-make-a-mining-claims-map', 'how-to-make-a-professional-exploration-map', 'how-to-create-exploration-map-investor-presentation', 'how-to-create-ni-43-101-compliant-map', 'find-mineral-claims-owned-by-company-bc']);
+function nextStepsBlock(post) {
+  const group = MAP_HOWTOS.has(post.slug) ? 'maps'
+    : post.category === 'mineral-claims' || post.category === 'tenure-management' ? 'claims'
+      : post.category === 'drill-results' ? 'drill' : null;
+  if (!group) return '';
+  const self = `/blog/${post.slug}/`;
+  const items = NEXT_STEPS[group].filter(([href]) => href !== self).slice(0, 3)
+    .map(([href, why, label]) => `<li>${esc(why)}: <a href="${href}">${esc(label)}</a>.</li>`).join('');
+  return `<section class="next-steps" aria-labelledby="next-steps-title"><h2 id="next-steps-title">Where to go next</h2><ul>${items}</ul></section>`;
+}
 
 const CSS = `
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -186,6 +232,13 @@ article strong{color:#142126}
 .location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
 .location-table tr:nth-child(even) td{background:#f6f8f7}
 /* Category hub */
+.jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
+article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
+.jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.jurisdiction-nav li{margin:0;font-size:15px;color:#142126}
+.jurisdiction-nav li span{color:#5f6e72;font-size:13px}
+.jurisdiction-nav li[aria-current] {font-weight:700}
+.jurisdiction-nav p{margin:0;font-size:14px}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;padding:24px 0 48px}
 .hub-card{border:1px solid #dde3e3;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:6px}
 .hub-card h3{font-size:0.95rem;font-weight:700;color:#142126}
@@ -734,7 +787,9 @@ function buildHowToPage(post, allPosts) {
       ${heroFigureForPost(post)}
       ${topCta}
       ${renderSections(post.sections || [], action)}
+      ${nextStepsBlock(post)}
       ${bottomCta}
+      ${CLAIM_GUIDE_PATHS.has(`/blog/${post.slug}/`) || post.category === 'mineral-claims' ? jurisdictionNav(`/blog/${post.slug}/`) : ''}
       ${faqBlock(post.faqs)}
     </article>
     ${sidebar({ relatedHtml: related, compareHtml: COMP_LINKS, locationHtml, appHref: postApp, monitor: action.monitor, product: action.product })}
@@ -923,6 +978,7 @@ function buildBlogIndex() {
        exploration data into maps people can actually read.</p>
   </div>
   ${toc}
+  ${jurisdictionNav()}
   ${sections}
   <p class="index-foot">${articles.length} guides · <a href="/blog/how-to/">How-to guides</a> ·
      <a href="/blog/comparisons/">Software comparisons</a> · <a href="/sitemap.xml">Sitemap</a></p>
@@ -1005,6 +1061,7 @@ function buildSeoLandingPage(page, allLandingPages) {
       <p>${esc(page.ctaSummary || (page.slug === 'mineral-tenure-monitoring' ? 'Monitor up to 10 BC claims free and set reminders for their published good-to-dates.' : 'Find or upload your claims, choose an investor layout, and download your map.'))}</p>
       <a href="${esc(action.href)}">${esc(action.label)}</a>
     </div>`}
+    ${['bc-mineral-claims-map', 'mining-claim-search-by-company-name', 'mineral-tenure-monitoring'].includes(page.slug) ? jurisdictionNav(`/${page.slug}/`) : ''}
     ${faqBlock(page.faqs)}
     ${relatedHtml}
   </article>

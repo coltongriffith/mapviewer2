@@ -116,6 +116,13 @@ article strong{color:#142126}
 .location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
 .location-table tr:nth-child(even) td{background:#f6f8f7}
 /* Category hub */
+.jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
+article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
+.jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.jurisdiction-nav li{margin:0;font-size:15px;color:#142126}
+.jurisdiction-nav li span{color:#5f6e72;font-size:13px}
+.jurisdiction-nav li[aria-current] {font-weight:700}
+.jurisdiction-nav p{margin:0;font-size:14px}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;padding:24px 0 48px}
 .hub-card{border:1px solid #dde3e3;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:6px}
 .hub-card h3{font-size:0.95rem;font-weight:700;color:#142126}
@@ -229,6 +236,7 @@ article strong{color:#142126}
 <h2>Example: mapping a soil grid</h2><p>You have a 400-sample soil grid as a CSV with Sample ID, Lat, Long, and Au (ppb). Import it, map the coordinates, assign the Anomalies role, size the markers by the Au column so anomalies read instantly, label your top samples, add the claims boundary for context, and export Landscape 16:9. A spreadsheet becomes a presentation-ready anomaly map in a few minutes.</p>
 <h2>What the app does with your data</h2><div class="capability-box"><strong class="box-title">Can and cannot verify</strong><div><strong>Can:</strong> plot points from your coordinates and keep every column as a property for labels.<br><strong>Cannot:</strong> reproject from a local grid or UTM for you (convert to decimal degrees first), or validate the underlying assays/QA-QC. The map reflects exactly the data you import.</div></div>
 <h2>Related guides</h2><p>Use this with the <a href="/blog/how-to-make-a-drill-results-map/">drill results map guide</a> and the <a href="/blog/how-to-make-a-mining-claims-map/">mining claims map guide</a>, or import vector files with the <a href="/blog/how-to-import-geojson-mining-map/">GeoJSON / Shapefile guide</a>. Finish with the <a href="/blog/how-to-make-a-professional-exploration-map/">professional map guide</a>.</p>
+      
       <div class="inline-cta">
   <div class="inline-cta-copy">
     <strong>Turn your spreadsheet into a clean map.</strong>
@@ -236,6 +244,7 @@ article strong{color:#142126}
   </div>
   <a class="inline-cta-btn" href="/?intent=drill-results&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-import-csv-data-mining-map&amp;utm_content=bottom">Upload my data →</a>
 </div>
+      
       <section class="faq-section" aria-label="Frequently Asked Questions">
   <h2>Frequently Asked Questions</h2>
   <div class="faq-item">

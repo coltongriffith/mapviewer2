@@ -9,6 +9,9 @@ import { lazyGuarded } from '../utils/preloadGuard';
 
 // Guarded like the app's other lazy parts: a chunk gone after a deploy is retried, then recovered, never thrown.
 const LandingNew = lazyGuarded(() => import('./LandingNew'));
+// Claim-guide links in their own chunk too, so the editor and embed bundles
+// (which include this component) do not grow with the list.
+const LandingClaimGuides = lazyGuarded(() => import('./LandingClaimGuides'));
 
 const SHOWCASE = [
   {
@@ -342,6 +345,12 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
             </ul>
           </div>
         </section>
+
+        {/* ── Claim search guides, one per jurisdiction (shared/claimGuides.json,
+             the same list the blog's guides link to each other with) ─── */}
+        <Suspense fallback={null}>
+          <LandingClaimGuides />
+        </Suspense>
 
         {SHOW_SOCIAL_PROOF && (
           <section className="lm-proof lm-reveal" data-section="social-proof">

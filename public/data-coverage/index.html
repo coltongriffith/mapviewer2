@@ -116,6 +116,13 @@ article strong{color:#142126}
 .location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
 .location-table tr:nth-child(even) td{background:#f6f8f7}
 /* Category hub */
+.jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
+article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
+.jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.jurisdiction-nav li{margin:0;font-size:15px;color:#142126}
+.jurisdiction-nav li span{color:#5f6e72;font-size:13px}
+.jurisdiction-nav li[aria-current] {font-weight:700}
+.jurisdiction-nav p{margin:0;font-size:14px}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;padding:24px 0 48px}
 .hub-card{border:1px solid #dde3e3;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:6px}
 .hub-card h3{font-size:0.95rem;font-weight:700;color:#142126}
@@ -214,6 +221,7 @@ article strong{color:#142126}
 <h2>Empty, partial or unavailable results</h2><p>An empty response can mean no matching spelling, the wrong jurisdiction, an unsupported claim type or missing source records. A source outage is a different condition. Read any truncation or scope notice before treating a result as complete. Try a known identifier or consult the official registry; do not infer that ground is available from a missing polygon.</p>
 <h2>Uploaded files and sample maps</h2><p>Try the <a href="/blog/how-to-import-geojson-mining-map/">boundary import example</a> or the <a href="/blog/how-to-make-a-drill-results-map/">14-collar drill example</a>. Cedar Ridge and Aurora Ridge Minerals are fictional demonstrations. Sample assay labels are not exploration results. File imports preserve supplied geometry and attributes; the app does not certify coordinates or assays.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>File</th><th>What to supply</th><th>Coordinate handling</th></tr></thead><tbody><tr><td>GeoJSON / JSON</td><td>A FeatureCollection with geometry and properties</td><td>Use WGS84 longitude, latitude (EPSG:4326).</td></tr><tr><td>Zipped Shapefile</td><td>Matching .shp, .shx, .dbf and .prj files in one .zip</td><td>The .prj supplies the source projection for conversion.</td></tr><tr><td>KML / KMZ</td><td>Upload the .kml or compressed .kmz directly</td><td>KML uses geographic longitude/latitude.</td></tr><tr><td>CSV</td><td>A header row and a coordinate pair for each point</td><td>Use WGS84 decimal degrees; convert projected eastings/northings first.</td></tr></tbody></table></div>
 <h2>How we check guides and correct errors</h2><p>Exploration Maps prepares these product guides. We compare changed instructions with the current app and use reproducible samples or dated public-data searches for worked examples. Automated checks cover generated pages, links and core editor flows. These checks do not amount to a survey, a title opinion or an independent technical review.</p><p>Read <a href="/about/">about Exploration Maps</a>. Report an incorrect instruction or source to <a href="mailto:support@explorationmaps.com">support@explorationmaps.com</a>, including the page, jurisdiction and the step that failed. Please avoid sending confidential project files unless needed and agreed.</p>
+    
     
     
     

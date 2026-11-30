@@ -116,6 +116,13 @@ article strong{color:#142126}
 .location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
 .location-table tr:nth-child(even) td{background:#f6f8f7}
 /* Category hub */
+.jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
+article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
+.jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.jurisdiction-nav li{margin:0;font-size:15px;color:#142126}
+.jurisdiction-nav li span{color:#5f6e72;font-size:13px}
+.jurisdiction-nav li[aria-current] {font-weight:700}
+.jurisdiction-nav p{margin:0;font-size:14px}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;padding:24px 0 48px}
 .hub-card{border:1px solid #dde3e3;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:6px}
 .hub-card h3{font-size:0.95rem;font-weight:700;color:#142126}
@@ -245,6 +252,7 @@ article strong{color:#142126}
 <h2>About the data and what to disclose</h2><div class="capability-box"><strong class="box-title">Can and cannot verify</strong><div><strong>Can:</strong> plot the collars you provide, preserve your attributes, and label intercepts exactly as you enter them.<br><strong>Cannot:</strong> validate assays, QA/QC, or that an intercept is true width. The map reflects the data you import — make sure your disclosure follows your QP's guidance and applicable securities rules.</div></div>
 <h2>Related guides</h2><p>Continue with the <a href="/drill-results-map/">drill-results map tool</a>, the <a href="/blog/how-to-import-csv-data-mining-map/">CSV import guide</a>, and <a href="/blog/how-to-make-a-professional-exploration-map/">map layout and export guide</a>. For the same drilling in three dimensions, see <a href="/blog/how-to-make-a-3d-drill-hole-figure/">how to make a 3D drill hole figure</a>; for holes still at the lab, <a href="/blog/how-to-show-assays-pending-drill-holes/">how to show assays pending holes</a>.</p>
 <h2>How this guide was checked</h2><p>Prepared by <a href="/about/">Exploration Maps</a>. Workflow reviewed on September 15, 2026 against the current importer and editor. Demo files use fictional data; registry examples are dated observations. See our <a href="/data-coverage/">data coverage and methodology</a> for sources, freshness and limitations.</p>
+      <section class="next-steps" aria-labelledby="next-steps-title"><h2 id="next-steps-title">Where to go next</h2><ul><li>Work out a copper equivalent grade from prices and recoveries: <a href="/blog/copper-equivalent-cueq-formula-calculator/">CuEq formula and calculator</a>.</li><li>Label holes still waiting on assays: <a href="/blog/how-to-show-assays-pending-drill-holes/">Show assays-pending holes</a>.</li><li>Put the drilling in its land context with the claim boundaries: <a href="/blog/how-to-make-a-mining-claims-map/">How to make a mining claims map</a>.</li></ul></section>
       <div class="inline-cta">
   <div class="inline-cta-copy">
     <strong>Export a news-release figure.</strong>
@@ -252,6 +260,7 @@ article strong{color:#142126}
   </div>
   <a class="inline-cta-btn" href="/?intent=drill-results&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-make-a-drill-results-map&amp;utm_content=bottom">Upload my data →</a>
 </div>
+      
       <section class="faq-section" aria-label="Frequently Asked Questions">
   <h2>Frequently Asked Questions</h2>
   <div class="faq-item">
