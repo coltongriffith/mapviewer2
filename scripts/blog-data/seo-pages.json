@@ -363,7 +363,7 @@
     "fullTitle": "Drill Results Map Tool for Exploration Updates | Exploration Maps",
     "h1": "Drill Results Map Tool for Exploration Updates",
     "label": "Drill Results",
-    "metaDescription": "Create clear drillhole and assay maps for mining presentations, reports, news releases, and investor updates.",
+    "metaDescription": "Make a drill results map from a collar CSV: plot holes, label selected intercepts, add the claim boundary and export a figure for news releases and decks.",
     "intro": "Turn a drill collar CSV into a map with hole locations, selected result labels and a property boundary. Use the downloadable 14-hole example to try the workflow, then import your own reviewed collar and assay data.",
     "softwareApp": false,
     "sections": [

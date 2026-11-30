@@ -43,7 +43,9 @@ describe('marketing images', () => {
 
   it('the homepage structured data names the new features', () => {
     const ld = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(read('index.html'))[1]);
-    const app = ld['@graph'].find((n) => n['@type'] === 'SoftwareApplication');
-    expect(app.featureList).toEqual(expect.arrayContaining(['3D drill hole figures and block sections', 'Company workspace for properties, maps, 3D figures and data']));
+    // A Service, not a SoftwareApplication: Google's Software App rich result
+    // needs ratings the site does not have, so that node was always an error.
+    const app = ld['@graph'].find((n) => n['@type'] === 'Service');
+    expect(app.serviceType).toEqual(expect.arrayContaining(['3D drill hole figures and block sections', 'Company workspace for properties, maps, 3D figures and data']));
   });
 });

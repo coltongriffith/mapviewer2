@@ -255,11 +255,32 @@ article strong{color:#142126}
 
 // ─── Page shell ───────────────────────────────────────────────────────────────
 
-function pageShell({ title, description, canonical, schema, body, noindex = false, fullTitle = null, ogType = 'article', ogImage = OG_IMAGE, action = contentAction({ slug: canonical.split('/').filter(Boolean).at(-1) }), extraCss = '' }) {
+// Search results cut titles at ~60 characters (Ahrefs flags longer ones). The
+// brand suffix goes first when space is short; a title still too long fails
+// the build so it gets a deliberate seoTitle rather than a silent truncation.
+const MAX_TITLE = 60;
+function fitTitle(tag, canonical) {
+  if (tag.length <= MAX_TITLE) return tag;
+  const suffix = ` | ${SITE_NAME}`;
+  const bare = tag.endsWith(suffix) ? tag.slice(0, -suffix.length) : tag;
+  if (bare.length <= MAX_TITLE) return bare;
+  throw new Error(`Title over ${MAX_TITLE} characters (${bare.length}) on ${canonical}: "${bare}". Give the page a shorter seoTitle.`);
+}
+
+// Meta descriptions are kept to 120–155 characters: shorter ones waste the
+// snippet, longer ones are cut off. Enforced at build time for indexable pages.
+function checkDescription(description, canonical) {
+  const n = String(description || '').length;
+  if (n < 120 || n > 155) throw new Error(`Meta description is ${n} characters on ${canonical} (needs 120–155): "${description}"`);
+}
+
+function pageShell({ title, description, canonical, schema, body, noindex = false, fullTitle = null, seoTitle = null, ogType = 'article', ogImage = OG_IMAGE, action = contentAction({ slug: canonical.split('/').filter(Boolean).at(-1) }), extraCss = '' }) {
   // fullTitle overrides the default "<title> | SITE_NAME" pattern, used by
-  // landing pages whose exact title tag is specified verbatim.
-  const titleTag = fullTitle || `${title} | ${SITE_NAME}`;
-  const ogTitle = fullTitle || title;
+  // landing pages whose exact title tag is specified verbatim. seoTitle is a
+  // shorter title tag for a page whose H1 is too long for one.
+  const titleTag = noindex ? (fullTitle || `${title} | ${SITE_NAME}`) : fitTitle(seoTitle || fullTitle || `${title} | ${SITE_NAME}`, canonical);
+  if (!noindex) checkDescription(description, canonical);
+  const ogTitle = seoTitle || fullTitle || title;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -542,22 +563,34 @@ function contentDate(value) {
   return value;
 }
 
-function articleSchema(title, description, url, publishedDate, updatedDate) {
+// The date a post last changed: its updatedDate, or its publication date if it
+// has never been revised. The visible "Updated" line and the schema's
+// dateModified both come from here, so they cannot disagree.
+function modifiedDate(post) {
+  return contentDate(post.updatedDate) || contentDate(post.publishedDate);
+}
+
+function articleSchema(post, url) {
   return {
     '@type': 'Article',
-    headline: title,
-    description,
+    headline: post.title,
+    description: post.metaDescription,
     url,
-    datePublished: contentDate(publishedDate),
-    dateModified: contentDate(updatedDate),
+    image: post.ogImage ? `${SITE}${post.ogImage}` : OG_IMAGE,
+    datePublished: contentDate(post.publishedDate),
+    dateModified: modifiedDate(post),
     author: { '@type': 'Organization', name: SITE_NAME, url: SITE },
-    publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE },
+    publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE, logo: { '@type': 'ImageObject', url: `${SITE}/og-image.png` } },
   };
 }
 
+// Visible dates under the title. "Updated" is always shown and always equals
+// the schema's dateModified; "Published" is added when it differs.
 function postDates(post) {
-  return [['Published', contentDate(post.publishedDate)], ['Updated', contentDate(post.updatedDate)]]
-    .filter(([, date]) => date)
+  const published = contentDate(post.publishedDate);
+  const modified = modifiedDate(post);
+  return [published && published !== modified && ['Published', published], modified && ['Updated', modified]]
+    .filter(Boolean)
     .map(([label, date]) => `<span class="post-date">· ${label} <time datetime="${date}">${formatDate(date)}</time></span>`).join(' ');
 }
 
@@ -653,7 +686,7 @@ function buildHowToPage(post, allPosts) {
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
-      articleSchema(post.title, post.metaDescription, url, post.publishedDate, post.updatedDate),
+      articleSchema(post, url),
       // Explainers (a formula, a method) are not procedures; they set howTo:false
       // so they carry Article markup only rather than a HowTo of their headings.
       post.faqSchema && post.faqs?.length && faqSchema(post.faqs),
@@ -709,7 +742,7 @@ function buildHowToPage(post, allPosts) {
 </div>`;
 
   return pageShell({
-    title: post.title, fullTitle: post.fullTitle, description: post.metaDescription,
+    title: post.title, fullTitle: post.fullTitle, seoTitle: post.seoTitle, description: post.metaDescription,
     canonical: url, schema, body, action, ...(post.ogImage ? { ogImage: `${SITE}${post.ogImage}` } : {}),
     ...(post.searchBox ? { extraCss: SEARCH_BOX_CSS } : {}),
   });
@@ -734,7 +767,7 @@ function buildCompPage(post, allPosts) {
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
-      articleSchema(post.title, post.metaDescription, url, post.publishedDate, post.updatedDate),
+      articleSchema(post, url),
       breadcrumbSchema(post.title, url),
     ],
   };
@@ -768,7 +801,7 @@ function buildCompPage(post, allPosts) {
 </div>`;
 
   return pageShell({
-    title: post.title, fullTitle: post.fullTitle, description: post.metaDescription,
+    title: post.title, fullTitle: post.fullTitle, seoTitle: post.seoTitle, description: post.metaDescription,
     canonical: url, schema, body, ...(compAction.product ? { action: compAction } : {}),
     ...(post.ogImage ? { ogImage: `${SITE}${post.ogImage}` } : {}),
   });
@@ -900,15 +933,19 @@ function buildBlogIndex() {
 
 // ─── SEO landing pages (top-level, e.g. /mining-map-software/) ─────────────────
 
-function softwareAppSchema(name, description, url) {
+// Product pages describe the app as a Service, not a SoftwareApplication.
+// Google's Software App rich result requires aggregateRating or review, which
+// this site has none of and will not invent; every SoftwareApplication node
+// was a rich-result error (Ahrefs: 7, Nov 2026). Service has no Google rich
+// result to fail, and still states what the product is and who provides it.
+function serviceSchema(name, description, url) {
   return {
-    '@type': 'SoftwareApplication',
+    '@type': 'Service',
     name,
     description,
     url,
-    applicationCategory: 'BusinessApplication',
-    operatingSystem: 'Web browser',
-    publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE },
+    serviceType: 'Web-based mapping software for mineral exploration',
+    provider: { '@type': 'Organization', name: SITE_NAME, url: SITE },
   };
 }
 
@@ -926,7 +963,7 @@ function buildSeoLandingPage(page, allLandingPages) {
 
   const graph = [];
   if (page.softwareApp) {
-    graph.push(softwareAppSchema(page.h1, page.metaDescription, url));
+    graph.push(serviceSchema(page.h1, page.metaDescription, url));
   }
   graph.push({
     '@type': 'BreadcrumbList',
@@ -1045,6 +1082,11 @@ function buildRedirects() {
   for (const p of redirectMap.patterns) {
     out.push({ source: `${p.source}{/}?`, destination: p.destination, permanent: true });
   }
+  // Trailing-slash and /index.html forms to the canonical URL. Verbatim: see
+  // `_canonical_comment` in redirects.json for why no `{/}?` is appended.
+  for (const c of redirectMap.canonical || []) {
+    out.push({ source: c.source, destination: c.destination, permanent: true });
+  }
   return out;
 }
 
@@ -1133,7 +1175,7 @@ async function main() {
     slug: 'comparisons',
     label: 'Software Comparisons',
     title: 'Mining Map Software Comparisons',
-    description: 'Side-by-side comparisons of Exploration Maps vs ArcGIS, QGIS, and other tools for junior mining exploration companies.',
+    description: 'Side-by-side comparisons of Exploration Maps vs ArcGIS, QGIS, MapInfo and Leapfrog Viewer for junior mining claim maps, drill figures and decks.',
     body: `<div class="hub-grid">${compPosts.map(p => `
 <div class="hub-card">
   <h3>${esc(p.title)}</h3>

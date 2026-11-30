@@ -29,7 +29,7 @@ test('/3d is indexable, canonical, and has readable text beside the WebGL figure
   await expect(about).toBeVisible();
   await expect(about.getByRole('link', { name: /How to make a 3D drill hole figure/ })).toHaveAttribute('href', '/blog/how-to-make-a-3d-drill-hole-figure/');
   const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').first().textContent());
-  expect(ld['@graph'].find(n => n['@type'] === 'SoftwareApplication').offers.price).toBe('0');
+  expect(ld['@graph'].find(n => n['@type'] === 'Service').offers.price).toBe('0');
 });
 
 test('the IndexNow key file is served as plain text', async ({ request }) => {

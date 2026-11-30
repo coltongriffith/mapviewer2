@@ -2608,7 +2608,7 @@
     "slug": "bc-mineral-titles-online-guide",
     "category": "mineral-claims",
     "title": "BC Mineral Titles Online (MTO): How to Find, Map and Monitor Mineral Claims",
-    "metaDescription": "Step-by-step guide to BC Mineral Titles Online (MTO): search claims, check owners and good-to dates, and map tenures.",
+    "metaDescription": "Step-by-step guide to BC Mineral Titles Online (MTO): search claims by owner or tenure number, check good-to dates and holders, then map the tenures.",
     "cardSummary": "What MTO is, what it is authoritative for, and how to search, map and monitor BC mineral claims around it.",
     "directAnswer": "Mineral Titles Online (MTO) is the Province of British Columbia's official system for acquiring and administering mineral, placer and coal titles. It is where claims are staked, maintained, transferred and paid for, and it is the authoritative record of who holds a title and when it expires. Exploration Maps does not replace MTO — it reads the province's public tenure dataset so you can search claims by tenure number or registered owner, map them, and track good-to-dates, then sends you back to MTO for anything that governs a transaction or a deadline.",
     "ctaBottom": {
@@ -3300,7 +3300,7 @@
     "howTo": false,
     "ogImage": "/og/3d.png",
     "title": "Copper Equivalent (CuEq) Formula and Calculator for Drill Results",
-    "metaDescription": "The CuEq formula explained: unit conversions, metal prices and recoveries, worked copper-gold-silver examples, gold equivalent (AuEq), and a free calculator.",
+    "metaDescription": "What CuEq means and how to calculate it: the copper equivalent formula with unit conversions, prices and recoveries, worked examples and a free calculator.",
     "cardSummary": "How a copper equivalent grade is calculated, with unit conversions, recoveries, worked examples and AuEq.",
     "directAnswer": "CuEq (%) = Cu (%) + the sum of factor × grade for each other metal. Each factor is that metal's recovered value per unit of grade divided by the recovered value of 1% copper. At US$4.50/lb copper and US$3,000/oz gold, with 90% copper and 80% gold recovery, the gold factor is 0.864, so 0.45% Cu with 0.30 g/t Au is 0.71% CuEq. Wherever a CuEq number appears, state the prices, recoveries and formula behind it.",
     "publishedDate": "2026-10-20",
@@ -3472,7 +3472,8 @@
         "q": "How is AuEq different from CuEq?",
         "a": "Only the base metal changes. AuEq divides each metal's recovered value by the recovered value of 1 g/t gold and is reported in g/t; CuEq divides by the recovered value of 1% copper and is reported in percent."
       }
-    ]
+    ],
+    "seoTitle": "What Is CuEq? Copper Equivalent Formula & Calculator"
   },
   {
     "slug": "grade-shells-from-drill-assays",
@@ -3577,7 +3578,8 @@
         "q": "Can I show a shell from our geological model instead?",
         "a": "Yes. Export it as an OBJ mesh and load it as a model shape. It is drawn as supplied; label it with what it is and who built it."
       }
-    ]
+    ],
+    "seoTitle": "Grade Shells from Drill Assays: An Exploratory Envelope"
   },
   {
     "slug": "drill-hole-cross-sections-vs-3d-block-figures",
@@ -3586,7 +3588,7 @@
     "howTo": false,
     "ogImage": "/og/3d.png",
     "title": "Drill Hole Cross Sections vs 3D Block Figures for Investor Presentations",
-    "metaDescription": "When a drill hole cross section beats a 3D block figure in an investor deck or news release, when it is the reverse, and how to use both without misleading.",
+    "metaDescription": "When a drill hole cross section beats a 3D block figure in an investor deck or news release, when the reverse is true, and how to use both honestly.",
     "cardSummary": "What sections and 3D block figures each show well, their traps, and which to use in a release or a deck.",
     "directAnswer": "Use a cross section when the story is depth and continuity along one line: how far an intercept extends, how holes connect, what sits below the last result. Use a 3D block figure when the story is the whole program in its setting: how many holes, which directions, how the zone sits under the terrain. Most drill releases and decks are clearest with both, made from the same data and style, plus a plan map that shows where the section line runs.",
     "publishedDate": "2026-10-20",
@@ -3735,7 +3737,8 @@
         "q": "Can I make both figures from the same files?",
         "a": "Yes. In Exploration Maps 3D the 3D figure and section A–A′ come from the same collars, surveys and assays and share colours, callouts and export size."
       }
-    ]
+    ],
+    "seoTitle": "Drill Cross Sections vs 3D Block Figures for Investors"
   },
   {
     "slug": "how-to-show-assays-pending-drill-holes",
@@ -3908,7 +3911,8 @@
         "q": "Is this guide NI 43-101 compliance advice?",
         "a": "No. It describes figure clarity only. Disclosure requirements sit with the issuer and its Qualified Person."
       }
-    ]
+    ],
+    "seoTitle": "How to Show Assays Pending Holes on Drill Figures"
   },
   {
     "slug": "investor-map-figure-design-junior-mining",

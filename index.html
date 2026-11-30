@@ -64,21 +64,23 @@
       }
     },
     {
-      "@type": "SoftwareApplication",
+      "@type": "WebSite",
+      "@id": "https://www.explorationmaps.com/#website",
       "name": "Exploration Maps",
-      "publisher": { "@id": "https://www.explorationmaps.com/#organization" },
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Web",
+      "url": "https://www.explorationmaps.com/",
+      "publisher": {
+        "@id": "https://www.explorationmaps.com/#organization"
+      }
+    },
+    {
+      "@type": "Service",
+      "name": "Exploration Maps",
+      "provider": {
+        "@id": "https://www.explorationmaps.com/#organization"
+      },
       "url": "https://www.explorationmaps.com",
       "description": "Create investor-ready mining exploration maps — claims, drillholes, targets — and export as PNG, SVG, or PDF in minutes. No GIS experience required.",
-      "offers": [
-        { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD" },
-        { "@type": "Offer", "name": "Pro (monthly)", "price": "29", "priceCurrency": "USD",
-          "priceSpecification": { "@type": "UnitPriceSpecification", "price": "29", "priceCurrency": "USD", "billingDuration": 1, "billingIncrement": 1, "unitCode": "MON" } },
-        { "@type": "Offer", "name": "Pro (annual)", "price": "290", "priceCurrency": "USD",
-          "priceSpecification": { "@type": "UnitPriceSpecification", "price": "290", "priceCurrency": "USD", "billingDuration": 1, "billingIncrement": 1, "unitCode": "ANN" } }
-      ],
-      "featureList": [
+      "serviceType": [
         "Mining claims map creation",
         "Drill results map with callout labels",
         "NI 43-101-ready figure layouts",
@@ -88,6 +90,42 @@
         "Live share links and embeds for 3D figures",
         "Company workspace for properties, maps, 3D figures and data",
         "No GIS training required"
+      ],
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Free",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro (monthly)",
+          "price": "29",
+          "priceCurrency": "USD",
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "price": "29",
+            "priceCurrency": "USD",
+            "billingDuration": 1,
+            "billingIncrement": 1,
+            "unitCode": "MON"
+          }
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro (annual)",
+          "price": "290",
+          "priceCurrency": "USD",
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "price": "290",
+            "priceCurrency": "USD",
+            "billingDuration": 1,
+            "billingIncrement": 1,
+            "unitCode": "ANN"
+          }
+        }
       ]
     }
   ]

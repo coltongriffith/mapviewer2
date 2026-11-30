@@ -29,14 +29,16 @@ for (const f of ['sitemap.xml', 'sitemap-companies.xml']) {
 }
 
 const attr = (html, re) => (html.match(re) || [])[1];
-const metaName = (html, n) => attr(html, new RegExp(`<meta[^>]+name=["']${n}["'][^>]+content=["']([^"']*)["']`, 'i'))
-  ?? attr(html, new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]+name=["']${n}["']`, 'i'));
-const metaProp = (html, n) => attr(html, new RegExp(`<meta[^>]+property=["']${n}["'][^>]+content=["']([^"']*)["']`, 'i'))
-  ?? attr(html, new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]+property=["']${n}["']`, 'i'));
+// Attribute values are double-quoted by every generator here; an apostrophe
+// inside a value must not end it.
+const metaAttr = (html, key, n) => attr(html, new RegExp(`<meta[^>]+${key}="${n}"[^>]+content="([^"]*)"`, 'i'))
+  ?? attr(html, new RegExp(`<meta[^>]+content="([^"]*)"[^>]+${key}="${n}"`, 'i'));
+const metaName = (html, n) => metaAttr(html, 'name', n);
+const metaProp = (html, n) => metaAttr(html, 'property', n);
 const decode = (s) => (s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&middot;/g, '·').replace(/&mdash;/g, '—').replace(/&ndash;/g, '–');
 
 function words(html) {
-  const body = (html.match(/<body[^>]*>([\s\S]*)<\/body>/i) || [, html])[1]
+  const body = (html.match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? html)
     .replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<(nav|header|footer)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ');
   return decode(body).split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
