@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 122640)
+Total output lines: 8684
+
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { lazyGuarded, recoverFromStaleChunk } from './utils/preloadGuard';
 import { isChunkLoadError, retryImport } from '../shared/chunkErrors.js';
@@ -685,6 +688,7 @@ export default function App({ initialAction = null }) {
   const [showBrandKitManager, setShowBrandKitManager] = useState(false);
   const [showAuthFromGate, setShowAuthFromGate] = useState(false);
   const accountSaveTicketRef = useRef(null);
+  const signupHandoffModuleRef = useRef(null);
   // Set when a visitor arrives from a company page's "Claim this page" CTA
   // (/?claims=TICKER&claim=1). After their claims load we prompt account
   // creation — claiming a company map is the natural moment to ask for an account.
@@ -3591,7 +3595,15 @@ export default function App({ initialAction = null }) {
     const demo = params.get('demo');
     // A sign-in link sent from the export gate carries the map it was sent
     // from (utils/signupHandoff.js); claimed once the account is signed in.
-    if (params.get('handoff')) import('./utils/signupHandoff').then((m) => m.captureHandoffToken(params));
+    if (params.get('handoff')) {
+      // Share one promise with the authenticated claim effect below. Without
+      // this ordering, a fast restored session can try to take the token before
+      // the lazy module has copied it out of the URL.
+      signupHandoffModuleRef.current = import('./utils/signupHandoff').then((m) => {
+        m.captureHandoffToken(params);
+        return m;
+      });
+    }
     if (!intent && !demo) return;
     try { window.history.replaceState({}, '', '/'); } catch { /* noop */ }
     if (demo) {
@@ -4902,207 +4914,7 @@ export default function App({ initialAction = null }) {
     if (format !== 'pdf' && (user || getLastLeadEmail())) {
       handleExport(format, { noWatermark: true });
     } else {
-      setPendingExportFormat(format);
-      setShowExportModal(true);
-      // The export gate is the strongest natural signup moment — measure how
-      // often it's seen so we can separate a traffic problem from a conversion one.
-      trackEvent('export_gate_shown', { format, signedIn: Boolean(user) }, user?.id);
-    }
-  };
-
-  // Resumes an export that was interrupted by the Pro paywall, once
-  // entitlements actually reflect the new plan. Waiting on `entitlements`
-  // itself (rather than firing right after the checkout-success handler
-  // above) avoids resuming with the stale, pre-upgrade entitlements that
-  // effect closed over on mount.
-  useEffect(() => {
-    if (!pendingProGateExport) return;
-    if (!canExportFormat(entitlements, pendingProGateExport)) return;
-    const format = pendingProGateExport;
-    setPendingProGateExport(null);
-    handleExportClick(format);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingProGateExport, entitlements]);
-
-  // The map travels with the sign-in link, so it is waiting in the account
-  // even when the email opens in a different browser from this one.
-  const linkTarget = async (email, extras = null) => {
-    const { stashSignupHandoff, handoffRedirectPath } = await import('./utils/signupHandoff');
-    return handoffRedirectPath(await stashSignupHandoff({ email, payload: project, projectName, extras }));
-  };
-
-  const sendExportLink = async (email) => {
-    setExportLinkStatus({ email, state: 'sending' });
-    try {
-      await signInWithMagicLink(email, { resumeEditor: true, redirectPath: await linkTarget(email) });
-      setExportLinkStatus({ email, state: 'sent' });
-    } catch {
-      setExportLinkStatus({ email, state: 'failed' });
-    }
-  };
-
-  const sendFullResLink = async (email) => {
-    queueFullResExport({ requestedPx: fullResOffer?.requestedPx });
-    saveDraft({ payload: project, projectId, projectName });
-    trackEvent('fullres_offer_sent', {}, null);
-    // The export gate may have just sent this address a link; that one works.
-    if (exportLinkStatus?.email === email && ['sending', 'sent'].includes(exportLinkStatus.state)) {
-      setFullResLink({ email, state: 'sent' });
-      return;
-    }
-    saveLead({ email, projectTitle: project.layout?.title || '' });
-    setFullResLink({ email, state: 'sending' });
-    try {
-      const redirectPath = await linkTarget(email, { fullResPx: Math.round(fullResOffer?.requestedPx) || null });
-      await signInWithMagicLink(email, { resumeEditor: true, context: 'fullres_export', redirectPath });
-      setFullResLink({ email, state: 'sent' });
-    } catch {
-      setFullResLink({ email, state: 'failed' });
-    }
-  };
-
-  const spendFullResCredit = () => {
-    setFullResOffer(null);
-    handleExport('png', { noWatermark: true, fullResCredit: true });
-  };
-
-  // Back from the sign-in link with a full-resolution export waiting.
-  useEffect(() => {
-    if (!user || screen !== 'editor') return;
-    const pending = loadFullResExport();
-    if (!pending) return;
-    if (entitlements.clean_export || fullResCreditUsed(user)) { clearFullResExport(); return; }
-    setFullResOffer({ mode: 'credit', requestedPx: pending.requestedPx, allowedPx: entitlements.max_export_pixels, returning: true });
-    trackEvent('fullres_offer_shown', { mode: 'returning', requested_px: pending.requestedPx }, user.id);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, screen]);
-
-  // Back from a sign-in link that carries a map (utils/signupHandoff.js).
-  // Opened in the browser that sent it, the draft is already here and the
-  // local-to-cloud migration saves it, so the copy on the server is only
-  // discarded. Opened anywhere else, the map is saved to the account and opened.
-  useEffect(() => {
-    if (!user || !supabase) return;
-    (async () => {
-      const { takePendingHandoff, claimSignupHandoff } = await import('./utils/signupHandoff');
-      const pending = takePendingHandoff();
-      if (!pending) return;
-      const claimed = await claimSignupHandoff(pending.token).catch(() => null);
-      if (!claimed || pending.sameBrowser) return;
-      const name = claimed.projectName || claimed.payload?.layout?.title || 'Untitled map';
-      trackEvent('signup_handoff_claimed', { layers: claimed.payload?.layers?.length || 0 }, user.id);
-      try {
-        const saved = await saveCloudProject({ id: null, name, payload: claimed.payload, silent: true });
-        await openProjectFromRecent({ id: saved.id, name, payload: claimed.payload, revision: saved.revision ?? null });
-        listCloudProjects().then(setRecentProjects).catch(() => {});
-        setUploadStatus({ type: 'success', message: `Your map from before you signed in is saved to your account: ${name}` });
-      } catch {
-        // Not saved (e.g. the plan's map limit): still open it, unsaved.
-        saveCoordRef.current.switchWorkspace();
-        resetHistory();
-        skipAutoFitRef.current = true;
-        setProject(claimed.payload);
-        setProjectId(null);
-        setProjectName(name);
-        setUploadStatus({ type: 'info', message: 'Your map from before you signed in is open. Save it to keep it in your account.' });
-      }
-      setScreen('editor');
-      const px = claimed.extras?.fullResPx;
-      if (px && !entitlements.clean_export && !fullResCreditUsed(user)) {
-        setFullResOffer({ mode: 'credit', requestedPx: px, allowedPx: entitlements.max_export_pixels, returning: true });
-        trackEvent('fullres_offer_shown', { mode: 'returning', requested_px: px }, user.id);
-      }
-    })();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
-
-  const handleExportModalConfirm = async (email, extraOpts = {}) => {
-    setShowExportModal(false);
-    saveLead({ email, projectTitle: project.layout?.title || '' });
-    // Anonymous export: fire a no-password magic link alongside the clean
-    // download so the same email that unlocked the watermark also creates a
-    // saved account. Fire-and-forget — never hold the user's export hostage to
-    // the email round-trip.
-    if (!user && email) {
-      trackEvent('export_gate_signup_started', { format: pendingExportFormat }, null);
-      sendExportLink(email);
-      // They just got a sign-in link — don't also fire the post-export nudge.
-      try { sessionStorage.setItem('em_post_export_nudge', '1'); } catch { /* noop */ }
-    }
-    await handleExport(pendingExportFormat, { noWatermark: true, ...extraOpts });
-  };
-
-  const handleExportModalWithWatermark = () => {
-    setShowExportModal(false);
-    handleExport(pendingExportFormat, { noWatermark: false });
-  };
-
-
-  const captureAndStoreThumbnail = (id, isCloud) => {
-    if (!id || !mapContainerRef.current || !leafletMapRef.current) return;
-    captureProjectThumbnail({
-      mapContainer: mapContainerRef.current,
-      project,
-      map: leafletMapRef.current,
-    }).then((thumbnail) => {
-      if (!thumbnail) return;
-      if (isCloud) {
-        updateProjectThumbnail(id, thumbnail).catch(() => {});
-      } else {
-        updateProjectThumbnailRecord(id, thumbnail);
-      }
-      setRecentProjects((prev) => prev.map((p) => (p.id === id ? { ...p, thumbnail } : p)));
-    }).catch(() => {});
-  };
-
-  const saveCurrentProject = async (nextName = null, accountSave = null) => {
-    const nameToSave = (nextName || (accountSave ? mapName(accountSave.projectName, accountSave.payload?.layout?.title) : currentMapName)).trim();
-    if (user && !accountSave && projectId && projectHome?.readOnly) {
-      setUploadStatus({ type: 'error', message: `View only: changes to ${projectHome.propertyName || projectHome.orgName} maps are not saved. Use Save As for a personal copy.` });
-      return { status: 'error', err: new Error('This map is view only. Use saveAs for a personal copy.') };
-    }
-    if (user) {
-      // Snapshot + ticket BEFORE the await: edits made while the save is in
-      // flight must not be masked (dirty stays set), and a workspace switch
-      // mid-save must detach this completion entirely.
-      const payloadToSave = accountSave?.payload || project;
-      const snapshot = JSON.stringify(payloadToSave);
-      const ticket = accountSave?.ticket || saveCoordRef.current.begin();
-      // Pass projectId as-is: when it's null (a new or deep-linked map),
-      // saveCloudProject INSERTS a fresh row and returns its id. Fabricating
-      // a random id here would send it down the UPDATE path, which matches no
-      // row and silently saves nothing while the UI reports success.
-      // Serialized with autosave so both never send the same expectedRevision
-      // (that made this tab's own saves look like a conflict from elsewhere).
-      // The revision is recorded inside the callbacks, before the next queued
-      // save reads it.
-      const outcome = await saveCoordRef.current.serialize(() => runGuardedSave({
-        ticket,
-        snapshot,
-        doSave: () => saveCloudProject({ id: accountSave ? null : projectId, name: nameToSave, payload: payloadToSave, expectedRevision: accountSave ? null : projectRevisionRef.current }),
-        getCurrentSerialized: () => lastSerializedRef.current,
-        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; setIsDirty(false); },
-        onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; },
-        onError: (err) => {
-          if (err?.code === 'SAVE_CONFLICT') {
-            setSaveConflict({ name: nameToSave });
-            setUploadStatus({ type: 'error', message: 'This project was changed elsewhere. Reload it, or choose Overwrite to keep this version.' });
-          } else if (err?.code === 'ORG_READ_ONLY') {
-            setProjectHome((h) => (h ? { ...h, readOnly: true } : h));
-            setUploadStatus({ type: 'error', message: err.message });
-          } else {
-            setUploadStatus({ type: 'error', message: `Cloud save failed: ${err.message}. Your work is still saved in this browser.` });
-          }
-        },
-      }));
-      if ((outcome.status === 'saved' || outcome.status === 'saved-but-dirty') && ticket.stillCurrent()) {
-        const cloudId = outcome.result.id;
-        setProjectId(cloudId);
-        setProjectName(nameToSave);
-        const pending = loadAccountSave();
-        const requested = accountSaveTicketRef.current;
-        if (pending && (JSON.stringify(pending.payload) === snapshot
-          || (requested?.nonce === pending.nonce && requested.ticket.stillCurrent()))) clearAccountSave(pending.nonce);
+      setPendi…2640 tokens truncated…ng.nonce && requested.ticket.stillCurrent()))) clearAccountSave(pending.nonce);
         saveDraft({ payload: payloadToSave, projectId: cloudId, projectName: nameToSave });
         listCloudProjects().then(setRecentProjects).catch(() => {});
         setUploadStatus({ type: 'success', message: projectHome?.propertyName && projectId === cloudId ? `Saved to ${projectHome.propertyName}: ${nameToSave}` : `Saved to cloud: ${nameToSave}` });
