@@ -21,6 +21,15 @@
         "html": "Most exploration programs need a few recurring map types, and Exploration Maps handles each one. A <a href=\"/bc-mineral-claims-map/\">claims map</a> shows the land position and tenure outline. A <a href=\"/drill-results-map/\">drill results map</a> shows collars, intercepts, and assay highlights. A target map shows priority areas and anomalies over the claim block. A project overview, or location map, places the property in its regional and infrastructure context. You can build all of these from the same imported data and reuse a consistent style across them."
       },
       {
+        "h2": "Example maps made with Exploration Maps",
+        "image": {
+          "src": "/gallery/claims.png",
+          "alt": "Cedar Ridge sample claims map: mineral claims block on a light basemap with a land-position inset, legend, scale bar and branded title bar",
+          "caption": "Claims and land position, from the built-in sample project. All names are fictional."
+        },
+        "html": "Each map type opens as a finished example you can restyle: <a href=\"/?demo=claims&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=mining-map-software\">claims and land position</a>, <a href=\"/?demo=drill_plan&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=mining-map-software\">drill results</a>, <a href=\"/?demo=target&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=mining-map-software\">target generation</a>, <a href=\"/?demo=regional&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=mining-map-software\">regional location</a> and <a href=\"/?demo=infrastructure&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=mining-map-software\">infrastructure and access</a>. For drill holes in three dimensions, <a href=\"/3d\">Exploration Maps 3D</a> builds a 3D figure and section from the same collar, survey and assay files."
+      },
+      {
         "h2": "From data to investor decks, websites, reports, and news releases",
         "body": "Once a map is styled, you export it for the channel you need: a 16:9 PNG for an investor deck or PowerPoint slide, a high-resolution image for a company website, a print-ready PDF figure for a technical report, or a clear graphic for a drill-result news release. Because the underlying project is saved, you can update the data and re-export the same map layout when results change, keeping every channel consistent."
       },
@@ -68,6 +77,14 @@
           ]
         },
         "html": "A map that shows all six at once usually communicates less than one that shows three. See <a href=\"/blog/how-to-make-a-professional-exploration-map/\">how to make a professional exploration map</a> for the layout elements that go around them."
+      },
+      {
+        "h2": "Claim data from public registries",
+        "html": "Claim search reads each jurisdiction's public tenure data: British Columbia, Ontario, Quebec, Saskatchewan, Manitoba, Newfoundland and Labrador and Yukon. Each has a guide to its registry, starting from <a href=\"/blog/canadian-mineral-claim-registries/\">the Canadian claim registries compared</a>. Registry data can lag the official record, so every map points back to the registry to confirm ownership, status and deadlines."
+      },
+      {
+        "h2": "How it compares with desktop GIS",
+        "html": "Exploration Maps does one job: turning exploration data into a finished figure. Desktop GIS does analysis it does not attempt. The comparisons set out where each fits: <a href=\"/blog/exploration-maps-vs-qgis/\">vs QGIS</a>, <a href=\"/blog/exploration-maps-vs-arcgis/\">vs ArcGIS</a>, <a href=\"/blog/exploration-maps-vs-mapinfo/\">vs MapInfo</a>, <a href=\"/blog/exploration-maps-3d-vs-leapfrog-viewer-geoscience-analyst/\">3D vs Leapfrog Viewer and Geoscience ANALYST</a>, and the <a href=\"/blog/best-mining-map-software-junior-exploration/\">mining map software round-up</a>."
       }
     ],
     "disclaimer": null,
@@ -83,6 +100,22 @@
       {
         "q": "What can I export?",
         "a": "You can export PNG images for presentations and websites and print-ready PDFs for technical reports. Common ratios such as 16:9 landscape and letter portrait are available for decks and report figures."
+      },
+      {
+        "q": "How much does it cost?",
+        "a": "You can start free. Free PNG exports carry a small Exploration Maps credit. Pro removes the credit and adds HD, SVG and PDF export for US$29 a month or US$290 a year."
+      },
+      {
+        "q": "Which jurisdictions can I search for mineral claims?",
+        "a": "British Columbia, Ontario, Quebec, Saskatchewan, Manitoba (claim-number lookup), Newfoundland and Labrador, and Yukon quartz claims, each from its public tenure data. You can also upload claim files from any jurisdiction."
+      },
+      {
+        "q": "Can it make 3D drill hole figures?",
+        "a": "Yes. Exploration Maps 3D, in beta, turns collar, survey and assay files into a 3D drill hole figure and cross-section for news releases and investor presentations."
+      },
+      {
+        "q": "Is it a replacement for QGIS or ArcGIS?",
+        "a": "Not for GIS analysis. It is built for producing finished claim, drill, target and location figures quickly. Many teams keep a desktop GIS for analysis and use Exploration Maps for the figures."
       }
     ],
     "related": [
@@ -92,7 +125,8 @@
       "drill-results-map",
       "shapefile-to-map"
     ],
-    "updatedDate": "2026-09-05"
+    "updatedDate": "2026-11-30",
+    "faqSchema": true
   },
   {
     "slug": "bc-mineral-claims-map",
@@ -148,7 +182,14 @@
       "mining-claim-search-by-company-name",
       "mining-map-software"
     ],
-    "updatedDate": "2026-09-05"
+    "updatedDate": "2026-11-30",
+    "searchBox": {
+      "region": "british-columbia",
+      "label": "Search BC mineral claims by owner, tenure number or area",
+      "placeholder": "e.g. Teck, 1044501, or 56.6, -130.4",
+      "note": "Free · no login · public registry data (live DataBC tenure query, verify in MTO)"
+    },
+    "actionLabel": "Search claims →"
   },
   {
     "slug": "mining-claim-search-by-company-name",
@@ -360,11 +401,11 @@
   },
   {
     "slug": "drill-results-map",
-    "fullTitle": "Drill Results Map Tool for Exploration Updates | Exploration Maps",
+    "fullTitle": "Drill Map Maker for Drill Results | Exploration Maps",
     "h1": "Drill Results Map Tool for Exploration Updates",
     "label": "Drill Results",
-    "metaDescription": "Create clear drillhole and assay maps for mining presentations, reports, news releases, and investor updates.",
-    "intro": "Turn a drill collar CSV into a map with hole locations, selected result labels and a property boundary. Use the downloadable 14-hole example to try the workflow, then import your own reviewed collar and assay data.",
+    "metaDescription": "Make a drill results map from a collar CSV: plot holes, label selected intercepts, add the claim boundary and export a figure for news releases and decks.",
+    "intro": "Turn a drill collar CSV into a drill map with hole locations, traces, selected result labels and a property boundary. Use the downloadable 14-hole example to try the workflow, then import your own reviewed collar, survey and assay data.",
     "softwareApp": false,
     "sections": [
       {
@@ -410,8 +451,31 @@
         "html": "The <a href=\"/blog/how-to-make-a-drill-results-map/\">drill-results guide</a> walks through coordinates, labels and export checks. <a href=\"/?demo=drill_plan&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=drill-results-map\">Open the finished demonstration map</a> to inspect the example layout. For a 3D view of the same holes, with terrain, grade-coloured traces and a section, see <a href=\"/blog/how-to-make-a-3d-drill-hole-figure/\">how to make a 3D drill hole figure</a>."
       },
       {
+        "h2": "What the drill results map does",
+        "items": [
+          "Imports collars from CSV, GeoJSON or KML. A column mapper assigns the hole ID, longitude and latitude, and optional elevation, azimuth, dip and hole length.",
+          "Draws a surface trace from each collar that has an azimuth, dip and length.",
+          "Colours collars by any column, as ranges (for example Au g/t) or unique values (for example hole status).",
+          "Adds hole-ID and intercept callouts. Badge labels lift the two to four holes that carry the news, and a priority setting keeps labels from colliding on dense programs.",
+          "Builds a drill plan from collar, survey, assay and published-results files: assay bars along the traces in grade bins, a results card with tags, a highlight star and card for a discovery hole, and a section line A–A′ drawn on the map or taken from a saved 3D figure.",
+          "Lays out the figure with a legend, scale bar, north arrow and title block, in the Drill Results Map mode or the NI 43-101 template.",
+          "Exports a PNG on the free plan with a small Exploration Maps credit. Pro removes the credit and adds HD, SVG and PDF export."
+        ],
+        "body": "From a collar file to a published figure, the drill results map:"
+      },
+      {
+        "h2": "Example figures",
+        "image": {
+          "src": "/gallery/target.png",
+          "alt": "Cedar Ridge sample target map: classed soil geochemistry on hillshade, three dashed target areas, drill collars with traces, intercept callouts, a UTM frame and a location inset",
+          "caption": "Drill results in context: collars, traces and intercept callouts over soil geochemistry and target areas. Sample project; all names and values are fictional."
+        },
+        "html": "Open the finished examples in the editor: <a href=\"/?demo=drill_plan&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=drill-results-map\">drill results on satellite</a> and <a href=\"/?demo=target&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=drill-results-map\">target map with drilling</a>. Both use fictional sample data you can restyle and export."
+      },
+      {
         "h2": "Use the map to explain the program",
-        "body": "Keep the collar pattern visible, use a small number of readable labels, and include the program date and source. An imported boundary provides spatial context; it does not certify title ownership. The issuer and its reviewers remain responsible for the information published."
+        "body": "Keep the collar pattern visible, use a small number of readable labels, and include the program date and source. An imported boundary provides spatial context; it does not certify title ownership. The issuer and its reviewers remain responsible for the information published.",
+        "html": "For the conventions behind each label (drilled width versus true width, g/t and %, metal equivalents) see the <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">CuEq formula and calculator</a> and <a href=\"/blog/how-to-show-assays-pending-drill-holes/\">how to show assays-pending holes</a>."
       },
       {
         "h2": "Return for the next update",
@@ -432,6 +496,22 @@
       {
         "q": "Can I update the map when new holes come in?",
         "a": "Yes. Save the project first, then add new collar data and update the labels and source date when you reopen it. Check the exported map against the latest reviewed data."
+      },
+      {
+        "q": "What is the difference between a drill map and a drill plan?",
+        "a": "A drill map shows collar locations, and usually traces and labelled intercepts, on the property. A drill plan in Exploration Maps adds assay bars along each trace, a results card with tags and a section line, built from your collar, survey and assay files."
+      },
+      {
+        "q": "Can my collars be in UTM rather than latitude and longitude?",
+        "a": "Yes. When you load drill files into the drill plan, choose the coordinate system the collars are in. The app does not guess a projection, so state it rather than relying on a default."
+      },
+      {
+        "q": "Does the map check my assay values?",
+        "a": "No. Labels and results are shown as you enter or import them. Check every value on the figure against your reviewed source table, and leave what the figure must state to your qualified person."
+      },
+      {
+        "q": "Can I show the same holes in 3D?",
+        "a": "Yes. Exploration Maps 3D turns the same collar, survey and assay files into a 3D drill hole figure and section, and a section line drawn there can be reused on the 2D drill plan."
       }
     ],
     "related": [
@@ -439,9 +519,10 @@
       "shapefile-to-map",
       "bc-mineral-claims-map"
     ],
-    "updatedDate": "2026-09-15",
+    "updatedDate": "2026-11-30",
     "ogImage": "/gallery/drill-results@2x.webp",
-    "ctaSummary": "Upload your collar CSV, check the locations, add result labels, and export your drill map."
+    "ctaSummary": "Upload your collar CSV, check the locations, add result labels, and export your drill map.",
+    "faqSchema": true
   },
   {
     "slug": "mineral-tenure-monitoring",

@@ -88,6 +88,9 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : ''}
 <meta property="og:site_name" content="${esc(SITE_NAME)}">
 <meta property="og:image" content="${esc(ogImage || `${SITE}/og-image.png`)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${esc(ogImage || `${SITE}/og-image.png`)}">
 ${schema ? `<script type="application/ld+json">${JSON.stringify(schema)}</script>` : ''}
 <style>${CSS}</style>
 <!-- Google tag (gtag.js) — the config lives in /gtag-init.js rather than inline
@@ -142,7 +145,13 @@ function companyPage({ iss, claims, neighbours, updated }) {
   // default so pages never link a 404'd image when Playwright isn't set up.
   const ogPngPath = path.join(PATHS.assetsOut, `${iss.ticker}-og.png`);
   const ogPng = fs.existsSync(ogPngPath) ? `${SITE}/companies-assets/${iss.ticker}-og.png` : `${SITE}/og-image.png`;
-  const title = `${iss.company} (${iss.exchange}: ${iss.ticker}) — Mineral Claims Map`;
+  // Title tags over 60 characters are cut off in results: drop words from the
+  // end until it fits, never the company name or ticker.
+  const title = [
+    `${iss.company} (${iss.exchange}: ${iss.ticker}) — Mineral Claims Map`,
+    `${iss.company} (${iss.exchange}: ${iss.ticker}) Claims Map`,
+    `${iss.company} (${iss.ticker}) Claims Map`,
+  ].find((t) => t.length <= 60) || `${iss.company} (${iss.ticker})`;
   // Meta descriptions over ~155 characters get truncated in results, so the
   // trailing clause shortens for long company names instead of the facts.
   const facts = `${iss.company} holds ${claims.length} mineral claims${haPhrase} in ${provNames}.`;
@@ -370,11 +379,11 @@ function main() {
 
   // Hubs
   const hubs = [
-    { slug: '', title: 'Mineral Claim Maps by Company', description: `Public mineral-claims map pages for ${published.length} TSXV and CSE mining companies, generated from provincial registry data.`, entries: published },
-    { slug: 'bc', title: 'BC Mineral Claim Holders', description: 'TSXV and CSE companies holding mineral claims in British Columbia.', entries: published.filter((p) => p.provinces.includes('BC')) },
-    { slug: 'ontario', title: 'Ontario Mining Claim Holders', description: 'TSXV and CSE companies holding mining claims in Ontario.', entries: published.filter((p) => p.provinces.includes('ON')) },
-    { slug: 'tsxv', title: 'TSXV Mining Companies — Claim Maps', description: 'Claim maps for TSX Venture Exchange mining issuers.', entries: published.filter((p) => p.exchange === 'TSXV') },
-    { slug: 'cse', title: 'CSE Mining Companies — Claim Maps', description: 'Claim maps for Canadian Securities Exchange mining issuers.', entries: published.filter((p) => p.exchange === 'CSE') },
+    { slug: '', title: 'Mineral Claim Maps by Company', description: `Mineral claim maps for ${published.length} TSXV and CSE mining companies, built from BC and Ontario public registry data: claim lists, hectares and good-to dates.`, entries: published },
+    { slug: 'bc', title: 'BC Mineral Claim Holders', description: 'TSXV and CSE companies holding mineral claims in British Columbia, each with a claim map, claim list and good-to dates from BC Mineral Titles Online data.', entries: published.filter((p) => p.provinces.includes('BC')) },
+    { slug: 'ontario', title: 'Ontario Mining Claim Holders', description: 'TSXV and CSE companies holding mining claims in Ontario, each with a claim map, claim list and good-to dates from public Ontario MLAS registry data.', entries: published.filter((p) => p.provinces.includes('ON')) },
+    { slug: 'tsxv', title: 'TSXV Mining Companies — Claim Maps', description: 'Mineral claim maps for TSX Venture Exchange mining companies: each page shows the claims, total hectares and good-to dates from public registry data.', entries: published.filter((p) => p.exchange === 'TSXV') },
+    { slug: 'cse', title: 'CSE Mining Companies — Claim Maps', description: 'Mineral claim maps for Canadian Securities Exchange mining companies: each page shows the claims, total hectares and good-to dates from registry data.', entries: published.filter((p) => p.exchange === 'CSE') },
   ];
   for (const hub of hubs) {
     const sorted = [...hub.entries].sort((a, b) => a.company.localeCompare(b.company));

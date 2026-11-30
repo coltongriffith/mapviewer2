@@ -53,6 +53,9 @@ export function pdfPage(pdf, canvas, size) {
     imgY = 0;
   }
   pdf.addImage(imgData, 'JPEG', imgX, imgY, imgW, imgH);
+  // The opt-in "Map: ExplorationMaps" credit (renderScene drawCornerCredit) is clickable in the PDF.
+  const b = canvas.emCreditBox;
+  if (b && pdf.link) { const k = imgW / canvas.width; pdf.link(imgX + b.x * k, imgY + b.y * k, b.w * k, b.h * k, { url: b.url }); }
 }
 
 // The canvas on opaque white, for a PDF page: the page image is a JPEG, which has no alpha, so a transparent

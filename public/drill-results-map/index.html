@@ -3,21 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Drill Results Map Tool for Exploration Updates | Exploration Maps</title>
-<meta name="description" content="Create clear drillhole and assay maps for mining presentations, reports, news releases, and investor updates.">
+<title>Drill Map Maker for Drill Results | Exploration Maps</title>
+<meta name="description" content="Make a drill results map from a collar CSV: plot holes, label selected intercepts, add the claim boundary and export a figure for news releases and decks.">
 <link rel="canonical" href="https://www.explorationmaps.com/drill-results-map/">
 
-<meta property="og:title" content="Drill Results Map Tool for Exploration Updates | Exploration Maps">
-<meta property="og:description" content="Create clear drillhole and assay maps for mining presentations, reports, news releases, and investor updates.">
+<meta property="og:title" content="Drill Map Maker for Drill Results | Exploration Maps">
+<meta property="og:description" content="Make a drill results map from a collar CSV: plot holes, label selected intercepts, add the claim boundary and export a figure for news releases and decks.">
 <meta property="og:url" content="https://www.explorationmaps.com/drill-results-map/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Exploration Maps">
 <meta property="og:image" content="https://www.explorationmaps.com/gallery/drill-results@2x.webp">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Drill Results Map Tool for Exploration Updates | Exploration Maps">
-<meta name="twitter:description" content="Create clear drillhole and assay maps for mining presentations, reports, news releases, and investor updates.">
+<meta name="twitter:title" content="Drill Map Maker for Drill Results | Exploration Maps">
+<meta name="twitter:description" content="Make a drill results map from a collar CSV: plot holes, label selected intercepts, add the claim boundary and export a figure for news releases and decks.">
 <meta name="twitter:image" content="https://www.explorationmaps.com/gallery/drill-results@2x.webp">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.explorationmaps.com"},{"@type":"ListItem","position":2,"name":"Drill Results Map Tool for Exploration Updates","item":"https://www.explorationmaps.com/drill-results-map/"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What data do I need for a drill results map?","acceptedAnswer":{"@type":"Answer","text":"At minimum, drill collar locations (hole ID, latitude, longitude), which you can import from CSV or GeoJSON. To highlight results, add the key intercepts (grade and width) as callouts, and include target outlines and claim boundaries for context."}},{"@type":"Question","name":"Can I use a drill results map in a news release?","acceptedAnswer":{"@type":"Answer","text":"Yes. Export a PNG or PDF figure with a legend, scale bar, north arrow, and title block, sized for a news release, slide, or report."}},{"@type":"Question","name":"Can I update the map when new holes come in?","acceptedAnswer":{"@type":"Answer","text":"Yes. Save the project first, then add new collar data and update the labels and source date when you reopen it. Check the exported map against the latest reviewed data."}},{"@type":"Question","name":"What is the difference between a drill map and a drill plan?","acceptedAnswer":{"@type":"Answer","text":"A drill map shows collar locations, and usually traces and labelled intercepts, on the property. A drill plan in Exploration Maps adds assay bars along each trace, a results card with tags and a section line, built from your collar, survey and assay files."}},{"@type":"Question","name":"Can my collars be in UTM rather than latitude and longitude?","acceptedAnswer":{"@type":"Answer","text":"Yes. When you load drill files into the drill plan, choose the coordinate system the collars are in. The app does not guess a projection, so state it rather than relying on a default."}},{"@type":"Question","name":"Does the map check my assay values?","acceptedAnswer":{"@type":"Answer","text":"No. Labels and results are shown as you enter or import them. Check every value on the figure against your reviewed source table, and leave what the figure must state to your qualified person."}},{"@type":"Question","name":"Can I show the same holes in 3D?","acceptedAnswer":{"@type":"Answer","text":"Yes. Exploration Maps 3D turns the same collar, survey and assay files into a 3D drill hole figure and section, and a section line drawn there can be reused on the 2D drill plan."}}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.explorationmaps.com"},{"@type":"ListItem","position":2,"name":"Drill Results Map Tool for Exploration Updates","item":"https://www.explorationmaps.com/drill-results-map/"}]}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -116,6 +116,19 @@ article strong{color:#142126}
 .location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
 .location-table tr:nth-child(even) td{background:#f6f8f7}
 /* Category hub */
+.definition-box{border:1px solid #c6cecf;border-radius:10px;padding:16px 20px;margin:0 0 14px;background:#fff}
+article .definition-box h2,.definition-box h2{font-size:1.1rem;margin:0 0 6px;padding:0;border:0}
+.definition-box p{margin:0;color:#142126;line-height:1.65}
+.jump-links{font-size:15px;margin:0 0 20px !important}
+.jump-links .jump-primary{font-weight:700;color:#142126;text-decoration-color:#c65322}
+.jump-links span{color:#9aa5a8}
+.jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
+article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
+.jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.jurisdiction-nav li{margin:0;font-size:15px;color:#142126}
+.jurisdiction-nav li span{color:#5f6e72;font-size:13px}
+.jurisdiction-nav li[aria-current] {font-weight:700}
+.jurisdiction-nav p{margin:0;font-size:14px}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;padding:24px 0 48px}
 .hub-card{border:1px solid #dde3e3;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:6px}
 .hub-card h3{font-size:0.95rem;font-weight:700;color:#142126}
@@ -204,7 +217,7 @@ article strong{color:#142126}
     <h1>Drill Results Map Tool for Exploration Updates</h1>
   </div>
   <article>
-    <p class="lp-intro">Turn a drill collar CSV into a map with hole locations, selected result labels and a property boundary. Use the downloadable 14-hole example to try the workflow, then import your own reviewed collar and assay data.</p>
+    <p class="lp-intro">Turn a drill collar CSV into a drill map with hole locations, traces, selected result labels and a property boundary. Use the downloadable 14-hole example to try the workflow, then import your own reviewed collar, survey and assay data.</p>
     <div class="inline-cta">
   <div class="inline-cta-copy">
     <strong>Start with your project file.</strong>
@@ -216,7 +229,9 @@ article strong{color:#142126}
     <h2>Start with a complete example</h2><p><a href="/examples/cedar-ridge-collars.csv" download>Download the 14-collar CSV</a> · <a href="/examples/cedar-ridge-claims.geojson" download>Download its claim boundary</a> · <a href="/examples/README.txt">Sample notes and reuse</a></p><figure class="blog-figure"><img src="/gallery/drill-results.webp" alt="Fourteen Cedar Ridge demonstration drill collars inside a claim boundary with three result callouts" width="640" height="400" srcset="/gallery/drill-results.webp 640w, /gallery/drill-results@2x.webp 1000w" sizes="(max-width: 768px) calc(100vw - 48px), 724px" decoding="async" loading="lazy"><figcaption>Finished Drill Results gallery example. The downloadable CSV contains these 14 collar locations; all company names, claims and assay labels are fictional.</figcaption></figure>
 <h2>What your collar file needs</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>Field</th><th>Purpose</th></tr></thead><tbody><tr><td>HoleID</td><td>Identifies the collar and its label.</td></tr><tr><td>Longitude / Latitude</td><td>WGS84 decimal-degree location.</td></tr><tr><td>Result or other attributes</td><td>Optional text you can use in callouts; the app does not validate assay results.</td></tr></tbody></table></div>
 <h2>Build the map in four steps</h2><p>The <a href="/blog/how-to-make-a-drill-results-map/">drill-results guide</a> walks through coordinates, labels and export checks. <a href="/?demo=drill_plan&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=drill-results-map">Open the finished demonstration map</a> to inspect the example layout. For a 3D view of the same holes, with terrain, grade-coloured traces and a section, see <a href="/blog/how-to-make-a-3d-drill-hole-figure/">how to make a 3D drill hole figure</a>.</p><ul><li>Upload the CSV and confirm any coordinate mapping prompt.</li><li>Assign Drillholes and check the collar positions.</li><li>Import the boundary; label the results that need explanation.</li><li>Choose a layout, save the project and check the exported figure at publication size.</li></ul>
-<h2>Use the map to explain the program</h2><p>Keep the collar pattern visible, use a small number of readable labels, and include the program date and source. An imported boundary provides spatial context; it does not certify title ownership. The issuer and its reviewers remain responsible for the information published.</p>
+<h2>What the drill results map does</h2><p>From a collar file to a published figure, the drill results map:</p><ul><li>Imports collars from CSV, GeoJSON or KML. A column mapper assigns the hole ID, longitude and latitude, and optional elevation, azimuth, dip and hole length.</li><li>Draws a surface trace from each collar that has an azimuth, dip and length.</li><li>Colours collars by any column, as ranges (for example Au g/t) or unique values (for example hole status).</li><li>Adds hole-ID and intercept callouts. Badge labels lift the two to four holes that carry the news, and a priority setting keeps labels from colliding on dense programs.</li><li>Builds a drill plan from collar, survey, assay and published-results files: assay bars along the traces in grade bins, a results card with tags, a highlight star and card for a discovery hole, and a section line A–A′ drawn on the map or taken from a saved 3D figure.</li><li>Lays out the figure with a legend, scale bar, north arrow and title block, in the Drill Results Map mode or the NI 43-101 template.</li><li>Exports a PNG on the free plan with a small Exploration Maps credit. Pro removes the credit and adds HD, SVG and PDF export.</li></ul>
+<h2>Example figures</h2><p>Open the finished examples in the editor: <a href="/?demo=drill_plan&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=drill-results-map">drill results on satellite</a> and <a href="/?demo=target&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=drill-results-map">target map with drilling</a>. Both use fictional sample data you can restyle and export.</p><figure class="blog-figure"><img src="/gallery/target.webp" alt="Cedar Ridge sample target map: classed soil geochemistry on hillshade, three dashed target areas, drill collars with traces, intercept callouts, a UTM frame and a location inset" width="640" height="400" srcset="/gallery/target.webp 640w, /gallery/target@2x.webp 1280w" sizes="(max-width: 768px) calc(100vw - 48px), 724px" decoding="async" loading="lazy"><figcaption>Drill results in context: collars, traces and intercept callouts over soil geochemistry and target areas. Sample project; all names and values are fictional.</figcaption></figure>
+<h2>Use the map to explain the program</h2><p>Keep the collar pattern visible, use a small number of readable labels, and include the program date and source. An imported boundary provides spatial context; it does not certify title ownership. The issuer and its reviewers remain responsible for the information published.</p><p>For the conventions behind each label (drilled width versus true width, g/t and %, metal equivalents) see the <a href="/blog/copper-equivalent-cueq-formula-calculator/">CuEq formula and calculator</a> and <a href="/blog/how-to-show-assays-pending-drill-holes/">how to show assays-pending holes</a>.</p>
 <h2>Return for the next update</h2><p>Save to an account if you want to reopen the project later. When new collars arrive, add the reviewed data, check labels and dates, and export the revised map.</p><p>See <a href="/data-coverage/">data coverage and methodology</a> for how uploaded and demonstration data are handled.</p>
     
     <div class="lp-cta">
@@ -224,6 +239,7 @@ article strong{color:#142126}
       <p>Upload your collar CSV, check the locations, add result labels, and export your drill map.</p>
       <a href="/?intent=drill-results&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=drill-results-map">Upload my data →</a>
     </div>
+    
     <section class="faq-section" aria-label="Frequently Asked Questions">
   <h2>Frequently Asked Questions</h2>
   <div class="faq-item">
@@ -237,6 +253,22 @@ article strong{color:#142126}
 <div class="faq-item">
     <div class="faq-q">Can I update the map when new holes come in?</div>
     <div class="faq-a">Yes. Save the project first, then add new collar data and update the labels and source date when you reopen it. Check the exported map against the latest reviewed data.</div>
+  </div>
+<div class="faq-item">
+    <div class="faq-q">What is the difference between a drill map and a drill plan?</div>
+    <div class="faq-a">A drill map shows collar locations, and usually traces and labelled intercepts, on the property. A drill plan in Exploration Maps adds assay bars along each trace, a results card with tags and a section line, built from your collar, survey and assay files.</div>
+  </div>
+<div class="faq-item">
+    <div class="faq-q">Can my collars be in UTM rather than latitude and longitude?</div>
+    <div class="faq-a">Yes. When you load drill files into the drill plan, choose the coordinate system the collars are in. The app does not guess a projection, so state it rather than relying on a default.</div>
+  </div>
+<div class="faq-item">
+    <div class="faq-q">Does the map check my assay values?</div>
+    <div class="faq-a">No. Labels and results are shown as you enter or import them. Check every value on the figure against your reviewed source table, and leave what the figure must state to your qualified person.</div>
+  </div>
+<div class="faq-item">
+    <div class="faq-q">Can I show the same holes in 3D?</div>
+    <div class="faq-a">Yes. Exploration Maps 3D turns the same collar, survey and assay files into a 3D drill hole figure and section, and a section line drawn there can be reused on the 2D drill plan.</div>
   </div>
 </section>
     <section class="lp-related"><h2>Related tools and guides</h2><div class="lp-related-grid"><a class="lp-related-card" href="/mining-map-software/"><strong>Mining Map Software for Exploration Teams</strong><span>Browser-based mining map software. Build claim, drill, target and infrastructure maps from GIS files or registry data, and export for decks and reports.</span></a>

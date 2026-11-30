@@ -28,6 +28,7 @@ import { tileLayerCredits, figureCredits } from '../utils/rasterOverlay.js';
 import { getMapFrame, scaleFrame, computeGridTicks, projectionLabel, frameFont, FRAME_FONT_PX } from '../utils/coordinateFrame.js';
 import { fillPatternSpec, hasFillPattern } from '../../shared/fillPattern.js';
 import { diagnostic } from '../../shared/figureDiagnostics.js';
+import { CREDIT_TEXT, creditUrl } from './creditLink.js';
 import { studioOn, studioScaleHome, studioCard, cardShell, titleCardPrims, scaleCardPrims, northCardPrims, insetCardPrims, insetArea, paintCanvas, paintSvg, studioMetresPerPx, labelHalo, studioFontFamilies, studioFontQuery, loadStudioFonts, STUDIO_WEIGHTS } from '../utils/studioCards.js';
 
 // One export's findings: the warning strings the export status line has always
@@ -2351,11 +2352,19 @@ function drawCornerCredit(ctx, scene, scale, options, canvas) {
   const niFrame = exportFrame(scene, scale);
   const wmX = niFrame ? niFrame.mapRight - 8 * scale : canvas.width - 8 * scale;
   const wmY = niFrame ? niFrame.mapBottom - 5 * scale : canvas.height - 5 * scale;
-  const watermark = options.noWatermark
-    ? (options.paidTier ? null : { text: 'explorationmaps.com', font: `${6.5 * scale}px Arial, sans-serif`, fill: 'rgba(148,163,184,0.6)', shadow: 'rgba(255,255,255,0.5)' })
-    : { text: 'explorationmaps.com', font: `bold ${9 * scale}px Arial, sans-serif`, fill: 'rgba(100,116,139,0.72)', shadow: 'rgba(255,255,255,0.6)' };
+  // The opt-in credit replaces the small corner mark (or adds one on a paid export); the large pre-email
+  // watermark stays as it is.
+  const credit = options.creditLink && options.noWatermark;
+  const watermark = credit
+    ? { text: CREDIT_TEXT, font: `600 ${7 * scale}px Arial, sans-serif`, fill: 'rgba(71,85,105,0.85)', shadow: 'rgba(255,255,255,0.7)' }
+    : options.noWatermark
+      ? (options.paidTier ? null : { text: 'explorationmaps.com', font: `${6.5 * scale}px Arial, sans-serif`, fill: 'rgba(148,163,184,0.6)', shadow: 'rgba(255,255,255,0.5)' })
+      : { text: 'explorationmaps.com', font: `bold ${9 * scale}px Arial, sans-serif`, fill: 'rgba(100,116,139,0.72)', shadow: 'rgba(255,255,255,0.6)' };
   if (watermark) {
-    ctx.save(); ctx.font = watermark.font; ctx.fillStyle = watermark.fill; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.shadowColor = watermark.shadow; ctx.shadowBlur = 3 * scale; ctx.fillText(watermark.text, wmX, wmY); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.restore();
+    ctx.save(); ctx.font = watermark.font; ctx.fillStyle = watermark.fill; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.shadowColor = watermark.shadow; ctx.shadowBlur = 3 * scale; ctx.fillText(watermark.text, wmX, wmY); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+    // Where the credit sits, so the PDF export can put a link over it (pdfPage).
+    if (credit) { const w = ctx.measureText(watermark.text).width; canvas.emCreditBox = { x: wmX - w, y: wmY - 9 * scale, w, h: 9 * scale, url: creditUrl('figure') }; }
+    ctx.restore();
   }
 }
 
@@ -3192,7 +3201,9 @@ export async function renderSceneToSvg(sourceScene, options = {}) {
   // Attribution: pre-email shows the removable watermark; after email
   // (noWatermark) a smaller persistent mark stays on all free exports; a
   // future paid tier (options.paidTier) is the only thing that removes it.
-  const watermark = notesOnly ? '' : options.noWatermark
+  const watermark = notesOnly ? '' : (options.creditLink && options.noWatermark)
+    ? `<a href="${creditUrl('figure').replace(/&/g, '&amp;')}" xlink:href="${creditUrl('figure').replace(/&/g, '&amp;')}" target="_blank"><text x="${wmX}" y="${wmY}" font-family="Arial,sans-serif" font-size="${7 * wmScale}" font-weight="600" fill="#475569" fill-opacity="0.85" text-anchor="end" dominant-baseline="auto" paint-order="stroke" stroke="#ffffff" stroke-opacity="0.7" stroke-width="${2 * wmScale}" stroke-linejoin="round">${CREDIT_TEXT}</text></a>`
+    : options.noWatermark
     ? (options.paidTier ? '' : `<text x="${wmX}" y="${wmY}" font-family="Arial,sans-serif" font-size="${6.5 * wmScale}" font-weight="600" fill="#94a3b8" fill-opacity="0.6" text-anchor="end" dominant-baseline="auto" paint-order="stroke" stroke="#ffffff" stroke-opacity="0.5" stroke-width="${2 * wmScale}" stroke-linejoin="round">explorationmaps.com</text>`)
     : `<text x="${wmX}" y="${wmY}" font-family="Arial,sans-serif" font-size="${9 * wmScale}" font-weight="bold" fill="#64748b" fill-opacity="0.72" text-anchor="end" dominant-baseline="auto" paint-order="stroke" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2.5" stroke-linejoin="round">explorationmaps.com</text>`;
   const panels = isNI

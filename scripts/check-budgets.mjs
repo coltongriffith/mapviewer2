@@ -331,7 +331,10 @@ const BUDGETS = {
   // Signed-out map carried across the sign-in link (lazy utils/signupHandoff.js), the export cap
   // tolerance and the holder spelling notice (#430): measured 1206.7.
   // Handoff follow-ups: retryable claim, held-locally check, workspace guard: measured 1207.4.
-  totalAuthJsGzipKb: 1207.8,
+  // SEO: same lazy claim-guide chunk: measured 1208.0.
+  // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 1209.0.
+  // Optional "Map: ExplorationMaps" export/embed credit, as totalJsGzipKb: measured 1209.6.
+  totalAuthJsGzipKb: 1210.0,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -428,7 +431,10 @@ const BUDGETS = {
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 1132.0.
   // Place-shaped claim searches + lookup card for article visitors (#429): measured 1136.0.
   // Sign-in map handoff (lazy helper), export cap tolerance, spelling notice (#430): measured 1136.6.
-  totalJsGzipKb: 1137.0,
+  // SEO: homepage claim-guide links as their own lazy chunk (LandingClaimGuides): measured 1137.6.
+  // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 1138.5.
+  // Optional "Map: ExplorationMaps" export/embed credit (export/creditLink.js and its toggles): measured 1139.2.
+  totalJsGzipKb: 1139.6,
 
   // 940.9 → 957.8 (measured 957.5): Excel import, as totalAuthJsGzipKb above.
   // 940.9 → 944.8 (P2-8, measured 944.6): the same lazy property recipe path
@@ -767,7 +773,9 @@ const BUDGETS = {
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 356.5.
   // Place-search and lookup-card wiring (#429), as editorJsGzipKb: measured 357.1.
   // Sign-in map handoff claim/stash wiring in App, helper lazy (#430): measured 357.7.
-  editorAuthJsGzipKb: 358.1,
+  // SEO: the lazy import and Suspense for the claim-guide chunk in LandingPage: measured 358.1.
+  // Export-settings credit toggle and the credit in renderScene/exportPDF: measured 358.6.
+  editorAuthJsGzipKb: 359.0,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.
@@ -787,7 +795,8 @@ const BUDGETS = {
   // Live web map merged with main (Point inspector, numeric classification): measured 280.5.
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 288.2.
   // Place-search and lookup-card wiring in App (#429; the card itself is lazy): measured 288.9.
-  editorJsGzipKb: 289.3,
+  // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 289.4.
+  editorJsGzipKb: 289.8,
   // 355 to 355.3 (Oct 2026): claims shares the editor API bridge/control names; measured 355.0 in CI.
   // Same shared compression increase as above (274.4 measured).
   // Claims also restores drafts through shared compression (355.3 measured).
@@ -804,20 +813,24 @@ const BUDGETS = {
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 369.6.
   // Registry search reads place-shaped queries (#429), as claimsJsGzipKb: measured 371.8.
   // Same handoff wiring and the spelling notice (#430): measured 372.5.
-  claimsAuthJsGzipKb: 372.9,
+  // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 373.1.
+  claimsAuthJsGzipKb: 373.5,
   // Live web map merged with main (Point inspector, numeric classification): measured 293.2.
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 301.3.
   // Claims opens the registry search, which now reads place-shaped queries
   // (coordinates, map sheets, cell IDs) before searching (#429): measured 303.5.
-  claimsJsGzipKb: 303.9,
+  // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 304.0.
+  claimsJsGzipKb: 304.4,
   // Live investor web map (/embed/map/<id>): map, legend, layer list, drill-result callouts and the drill plan
   // (its overlay loaded only when published with one), no editor; measured 243.9 configured, 177.5 plain with main.
   // MapCanvas opt-in key/annotation hand-off: measured 244.2 configured;
   // rendering/validation remains in lazy fx modules. Other route caps unchanged.
-  embedAuthJsGzipKb: 246.0,
+  // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 246.2.
+  embedAuthJsGzipKb: 246.6,
   // Same opt-in MapCanvas hand-off: hosted plain measured 177.8 at the exact
   // threshold; retain 0.4 KiB stamp/hash allowance as on the configured route.
-  embedJsGzipKb: 179.6,
+  // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 179.7.
+  embedJsGzipKb: 180.1,
   // Stylesheet, gzipped. Today ~29 kB.
   maxCssGzipKb: 40,
   // Any single image shipped from public/, including legacy PNG downloads.
