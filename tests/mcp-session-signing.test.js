@@ -13,7 +13,8 @@ describe('MCP session ids', () => {
     expect(verifiedSessionId(id)).toBe(id);
     expect(verifiedSessionId(crypto.randomUUID())).toBeNull();
     expect(verifiedSessionId(`${crypto.randomUUID()}.${id.split('.')[1]}`)).toBeNull();
-    expect(verifiedSessionId(`${id.slice(0, -1)}x`)).toBeNull();
+    // Change the last character for real: writing a fixed 'x' left the id unchanged whenever the MAC already ended in x.
+    expect(verifiedSessionId(`${id.slice(0, -1)}${id.endsWith('x') ? 'y' : 'x'}`)).toBeNull();
   });
 
   it('a different secret does not verify', async () => {
