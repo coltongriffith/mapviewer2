@@ -107,10 +107,14 @@ export const PAGES = {
   batchFile: path.join(ROOT, 'data', 'pseo', 'publish_batch.txt'),
   neighboursMax: 6,
   claimsTableMax: 400,   // safety cap per page
+  // A company with fewer claims than this gets a thin page (about 280 words with
+  // 2 claims): it stays published for visitors but is noindex,follow and left out
+  // of the sitemap until it holds more (thin-pages review, Nov 2026).
+  minIndexableClaims: 3,
   correctionEmail: 'hello@explorationmaps.com',
   // Conversion copy. Prices stay off until billing exists in the product —
   // flip showPricing when the C$179 / C$149-mo SKUs are actually purchasable.
   showPricing: false,
   pricedExportCopy: 'Export an investor-ready version — C$179 single export or C$149/mo Pro.',
-  freeExportCopy: 'Export an investor-ready version — free during early access.',
+  freeExportCopy: 'Create an investor-ready map — free PNG with credit.',
 };

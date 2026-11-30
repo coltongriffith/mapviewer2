@@ -46,7 +46,11 @@
     "/mining-exploration-map-software": "/mining-map-software/",
     "_predating this file — pages retired before the redirect map existed": null,
     "/blog/mineral-exploration-map-for-investor-deck": "/blog/how-to-create-exploration-map-investor-presentation/",
-    "/blog/turn-public-mineral-claim-data-into-project-map": "/blog/how-to-make-a-mining-claims-map/"
+    "/blog/turn-public-mineral-claim-data-into-project-map": "/blog/how-to-make-a-mining-claims-map/",
+    "_company directory hubs merged into /companies/ (thin-pages review, Nov 2026: docs/seo/thin-pages.md section B)": null,
+    "/companies/cse": "/companies/#cse",
+    "/companies/ontario": "/companies/#ontario",
+    "/companies/tsxv": "/companies/#tsxv"
   },
   "patterns": [
     {
@@ -110,7 +114,7 @@
       "destination": "/companies/:slug/"
     },
     {
-      "source": "/:page(mining-map-software|bc-mineral-claims-map|mining-claim-search-by-company-name|shapefile-to-map|drill-results-map|mineral-tenure-monitoring|data-coverage|agent|muse|mcp|about|contact|privacy|terms|refunds|companies|teams)",
+      "source": "/:page(mining-map-software|bc-mineral-claims-map|bc-placer-claims-map|mining-claim-search-by-company-name|shapefile-to-map|drill-results-map|mineral-tenure-monitoring|data-coverage|agent|muse|mcp|about|contact|privacy|terms|refunds|companies|teams)",
       "destination": "/:page/"
     }
   ]

@@ -59,10 +59,15 @@ tr:last-child td{border-bottom:none}
 .disclaimer{background:#faf5ea;border-left:4px solid #9a6715;border-radius:0 10px 10px 0;padding:13px 16px;font-size:13px;color:#57534e;line-height:1.65;margin:34px 0}
 .footer{border-top:1px solid #dde3e3;padding:26px 22px;text-align:center;font-size:12.5px;color:#5f6e72;background:#fff}
 .footer a{color:#5f6e72}
+.glance{font-size:15px;max-width:72ch;margin-bottom:6px}
+.check-list{list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}
 .hub-list{columns:3;column-gap:26px;font-size:14px}
+.hub-list+.glance{margin-top:12px}
 .hub-list li{margin-bottom:7px;break-inside:avoid;list-style:none}
 @media(max-width:700px){.hub-list{columns:1}}
 </style>
+<!-- Google tag (gtag.js) — the config lives in /gtag-init.js rather than inline
+     because our CSP is script-src 'self' with no 'unsafe-inline'. -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
 <script defer src="/gtag-init.js"></script>
 <script src="https://analytics.ahrefs.com/analytics.js" data-key="Nj1JOEhHV5bRKYBBoUJVVg" async></script>
@@ -103,15 +108,34 @@ tr:last-child td{border-bottom:none}
     <a class="btn btn-primary" href="/?claims=TBK&amp;company=Trailbreaker%20Resources%20Ltd.&amp;claim=1&amp;utm_source=companies&amp;utm_medium=claim_cta&amp;utm_campaign=TBK">Save an editable copy</a>
   </div>
 
+  <h2>Claims at a glance</h2>
+  <p class="glance">By good-to year: 9 claims to 2026, 35 to 2027, 12 to 2031 and 7 to 2035. 38 claims fall due within a year of the 2026-09-01 snapshot. The largest is claim 1125225 at 3,259 ha, 7% of the known area.</p>
+
   <h2>Claim list</h2>
   <div class="tbl-wrap">
   <table>
     <thead><tr><th>Claim ID</th><th>Name</th><th>Area (ha)</th><th>Good-to date</th><th>Province</th></tr></thead>
     <tbody>
-      <tr><td>1060668</td><td>Little Fort Core</td><td>40.3</td><td>2031-02-01</td><td>BC</td></tr>
+      <tr><td>1104483</td><td>—</td><td>363.9</td><td>2026-09-15</td><td>BC</td></tr>
+      <tr><td>1125225</td><td>—</td><td>3,259</td><td>2026-10-15</td><td>BC</td></tr>
+      <tr><td>1125226</td><td>—</td><td>2,962</td><td>2026-10-15</td><td>BC</td></tr>
+      <tr><td>1125227</td><td>—</td><td>3,045</td><td>2026-10-15</td><td>BC</td></tr>
+      <tr><td>1125228</td><td>—</td><td>2,681</td><td>2026-10-15</td><td>BC</td></tr>
+      <tr><td>1125229</td><td>—</td><td>3,121</td><td>2026-10-15</td><td>BC</td></tr>
+      <tr><td>1125230</td><td>—</td><td>2,541</td><td>2026-10-15</td><td>BC</td></tr>
+      <tr><td>1114107</td><td>McMurdo</td><td>1,748</td><td>2026-11-15</td><td>BC</td></tr>
+      <tr><td>1128399</td><td>—</td><td>165.1</td><td>2026-12-17</td><td>BC</td></tr>
+      <tr><td>1089759</td><td>STRIP1</td><td>694.3</td><td>2027-01-01</td><td>BC</td></tr>
+      <tr><td>1089811</td><td>—</td><td>330.8</td><td>2027-01-01</td><td>BC</td></tr>
+      <tr><td>1129824</td><td>—</td><td>33</td><td>2027-02-03</td><td>BC</td></tr>
+      <tr><td>1129842</td><td>—</td><td>577.4</td><td>2027-02-03</td><td>BC</td></tr>
+      <tr><td>1129843</td><td>—</td><td>815</td><td>2027-02-03</td><td>BC</td></tr>
+      <tr><td>1129844</td><td>—</td><td>67.9</td><td>2027-02-03</td><td>BC</td></tr>
       <tr><td>1066630</td><td>TAK1</td><td>1,961</td><td>2027-03-04</td><td>BC</td></tr>
       <tr><td>1066631</td><td>TAK2</td><td>1,883</td><td>2027-03-04</td><td>BC</td></tr>
       <tr><td>1066639</td><td>TAK10</td><td>1,944</td><td>2027-03-04</td><td>BC</td></tr>
+      <tr><td>1095451</td><td>—</td><td>694.3</td><td>2027-03-04</td><td>BC</td></tr>
+      <tr><td>1133786</td><td>tabs</td><td>74.5</td><td>2027-06-03</td><td>BC</td></tr>
       <tr><td>1074372</td><td>WILLIE JACK</td><td>1,025</td><td>2027-09-01</td><td>BC</td></tr>
       <tr><td>1074630</td><td>CAMP</td><td>165.2</td><td>2027-09-01</td><td>BC</td></tr>
       <tr><td>1078867</td><td>WJ2</td><td>1,652</td><td>2027-09-01</td><td>BC</td></tr>
@@ -123,19 +147,22 @@ tr:last-child td{border-bottom:none}
       <tr><td>1083813</td><td>ATS1</td><td>1,601</td><td>2027-09-01</td><td>BC</td></tr>
       <tr><td>1083814</td><td>ATS2</td><td>1,636</td><td>2027-09-01</td><td>BC</td></tr>
       <tr><td>1089716</td><td>SOMEVERYCLEVERCLAIMNAME</td><td>132.1</td><td>2027-09-01</td><td>BC</td></tr>
-      <tr><td>1089759</td><td>STRIP1</td><td>694.3</td><td>2027-01-01</td><td>BC</td></tr>
       <tr><td>1089764</td><td>CLEVERCLAIM2</td><td>66.2</td><td>2027-09-01</td><td>BC</td></tr>
       <tr><td>1089804</td><td>—</td><td>66</td><td>2027-09-01</td><td>BC</td></tr>
-      <tr><td>1089811</td><td>—</td><td>330.8</td><td>2027-01-01</td><td>BC</td></tr>
       <tr><td>1089863</td><td>—</td><td>49.6</td><td>2027-09-01</td><td>BC</td></tr>
-      <tr><td>1090695</td><td>—</td><td>221.5</td><td>2031-02-01</td><td>BC</td></tr>
-      <tr><td>1090717</td><td>—</td><td>140.9</td><td>2031-02-01</td><td>BC</td></tr>
+      <tr><td>1114717</td><td>—</td><td>115.6</td><td>2027-09-01</td><td>BC</td></tr>
+      <tr><td>1114738</td><td>—</td><td>66</td><td>2027-09-01</td><td>BC</td></tr>
+      <tr><td>1114740</td><td>—</td><td>16.5</td><td>2027-09-01</td><td>BC</td></tr>
+      <tr><td>1120188</td><td>PATHFINDER</td><td>132.1</td><td>2027-09-01</td><td>BC</td></tr>
       <tr><td>1091010</td><td>—</td><td>124.3</td><td>2027-10-30</td><td>BC</td></tr>
       <tr><td>1091028</td><td>—</td><td>20.7</td><td>2027-10-30</td><td>BC</td></tr>
       <tr><td>1091029</td><td>VAN1</td><td>20.7</td><td>2027-10-30</td><td>BC</td></tr>
       <tr><td>1091032</td><td>VAN2</td><td>41.4</td><td>2027-10-30</td><td>BC</td></tr>
       <tr><td>1091035</td><td>—</td><td>20.7</td><td>2027-10-30</td><td>BC</td></tr>
       <tr><td>1091042</td><td>VAN2</td><td>103.6</td><td>2027-10-30</td><td>BC</td></tr>
+      <tr><td>1060668</td><td>Little Fort Core</td><td>40.3</td><td>2031-02-01</td><td>BC</td></tr>
+      <tr><td>1090695</td><td>—</td><td>221.5</td><td>2031-02-01</td><td>BC</td></tr>
+      <tr><td>1090717</td><td>—</td><td>140.9</td><td>2031-02-01</td><td>BC</td></tr>
       <tr><td>1091115</td><td>—</td><td>60.4</td><td>2031-02-01</td><td>BC</td></tr>
       <tr><td>1091213</td><td>—</td><td>100.6</td><td>2031-02-01</td><td>BC</td></tr>
       <tr><td>1091241</td><td>—</td><td>362.3</td><td>2031-02-01</td><td>BC</td></tr>
@@ -145,47 +172,36 @@ tr:last-child td{border-bottom:none}
       <tr><td>1091263</td><td>—</td><td>60.4</td><td>2031-02-01</td><td>BC</td></tr>
       <tr><td>1091270</td><td>—</td><td>60.4</td><td>2031-02-01</td><td>BC</td></tr>
       <tr><td>1091286</td><td>—</td><td>20.1</td><td>2031-02-01</td><td>BC</td></tr>
-      <tr><td>1095451</td><td>—</td><td>694.3</td><td>2027-03-04</td><td>BC</td></tr>
       <tr><td>1103808</td><td>—</td><td>77.4</td><td>2035-01-01</td><td>BC</td></tr>
-      <tr><td>1104483</td><td>—</td><td>363.9</td><td>2026-09-15</td><td>BC</td></tr>
       <tr><td>1110085</td><td>—</td><td>1,239</td><td>2035-01-01</td><td>BC</td></tr>
       <tr><td>1110296</td><td>Liberty_SE</td><td>929.8</td><td>2035-01-01</td><td>BC</td></tr>
       <tr><td>1110297</td><td>Statue</td><td>77.4</td><td>2035-01-01</td><td>BC</td></tr>
       <tr><td>1110298</td><td>—</td><td>754.9</td><td>2035-01-01</td><td>BC</td></tr>
       <tr><td>1110299</td><td>—</td><td>77.4</td><td>2035-01-01</td><td>BC</td></tr>
-      <tr><td>1114107</td><td>McMurdo</td><td>1,748</td><td>2026-11-15</td><td>BC</td></tr>
-      <tr><td>1114717</td><td>—</td><td>115.6</td><td>2027-09-01</td><td>BC</td></tr>
-      <tr><td>1114738</td><td>—</td><td>66</td><td>2027-09-01</td><td>BC</td></tr>
-      <tr><td>1114740</td><td>—</td><td>16.5</td><td>2027-09-01</td><td>BC</td></tr>
       <tr><td>1114981</td><td>Liberty_SW</td><td>1,841</td><td>2035-01-01</td><td>BC</td></tr>
-      <tr><td>1120188</td><td>PATHFINDER</td><td>132.1</td><td>2027-09-01</td><td>BC</td></tr>
-      <tr><td>1125225</td><td>—</td><td>3,259</td><td>2026-10-15</td><td>BC</td></tr>
-      <tr><td>1125226</td><td>—</td><td>2,962</td><td>2026-10-15</td><td>BC</td></tr>
-      <tr><td>1125227</td><td>—</td><td>3,045</td><td>2026-10-15</td><td>BC</td></tr>
-      <tr><td>1125228</td><td>—</td><td>2,681</td><td>2026-10-15</td><td>BC</td></tr>
-      <tr><td>1125229</td><td>—</td><td>3,121</td><td>2026-10-15</td><td>BC</td></tr>
-      <tr><td>1125230</td><td>—</td><td>2,541</td><td>2026-10-15</td><td>BC</td></tr>
-      <tr><td>1128399</td><td>—</td><td>165.1</td><td>2026-12-17</td><td>BC</td></tr>
-      <tr><td>1129824</td><td>—</td><td>33</td><td>2027-02-03</td><td>BC</td></tr>
-      <tr><td>1129842</td><td>—</td><td>577.4</td><td>2027-02-03</td><td>BC</td></tr>
-      <tr><td>1129843</td><td>—</td><td>815</td><td>2027-02-03</td><td>BC</td></tr>
-      <tr><td>1129844</td><td>—</td><td>67.9</td><td>2027-02-03</td><td>BC</td></tr>
-      <tr><td>1133786</td><td>tabs</td><td>74.5</td><td>2027-06-03</td><td>BC</td></tr>
     </tbody>
   </table>
   </div>
+  
 
-
-
+  
   <h2>Neighbouring claim holders</h2>
   <div class="neigh">
-
     <a href="/companies/pemc/"><b>Pacific Empire Minerals Corp.</b><span>TSXV: PEMC · ~65 km away</span></a>
     <a href="/companies/gldc/"><b>Cassiar Gold Corp.</b><span>TSXV: GLDC · ~90 km away</span></a>
     <a href="/companies/stu/"><b>Stuhini Exploration Ltd.</b><span>TSXV: STU · ~97 km away</span></a>
-
     <a href="/companies/epl/"><b>Eagle Plains Resources Ltd.</b><span>TSXV: EPL · ~129 km away</span></a>
+    <a href="/companies/dec/"><b>Decade Resources Ltd.</b><span>TSXV: DEC · ~133 km away</span></a>
+    <a href="/companies/pex/"><b>Pacific Ridge Exploration Ltd.</b><span>TSXV: PEX · ~139 km away</span></a>
   </div>
+
+  <h2>Check these claims yourself</h2>
+  <ul class="check-list">
+    <li><a href="/blog/bc-mineral-titles-online-guide/">How to search BC Mineral Titles Online</a></li>
+    <li><a href="/bc-mineral-claims-map/">BC mineral claims map</a></li>
+    <li><a href="/mining-claim-search-by-company-name/">Search claims by company or holder name</a></li>
+    <li><a href="/mineral-tenure-monitoring/">Watch good-to dates and tenure changes</a></li>
+  </ul>
 
   <div class="disclaimer">
     Sourced from BC Mineral Titles Online public records on 2026-09-01. Exploration Maps is a mapping tool, not the official registry — claim status changes daily. Always verify current ownership, status, and boundaries with the registry.

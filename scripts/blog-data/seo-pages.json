@@ -192,6 +192,81 @@
     "actionLabel": "Search claims →"
   },
   {
+    "slug": "bc-placer-claims-map",
+    "fullTitle": "BC Placer Claims Map: Search Gold & Placer Tenure",
+    "h1": "BC Placer and Mineral Claims Map",
+    "label": "BC Placer Claims",
+    "metaDescription": "Map BC placer and mineral claims from public registry data: search by owner, tenure number or area, see each tenure's type and good-to date, and export.",
+    "intro": "Search British Columbia's public tenure data by owner, tenure number or area and see placer and mineral claims on one map, each labelled with its tenure type and good-to date. Free, no login.",
+    "softwareApp": false,
+    "searchBox": {
+      "region": "british-columbia",
+      "label": "Search BC placer and mineral claims by owner, tenure number or area",
+      "placeholder": "e.g. owner name, 1044501, or 53.0, -121.5",
+      "note": "Free · no login · public registry data (live DataBC tenure query, verify in MTO)"
+    },
+    "actionLabel": "Search claims →",
+    "sections": [
+      {
+        "h2": "What the map shows",
+        "body": "The BC search reads the province's public acquired-tenure layer, the Mineral Titles Online data published through DataBC. It holds both mineral tenure and placer tenure, so placer claims and placer leases appear alongside mineral claims. Click any claim to see its owner, claim name, tenure number, type (for example Placer Claim or Placer Lease), area, issue date and good-to date. On 30 November 2026 the layer held 32,607 mineral and 9,012 placer tenures, including 8,295 placer claims and 198 placer leases.",
+        "html": "How the underlying registry works is covered in the <a href=\"/blog/bc-mineral-titles-online-guide/\">BC Mineral Titles Online guide</a>."
+      },
+      {
+        "h2": "Placer tenure and mineral tenure",
+        "body": "BC registers placer and mineral tenure as separate titles. Under the Mineral Tenure Act, a placer mineral is ore of metal or another natural substance that can be mined and is loose or in fragmentary or broken rock, as in loose earth, gravel and sand. A mineral is a natural substance that can be mined and is still in the place where it formed or was deposited. A placer claim gives its holder the placer minerals in the claim and a mineral claim gives the minerals, and BC's Mineral Titles office notes that a mineral claim cannot be used for placer work or the reverse. A placer claim and a mineral claim can both be registered over the same cell. The map labels each claim with the type the registry records for it."
+      },
+      {
+        "h2": "Looking for gold claims",
+        "body": "The registry records who holds a claim and what kind of tenure it is, not which mineral it was staked for, so there is no separate 'gold claims' layer to search. To see placer ground in an area, search the area and look at the claim types; to see what a company or prospector holds, search the owner's registered name."
+      },
+      {
+        "h2": "Abandoned and forfeited claims",
+        "body": "This map shows tenure as it is currently registered, not a history of past claims. A claim forfeits to the government at the end of its expiry date if the required exploration and development has not been registered, and BC's Mineral Titles office says the cells of a forfeited cell claim then become available for registration as a new cell claim. A gap between claims still does not mean the ground is open: reserves, parks and other interests can prevent registration. Confirm the status of any ground in Mineral Titles Online before planning work or staking.",
+        "box": {
+          "kind": "verify",
+          "title": "The registry is the record",
+          "html": "Public tenure data can lag the official record. Confirm ownership, status and good-to dates in <a href=\"https://www.mtonline.gov.bc.ca/mtov/home\" rel=\"noopener\">Mineral Titles Online</a>."
+        }
+      },
+      {
+        "h2": "Map, monitor and export",
+        "body": "Add the claims you need to a map, style placer and mineral ground differently, add roads and a location inset, and export a PNG for a report or deck. Free PNG exports keep a small Exploration Maps credit; Pro removes it.",
+        "html": "Placer claims and leases can be added to <a href=\"/mineral-tenure-monitoring/\">mineral tenure monitoring</a> by tenure number, the same way as mineral claims, to get reminders before good-to dates. For claim maps in other provinces, see <a href=\"/blog/canadian-mineral-claim-registries/\">the Canadian claim registries compared</a>."
+      }
+    ],
+    "disclaimer": null,
+    "faqs": [
+      {
+        "q": "Does the map show BC placer claims?",
+        "a": "Yes. The BC search reads the public acquired-tenure layer, which includes placer claims and placer leases as well as mineral claims. Each claim shows its tenure type."
+      },
+      {
+        "q": "Can I see only gold claims?",
+        "a": "No. BC tenure records do not say which mineral a claim was staked for. You can see placer and mineral tenure, and search by owner or area."
+      },
+      {
+        "q": "Does it show abandoned or expired BC gold claims?",
+        "a": "No. It shows tenure as it is currently registered. Check the history and status of any ground in Mineral Titles Online."
+      },
+      {
+        "q": "Is it free?",
+        "a": "Searching and mapping claims is free with no login. Free PNG exports carry a small Exploration Maps credit; Pro removes it and adds HD, SVG and PDF export."
+      }
+    ],
+    "related": [
+      "bc-mineral-claims-map",
+      "mineral-tenure-monitoring",
+      "mining-claim-search-by-company-name"
+    ],
+    "updatedDate": "2026-11-30",
+    "_sources": [
+      "Mineral Tenure Act (RSBC 1996, c. 292) s.1 definitions of 'placer mineral', 'mineral' and 'placer claim'; s.6.7(d)(i) a mineral claim and a placer claim on one cell; s.12 separate titles; s.28(1) rights; s.35(1) forfeiture. https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/96292_01 (read 30 Nov 2026)",
+      "gov.bc.ca Claims: Mineral and Placer Titles (updated 26 Jun 2025): mineral claims cannot be used for placer activity and vice versa; forfeited cell-claim cells become available for registration. https://www2.gov.bc.ca/gov/content/industry/mineral-exploration-mining/mineral-titles/mineral-placer-titles/claims-mineral-placer-titles",
+      "Tenure monitoring by tenure number covers BC placer claims and leases: api/tenure-search.js searches the tenures table by number with no type filter, and that table holds 8,695 placer claims and 199 placer leases (checked 30 Nov 2026)."
+    ]
+  },
+  {
     "slug": "mining-claim-search-by-company-name",
     "fullTitle": "Mining Claim Search by Company Name | Exploration Maps",
     "h1": "Mining Claim Search by Company Name",

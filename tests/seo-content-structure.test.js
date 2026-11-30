@@ -68,7 +68,7 @@ describe('registry article journeys', () => {
     ['newfoundland-labrador', 'how-to-search-newfoundland-mineral-claims', 'the NL GeoAtlas', ['company', 'number', 'area']],
     ['yukon', 'how-to-search-yukon-quartz-claims', 'the Yukon Mining Recorder', ['company', 'number', 'area']],
   ];
-  const SEARCH_GUIDE_PATHS = new Set([...SEARCH_GUIDES.map(([, slug]) => `/blog/${slug}/`), '/bc-mineral-claims-map/']);
+  const SEARCH_GUIDE_PATHS = new Set([...SEARCH_GUIDES.map(([, slug]) => `/blog/${slug}/`), '/bc-mineral-claims-map/', '/bc-placer-claims-map/']);
 
   it.each(SEARCH_GUIDES)('leads the %s guide %s with a plain search form onto the editor deep link', (region, slug, registry, modes) => {
     const html = pages.get(`/blog/${slug}/`);
@@ -213,7 +213,7 @@ describe('retired URLs redirect somewhere specific', () => {
 
   it('points every redirect at a page that exists — no chains, no dead ends', () => {
     for (const r of retired) {
-      const dest = r.destination;
+      const dest = r.destination.split('#')[0]; // the merged company hubs land on a /companies/ section
       expect(pages.has(dest), `${r.source} -> ${dest}, which is not a generated page`).toBe(true);
       const onward = resolve(dest.replace(/\/$/, ''));
       expect(onward, `${r.source} -> ${dest} -> ${onward?.destination}: redirect chain`).toBeNull();
@@ -332,6 +332,8 @@ describe('sitemap and canonicals agree with what exists', () => {
   it('has not noindexed anything that should rank', () => {
     for (const [path, html] of pages) {
       if (['/privacy/', '/terms/', '/refunds/'].includes(path)) continue;
+      // A company holding fewer than three claims is noindex,follow by design (tests/pseo-company-pages.test.js).
+      if (path.startsWith('/companies/') && (html.match(/<tr><td>/g) || []).length < 3 && html.includes('<h2>Claim list</h2>')) continue;
       expect(html.includes('noindex'), `${path} carries noindex`).toBe(false);
     }
   });

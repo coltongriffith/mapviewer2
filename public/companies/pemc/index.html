@@ -59,10 +59,15 @@ tr:last-child td{border-bottom:none}
 .disclaimer{background:#faf5ea;border-left:4px solid #9a6715;border-radius:0 10px 10px 0;padding:13px 16px;font-size:13px;color:#57534e;line-height:1.65;margin:34px 0}
 .footer{border-top:1px solid #dde3e3;padding:26px 22px;text-align:center;font-size:12.5px;color:#5f6e72;background:#fff}
 .footer a{color:#5f6e72}
+.glance{font-size:15px;max-width:72ch;margin-bottom:6px}
+.check-list{list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}
 .hub-list{columns:3;column-gap:26px;font-size:14px}
+.hub-list+.glance{margin-top:12px}
 .hub-list li{margin-bottom:7px;break-inside:avoid;list-style:none}
 @media(max-width:700px){.hub-list{columns:1}}
 </style>
+<!-- Google tag (gtag.js) — the config lives in /gtag-init.js rather than inline
+     because our CSP is script-src 'self' with no 'unsafe-inline'. -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
 <script defer src="/gtag-init.js"></script>
 <script src="https://analytics.ahrefs.com/analytics.js" data-key="Nj1JOEhHV5bRKYBBoUJVVg" async></script>
@@ -103,11 +108,15 @@ tr:last-child td{border-bottom:none}
     <a class="btn btn-primary" href="/?claims=PEMC&amp;company=Pacific%20Empire%20Minerals%20Corp.&amp;claim=1&amp;utm_source=companies&amp;utm_medium=claim_cta&amp;utm_campaign=PEMC">Save an editable copy</a>
   </div>
 
+  <h2>Claims at a glance</h2>
+  <p class="glance">By good-to year: 1 claim to 2027 and 48 to 2029. 1 claim falls due within a year of the 2026-09-01 snapshot. The largest is claim 1069869 (GOLDEN LINK) at 1,452 ha, 8% of the known area.</p>
+
   <h2>Claim list</h2>
   <div class="tbl-wrap">
   <table>
     <thead><tr><th>Claim ID</th><th>Name</th><th>Area (ha)</th><th>Good-to date</th><th>Province</th></tr></thead>
     <tbody>
+      <tr><td>1132898</td><td>Pinnacle_Frac1</td><td>110.3</td><td>2027-05-11</td><td>BC</td></tr>
       <tr><td>516840</td><td>—</td><td>202.8</td><td>2029-12-31</td><td>BC</td></tr>
       <tr><td>516845</td><td>COL 10</td><td>18.4</td><td>2029-12-31</td><td>BC</td></tr>
       <tr><td>528767</td><td>COL 30</td><td>405.6</td><td>2029-12-31</td><td>BC</td></tr>
@@ -156,22 +165,29 @@ tr:last-child td{border-bottom:none}
       <tr><td>1096060</td><td>—</td><td>442.7</td><td>2029-12-31</td><td>BC</td></tr>
       <tr><td>1096116</td><td>—</td><td>736.8</td><td>2029-12-31</td><td>BC</td></tr>
       <tr><td>1112110</td><td>Klaw</td><td>147.3</td><td>2029-12-31</td><td>BC</td></tr>
-      <tr><td>1132898</td><td>Pinnacle_Frac1</td><td>110.3</td><td>2027-05-11</td><td>BC</td></tr>
     </tbody>
   </table>
   </div>
+  
 
-
-
+  
   <h2>Neighbouring claim holders</h2>
   <div class="neigh">
-
     <a href="/companies/tbk/"><b>Trailbreaker Resources Ltd.</b><span>TSXV: TBK · ~65 km away</span></a>
     <a href="/companies/stu/"><b>Stuhini Exploration Ltd.</b><span>TSXV: STU · ~67 km away</span></a>
     <a href="/companies/pex/"><b>Pacific Ridge Exploration Ltd.</b><span>TSXV: PEX · ~75 km away</span></a>
-
     <a href="/companies/fyl/"><b>Finlay Minerals Ltd.</b><span>TSXV: FYL · ~129 km away</span></a>
+    <a href="/companies/gldc/"><b>Cassiar Gold Corp.</b><span>TSXV: GLDC · ~150 km away</span></a>
+    <a href="/companies/epl/"><b>Eagle Plains Resources Ltd.</b><span>TSXV: EPL · ~183 km away</span></a>
   </div>
+
+  <h2>Check these claims yourself</h2>
+  <ul class="check-list">
+    <li><a href="/blog/bc-mineral-titles-online-guide/">How to search BC Mineral Titles Online</a></li>
+    <li><a href="/bc-mineral-claims-map/">BC mineral claims map</a></li>
+    <li><a href="/mining-claim-search-by-company-name/">Search claims by company or holder name</a></li>
+    <li><a href="/mineral-tenure-monitoring/">Watch good-to dates and tenure changes</a></li>
+  </ul>
 
   <div class="disclaimer">
     Sourced from BC Mineral Titles Online public records on 2026-09-01. Exploration Maps is a mapping tool, not the official registry — claim status changes daily. Always verify current ownership, status, and boundaries with the registry.

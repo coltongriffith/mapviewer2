@@ -769,6 +769,7 @@
       }
     ],
     "relatedSlugs": [
+      "how-to-read-mining-drill-results",
       "how-to-import-csv-data-mining-map",
       "how-to-make-a-professional-exploration-map",
       "how-to-create-exploration-map-investor-presentation",
@@ -778,6 +779,173 @@
     "category": "drill-results",
     "cardSummary": "Collar CSV to finished drill hole map: columns, coordinate fixes, intercept callouts, target and claims context, and news-release export.",
     "updatedDate": "2026-09-15"
+  },
+  {
+    "slug": "how-to-read-mining-drill-results",
+    "category": "drill-results",
+    "howTo": false,
+    "title": "How to Read Mining Drill Results: Intervals, Grades and Equivalents",
+    "seoTitle": "How to Read Mining Drill Results (Grades, Widths, CuEq)",
+    "metaDescription": "Read a drill results release: drilled width vs true width, g/t and %, grade x metres, CuEq and AuEq, 'including' intervals and what assays pending means.",
+    "cardSummary": "What each number in a drill result means, from interval width and grade units to gram-metres, metal equivalents and 'including' intervals.",
+    "directAnswer": "A drill result such as '32.0 m @ 1.20 g/t Au, including 4.0 m @ 6.50 g/t Au' gives an interval length, an average grade and the metal. Check whether the length is drilled (core) length or true width, convert units so grades compare (1 g/t = 1 ppm; 1% = 10,000 ppm), multiply grade by length to compare intercepts, read metal equivalents with their stated prices and recoveries, and remember an 'including' interval is part of the longer one, not extra.",
+    "publishedDate": "2026-11-30",
+    "updatedDate": "2026-11-30",
+    "ctaTop": {
+      "text": "Put the results on a map.",
+      "sub": "Import the collars, label the intercepts that matter and export a figure for the release."
+    },
+    "ctaBottom": {
+      "text": "Turn a results table into a drill map.",
+      "sub": "Plot collars and traces, badge the headline holes and export at news-release size."
+    },
+    "relatedSlugs": [
+      "copper-equivalent-cueq-formula-calculator",
+      "how-to-make-a-drill-results-map",
+      "how-to-show-assays-pending-drill-holes",
+      "drill-hole-cross-sections-vs-3d-block-figures"
+    ],
+    "sections": [
+      {
+        "h2": "Anatomy of a drill result",
+        "body": "Most releases report each hole as a list of intervals. Each interval names where it starts and ends down the hole (the 'from' and 'to' depths), its length, the average grade over that length and the metal. A hole can have several intervals, and a headline interval can contain a shorter, higher-grade one reported with the word 'including'.",
+        "table": {
+          "headers": [
+            "Part",
+            "Example",
+            "What it tells you"
+          ],
+          "rows": [
+            [
+              "Hole ID",
+              "CR-24-07",
+              "Which hole; match it to the collar table and the map."
+            ],
+            [
+              "From – to",
+              "112.0 – 144.0 m",
+              "Depth down the hole, measured along the hole, not vertically."
+            ],
+            [
+              "Interval",
+              "32.0 m",
+              "The length of hole the grade is averaged over."
+            ],
+            [
+              "Grade",
+              "1.20 g/t Au",
+              "The length-weighted average assay over the interval."
+            ],
+            [
+              "Including",
+              "4.0 m @ 6.50 g/t Au",
+              "A higher-grade part of the same interval."
+            ]
+          ]
+        }
+      },
+      {
+        "h2": "Drilled width versus true width",
+        "body": "The interval length is measured along the hole. Unless the hole crosses the mineralized zone at right angles, that length is longer than the zone is thick. True width is the thickness of the zone measured perpendicular to it. Releases usually say either that intervals are core lengths and true widths are not yet known, or give an estimated true width as a percentage of the drilled length. A long drilled interval in a hole drilled down the dip of a zone can describe a thin zone, so read the width statement before comparing holes.",
+        "html": "On a figure, label which one you show. The <a href=\"/blog/how-to-make-a-drill-results-map/\">drill results map guide</a> covers how to state widths on intercept labels."
+      },
+      {
+        "h2": "Grade units: g/t, ppm, % and oz/t",
+        "body": "Precious metals are usually reported in grams per tonne (g/t), base metals in percent (%), and trace or pathfinder elements in parts per million (ppm) or parts per billion (ppb). The units convert exactly, which matters when comparing results reported different ways.",
+        "table": {
+          "headers": [
+            "From",
+            "To",
+            "Factor"
+          ],
+          "rows": [
+            [
+              "1 g/t",
+              "ppm",
+              "1 g/t = 1 ppm"
+            ],
+            [
+              "1 %",
+              "ppm",
+              "1 % = 10,000 ppm"
+            ],
+            [
+              "1 ppb",
+              "g/t",
+              "1,000 ppb = 1 g/t"
+            ],
+            [
+              "1 troy oz per short ton",
+              "g/t",
+              "1 oz/t ≈ 34.29 g/t"
+            ]
+          ]
+        }
+      },
+      {
+        "h2": "Grade × metres: comparing intercepts",
+        "body": "A short high-grade interval and a long low-grade one are hard to compare by eye. Multiplying grade by length gives one number that combines both: 32.0 m at 1.20 g/t is 38.4 gram-metres (g·m); 4.0 m at 6.50 g/t is 26.0 g·m. For base metals the same idea gives %·m, for example 22.5 m at 0.81% Cu is 18.2 %·m. Gram-metres rank intercepts; they say nothing about whether the grade is economic or how far the zone continues."
+      },
+      {
+        "h2": "'Including' intervals are not extra",
+        "body": "An 'including' interval sits inside the longer interval and is already counted in its average. In '32.0 m @ 1.20 g/t Au, including 4.0 m @ 6.50 g/t Au', the other 28.0 m average (32.0 × 1.20 − 4.0 × 6.50) ÷ 28.0 = 0.44 g/t Au. Adding the two would double-count the best 4 m. When a release reports several 'including' intervals, each is a sub-interval of the same headline, unless it says otherwise."
+      },
+      {
+        "h2": "Metal equivalents: CuEq and AuEq",
+        "body": "Polymetallic results are often reported as one equivalent grade, such as copper equivalent (CuEq) or gold equivalent (AuEq). The equivalent converts the other metals to the grade of the main metal that would have the same value, using metal prices and, usually, recoveries. Two releases with different price or recovery assumptions can report different equivalents from the same assays, so read the footnote that states them, and compare the underlying metal grades where you can.",
+        "html": "The formula, unit conversions and worked examples are in <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">the CuEq formula and calculator</a>."
+      },
+      {
+        "h2": "Assays pending, cut-offs and other qualifiers",
+        "items": [
+          "Assays pending: the hole has been drilled and logged but the laboratory results are not yet reported. A hole marked this way is not a blank or a failure.",
+          "Cut-off: the minimum grade used to decide where an interval starts and ends. A lower cut-off gives longer, lower-grade intervals from the same assays.",
+          "Internal dilution: lower-grade samples allowed inside an interval. Many releases state the maximum length allowed.",
+          "Capped or cut grades: very high assays reduced to a set maximum before averaging. A release that caps grades should state the cap."
+        ],
+        "html": "How to show unreported holes on a plan, section or 3D figure is covered in <a href=\"/blog/how-to-show-assays-pending-drill-holes/\">how to show assays-pending holes</a>."
+      },
+      {
+        "h2": "A quick checklist for any drill release",
+        "checklist": [
+          "Are the widths core lengths or true widths?",
+          "What units is each metal in, and do they need converting to compare?",
+          "Is the headline interval long and low-grade, or short and high-grade? Compare grade × metres.",
+          "Which intervals are 'including' intervals inside a longer one?",
+          "If an equivalent grade is quoted, what prices and recoveries are behind it?",
+          "Which holes are still waiting on assays?",
+          "Where is each hole on the map, and what direction was it drilled?"
+        ],
+        "box": {
+          "kind": "verify",
+          "title": "Read the release, not just the headline",
+          "html": "This guide explains the conventions; it is not investment or technical advice. The issuer's qualified person is responsible for what a release states, and the release itself is the record."
+        }
+      }
+    ],
+    "faqs": [
+      {
+        "q": "What does g/t mean in drill results?",
+        "a": "Grams per tonne: the grams of metal in each tonne of rock sampled. It is the same as parts per million, so 1.2 g/t gold is 1.2 ppm."
+      },
+      {
+        "q": "What is the difference between drilled width and true width?",
+        "a": "Drilled width is the length of the interval measured along the hole. True width is the thickness of the mineralized zone measured at right angles to it, which is shorter unless the hole crosses the zone at right angles."
+      },
+      {
+        "q": "What does 'including' mean in a drill result?",
+        "a": "It marks a shorter, higher-grade interval inside a longer one. It is part of the longer interval's average, not additional metal."
+      },
+      {
+        "q": "What does CuEq mean?",
+        "a": "Copper equivalent: the copper grade that would have the same value as all the payable metals in the interval, at stated prices and usually recoveries."
+      },
+      {
+        "q": "What does assays pending mean?",
+        "a": "The hole has been drilled but its laboratory results have not yet been reported."
+      }
+    ],
+    "mapTypeId": "drill-results-map"
   },
   {
     "slug": "how-to-create-exploration-map-investor-presentation",
@@ -1700,7 +1868,7 @@
       },
       {
         "h2": "Related guides",
-        "html": "Compare with <a href=\"/blog/how-to-map-bc-mineral-claims-live-registry/\">British Columbia</a> or <a href=\"/blog/how-to-search-quebec-mining-claims/\">Quebec</a>, see every province in the <a href=\"/blog/canadian-mineral-claim-registries/\">Canadian claim registries guide</a>, import your own files with the <a href=\"/blog/how-to-import-geojson-mining-map/\">GeoJSON / Shapefile guide</a>, and finish with the <a href=\"/blog/how-to-make-a-professional-exploration-map/\">professional map guide</a>. For worked examples, browse the <a href=\"/companies/ontario/\">Ontario company claim maps</a>."
+        "html": "Compare with <a href=\"/blog/how-to-map-bc-mineral-claims-live-registry/\">British Columbia</a> or <a href=\"/blog/how-to-search-quebec-mining-claims/\">Quebec</a>, see every province in the <a href=\"/blog/canadian-mineral-claim-registries/\">Canadian claim registries guide</a>, import your own files with the <a href=\"/blog/how-to-import-geojson-mining-map/\">GeoJSON / Shapefile guide</a>, and finish with the <a href=\"/blog/how-to-make-a-professional-exploration-map/\">professional map guide</a>. For worked examples, browse the <a href=\"/companies/#ontario\">Ontario company claim maps</a>."
       }
     ],
     "faqs": [
@@ -3340,6 +3508,7 @@
       "sub": "Colour holes by CuEq with the assumptions printed underneath."
     },
     "relatedSlugs": [
+      "how-to-read-mining-drill-results",
       "how-to-make-a-3d-drill-hole-figure",
       "how-to-show-assays-pending-drill-holes",
       "grade-shells-from-drill-assays",

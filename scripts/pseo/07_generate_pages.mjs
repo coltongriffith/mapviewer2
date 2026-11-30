@@ -4,6 +4,10 @@
 //   node scripts/pseo/07_generate_pages.mjs                 # tickers in publish_batch.txt
 //   node scripts/pseo/07_generate_pages.mjs --all           # every matched ticker
 //   node scripts/pseo/07_generate_pages.mjs --fixture       # fixture run (noindex, no sitemap)
+//   node scripts/pseo/07_generate_pages.mjs --from-assets --data-date=2026-09-01
+//       # rebuild the published pages from the committed claim geometry
+//       # (public/companies-assets/*.geojson) after a template change, without a
+//       # registry pull. --data-date is the snapshot date those claims came from.
 //
 // Same static-HTML pattern as scripts/generate-blog.js — fully indexable pages
 // on the main domain under /companies/, no framework. Rollout batching is the
@@ -13,10 +17,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { resolvePaths, SITE, SITE_NAME, PAGES } from './config.mjs';
 import { readCsv, esc, fmtHa, centroidOf, haversineKm, todayIso, isExpired } from './lib.mjs';
+import { claimsAtAGlance, checkLinks, companyStats, hubTable, REGISTRY_GUIDE } from './companyCopy.mjs';
 
 const args = process.argv.slice(2);
 const FIXTURE = args.includes('--fixture');
 const ALL = args.includes('--all');
+const FROM_ASSETS = args.includes('--from-assets');
+const DATA_DATE = (args.find((a) => a.startsWith('--data-date=')) || '').slice(12);
+if (FROM_ASSETS && !/^\d{4}-\d{2}-\d{2}$/.test(DATA_DATE)) {
+  console.error('--from-assets needs --data-date=YYYY-MM-DD (the registry snapshot the committed geometry came from).');
+  process.exit(1);
+}
 const PATHS = resolvePaths(FIXTURE);
 
 const REGISTRY_BY_PROV = {
@@ -66,7 +77,10 @@ tr:last-child td{border-bottom:none}
 .disclaimer{background:#faf5ea;border-left:4px solid #9a6715;border-radius:0 10px 10px 0;padding:13px 16px;font-size:13px;color:#57534e;line-height:1.65;margin:34px 0}
 .footer{border-top:1px solid #dde3e3;padding:26px 22px;text-align:center;font-size:12.5px;color:#5f6e72;background:#fff}
 .footer a{color:#5f6e72}
+.glance{font-size:15px;max-width:72ch;margin-bottom:6px}
+.check-list{list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}
 .hub-list{columns:3;column-gap:26px;font-size:14px}
+.hub-list+.glance{margin-top:12px}
 .hub-list li{margin-bottom:7px;break-inside:avoid;list-style:none}
 @media(max-width:700px){.hub-list{columns:1}}
 `;
@@ -159,7 +173,10 @@ function companyPage({ iss, claims, neighbours, updated }) {
     .map((tail) => facts + tail).find((d) => d.length < 155) || facts;
 
   const exportCopy = PAGES.showPricing ? PAGES.pricedExportCopy : PAGES.freeExportCopy;
-  const claimRows = claims.slice(0, PAGES.claimsTableMax).map((c) => `
+  // Soonest good-to date first (then claim ID), so the order is stable however the claims were loaded.
+  const tableOrder = [...claims].sort((a, b) => String(a.good_to_date || '9999').localeCompare(String(b.good_to_date || '9999'))
+    || String(a.claim_id).localeCompare(String(b.claim_id), 'en', { numeric: true }));
+  const claimRows = tableOrder.slice(0, PAGES.claimsTableMax).map((c) => `
       <tr><td>${esc(c.claim_id)}</td><td>${esc(c.claim_name || '—')}</td><td>${hasArea(c) ? fmtHa(c.area_ha) : '—'}</td><td>${esc(c.good_to_date || '—')}</td><td>${esc(c.province)}</td></tr>`).join('');
 
   const neighHtml = neighbours.length ? `
@@ -216,6 +233,9 @@ function companyPage({ iss, claims, neighbours, updated }) {
     <a class="btn btn-primary" href="/?claims=${encodeURIComponent(iss.ticker)}&amp;company=${encodeURIComponent(iss.company)}&amp;claim=1&amp;utm_source=companies&amp;utm_medium=claim_cta&amp;utm_campaign=${encodeURIComponent(iss.ticker)}">Save an editable copy</a>
   </div>
 
+  <h2>Claims at a glance</h2>
+  <p class="glance">${esc(claimsAtAGlance(claims, updated))}</p>
+
   <h2>Claim list</h2>
   <div class="tbl-wrap">
   <table>
@@ -228,29 +248,80 @@ function companyPage({ iss, claims, neighbours, updated }) {
 
   ${neighHtml}
 
+  <h2>Check these claims yourself</h2>
+  <ul class="check-list">
+    ${checkLinks(provs).map((l) => `<li><a href="${l.href}">${esc(l.label)}</a></li>`).join('\n    ')}
+  </ul>
+
   <div class="disclaimer">
     Sourced from ${registries.map((r) => esc(r.name)).join(' and ')} public records on ${esc(updated)}. ${esc(SITE_NAME)} is a mapping tool, not the official registry — claim status changes daily. Always verify current ownership, status, and boundaries with the registry.
     <a href="mailto:${PAGES.correctionEmail}?subject=${encodeURIComponent(`Data correction: ${iss.ticker}`)}">Report an error</a>.
   </div>
 </div>`;
 
-  return shell({ title, description, canonical: url, ogImage: ogPng, schema, body, noindex: FIXTURE });
+  return shell({ title, description, canonical: url, ogImage: ogPng, schema, body, noindex: FIXTURE || claims.length < PAGES.minIndexableClaims });
 }
 
-function hubPage({ slug, title, description, entries }) {
+// The directory hub (/companies/) and the BC hub. The exchange and Ontario lists are
+// sections of /companies/ (#tsxv, #cse, #ontario): their own pages were redirected there
+// in the Nov 2026 thin-pages review.
+function hubPage({ slug, title, description, body: inner }) {
   const url = `${SITE}/companies/${slug ? slug + '/' : ''}`;
-  const list = entries.map((e) => `<li><a href="/companies/${e.ticker.toLowerCase()}/">${esc(e.company)}</a> <span style="color:#5f6e72;font-size:12px">(${esc(e.exchange)}: ${esc(e.ticker)})</span></li>`).join('\n    ');
   const body = `
 <div class="wrap">
   <p class="crumb"><a href="/">Home</a> › <a href="/companies/">Companies</a>${slug ? ` › ${esc(title)}` : ''}</p>
   <h1>${esc(title)}</h1>
   <p class="sub">${esc(description)}</p>
-  <p class="sub" style="font-size:13px">Jump to: <a href="/companies/bc/">British Columbia</a> · <a href="/companies/ontario/">Ontario</a> · <a href="/companies/tsxv/">TSXV</a> · <a href="/companies/cse/">CSE</a></p>
-  <ul class="hub-list" style="margin-top:20px">
-    ${list}
-  </ul>
+${inner}
 </div>`;
   return shell({ title: `${title} | ${SITE_NAME}`, description, canonical: url, body, noindex: FIXTURE });
+}
+
+const hubList = (entries) => `<ul class="hub-list">
+    ${entries.map((e) => `<li><a href="/companies/${e.ticker.toLowerCase()}/">${esc(e.company)}</a> <span style="color:#5f6e72;font-size:12px">(${esc(e.exchange)}: ${esc(e.ticker)})</span></li>`).join('\n    ')}
+  </ul>`;
+
+function directoryBody(published, updated) {
+  const by = (f) => published.filter(f);
+  const tsxv = by((p) => p.exchange === 'TSXV'), cse = by((p) => p.exchange === 'CSE');
+  const on = by((p) => p.stats.provinces.includes('ON')), bc = by((p) => p.stats.provinces.includes('BC'));
+  return `  <p class="glance">Each company page maps that company's claims from the ${esc(updated)} registry snapshot, lists every claim with its area and good-to date, and links the nearest other claim holders. Registry records change daily, so check the registry before relying on a claim.</p>
+  <p class="sub" style="font-size:13px">Jump to: <a href="#tsxv">TSXV</a> · <a href="#cse">CSE</a> · <a href="/companies/bc/">British Columbia</a> · <a href="#ontario">Ontario</a></p>
+
+  <h2>All companies (${published.length})</h2>
+  ${hubTable(published)}
+
+  <h2 id="tsxv">TSXV companies (${tsxv.length})</h2>
+  ${hubList(tsxv)}
+
+  <h2 id="cse">CSE companies (${cse.length})</h2>
+  ${hubList(cse)}
+
+  <h2 id="bc">British Columbia claim holders (${bc.length})</h2>
+  <p class="glance">Ranked by area held in BC on the <a href="/companies/bc/">BC claim holders page</a>.</p>
+
+  <h2 id="ontario">Ontario claim holders (${on.length})</h2>
+  ${hubList(on)}
+  <p class="glance"><a href="${REGISTRY_GUIDE.ON.href}">${esc(REGISTRY_GUIDE.ON.label)}</a></p>`;
+}
+
+function bcBody(published, updated) {
+  // BC figures only: a company that also holds Ontario claims is ranked by its BC ground.
+  const rows = published.filter((p) => p.stats.provinces.includes('BC'))
+    .map((p) => ({ ...p, stats: companyStats(p.claims.filter((c) => c.province === 'BC')) }))
+    .sort((a, b) => b.stats.hectares - a.stats.hectares || a.company.localeCompare(b.company));
+  const claims = rows.reduce((a, r) => a + r.stats.claims, 0);
+  const ha = rows.reduce((a, r) => a + r.stats.hectares, 0);
+  return `  <p class="glance">In the ${esc(updated)} snapshot of BC Mineral Titles Online, these ${rows.length} companies hold ${claims.toLocaleString('en-CA')} mineral claims covering ${fmtHa(ha)} ha in British Columbia. The table ranks them by BC area; each name opens the company's claim map and full claim list.</p>
+
+  ${hubTable(rows)}
+
+  <h2>Check BC claims yourself</h2>
+  <ul class="check-list">
+    <li><a href="${REGISTRY_GUIDE.BC.href}">${esc(REGISTRY_GUIDE.BC.label)}</a></li>
+    <li><a href="/bc-mineral-claims-map/">BC mineral claims map</a></li>
+    <li><a href="/blog/how-to-map-bc-mineral-claims-live-registry/">Map BC claims from the live registry</a></li>
+  </ul>`;
 }
 
 function nextExpiry(claims) {
@@ -260,10 +331,14 @@ function nextExpiry(claims) {
 
 function main() {
   const issuers = readCsv(PATHS.issuers);
-  const matches = readCsv(PATHS.matches);
-  const claimsAll = [PATHS.claimsBc, PATHS.claimsOn].filter((f) => fs.existsSync(f)).flatMap((f) => readCsv(f));
+  const matches = FROM_ASSETS ? [] : readCsv(PATHS.matches);
+  const claimsAll = FROM_ASSETS ? [] : [PATHS.claimsBc, PATHS.claimsOn].filter((f) => fs.existsSync(f)).flatMap((f) => readCsv(f));
   const issuerByTicker = new Map(issuers.map((i) => [i.ticker, i]));
-  const updated = todayIso();
+  // updated: the registry snapshot the claims come from (shown on the page and in
+  // the Dataset). pageDate: when the page itself was written (sitemap lastmod).
+  const updated = FROM_ASSETS ? DATA_DATE : todayIso();
+  const pageDate = todayIso();
+  const geoFile = (ticker) => path.join(FROM_ASSETS ? PATHS.assetsOut : PATHS.geo, `${ticker}.geojson`);
 
   // Publish allowlist (rollout batching). --all / --fixture bypasses.
   let allow = null;
@@ -283,13 +358,30 @@ function main() {
     if (!ownersByTicker.has(m.ticker)) ownersByTicker.set(m.ticker, new Set());
     ownersByTicker.get(m.ticker).add(m.owner_raw);
   }
+  // --from-assets: the published tickers and their claims are the committed
+  // geometry files themselves (the features carry claim_id, name, area, good-to
+  // date and province).
+  const assetClaims = new Map();
+  if (FROM_ASSETS) {
+    for (const f of fs.readdirSync(PATHS.assetsOut).filter((n) => n.endsWith('.geojson'))) {
+      const ticker = f.replace(/\.geojson$/, '');
+      if (allow && !allow.has(ticker.toUpperCase())) continue;
+      const gj = JSON.parse(fs.readFileSync(path.join(PATHS.assetsOut, f), 'utf8'));
+      // Pulls list BC claims before Ontario ones (claims_bc.csv, then claims_on.csv), which sets the order the
+      // provinces are named in; keep it.
+      const rank = (c) => (c.province === 'BC' ? 0 : 1);
+      assetClaims.set(ticker, (gj.features || []).map((ft) => ({ ...ft.properties, claim_id: String(ft.properties?.claim_id ?? '') }))
+        .map((c, i) => [c, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([c]) => c));
+      ownersByTicker.set(ticker, new Set());
+    }
+  }
   // Matched tickers but ZERO claims rows loaded means the (gitignored)
   // claims_bc/claims_on CSVs are missing or empty — a fresh checkout or a
   // standalone 07 run, not a world where every claim vanished. Wiping the
   // tracked pages from that state would be destructive; refuse. (A real
   // all-expired refresh still passes: a full 02/03 pull yields thousands of
   // other owners' rows, so claimsAll is never empty when inputs are intact.)
-  if (ownersByTicker.size && !claimsAll.length) {
+  if (!FROM_ASSETS && ownersByTicker.size && !claimsAll.length) {
     throw new Error(`${ownersByTicker.size} matched ticker(s) but no claims data loaded — run 02/03 first (claims CSVs are gitignored); refusing to wipe existing pages.`);
   }
 
@@ -299,7 +391,8 @@ function main() {
   // ticker whose claims all expired (nothing for 05 to cache) as publishable.
   const liveClaimsByTicker = new Map([...ownersByTicker].map(([ticker, owners]) => [
     ticker,
-    claimsAll.filter((c) => owners.has(c.owner_raw) && !isExpired(c.good_to_date)),
+    FROM_ASSETS ? assetClaims.get(ticker).filter((c) => !isExpired(c.good_to_date, updated))
+      : claimsAll.filter((c) => owners.has(c.owner_raw) && !isExpired(c.good_to_date)),
   ]));
   const publishable = [...ownersByTicker.keys()]
     .filter((t) => issuerByTicker.get(t) && liveClaimsByTicker.get(t).length);
@@ -315,7 +408,7 @@ function main() {
   // would delete its existing page and the publish loop would just skip it —
   // so require geometry for EVERY publishable ticker, not merely one. Escape
   // hatch for a genuinely dead ticker: remove it from publish_batch.txt.
-  const missingGeo = publishable.filter((t) => !fs.existsSync(path.join(PATHS.geo, `${t}.geojson`)));
+  const missingGeo = publishable.filter((t) => !fs.existsSync(geoFile(t)));
   if (missingGeo.length) {
     throw new Error(`no cached geometry for publishable ticker(s): ${missingGeo.join(', ')} — run 05/06 first; refusing to wipe existing pages.`);
   }
@@ -330,7 +423,7 @@ function main() {
   // Centroids for neighbour computation (only tickers with cached geometry)
   const centroids = new Map();
   for (const ticker of ownersByTicker.keys()) {
-    const gf = path.join(PATHS.geo, `${ticker}.geojson`);
+    const gf = geoFile(ticker);
     if (!fs.existsSync(gf)) continue;
     try { centroids.set(ticker, centroidOf(JSON.parse(fs.readFileSync(gf, 'utf8')))); } catch { /* skip */ }
   }
@@ -341,7 +434,7 @@ function main() {
     if (!iss) { console.warn(`  ! ${ticker}: not in issuers.csv — skipped`); continue; }
     const liveClaims = liveClaimsByTicker.get(ticker);
     if (!liveClaims.length) { console.warn(`  ! ${ticker}: no live claims — skipped`); continue; }
-    const gf = path.join(PATHS.geo, `${ticker}.geojson`);
+    const gf = geoFile(ticker);
     if (!fs.existsSync(gf)) { console.warn(`  ! ${ticker}: no map render — skipped (run 05+06)`); continue; }
 
     // Backfill missing areas (Ontario claims carry no hectares in the CSV) from
@@ -372,25 +465,22 @@ function main() {
     // Deploy the claim geometry so the page's "Open interactive version" button
     // can deep-link into the editor (/?claims=TICKER fetches this file).
     fs.mkdirSync(PATHS.assetsOut, { recursive: true });
-    fs.copyFileSync(gf, path.join(PATHS.assetsOut, `${ticker}.geojson`));
-    published.push({ ...iss, provinces: [...new Set(claims.map((c) => c.province))] });
+    if (!FROM_ASSETS) fs.copyFileSync(gf, path.join(PATHS.assetsOut, `${ticker}.geojson`));
+    published.push({ ...iss, claims, stats: companyStats(claims) });
     console.log(`  ✓ /companies/${ticker.toLowerCase()}/ (${claims.length} claims)`);
   }
 
   // Hubs
+  const byName = [...published].sort((a, b) => a.company.localeCompare(b.company));
   const hubs = [
-    { slug: '', title: 'Mineral Claim Maps by Company', description: `Mineral claim maps for ${published.length} TSXV and CSE mining companies, built from BC and Ontario public registry data: claim lists, hectares and good-to dates.`, entries: published },
-    { slug: 'bc', title: 'BC Mineral Claim Holders', description: 'TSXV and CSE companies holding mineral claims in British Columbia, each with a claim map, claim list and good-to dates from BC Mineral Titles Online data.', entries: published.filter((p) => p.provinces.includes('BC')) },
-    { slug: 'ontario', title: 'Ontario Mining Claim Holders', description: 'TSXV and CSE companies holding mining claims in Ontario, each with a claim map, claim list and good-to dates from public Ontario MLAS registry data.', entries: published.filter((p) => p.provinces.includes('ON')) },
-    { slug: 'tsxv', title: 'TSXV Mining Companies — Claim Maps', description: 'Mineral claim maps for TSX Venture Exchange mining companies: each page shows the claims, total hectares and good-to dates from public registry data.', entries: published.filter((p) => p.exchange === 'TSXV') },
-    { slug: 'cse', title: 'CSE Mining Companies — Claim Maps', description: 'Mineral claim maps for Canadian Securities Exchange mining companies: each page shows the claims, total hectares and good-to dates from registry data.', entries: published.filter((p) => p.exchange === 'CSE') },
+    { slug: '', title: 'Mineral Claim Maps by Company', description: `Mineral claim maps for ${published.length} TSXV and CSE mining companies, built from BC and Ontario public registry data: claim lists, hectares and good-to dates.`, body: directoryBody(byName, updated) },
+    { slug: 'bc', title: 'BC Mineral Claim Holders', description: 'TSXV and CSE companies holding mineral claims in British Columbia, each with a claim map, claim list and good-to dates from BC Mineral Titles Online data.', body: bcBody(byName, updated) },
   ];
   for (const hub of hubs) {
-    const sorted = [...hub.entries].sort((a, b) => a.company.localeCompare(b.company));
     const dir = hub.slug ? path.join(PATHS.pagesOut, hub.slug) : PATHS.pagesOut;
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'index.html'), hubPage({ ...hub, entries: sorted }));
-    console.log(`  ✓ hub /companies/${hub.slug ? hub.slug + '/' : ''} (${sorted.length})`);
+    fs.writeFileSync(path.join(dir, 'index.html'), hubPage(hub));
+    console.log(`  ✓ hub /companies/${hub.slug ? hub.slug + '/' : ''}`);
   }
 
   // Prune map assets for tickers that didn't publish this run — an orphaned
@@ -411,9 +501,9 @@ function main() {
     const urls = [
       `${SITE}/companies/`,
       ...hubs.filter((h) => h.slug).map((h) => `${SITE}/companies/${h.slug}/`),
-      ...published.map((p) => `${SITE}/companies/${p.ticker.toLowerCase()}/`),
+      ...published.filter((p) => p.claims.length >= PAGES.minIndexableClaims).map((p) => `${SITE}/companies/${p.ticker.toLowerCase()}/`),
     ];
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${updated}</lastmod><changefreq>weekly</changefreq></url>`).join('\n')}\n</urlset>\n`;
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${pageDate}</lastmod><changefreq>weekly</changefreq></url>`).join('\n')}\n</urlset>\n`;
     fs.writeFileSync(PATHS.sitemap, xml.replace('https://www.sitemaps.org', 'http://www.sitemaps.org'));
     console.log(`  ✓ ${PATHS.sitemap} (${urls.length} urls) — submit in Search Console alongside sitemap.xml`);
   } else {

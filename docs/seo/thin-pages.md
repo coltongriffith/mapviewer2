@@ -1,6 +1,12 @@
 # Programmatic / variant pages: inventory and proposal (task 1)
 
-Status: **proposal only, waiting for approval.** Nothing below has been deleted, redirected or noindexed.
+Status: **approved 30 Nov 2026 and done** (all four decisions as recommended):
+1. `/companies/cse/`, `/companies/ontario/` and `/companies/tsxv/` now redirect permanently (Vercel 308) to the matching section of `/companies/` (`#cse`, `#ontario`, `#tsxv`), and are no longer generated or in `sitemap-companies.xml`.
+2. `/companies/bc/` improved: an intro with BC totals, a table ranked by BC area (claims, hectares, earliest good-to date) and links to the BC guides.
+3. Company template: a "Claims at a glance" summary computed from the claim list, a "Check these claims yourself" block (registry guide, company-name search, tenure monitoring), the claim table sorted by good-to date, and neighbours from all published companies. `/companies/` has one table of every company.
+4. A company with fewer than three claims is `noindex,follow` and left out of the sitemap (`PAGES.minIndexableClaims`). That is `/companies/skp/` (285 words after the template change).
+
+The pages were rebuilt from the committed claim geometry: `node scripts/pseo/07_generate_pages.mjs --from-assets --data-date=2026-09-01`. The original proposal follows.
 
 Measured on a local production build (`npm run build`, then `node scripts/seo/audit-pages.mjs`). The word count is the visible body text without the header, nav and footer. On company pages most of those words are the claim table (IDs, names, areas and dates), so the prose itself is about 150 words of template copy.
 
