@@ -333,7 +333,8 @@ const BUDGETS = {
   // Handoff follow-ups: retryable claim, held-locally check, workspace guard: measured 1207.4.
   // SEO: same lazy claim-guide chunk: measured 1208.0.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 1209.0.
-  totalAuthJsGzipKb: 1209.4,
+  // Optional "Map: ExplorationMaps" export/embed credit, as totalJsGzipKb: measured 1209.6.
+  totalAuthJsGzipKb: 1210.0,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -432,7 +433,8 @@ const BUDGETS = {
   // Sign-in map handoff (lazy helper), export cap tolerance, spelling notice (#430): measured 1136.6.
   // SEO: homepage claim-guide links as their own lazy chunk (LandingClaimGuides): measured 1137.6.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 1138.5.
-  totalJsGzipKb: 1138.9,
+  // Optional "Map: ExplorationMaps" export/embed credit (export/creditLink.js and its toggles): measured 1139.2.
+  totalJsGzipKb: 1139.6,
 
   // 940.9 → 957.8 (measured 957.5): Excel import, as totalAuthJsGzipKb above.
   // 940.9 → 944.8 (P2-8, measured 944.6): the same lazy property recipe path
@@ -772,7 +774,8 @@ const BUDGETS = {
   // Place-search and lookup-card wiring (#429), as editorJsGzipKb: measured 357.1.
   // Sign-in map handoff claim/stash wiring in App, helper lazy (#430): measured 357.7.
   // SEO: the lazy import and Suspense for the claim-guide chunk in LandingPage: measured 358.1.
-  editorAuthJsGzipKb: 358.5,
+  // Export-settings credit toggle and the credit in renderScene/exportPDF: measured 358.6.
+  editorAuthJsGzipKb: 359.0,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.

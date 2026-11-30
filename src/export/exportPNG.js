@@ -10,7 +10,11 @@ export async function figureCanvas(scene, options = {}) {
   const band = await import('./watermarkBand.js');
   await band.bandFontsReady();
   if (options.draftOverlay) band.drawDraftOverlay(canvas.getContext('2d'), canvas.width, canvas.height);
-  return options.watermarkBand ? band.withWatermarkBand(canvas, options.watermarkBand) : canvas;
+  if (!options.watermarkBand) return canvas;
+  // The band goes under the figure, so the credit's link box (pdfPage) stays where it was.
+  const out = band.withWatermarkBand(canvas, options.watermarkBand);
+  if (canvas.emCreditBox) out.emCreditBox = canvas.emCreditBox;
+  return out;
 }
 
 export async function exportPNG(scene, options = {}) {
