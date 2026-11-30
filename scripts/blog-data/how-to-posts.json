@@ -1700,7 +1700,7 @@
       },
       {
         "h2": "Related guides",
-        "html": "Compare with <a href=\"/blog/how-to-map-bc-mineral-claims-live-registry/\">British Columbia</a> or <a href=\"/blog/how-to-search-quebec-mining-claims/\">Quebec</a>, see every province in the <a href=\"/blog/canadian-mineral-claim-registries/\">Canadian claim registries guide</a>, import your own files with the <a href=\"/blog/how-to-import-geojson-mining-map/\">GeoJSON / Shapefile guide</a>, and finish with the <a href=\"/blog/how-to-make-a-professional-exploration-map/\">professional map guide</a>. For worked examples, browse the <a href=\"/companies/ontario/\">Ontario company claim maps</a>."
+        "html": "Compare with <a href=\"/blog/how-to-map-bc-mineral-claims-live-registry/\">British Columbia</a> or <a href=\"/blog/how-to-search-quebec-mining-claims/\">Quebec</a>, see every province in the <a href=\"/blog/canadian-mineral-claim-registries/\">Canadian claim registries guide</a>, import your own files with the <a href=\"/blog/how-to-import-geojson-mining-map/\">GeoJSON / Shapefile guide</a>, and finish with the <a href=\"/blog/how-to-make-a-professional-exploration-map/\">professional map guide</a>. For worked examples, browse the <a href=\"/companies/#ontario\">Ontario company claim maps</a>."
       }
     ],
     "faqs": [

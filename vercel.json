@@ -580,6 +580,21 @@
       "permanent": true
     },
     {
+      "source": "/companies/cse{/}?",
+      "destination": "/companies/#cse",
+      "permanent": true
+    },
+    {
+      "source": "/companies/ontario{/}?",
+      "destination": "/companies/#ontario",
+      "permanent": true
+    },
+    {
+      "source": "/companies/tsxv{/}?",
+      "destination": "/companies/#tsxv",
+      "permanent": true
+    },
+    {
       "source": "/blog/drill-results-map-:region{/}?",
       "destination": "/blog/how-to-make-a-drill-results-map/",
       "permanent": true

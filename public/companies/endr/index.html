@@ -59,10 +59,15 @@ tr:last-child td{border-bottom:none}
 .disclaimer{background:#faf5ea;border-left:4px solid #9a6715;border-radius:0 10px 10px 0;padding:13px 16px;font-size:13px;color:#57534e;line-height:1.65;margin:34px 0}
 .footer{border-top:1px solid #dde3e3;padding:26px 22px;text-align:center;font-size:12.5px;color:#5f6e72;background:#fff}
 .footer a{color:#5f6e72}
+.glance{font-size:15px;max-width:72ch;margin-bottom:6px}
+.check-list{list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}
 .hub-list{columns:3;column-gap:26px;font-size:14px}
+.hub-list+.glance{margin-top:12px}
 .hub-list li{margin-bottom:7px;break-inside:avoid;list-style:none}
 @media(max-width:700px){.hub-list{columns:1}}
 </style>
+<!-- Google tag (gtag.js) — the config lives in /gtag-init.js rather than inline
+     because our CSP is script-src 'self' with no 'unsafe-inline'. -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
 <script defer src="/gtag-init.js"></script>
 <script src="https://analytics.ahrefs.com/analytics.js" data-key="Nj1JOEhHV5bRKYBBoUJVVg" async></script>
@@ -103,11 +108,19 @@ tr:last-child td{border-bottom:none}
     <a class="btn btn-primary" href="/?claims=ENDR&amp;company=Enduro%20Metals%20Corporation&amp;claim=1&amp;utm_source=companies&amp;utm_medium=claim_cta&amp;utm_campaign=ENDR">Save an editable copy</a>
   </div>
 
+  <h2>Claims at a glance</h2>
+  <p class="glance">By good-to year: 2 claims to 2026, 3 to 2030 and 187 to 2033. 2 claims fall due within a year of the 2026-09-01 snapshot. The largest is claim 1068136 (RIDGE WEST) at 1,774 ha, 3% of the known area.</p>
+
   <h2>Claim list</h2>
   <div class="tbl-wrap">
   <table>
     <thead><tr><th>Claim ID</th><th>Name</th><th>Area (ha)</th><th>Good-to date</th><th>Province</th></tr></thead>
     <tbody>
+      <tr><td>835455</td><td>STEW</td><td>354.8</td><td>2026-09-06</td><td>BC</td></tr>
+      <tr><td>1116047</td><td>104B MC1</td><td>17.7</td><td>2026-09-06</td><td>BC</td></tr>
+      <tr><td>845166</td><td>ANDREI AF</td><td>440.9</td><td>2030-03-01</td><td>BC</td></tr>
+      <tr><td>845167</td><td>ANDREI AG</td><td>440.9</td><td>2030-03-01</td><td>BC</td></tr>
+      <tr><td>1127536</td><td>ANDREI A0</td><td>317.6</td><td>2030-03-01</td><td>BC</td></tr>
       <tr><td>222489</td><td>MCLYMONT #1</td><td>500</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>222490</td><td>MCLYMONT #2</td><td>500</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>222491</td><td>MCLYMONT #3</td><td>500</td><td>2033-03-01</td><td>BC</td></tr>
@@ -136,13 +149,9 @@ tr:last-child td{border-bottom:none}
       <tr><td>414382</td><td>MCX 14</td><td>25</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>510300</td><td>—</td><td>424.4</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>510301</td><td>—</td><td>336</td><td>2033-03-01</td><td>BC</td></tr>
-      <tr><td>510302</td><td>—</td><td>442.3</td><td>2033-05-01</td><td>BC</td></tr>
       <tr><td>514295</td><td>—</td><td>194.8</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>515492</td><td>ICE 2005</td><td>335.5</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>525599</td><td>—</td><td>317.5</td><td>2033-03-01</td><td>BC</td></tr>
-      <tr><td>533293</td><td>—</td><td>388.8</td><td>2033-06-01</td><td>BC</td></tr>
-      <tr><td>533295</td><td>—</td><td>423.9</td><td>2033-06-01</td><td>BC</td></tr>
-      <tr><td>533298</td><td>—</td><td>388.4</td><td>2033-06-01</td><td>BC</td></tr>
       <tr><td>533300</td><td>—</td><td>388.3</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>533302</td><td>—</td><td>423.5</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>533304</td><td>—</td><td>423.6</td><td>2033-03-01</td><td>BC</td></tr>
@@ -176,7 +185,6 @@ tr:last-child td{border-bottom:none}
       <tr><td>585834</td><td>—</td><td>17.7</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>585837</td><td>—</td><td>425.1</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>662923</td><td>—</td><td>423.9</td><td>2033-03-01</td><td>BC</td></tr>
-      <tr><td>662924</td><td>—</td><td>424.7</td><td>2033-06-01</td><td>BC</td></tr>
       <tr><td>662944</td><td>—</td><td>423.9</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>662947</td><td>—</td><td>424.9</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>662953</td><td>—</td><td>442</td><td>2033-03-01</td><td>BC</td></tr>
@@ -209,7 +217,6 @@ tr:last-child td{border-bottom:none}
       <tr><td>831422</td><td>MORNING STAR 11</td><td>124.1</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>831425</td><td>MORNING STAR 12</td><td>248.3</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>831562</td><td>MORNING STAR 12</td><td>106.4</td><td>2033-03-01</td><td>BC</td></tr>
-      <tr><td>835455</td><td>STEW</td><td>354.8</td><td>2026-09-06</td><td>BC</td></tr>
       <tr><td>835462</td><td>NEW 1</td><td>442.6</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>835463</td><td>NEW 2</td><td>70.8</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>835465</td><td>MORNING STAR EAST</td><td>425.7</td><td>2033-03-01</td><td>BC</td></tr>
@@ -218,8 +225,6 @@ tr:last-child td{border-bottom:none}
       <tr><td>844941</td><td>DIRK I11</td><td>442.7</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>844942</td><td>DIRK J11</td><td>177.1</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>844943</td><td>VERRETT A</td><td>265.9</td><td>2033-03-01</td><td>BC</td></tr>
-      <tr><td>845166</td><td>ANDREI AF</td><td>440.9</td><td>2030-03-01</td><td>BC</td></tr>
-      <tr><td>845167</td><td>ANDREI AG</td><td>440.9</td><td>2030-03-01</td><td>BC</td></tr>
       <tr><td>845169</td><td>THE LAST ONE</td><td>17.6</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>846348</td><td>MORNING STAR EAST 1</td><td>355.1</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>846352</td><td>MORNING STAR CENTER</td><td>443.6</td><td>2033-03-01</td><td>BC</td></tr>
@@ -278,7 +283,6 @@ tr:last-child td{border-bottom:none}
       <tr><td>1074940</td><td>—</td><td>793.2</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>1074942</td><td>—</td><td>141.4</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>1078706</td><td>NEBA 2</td><td>264.6</td><td>2033-03-01</td><td>BC</td></tr>
-      <tr><td>1081719</td><td>FRONTIER</td><td>1,448</td><td>2033-06-01</td><td>BC</td></tr>
       <tr><td>1089721</td><td>THUMPER EAST</td><td>372.2</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>1089726</td><td>TIC EAST</td><td>743.9</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>1089768</td><td>—</td><td>17.6</td><td>2033-03-01</td><td>BC</td></tr>
@@ -298,14 +302,18 @@ tr:last-child td{border-bottom:none}
       <tr><td>1108362</td><td>JEAN</td><td>17.6</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>1108797</td><td>—</td><td>176.4</td><td>2033-03-01</td><td>BC</td></tr>
       <tr><td>1108798</td><td>—</td><td>247</td><td>2033-03-01</td><td>BC</td></tr>
-      <tr><td>1116047</td><td>104B MC1</td><td>17.7</td><td>2026-09-06</td><td>BC</td></tr>
-      <tr><td>1127536</td><td>ANDREI A0</td><td>317.6</td><td>2030-03-01</td><td>BC</td></tr>
+      <tr><td>510302</td><td>—</td><td>442.3</td><td>2033-05-01</td><td>BC</td></tr>
+      <tr><td>533293</td><td>—</td><td>388.8</td><td>2033-06-01</td><td>BC</td></tr>
+      <tr><td>533295</td><td>—</td><td>423.9</td><td>2033-06-01</td><td>BC</td></tr>
+      <tr><td>533298</td><td>—</td><td>388.4</td><td>2033-06-01</td><td>BC</td></tr>
+      <tr><td>662924</td><td>—</td><td>424.7</td><td>2033-06-01</td><td>BC</td></tr>
+      <tr><td>1081719</td><td>FRONTIER</td><td>1,448</td><td>2033-06-01</td><td>BC</td></tr>
     </tbody>
   </table>
   </div>
+  
 
-
-
+  
   <h2>Neighbouring claim holders</h2>
   <div class="neigh">
     <a href="/companies/esk/"><b>Eskay Mining Corp.</b><span>TSXV: ESK · ~47 km away</span></a>
@@ -315,6 +323,14 @@ tr:last-child td{border-bottom:none}
     <a href="/companies/dbg/"><b>Doubleview Gold Corp.</b><span>TSXV: DBG · ~102 km away</span></a>
     <a href="/companies/scot/"><b>Scottie Resources Corp.</b><span>TSXV: SCOT · ~113 km away</span></a>
   </div>
+
+  <h2>Check these claims yourself</h2>
+  <ul class="check-list">
+    <li><a href="/blog/bc-mineral-titles-online-guide/">How to search BC Mineral Titles Online</a></li>
+    <li><a href="/bc-mineral-claims-map/">BC mineral claims map</a></li>
+    <li><a href="/mining-claim-search-by-company-name/">Search claims by company or holder name</a></li>
+    <li><a href="/mineral-tenure-monitoring/">Watch good-to dates and tenure changes</a></li>
+  </ul>
 
   <div class="disclaimer">
     Sourced from BC Mineral Titles Online public records on 2026-09-01. Exploration Maps is a mapping tool, not the official registry — claim status changes daily. Always verify current ownership, status, and boundaries with the registry.

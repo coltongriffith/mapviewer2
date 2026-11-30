@@ -59,10 +59,15 @@ tr:last-child td{border-bottom:none}
 .disclaimer{background:#faf5ea;border-left:4px solid #9a6715;border-radius:0 10px 10px 0;padding:13px 16px;font-size:13px;color:#57534e;line-height:1.65;margin:34px 0}
 .footer{border-top:1px solid #dde3e3;padding:26px 22px;text-align:center;font-size:12.5px;color:#5f6e72;background:#fff}
 .footer a{color:#5f6e72}
+.glance{font-size:15px;max-width:72ch;margin-bottom:6px}
+.check-list{list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}
 .hub-list{columns:3;column-gap:26px;font-size:14px}
+.hub-list+.glance{margin-top:12px}
 .hub-list li{margin-bottom:7px;break-inside:avoid;list-style:none}
 @media(max-width:700px){.hub-list{columns:1}}
 </style>
+<!-- Google tag (gtag.js) — the config lives in /gtag-init.js rather than inline
+     because our CSP is script-src 'self' with no 'unsafe-inline'. -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
 <script defer src="/gtag-init.js"></script>
 <script src="https://analytics.ahrefs.com/analytics.js" data-key="Nj1JOEhHV5bRKYBBoUJVVg" async></script>
@@ -103,16 +108,28 @@ tr:last-child td{border-bottom:none}
     <a class="btn btn-primary" href="/?claims=TRO&amp;company=Taranis%20Resources%20Inc.&amp;claim=1&amp;utm_source=companies&amp;utm_medium=claim_cta&amp;utm_campaign=TRO">Save an editable copy</a>
   </div>
 
+  <h2>Claims at a glance</h2>
+  <p class="glance">By good-to year: 7 claims to 2027, 7 to 2033 and 24 to 2034. 7 claims fall due within a year of the 2026-09-01 snapshot. The largest is claim 1048735 (SAMBO) at 839.8 ha, 13% of the known area.</p>
+
   <h2>Claim list</h2>
   <div class="tbl-wrap">
   <table>
     <thead><tr><th>Claim ID</th><th>Name</th><th>Area (ha)</th><th>Good-to date</th><th>Province</th></tr></thead>
     <tbody>
-      <tr><td>519835</td><td>MARY 1</td><td>204.7</td><td>2034-06-13</td><td>BC</td></tr>
-      <tr><td>519844</td><td>VAL 1</td><td>511.9</td><td>2034-06-13</td><td>BC</td></tr>
-      <tr><td>519846</td><td>COR 1</td><td>184.3</td><td>2034-06-13</td><td>BC</td></tr>
-      <tr><td>519884</td><td>TRI 2</td><td>184.3</td><td>2034-06-13</td><td>BC</td></tr>
-      <tr><td>549308</td><td>GREAT NORTHERN</td><td>409.3</td><td>2034-04-25</td><td>BC</td></tr>
+      <tr><td>1131370</td><td>—</td><td>143.4</td><td>2027-03-20</td><td>BC</td></tr>
+      <tr><td>1131373</td><td>—</td><td>122.9</td><td>2027-03-20</td><td>BC</td></tr>
+      <tr><td>1131375</td><td>Guyster</td><td>225.3</td><td>2027-03-20</td><td>BC</td></tr>
+      <tr><td>1131376</td><td>Costa Rican Dream</td><td>81.9</td><td>2027-03-20</td><td>BC</td></tr>
+      <tr><td>1131383</td><td>East Part</td><td>163.9</td><td>2027-03-20</td><td>BC</td></tr>
+      <tr><td>1131384</td><td>Mr. Softee</td><td>286.9</td><td>2027-03-20</td><td>BC</td></tr>
+      <tr><td>1134536</td><td>Metal Mojo</td><td>143.3</td><td>2027-06-25</td><td>BC</td></tr>
+      <tr><td>1014032</td><td>SILVERCUP EXT</td><td>102.3</td><td>2033-06-13</td><td>BC</td></tr>
+      <tr><td>1018466</td><td>FERGUSON</td><td>204.6</td><td>2033-06-13</td><td>BC</td></tr>
+      <tr><td>1030072</td><td>—</td><td>20.5</td><td>2033-06-13</td><td>BC</td></tr>
+      <tr><td>1031110</td><td>—</td><td>40.9</td><td>2033-06-13</td><td>BC</td></tr>
+      <tr><td>1031250</td><td>CUP 4</td><td>81.9</td><td>2033-06-13</td><td>BC</td></tr>
+      <tr><td>1031423</td><td>KING</td><td>40.9</td><td>2033-06-13</td><td>BC</td></tr>
+      <tr><td>1043647</td><td>SEB 3</td><td>61.4</td><td>2033-06-13</td><td>BC</td></tr>
       <tr><td>549336</td><td>TRUE FISSURE#2</td><td>40.9</td><td>2034-03-30</td><td>BC</td></tr>
       <tr><td>554832</td><td>EM GOLD ZONE- T.F.</td><td>102.3</td><td>2034-03-30</td><td>BC</td></tr>
       <tr><td>573734</td><td>ODIN1</td><td>20.5</td><td>2034-03-30</td><td>BC</td></tr>
@@ -122,45 +139,44 @@ tr:last-child td{border-bottom:none}
       <tr><td>574332</td><td>NORTHERNLIGHT</td><td>81.9</td><td>2034-03-30</td><td>BC</td></tr>
       <tr><td>597899</td><td>TRUE FISSURE EXTRA-EXT</td><td>143.2</td><td>2034-03-30</td><td>BC</td></tr>
       <tr><td>854397</td><td>MJOLNIR1</td><td>81.9</td><td>2034-03-30</td><td>BC</td></tr>
-      <tr><td>1014032</td><td>SILVERCUP EXT</td><td>102.3</td><td>2033-06-13</td><td>BC</td></tr>
       <tr><td>1015600</td><td>PLAMKA</td><td>20.5</td><td>2034-03-30</td><td>BC</td></tr>
-      <tr><td>1018466</td><td>FERGUSON</td><td>204.6</td><td>2033-06-13</td><td>BC</td></tr>
-      <tr><td>1030072</td><td>—</td><td>20.5</td><td>2033-06-13</td><td>BC</td></tr>
-      <tr><td>1031110</td><td>—</td><td>40.9</td><td>2033-06-13</td><td>BC</td></tr>
-      <tr><td>1031250</td><td>CUP 4</td><td>81.9</td><td>2033-06-13</td><td>BC</td></tr>
-      <tr><td>1031423</td><td>KING</td><td>40.9</td><td>2033-06-13</td><td>BC</td></tr>
       <tr><td>1036110</td><td>THOR ACCESS</td><td>389.1</td><td>2034-03-30</td><td>BC</td></tr>
-      <tr><td>1043647</td><td>SEB 3</td><td>61.4</td><td>2033-06-13</td><td>BC</td></tr>
       <tr><td>1048735</td><td>SAMBO</td><td>839.8</td><td>2034-03-30</td><td>BC</td></tr>
       <tr><td>1058404</td><td>KATIE CARMACK</td><td>102.3</td><td>2034-03-30</td><td>BC</td></tr>
       <tr><td>1097119</td><td>FERGUSON</td><td>102.3</td><td>2034-03-30</td><td>BC</td></tr>
+      <tr><td>549308</td><td>GREAT NORTHERN</td><td>409.3</td><td>2034-04-25</td><td>BC</td></tr>
       <tr><td>1104100</td><td>Westem</td><td>307.1</td><td>2034-05-01</td><td>BC</td></tr>
+      <tr><td>519835</td><td>MARY 1</td><td>204.7</td><td>2034-06-13</td><td>BC</td></tr>
+      <tr><td>519844</td><td>VAL 1</td><td>511.9</td><td>2034-06-13</td><td>BC</td></tr>
+      <tr><td>519846</td><td>COR 1</td><td>184.3</td><td>2034-06-13</td><td>BC</td></tr>
+      <tr><td>519884</td><td>TRI 2</td><td>184.3</td><td>2034-06-13</td><td>BC</td></tr>
       <tr><td>1104102</td><td>EZPZ</td><td>102.4</td><td>2034-12-30</td><td>BC</td></tr>
       <tr><td>1104133</td><td>Lefty</td><td>40.9</td><td>2034-12-30</td><td>BC</td></tr>
       <tr><td>1105140</td><td>Snappy</td><td>20.5</td><td>2034-12-30</td><td>BC</td></tr>
       <tr><td>1105473</td><td>taranis</td><td>81.9</td><td>2034-12-30</td><td>BC</td></tr>
-      <tr><td>1131370</td><td>—</td><td>143.4</td><td>2027-03-20</td><td>BC</td></tr>
-      <tr><td>1131373</td><td>—</td><td>122.9</td><td>2027-03-20</td><td>BC</td></tr>
-      <tr><td>1131375</td><td>Guyster</td><td>225.3</td><td>2027-03-20</td><td>BC</td></tr>
-      <tr><td>1131376</td><td>Costa Rican Dream</td><td>81.9</td><td>2027-03-20</td><td>BC</td></tr>
-      <tr><td>1131383</td><td>East Part</td><td>163.9</td><td>2027-03-20</td><td>BC</td></tr>
-      <tr><td>1131384</td><td>Mr. Softee</td><td>286.9</td><td>2027-03-20</td><td>BC</td></tr>
-      <tr><td>1134536</td><td>Metal Mojo</td><td>143.3</td><td>2027-06-25</td><td>BC</td></tr>
     </tbody>
   </table>
   </div>
+  
 
-
-
+  
   <h2>Neighbouring claim holders</h2>
   <div class="neigh">
-
-
-
     <a href="/companies/pjx/"><b>PJX Resources Inc.</b><span>TSXV: PJX · ~171 km away</span></a>
     <a href="/companies/kdk/"><b>Kodiak Copper Corp.</b><span>TSXV: KDK · ~241 km away</span></a>
-
+    <a href="/companies/auen/"><b>Golden Sky Minerals Corp.</b><span>TSXV: AUEN · ~249 km away</span></a>
+    <a href="/companies/gspr/"><b>GSP Resource Corp.</b><span>TSXV: GSPR · ~261 km away</span></a>
+    <a href="/companies/coco/"><b>Coast Copper Corp.</b><span>TSXV: COCO · ~473 km away</span></a>
+    <a href="/companies/epl/"><b>Eagle Plains Resources Ltd.</b><span>TSXV: EPL · ~528 km away</span></a>
   </div>
+
+  <h2>Check these claims yourself</h2>
+  <ul class="check-list">
+    <li><a href="/blog/bc-mineral-titles-online-guide/">How to search BC Mineral Titles Online</a></li>
+    <li><a href="/bc-mineral-claims-map/">BC mineral claims map</a></li>
+    <li><a href="/mining-claim-search-by-company-name/">Search claims by company or holder name</a></li>
+    <li><a href="/mineral-tenure-monitoring/">Watch good-to dates and tenure changes</a></li>
+  </ul>
 
   <div class="disclaimer">
     Sourced from BC Mineral Titles Online public records on 2026-09-01. Exploration Maps is a mapping tool, not the official registry — claim status changes daily. Always verify current ownership, status, and boundaries with the registry.

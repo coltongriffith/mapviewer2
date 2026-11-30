@@ -59,10 +59,15 @@ tr:last-child td{border-bottom:none}
 .disclaimer{background:#faf5ea;border-left:4px solid #9a6715;border-radius:0 10px 10px 0;padding:13px 16px;font-size:13px;color:#57534e;line-height:1.65;margin:34px 0}
 .footer{border-top:1px solid #dde3e3;padding:26px 22px;text-align:center;font-size:12.5px;color:#5f6e72;background:#fff}
 .footer a{color:#5f6e72}
+.glance{font-size:15px;max-width:72ch;margin-bottom:6px}
+.check-list{list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}
 .hub-list{columns:3;column-gap:26px;font-size:14px}
+.hub-list+.glance{margin-top:12px}
 .hub-list li{margin-bottom:7px;break-inside:avoid;list-style:none}
 @media(max-width:700px){.hub-list{columns:1}}
 </style>
+<!-- Google tag (gtag.js) — the config lives in /gtag-init.js rather than inline
+     because our CSP is script-src 'self' with no 'unsafe-inline'. -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
 <script defer src="/gtag-init.js"></script>
 <script src="https://analytics.ahrefs.com/analytics.js" data-key="Nj1JOEhHV5bRKYBBoUJVVg" async></script>
@@ -103,19 +108,14 @@ tr:last-child td{border-bottom:none}
     <a class="btn btn-primary" href="/?claims=GSTM&amp;company=Goldstorm%20Metals%20Corp.&amp;claim=1&amp;utm_source=companies&amp;utm_medium=claim_cta&amp;utm_campaign=GSTM">Save an editable copy</a>
   </div>
 
+  <h2>Claims at a glance</h2>
+  <p class="glance">By good-to year: 42 claims to 2028 and 8 to 2034. The largest is claim 1076070 (MackieWest) at 1,703 ha, 10% of the known area.</p>
+
   <h2>Claim list</h2>
   <div class="tbl-wrap">
   <table>
     <thead><tr><th>Claim ID</th><th>Name</th><th>Area (ha)</th><th>Good-to date</th><th>Province</th></tr></thead>
     <tbody>
-      <tr><td>255205</td><td>ROLLIN NO. 1</td><td>25</td><td>2034-12-31</td><td>BC</td></tr>
-      <tr><td>255206</td><td>ROLLIN NO. 2</td><td>25</td><td>2034-12-31</td><td>BC</td></tr>
-      <tr><td>255207</td><td>ROLLIN NO.3</td><td>25</td><td>2034-12-31</td><td>BC</td></tr>
-      <tr><td>255208</td><td>ROLLIN NO.4</td><td>25</td><td>2034-12-31</td><td>BC</td></tr>
-      <tr><td>255209</td><td>ROLLIN NO.5</td><td>25</td><td>2034-12-31</td><td>BC</td></tr>
-      <tr><td>255210</td><td>ROLLIN NO.6</td><td>25</td><td>2034-12-31</td><td>BC</td></tr>
-      <tr><td>374303</td><td>SLIPPERY WILLOW#1</td><td>200</td><td>2034-12-31</td><td>BC</td></tr>
-      <tr><td>374304</td><td>SLIPPERY WILLOW#2</td><td>300</td><td>2034-12-31</td><td>BC</td></tr>
       <tr><td>394819</td><td>DELTA 1</td><td>300</td><td>2028-10-19</td><td>BC</td></tr>
       <tr><td>394820</td><td>DELTA 2</td><td>450</td><td>2028-10-19</td><td>BC</td></tr>
       <tr><td>394821</td><td>DELTA 4</td><td>150</td><td>2028-10-19</td><td>BC</td></tr>
@@ -158,12 +158,20 @@ tr:last-child td{border-bottom:none}
       <tr><td>1078964</td><td>MACKIE1</td><td>107.6</td><td>2028-10-19</td><td>BC</td></tr>
       <tr><td>1078965</td><td>MACKIE2</td><td>53.8</td><td>2028-10-19</td><td>BC</td></tr>
       <tr><td>1078966</td><td>MACKIE3</td><td>89.6</td><td>2028-10-19</td><td>BC</td></tr>
+      <tr><td>255205</td><td>ROLLIN NO. 1</td><td>25</td><td>2034-12-31</td><td>BC</td></tr>
+      <tr><td>255206</td><td>ROLLIN NO. 2</td><td>25</td><td>2034-12-31</td><td>BC</td></tr>
+      <tr><td>255207</td><td>ROLLIN NO.3</td><td>25</td><td>2034-12-31</td><td>BC</td></tr>
+      <tr><td>255208</td><td>ROLLIN NO.4</td><td>25</td><td>2034-12-31</td><td>BC</td></tr>
+      <tr><td>255209</td><td>ROLLIN NO.5</td><td>25</td><td>2034-12-31</td><td>BC</td></tr>
+      <tr><td>255210</td><td>ROLLIN NO.6</td><td>25</td><td>2034-12-31</td><td>BC</td></tr>
+      <tr><td>374303</td><td>SLIPPERY WILLOW#1</td><td>200</td><td>2034-12-31</td><td>BC</td></tr>
+      <tr><td>374304</td><td>SLIPPERY WILLOW#2</td><td>300</td><td>2034-12-31</td><td>BC</td></tr>
     </tbody>
   </table>
   </div>
+  
 
-
-
+  
   <h2>Neighbouring claim holders</h2>
   <div class="neigh">
     <a href="/companies/esk/"><b>Eskay Mining Corp.</b><span>TSXV: ESK · ~27 km away</span></a>
@@ -173,6 +181,14 @@ tr:last-child td{border-bottom:none}
     <a href="/companies/skp/"><b>StrikePoint Gold Inc.</b><span>TSXV: SKP · ~57 km away</span></a>
     <a href="/companies/dv/"><b>Dolly Varden Silver Corporation</b><span>TSXV: DV · ~72 km away</span></a>
   </div>
+
+  <h2>Check these claims yourself</h2>
+  <ul class="check-list">
+    <li><a href="/blog/bc-mineral-titles-online-guide/">How to search BC Mineral Titles Online</a></li>
+    <li><a href="/bc-mineral-claims-map/">BC mineral claims map</a></li>
+    <li><a href="/mining-claim-search-by-company-name/">Search claims by company or holder name</a></li>
+    <li><a href="/mineral-tenure-monitoring/">Watch good-to dates and tenure changes</a></li>
+  </ul>
 
   <div class="disclaimer">
     Sourced from BC Mineral Titles Online public records on 2026-09-01. Exploration Maps is a mapping tool, not the official registry — claim status changes daily. Always verify current ownership, status, and boundaries with the registry.
