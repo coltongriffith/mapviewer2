@@ -4987,28 +4987,70 @@ export default function App({ initialAction = null }) {
   }, [user?.id, screen]);
 
   // Back from a sign-in link that carries a map (utils/signupHandoff.js).
-  // Opened in the browser that sent it, the draft is already here and the
-  // local-to-cloud migration saves it, so the copy on the server is only
-  // discarded. Opened anywhere else, the map is saved to the account and opened.
+  // The map is saved to the account, and opened if the workspace holds nothing
+  // the visitor could lose. Opened in the browser that sent it, with the map
+  // still kept here, the local-to-cloud migration saves it and the server copy
+  // is only discarded.
   useEffect(() => {
     if (!user || !supabase) return;
+    // The workspace as it was before the slow part: anything the visitor
+    // opens or edits while the map is fetched and saved wins over it.
+    const ticket = saveCoordRef.current.begin();
+    const startSnapshot = lastSerializedRef.current;
     (async () => {
-      const { takePendingHandoff, claimSignupHandoff } = await (
+      const { peekPendingHandoff, clearPendingHandoff, claimSignupHandoff, heldLocally } = await (
         signupHandoffModuleRef.current || import('./utils/signupHandoff')
       );
-      const pending = takePendingHandoff();
+      const pending = peekPendingHandoff();
       if (!pending) return;
-      const claimed = await claimSignupHandoff(pending.token).catch(() => null);
-      if (!claimed || pending.sameBrowser) return;
+      const claimed = await claimSignupHandoff(pending.token);
+      if (claimed.status === 'error') {
+        // Still on the server and the token is kept: a refresh retries.
+        setUploadStatus({ type: 'info', message: "Couldn't load your map from before you signed in. Refresh the page to try again." });
+        return;
+      }
+      clearPendingHandoff(pending.token);
+      if (claimed.status !== 'claimed') return;
+
+      let current = null;
+      try { current = JSON.parse(lastSerializedRef.current || 'null'); } catch { /* treat as unknown */ }
+      const kept = [current, loadDraft()?.payload, ...listProjects().map((p) => p.payload)].filter(Boolean);
+      if (heldLocally(pending.token, claimed.payload, kept)) return;
+
       const name = claimed.projectName || claimed.payload?.layout?.title || 'Untitled map';
       trackEvent('signup_handoff_claimed', { layers: claimed.payload?.layers?.length || 0 }, user.id);
+      let saved = null;
       try {
-        const saved = await saveCloudProject({ id: null, name, payload: claimed.payload, silent: true });
+        saved = await saveCloudProject({ id: null, name, payload: claimed.payload, silent: true });
+      } catch { /* e.g. the plan's map limit: kept in this browser below */ }
+
+      // Replace the workspace only if it is the one we started with and holds
+      // nothing unsaved: empty, or an unchanged saved map.
+      const now = lastSerializedRef.current;
+      let nowLayers = 0;
+      try { nowLayers = JSON.parse(now || 'null')?.layers?.length || 0; } catch { nowLayers = 1; }
+      const canReplace = ticket.stillCurrent()
+        && (nowLayers === 0 || (now === startSnapshot && Boolean(projectIdRef.current)));
+
+      if (!canReplace) {
+        if (saved) {
+          listCloudProjects().then(setRecentProjects).catch(() => {});
+          setUploadStatus({ type: 'success', message: `Your map from before you signed in is saved to your account: ${name}. Open it from your maps.` });
+        } else {
+          const local = saveProjectRecord({ id: crypto.randomUUID(), name, payload: claimed.payload });
+          if (local.storage?.ok) setRecentProjects(listProjects());
+          setUploadStatus({ type: 'info', message: local.storage?.ok
+            ? `Your map from before you signed in is kept in this browser: ${name}. Open it from your maps and save it to your account.`
+            : `Couldn't keep your map from before you signed in (${name}). Refresh to try again.` });
+        }
+        return;
+      }
+
+      if (saved) {
         await openProjectFromRecent({ id: saved.id, name, payload: claimed.payload, revision: saved.revision ?? null });
         listCloudProjects().then(setRecentProjects).catch(() => {});
         setUploadStatus({ type: 'success', message: `Your map from before you signed in is saved to your account: ${name}` });
-      } catch {
-        // Not saved (e.g. the plan's map limit): still open it, unsaved.
+      } else {
         saveCoordRef.current.switchWorkspace();
         resetHistory();
         skipAutoFitRef.current = true;
