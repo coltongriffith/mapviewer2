@@ -334,7 +334,8 @@ const BUDGETS = {
   // SEO: same lazy claim-guide chunk: measured 1208.0.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 1209.0.
   // Optional "Map: ExplorationMaps" export/embed credit, as totalJsGzipKb: measured 1209.6.
-  totalAuthJsGzipKb: 1210.0,
+  // With the #433 handoff fix merged on top: measured 1209.9.
+  totalAuthJsGzipKb: 1210.3,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -775,7 +776,8 @@ const BUDGETS = {
   // Sign-in map handoff claim/stash wiring in App, helper lazy (#430): measured 357.7.
   // SEO: the lazy import and Suspense for the claim-guide chunk in LandingPage: measured 358.1.
   // Export-settings credit toggle and the credit in renderScene/exportPDF: measured 358.6.
-  editorAuthJsGzipKb: 359.0,
+  // Handoff deletes the server copy only once the map is in the account (#433): 358.4 before the SEO work, 358.9 with it.
+  editorAuthJsGzipKb: 359.3,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.
@@ -814,7 +816,8 @@ const BUDGETS = {
   // Registry search reads place-shaped queries (#429), as claimsJsGzipKb: measured 371.8.
   // Same handoff wiring and the spelling notice (#430): measured 372.5.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 373.1.
-  claimsAuthJsGzipKb: 373.5,
+  // Same handoff wiring (#433): measured 373.1 before the SEO work; both together: 373.6.
+  claimsAuthJsGzipKb: 374.0,
   // Live web map merged with main (Point inspector, numeric classification): measured 293.2.
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 301.3.
   // Claims opens the registry search, which now reads place-shaped queries

@@ -20,7 +20,7 @@ const jwt = `${Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toStrin
 const session = { user, access_token: jwt, refresh_token: 'synthetic-refresh', expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, token_type: 'bearer' };
 
 async function setup(page) {
-  const calls = { otp: [], stashes: [], claims: [], acks: [], creates: [] };
+  const calls = { otp: [], stashes: [], claims: [], acks: [], creates: [], saved: [] };
   await page.route('**/api/track', route => route.fulfill({ status: 204 }));
   await page.route('https://example.supabase.co/**', route => {
     const request = route.request();
@@ -45,7 +45,12 @@ async function setup(page) {
     }
     if (fn === 'create_cloud_project') {
       calls.creates.push(request.postDataJSON());
+      calls.saved.push(cloudId);
       return reply(cloudId);
+    }
+    if (fn === 'projects' && request.method() === 'GET') {
+      // The account's maps: every create that succeeded.
+      return reply(calls.saved.map(id => ({ id, name: 'Goliath claims', updated_at: '2026-11-30T00:00:00Z', thumbnail: null, revision: 1 })));
     }
     if (fn === 'user_plans') return reply({ plan: 'free', source: 'signup', status: 'active' });
     if (fn === 'token') return reply(session);
@@ -94,10 +99,11 @@ test('an export sign-in link restores and saves the map in another browser', asy
 test('a map the account cannot save stays on the server for a retry', async ({ page }) => {
   const calls = await setup(page);
   // The account refuses the save (e.g. the plan's map limit).
-  await page.route('https://example.supabase.co/rest/v1/rpc/create_cloud_project', route => {
+  const refuse = route => {
     calls.creates.push(route.request().postDataJSON());
     return route.fulfill({ status: 400, json: { message: 'Map limit reached' } });
-  });
+  };
+  await page.route('https://example.supabase.co/rest/v1/rpc/create_cloud_project', refuse);
   await page.goto('/companies/got/');
   await page.getByRole('link', { name: /Open this company's claims map/ }).click();
   await expect(page.locator('.leaflet-container').first()).toBeVisible();
@@ -120,4 +126,21 @@ test('a map the account cannot save stays on the server for a retry', async ({ p
   // Not deleted from the server, and the token is kept for the next visit.
   expect(calls.acks).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('em_signup_handoff'))).toBe(handoffToken);
+
+  // The account accepts saves again: a later visit saves the open map, and
+  // only once it is in the account is the server copy deleted.
+  await page.unroute('https://example.supabase.co/rest/v1/rpc/create_cloud_project', refuse);
+  await expect.poll(async () => {
+    // Back to the editor, where the handoff runs (a bare reload can land a
+    // signed-in user on the dashboard).
+    await page.goto('/?intent=resume');
+    await expect(page.locator('.leaflet-container').first()).toBeVisible();
+    return calls.acks.length;
+  }, { timeout: 30000, intervals: [1500] }).toBe(1);
+  expect(await page.evaluate(() => localStorage.getItem('em_signup_handoff'))).toBeNull();
+  // The same map (the stored draft rounds coordinates, so compare its layers by id).
+  const ids = (p) => p.layers.map(l => l.id);
+  expect(ids(calls.creates.at(-1).p_payload)).toEqual(ids(calls.stashes[0].p_payload));
+  // Saved once, not once by the migration and again by the handoff.
+  expect(calls.saved).toHaveLength(1);
 });

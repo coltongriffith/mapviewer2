@@ -89,3 +89,17 @@ describe('signup map handoff', () => {
     expect(await claimSignupHandoff(TOKEN)).toEqual({ status: 'error' });
   });
 });
+
+describe('signup handoff token storage', () => {
+  it('keeps the token when localStorage is full', async () => {
+    const { captureHandoffToken, peekPendingHandoff, clearPendingHandoff } = await import('../src/utils/signupHandoff.js');
+    const token = '0be0f3d7-150d-48b6-b764-800b16ea7d9c';
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError'); });
+    try {
+      captureHandoffToken(new URLSearchParams(`handoff=${token}`));
+      expect(peekPendingHandoff()).toEqual({ token });
+    } finally { full.mockRestore(); }
+    clearPendingHandoff(token);
+    expect(peekPendingHandoff()).toBeNull();
+  });
+});

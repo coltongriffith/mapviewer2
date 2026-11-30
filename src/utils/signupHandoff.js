@@ -35,21 +35,34 @@ export function handoffRedirectPath(token) {
  * Kept in localStorage, not the tab: until the map is safely in the account,
  * a later visit in this browser has to be able to retry.
  */
+// Falls back to the tab, then to memory, when storage is full or blocked: the
+// URL is stripped right after this, so a failed write must not lose the token.
+let memoryToken = null;
+const stores = [() => localStorage, () => sessionStorage];
+
 export function captureHandoffToken(params) {
   const token = params.get('handoff');
   if (!token || !TOKEN_RE.test(token)) return;
-  try { localStorage.setItem(PENDING_KEY, token); } catch { /* noop */ }
+  memoryToken = token;
+  for (const store of stores) {
+    try { store().setItem(PENDING_KEY, token); return; } catch { /* try the next */ }
+  }
 }
 
 /** The token waiting to be claimed, left in place until clearPendingHandoff. */
 export function peekPendingHandoff() {
   let token = null;
-  try { token = localStorage.getItem(PENDING_KEY) || sessionStorage.getItem(PENDING_KEY); } catch { /* noop */ }
+  for (const store of stores) {
+    try { token = store().getItem(PENDING_KEY); } catch { /* try the next */ }
+    if (token) break;
+  }
+  token = token || memoryToken;
   return token && TOKEN_RE.test(token) ? { token } : null;
 }
 
 export function clearPendingHandoff(token) {
-  for (const store of [() => localStorage, () => sessionStorage]) {
+  if (memoryToken === token) memoryToken = null;
+  for (const store of stores) {
     try { if (store().getItem(PENDING_KEY) === token) store().removeItem(PENDING_KEY); } catch { /* noop */ }
   }
 }

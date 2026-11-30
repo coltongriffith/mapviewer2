@@ -5012,8 +5012,48 @@ export default function App({ initialAction = null }) {
 
         let current = null;
         try { current = JSON.parse(lastSerializedRef.current || 'null'); } catch { /* treat as unknown */ }
-        const kept = [current, loadDraft()?.payload, ...listProjects().map((p) => p.payload)].filter(Boolean);
-        if (handoff.heldLocally(claimed.payload, kept)) { done(); return; }
+        const draft = loadDraft();
+        const kept = [current, draft?.payload, ...listProjects().map((p) => p.payload)].filter(Boolean);
+        if (handoff.heldLocally(claimed.payload, kept)) {
+          // Already in this browser. The server copy goes only once that copy
+          // is in the account: a map kept here alone is still one storage
+          // failure from being lost, and invisible from other browsers.
+          let cloudIds;
+          try { cloudIds = new Set((await listCloudProjects()).map((p) => p.id)); } catch { return; /* retry next visit */ }
+          const inAccount = [[projectIdRef.current, current], [draft?.projectId, draft?.payload]]
+            .some(([id, payload]) => id && cloudIds.has(id) && payload && handoff.heldLocally(claimed.payload, [payload]));
+          if (inAccount) { done(); return; }
+          if (projectIdRef.current || !current || !handoff.heldLocally(claimed.payload, [current])) {
+            // Held by a draft or map that is not open: fall through and save
+            // the handed-over copy to the account.
+          } else {
+            // The open, unsaved workspace holds it. While the local-to-cloud
+            // migration still has this browser's draft to upload, it saves it;
+            // otherwise save it here and link the workspace to the new copy.
+            const { readMigrationState } = await import('./utils/cloudMigration');
+            const migration = readMigrationState(user.id);
+            if (!migration.done && !migration.limitBlockedAt) return;
+            const snapshot = lastSerializedRef.current;
+            const name = claimed.projectName || current?.layout?.title || 'Untitled map';
+            try {
+              const saved = await saveCloudProject({ id: null, name, payload: current, silent: true });
+              done();
+              if (ticket.stillCurrent() && lastSerializedRef.current === snapshot && !projectIdRef.current) {
+                projectRevisionRef.current = saved.revision ?? 1;
+                setProjectId(saved.id);
+                setProjectName(name);
+                saveDraft({ payload: current, projectId: saved.id, projectName: name });
+                lastSavedSnapshotRef.current = snapshot;
+                setIsDirty(false);
+              }
+              listCloudProjects().then(setRecentProjects).catch(() => {});
+              setUploadStatus({ type: 'success', message: `Your map from before you signed in is now saved to your account: ${name}` });
+            } catch (err) {
+              setUploadStatus({ type: 'error', message: `Couldn't save your map from before you signed in (${name}) to your account${err?.message ? `: ${err.message}` : ''}. It is kept for 7 days; refresh the page to try again.` });
+            }
+            return;
+          }
+        }
 
         const name = claimed.projectName || claimed.payload?.layout?.title || 'Untitled map';
         trackEvent('signup_handoff_claimed', { layers: claimed.payload?.layers?.length || 0 }, user.id);
