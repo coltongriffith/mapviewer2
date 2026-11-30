@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const rpc = vi.fn();
 vi.mock('../src/lib/supabase', () => ({ supabase: { rpc: (...a) => rpc(...a) } }));
 
-const { stashSignupHandoff, handoffRedirectPath, captureHandoffToken, peekPendingHandoff, clearPendingHandoff, heldLocally, claimSignupHandoff } = await import('../src/utils/signupHandoff.js');
+const { stashSignupHandoff, handoffRedirectPath, captureHandoffToken, peekPendingHandoff, clearPendingHandoff, heldLocally, claimSignupHandoff, ackSignupHandoff, withHandoffLock } = await import('../src/utils/signupHandoff.js');
 
 const TOKEN = '0be0f3d7-150d-48b6-b764-800b16ea7d9b';
 const map = { layers: [{ id: 'claims' }], layout: { title: 'Zamida claim' } };
@@ -39,17 +39,38 @@ describe('signup map handoff', () => {
     expect(peekPendingHandoff()).toBeNull();
   });
 
-  it('skips the import only when this browser still holds the same map', async () => {
-    rpc.mockResolvedValue({ data: TOKEN, error: null });
+  it('skips the import only when this browser still holds the same map', () => {
     const mapA = { layers: [{ id: 'a1' }, { id: 'a2' }] };
-    await stashSignupHandoff({ email: 'a@b.co', payload: mapA });
-    // Same browser, A still open (edited: one more layer) → already kept.
-    expect(heldLocally(TOKEN, mapA, [{ layers: [{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }] }])).toBe(true);
-    // Same browser, but the visitor started map B: A must be imported.
-    expect(heldLocally(TOKEN, mapA, [{ layers: [{ id: 'b1' }] }])).toBe(false);
-    // Another browser never sent this token.
-    localStorage.clear();
-    expect(heldLocally(TOKEN, mapA, [mapA])).toBe(false);
+    // A still open (edited: one more layer) → already kept.
+    expect(heldLocally(mapA, [{ layers: [{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }] }])).toBe(true);
+    // The visitor started map B: A must be imported.
+    expect(heldLocally(mapA, [{ layers: [{ id: 'b1' }] }])).toBe(false);
+    expect(heldLocally({ layers: [] }, [mapA])).toBe(false);
+  });
+
+  it('keeps the token across tabs until cleared', () => {
+    captureHandoffToken(new URLSearchParams(`handoff=${TOKEN}`));
+    sessionStorage.clear();
+    expect(peekPendingHandoff()).toEqual({ token: TOKEN });
+    clearPendingHandoff(TOKEN);
+    expect(peekPendingHandoff()).toBeNull();
+  });
+
+  it('reads without deleting, and deletes only on acknowledgement', async () => {
+    rpc.mockResolvedValue({ data: { payload: map, project_name: 'Zamida claim', extras: null }, error: null });
+    await claimSignupHandoff(TOKEN);
+    expect(rpc).toHaveBeenLastCalledWith('peek_signup_handoff', { p_token: TOKEN });
+    rpc.mockResolvedValue({ data: true, error: null });
+    await ackSignupHandoff(TOKEN);
+    expect(rpc).toHaveBeenLastCalledWith('ack_signup_handoff', { p_token: TOKEN });
+  });
+
+  it('runs one handoff at a time', async () => {
+    const order = [];
+    const slow = withHandoffLock(async () => { order.push('a1'); await new Promise((r) => setTimeout(r, 20)); order.push('a2'); });
+    const fast = withHandoffLock(async () => { order.push('b'); });
+    await Promise.all([slow, fast]);
+    expect(order).toEqual(['a1', 'a2', 'b']);
   });
 
   it('ignores a token that is not a uuid', () => {
