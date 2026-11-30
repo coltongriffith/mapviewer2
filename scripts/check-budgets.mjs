@@ -330,7 +330,8 @@ const BUDGETS = {
   // Place-shaped claim searches + lookup card (#429), as totalJsGzipKb: measured 1205.3.
   // Signed-out map carried across the sign-in link (lazy utils/signupHandoff.js), the export cap
   // tolerance and the holder spelling notice (#430): measured 1206.7.
-  totalAuthJsGzipKb: 1207.1,
+  // Handoff follow-ups: retryable claim, held-locally check, workspace guard: measured 1207.4.
+  totalAuthJsGzipKb: 1207.8,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB

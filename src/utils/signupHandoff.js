@@ -11,8 +11,17 @@ const PENDING_KEY = 'em_signup_handoff';
 const STASH_TIMEOUT_MS = 4000;
 const TOKEN_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function sentTokens() {
-  try { return JSON.parse(localStorage.getItem(SENT_KEY)) || []; } catch { return []; }
+// Entries are { token, layerIds }; older builds stored bare tokens.
+function sentEntries() {
+  try {
+    return (JSON.parse(localStorage.getItem(SENT_KEY)) || [])
+      .map((e) => (typeof e === 'string' ? { token: e, layerIds: null } : e))
+      .filter((e) => e?.token);
+  } catch { return []; }
+}
+
+function layerIdsOf(payload) {
+  return (payload?.layers || []).map((l) => l?.id).filter(Boolean);
 }
 
 /** Stash the map; resolves to a token, or null (never throws, never waits long). */
@@ -26,7 +35,8 @@ export async function stashSignupHandoff({ email, payload, projectName, extras =
   if (token) {
     // Remember it here: a link opened in THIS browser finds the draft already
     // in place, and must not import a second copy of the same map.
-    try { localStorage.setItem(SENT_KEY, JSON.stringify([...sentTokens(), token].slice(-10))); } catch { /* noop */ }
+    const entry = { token, layerIds: layerIdsOf(payload) };
+    try { localStorage.setItem(SENT_KEY, JSON.stringify([...sentEntries(), entry].slice(-10))); } catch { /* noop */ }
   }
   return token;
 }
@@ -43,17 +53,55 @@ export function captureHandoffToken(params) {
   try { sessionStorage.setItem(PENDING_KEY, token); } catch { /* noop */ }
 }
 
-export function takePendingHandoff() {
+/**
+ * The token waiting to be claimed, left in place: a claim that fails on the
+ * network must be retryable after a refresh, and the URL no longer has it.
+ * Remove it with clearPendingHandoff once the claim has a definite answer.
+ */
+export function peekPendingHandoff() {
   let token = null;
-  try { token = sessionStorage.getItem(PENDING_KEY); sessionStorage.removeItem(PENDING_KEY); } catch { /* noop */ }
-  if (!token) return null;
-  return { token, sameBrowser: sentTokens().includes(token) };
+  try { token = sessionStorage.getItem(PENDING_KEY); } catch { /* noop */ }
+  return token && TOKEN_RE.test(token) ? { token } : null;
 }
 
-/** → { payload, projectName, extras } for the signed-in account the link was sent to, or null. */
+export function clearPendingHandoff(token) {
+  try { if (sessionStorage.getItem(PENDING_KEY) === token) sessionStorage.removeItem(PENDING_KEY); } catch { /* noop */ }
+}
+
+/**
+ * Whether the claimed map is already kept in this browser, so importing it
+ * would only duplicate it. True only when the link was sent from here AND a
+ * map holding every one of its layers is still on hand: a visitor who sent
+ * map A and then started map B has only B in the draft, and A must be
+ * imported rather than dropped.
+ */
+export function heldLocally(token, payload, candidates) {
+  const entry = sentEntries().find((e) => e.token === token);
+  if (!entry) return false;
+  const ids = layerIdsOf(payload);
+  if (!ids.length) return false;
+  return (candidates || []).some((c) => {
+    const have = new Set(layerIdsOf(c));
+    return ids.every((id) => have.has(id));
+  });
+}
+
+/**
+ * Claim the map for the signed-in account the link was sent to.
+ *   { status: 'claimed', payload, projectName, extras }
+ *   { status: 'gone' }   already claimed, expired, or not this account's
+ *   { status: 'error' }  the request failed; the map is still on the server
+ */
 export async function claimSignupHandoff(token) {
-  if (!supabase || !token) return null;
-  const { data, error } = await supabase.rpc('claim_signup_handoff', { p_token: token });
-  if (error || !data?.payload) return null;
-  return { payload: data.payload, projectName: data.project_name || null, extras: data.extras || null };
+  if (!supabase || !token) return { status: 'gone' };
+  let data;
+  let error;
+  try {
+    ({ data, error } = await supabase.rpc('claim_signup_handoff', { p_token: token }));
+  } catch (err) {
+    error = err;
+  }
+  if (error) return { status: 'error' };
+  if (!data?.payload) return { status: 'gone' };
+  return { status: 'claimed', payload: data.payload, projectName: data.project_name || null, extras: data.extras || null };
 }

@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const rpc = vi.fn();
 vi.mock('../src/lib/supabase', () => ({ supabase: { rpc: (...a) => rpc(...a) } }));
 
-const { stashSignupHandoff, handoffRedirectPath, captureHandoffToken, takePendingHandoff, claimSignupHandoff } = await import('../src/utils/signupHandoff.js');
+const { stashSignupHandoff, handoffRedirectPath, captureHandoffToken, peekPendingHandoff, clearPendingHandoff, heldLocally, claimSignupHandoff } = await import('../src/utils/signupHandoff.js');
 
 const TOKEN = '0be0f3d7-150d-48b6-b764-800b16ea7d9b';
 const map = { layers: [{ id: 'claims' }], layout: { title: 'Zamida claim' } };
@@ -30,27 +30,41 @@ describe('signup map handoff', () => {
     expect(handoffRedirectPath(null)).toBe('/?intent=resume');
   });
 
-  it('imports only when the link opens in a different browser', async () => {
-    rpc.mockResolvedValue({ data: TOKEN, error: null });
-    await stashSignupHandoff({ email: 'a@b.co', payload: map });
+  it('keeps the token until the claim has an answer', () => {
     captureHandoffToken(new URLSearchParams(`intent=resume&handoff=${TOKEN}`));
-    expect(takePendingHandoff()).toEqual({ token: TOKEN, sameBrowser: true });
-    expect(takePendingHandoff()).toBeNull();
+    expect(peekPendingHandoff()).toEqual({ token: TOKEN });
+    // A failed claim leaves it for the retry after a refresh.
+    expect(peekPendingHandoff()).toEqual({ token: TOKEN });
+    clearPendingHandoff(TOKEN);
+    expect(peekPendingHandoff()).toBeNull();
+  });
 
+  it('skips the import only when this browser still holds the same map', async () => {
+    rpc.mockResolvedValue({ data: TOKEN, error: null });
+    const mapA = { layers: [{ id: 'a1' }, { id: 'a2' }] };
+    await stashSignupHandoff({ email: 'a@b.co', payload: mapA });
+    // Same browser, A still open (edited: one more layer) → already kept.
+    expect(heldLocally(TOKEN, mapA, [{ layers: [{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }] }])).toBe(true);
+    // Same browser, but the visitor started map B: A must be imported.
+    expect(heldLocally(TOKEN, mapA, [{ layers: [{ id: 'b1' }] }])).toBe(false);
+    // Another browser never sent this token.
     localStorage.clear();
-    captureHandoffToken(new URLSearchParams(`handoff=${TOKEN}`));
-    expect(takePendingHandoff()).toEqual({ token: TOKEN, sameBrowser: false });
+    expect(heldLocally(TOKEN, mapA, [mapA])).toBe(false);
   });
 
   it('ignores a token that is not a uuid', () => {
     captureHandoffToken(new URLSearchParams("handoff=x');drop"));
-    expect(takePendingHandoff()).toBeNull();
+    expect(peekPendingHandoff()).toBeNull();
   });
 
-  it('returns the claimed map, or null when the account may not have it', async () => {
+  it('tells a failed request apart from a map that is gone', async () => {
     rpc.mockResolvedValue({ data: { payload: map, project_name: 'Zamida claim', extras: { fullResPx: 2666 } }, error: null });
-    expect(await claimSignupHandoff(TOKEN)).toEqual({ payload: map, projectName: 'Zamida claim', extras: { fullResPx: 2666 } });
+    expect(await claimSignupHandoff(TOKEN)).toEqual({ status: 'claimed', payload: map, projectName: 'Zamida claim', extras: { fullResPx: 2666 } });
     rpc.mockResolvedValue({ data: null, error: null });
-    expect(await claimSignupHandoff(TOKEN)).toBeNull();
+    expect(await claimSignupHandoff(TOKEN)).toEqual({ status: 'gone' });
+    rpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
+    expect(await claimSignupHandoff(TOKEN)).toEqual({ status: 'error' });
+    rpc.mockRejectedValue(new Error('network'));
+    expect(await claimSignupHandoff(TOKEN)).toEqual({ status: 'error' });
   });
 });
