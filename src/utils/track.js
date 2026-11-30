@@ -38,7 +38,35 @@ async function post(payload) {
  */
 export function trackEvent(event, props = {}, _userId = null) {
   if (!event) return;
+  sendGa4ForEvent(event, props);
   return post({ kind: 'event', event, props: props && Object.keys(props).length ? props : undefined });
+}
+
+// ── GA4 ─────────────────────────────────────────────────────────────────────
+// Four named GA4 events for key-event reporting, sent through the gtag already
+// loaded by /gtag-init.js (no new vendor). Each is built from an allowlist of
+// parameters: no names, project ids, emails or search text go to Google; the
+// first-party /api/track record above keeps the detail.
+const GA4_FOR_EVENT = {
+  signup_completed: () => ['sign_up', { method: 'email' }],
+  export_completed: (p) => ['map_export', { format: p.format, source: p.source || 'editor' }],
+  project_created: () => ['map_saved', { save_type: 'new' }],
+  project_saved: () => ['map_saved', { save_type: 'update' }],
+};
+
+export function sendGa4(name, params = {}) {
+  try {
+    if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
+    const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+    window.gtag('event', name, clean);
+  } catch { /* analytics never breaks the app */ }
+}
+
+function sendGa4ForEvent(event, props) {
+  const build = GA4_FOR_EVENT[event];
+  if (!build) return;
+  const [name, params] = build(props || {});
+  sendGa4(name, params);
 }
 
 // Per-tab-session dedupe: this module-scoped Set lives as long as the tab, so
@@ -67,6 +95,10 @@ export function trackEventOnce(event, dedupeKey, props = {}) {
  * Only the query LENGTH is stored, never the text.
  */
 export function trackSearch({ kind, province, mode, query, resultCount, outcome }) {
+  sendGa4('claim_search', {
+    search_kind: kind || 'registry', province, mode, outcome,
+    result_count: Number.isFinite(resultCount) ? resultCount : undefined,
+  });
   post({
     kind: 'search',
     search_kind: kind || 'registry',

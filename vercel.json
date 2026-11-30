@@ -603,6 +603,41 @@
       "source": "/blog/infrastructure-map-:region{/}?",
       "destination": "/blog/how-to-create-infrastructure-map/",
       "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/3d/index.html",
+      "destination": "/3d",
+      "permanent": true
+    },
+    {
+      "source": "/:path*/index.html",
+      "destination": "/:path*/",
+      "permanent": true
+    },
+    {
+      "source": "/blog",
+      "destination": "/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/blog/:slug([a-z0-9-]+)",
+      "destination": "/blog/:slug/",
+      "permanent": true
+    },
+    {
+      "source": "/companies/:slug([a-z0-9-]+)",
+      "destination": "/companies/:slug/",
+      "permanent": true
+    },
+    {
+      "source": "/:page(mining-map-software|bc-mineral-claims-map|mining-claim-search-by-company-name|shapefile-to-map|drill-results-map|mineral-tenure-monitoring|data-coverage|agent|muse|mcp|about|contact|privacy|terms|refunds|companies|teams)",
+      "destination": "/:page/",
+      "permanent": true
     }
   ]
 }

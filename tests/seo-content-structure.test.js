@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { globSync } from 'node:fs';
 import { join } from 'node:path';
+import { redirectMatcher } from '../scripts/lib/vercel-redirects.mjs';
 
 // The content library's shape, enforced.
 //
@@ -22,6 +23,7 @@ const ROOT = process.cwd();
 let pages;        // url -> html
 let sitemapUrls;  // Set of paths
 let redirects;    // vercel.json redirect list
+let retired;      // the retirement rules only (the canonical trailing-slash rules are tested on their own)
 
 function pagePaths() {
   return globSync('public/**/index.html', { cwd: ROOT })
@@ -35,6 +37,8 @@ beforeAll(() => {
   sitemapUrls = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
     .map(m => m[1].replace(SITE, '')));
   redirects = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8')).redirects || [];
+  // Retirement rules all end in `{/}?`; the canonical-URL rules never do.
+  retired = redirects.filter(r => r.source.endsWith('{/}?'));
 }, 120_000);
 
 const blogPages = () => [...pages.keys()].filter(p => p.startsWith('/blog/') && p !== '/blog/');
@@ -59,8 +63,12 @@ describe('registry article journeys', () => {
     ['manitoba', 'how-to-search-manitoba-mining-claims', 'iMaQs', ['number', 'area']],
     ['british-columbia', 'how-to-map-bc-mineral-claims-live-registry', 'MTO', ['company', 'number', 'area']],
     ['british-columbia', 'bc-mineral-titles-online-guide', 'MTO', ['company', 'number', 'area']],
+    // Every provincial guide leads with the live tool, not just a button (SEO task 5).
+    ['saskatchewan', 'how-to-search-saskatchewan-mineral-claims', 'MARS', ['company', 'number', 'area']],
+    ['newfoundland-labrador', 'how-to-search-newfoundland-mineral-claims', 'the NL GeoAtlas', ['company', 'number', 'area']],
+    ['yukon', 'how-to-search-yukon-quartz-claims', 'the Yukon Mining Recorder', ['company', 'number', 'area']],
   ];
-  const SEARCH_GUIDE_PATHS = new Set(SEARCH_GUIDES.map(([, slug]) => `/blog/${slug}/`));
+  const SEARCH_GUIDE_PATHS = new Set([...SEARCH_GUIDES.map(([, slug]) => `/blog/${slug}/`), '/bc-mineral-claims-map/']);
 
   it.each(SEARCH_GUIDES)('leads the %s guide %s with a plain search form onto the editor deep link', (region, slug, registry, modes) => {
     const html = pages.get(`/blog/${slug}/`);
@@ -167,7 +175,7 @@ describe('retired URLs redirect somewhere specific', () => {
   // Mirrors Vercel's first-match-wins ordering, so the assertions below reflect
   // what a request would actually receive rather than what any rule could match.
   const resolve = (path) => {
-    for (const r of redirects) {
+    for (const r of retired) {
       const pattern = '^' + r.source
         .replace(/\{\/\}\?$/, '/?')
         .replace(/:[A-Za-z]+/g, '[^/]+') + '$';
@@ -204,7 +212,7 @@ describe('retired URLs redirect somewhere specific', () => {
   });
 
   it('points every redirect at a page that exists — no chains, no dead ends', () => {
-    for (const r of redirects) {
+    for (const r of retired) {
       const dest = r.destination;
       expect(pages.has(dest), `${r.source} -> ${dest}, which is not a generated page`).toBe(true);
       const onward = resolve(dest.replace(/\/$/, ''));
@@ -219,7 +227,7 @@ describe('nothing links to a page that no longer exists', () => {
     for (const [path, html] of pages) {
       for (const m of html.matchAll(/href="(\/[^"#?]*)"/g)) {
         const href = m[1].endsWith('/') ? m[1] : `${m[1]}/`;
-        for (const r of redirects) {
+        for (const r of retired) {
           const pattern = '^' + r.source.replace(/\{\/\}\?$/, '/?').replace(/:[A-Za-z]+/g, '[^/]+') + '$';
           if (new RegExp(pattern).test(href.replace(/\/$/, ''))) {
             offenders.push(`${path} -> ${m[1]}`);
@@ -228,6 +236,33 @@ describe('nothing links to a page that no longer exists', () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('every page has one URL', () => {
+  // Vercel serves a directory page at /page, /page/ and /page/index.html. The
+  // canonical rules send the other two to the trailing-slash URL that the
+  // canonical tag and the sitemap use. Matched the way Vercel compiles them
+  // (strict trailing slash), so a loop would show here before production.
+  const firstHit = (path) => {
+    for (const r of redirects) { const to = redirectMatcher(r.source)(path, r.destination); if (to) return to; }
+    return null;
+  };
+  it('sends the no-slash and /index.html forms of each page to its canonical URL in one hop', () => {
+    const paths = [...pages.keys()];
+    expect(paths.length).toBeGreaterThan(30);
+    for (const p of paths) {
+      const canonical = /<link rel="canonical" href="([^"]+)"/.exec(pages.get(p))?.[1]?.replace(SITE, '');
+      expect(canonical, `${p} canonical`).toBe(p);
+      expect(firstHit(p), `${p} is canonical and must be served`).toBeNull();
+      if (p !== '/') expect(firstHit(p.replace(/\/$/, '')), `${p} without its slash`).toBe(p);
+      expect(firstHit(`${p}index.html`), `${p}index.html`).toBe(p);
+    }
+  });
+  it('leaves the app, API and asset routes alone', () => {
+    for (const p of ['/api/claims', '/api/stripe-webhook', '/map/abc', '/dashboard', '/workspace/x', '/3d', '/3d/', '/3d/share/abc', '/mcp/server', '/tour/abc', '/blog-img/a.png', '/sitemap.xml', '/companies-assets/BBB.svg']) {
+      expect(firstHit(p), p).toBeNull();
+    }
   });
 });
 
@@ -244,9 +279,22 @@ describe('sitemap and canonicals agree with what exists', () => {
 
   it('preserves reviewed revision dates for hand-authored agent pages', () => {
     const sitemap = readFileSync(join(ROOT, 'public', 'sitemap.xml'), 'utf8');
-    expect(sitemap).toContain(`<loc>${SITE}/agent/</loc><lastmod>2026-09-19</lastmod>`);
-    expect(sitemap).toContain(`<loc>${SITE}/muse/</loc><lastmod>2026-09-19</lastmod>`);
-    expect(sitemap).toContain(`<loc>${SITE}/mcp/</loc><lastmod>2026-09-20</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE}/agent/</loc><lastmod>2026-11-30</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE}/muse/</loc><lastmod>2026-11-30</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE}/mcp/</loc><lastmod>2026-11-30</lastmod>`);
+  });
+
+  it("gives every post a lastmod equal to the page's dateModified and visible Updated date", () => {
+    const sitemap = readFileSync(join(ROOT, 'public', 'sitemap.xml'), 'utf8');
+    const lastmod = new Map([...sitemap.matchAll(/<loc>([^<]+)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?/g)].map(m => [m[1].replace(SITE, ''), m[2]]));
+    for (const path of blogPages()) {
+      const html = pages.get(path);
+      const graph = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)[1])['@graph'] || [];
+      const article = graph.find(x => x['@type'] === 'Article');
+      if (!article) continue; // hubs
+      expect(lastmod.get(path), `${path} lastmod`).toBe(article.dateModified);
+      expect(html).toContain(`Updated <time datetime="${article.dateModified}">`);
+    }
   });
 
   it('lists every generated page and nothing else', () => {
@@ -370,8 +418,11 @@ describe('structured data', () => {
       const graph = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)[1])['@graph'];
       const article = graph.find(x => x['@type'] === 'Article');
       expect(article.datePublished).toBe(post.publishedDate);
-      expect(article.dateModified).toBe(post.updatedDate);
-      if (post.updatedDate) expect(html).toContain(`Updated <time datetime="${post.updatedDate}">`);
+      // Never-revised posts carry their publication date as dateModified, and
+      // every post shows that same date as "Updated" under the title.
+      const modified = post.updatedDate || post.publishedDate;
+      expect(article.dateModified).toBe(modified);
+      expect(html).toContain(`Updated <time datetime="${modified}">`);
     }
   });
 
@@ -403,13 +454,21 @@ describe('structured data', () => {
     // removal named — a second copy drifting from the visible content — is
     // what the comparison below pins.
     const posts = JSON.parse(readFileSync(join(ROOT, 'scripts/blog-data/how-to-posts.json'), 'utf8'));
-    const optedIn = new Set(posts.filter(p => p.faqSchema).map(p => `/blog/${p.slug}/`));
+    // Landing pages opt in the same way (page.faqSchema): /drill-results-map/
+    // and /mining-map-software/ at the owner's request (SEO task 6).
+    const landing = JSON.parse(readFileSync(join(ROOT, 'scripts/blog-data/seo-pages.json'), 'utf8'));
+    const optedIn = new Set([
+      ...posts.filter(p => p.faqSchema).map(p => `/blog/${p.slug}/`),
+      ...landing.filter(p => p.faqSchema).map(p => `/${p.slug}/`),
+    ]);
     expect([...optedIn].sort()).toEqual([
       '/blog/bc-mineral-titles-online-guide/',
       '/blog/how-to-map-bc-mineral-claims-live-registry/',
       '/blog/how-to-search-manitoba-mining-claims/',
       '/blog/how-to-search-ontario-mining-claims/',
       '/blog/how-to-search-quebec-mining-claims/',
+      '/drill-results-map/',
+      '/mining-map-software/',
     ]);
     for (const [path, html] of pages) {
       expect(html.includes('"FAQPage"'), `${path} FAQPage markup`).toBe(optedIn.has(path));
@@ -455,6 +514,7 @@ describe('the redirect table is fully generated', () => {
         .filter(([k, v]) => !k.startsWith('_') && v)
         .map(([from]) => `${from}{/}?`),
       ...map.patterns.map(p => `${p.source}{/}?`),
+      ...(map.canonical || []).map(c => c.source),
     ]);
     const actual = new Set(redirects.map(r => r.source));
     expect([...actual].filter(s => !expected.has(s)),
@@ -606,15 +666,17 @@ describe('Exploration Maps 3D (/3d) is indexable and described', () => {
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
   });
 
-  it('describes itself as a free beta SoftwareApplication', () => {
-    const app = ld().flatMap(b => b['@graph'] || [b]).find(n => n['@type'] === 'SoftwareApplication');
+  it('describes itself as a free beta service, without an invalid SoftwareApplication', () => {
+    const nodes = ld().flatMap(b => b['@graph'] || [b]);
+    // Google's Software App rich result requires ratings or reviews the site
+    // does not have, so a SoftwareApplication node is a rich-result error.
+    expect(nodes.find(n => n['@type'] === 'SoftwareApplication')).toBeUndefined();
+    const app = nodes.find(n => n['@type'] === 'Service');
     expect(app).toBeTruthy();
     expect(app.url).toBe(`${SITE}/3d`);
-    expect(app.applicationCategory).toBeTruthy();
-    expect(app.operatingSystem).toBe('Web browser');
     expect(app.offers).toMatchObject({ '@type': 'Offer', price: '0', priceCurrency: 'USD' });
-    expect(app.softwareVersion).toMatch(/beta/i);
-    expect(app.featureList.length).toBeGreaterThan(5);
+    expect(app.description).toMatch(/beta/i);
+    expect(app.serviceType.length).toBeGreaterThan(5);
   });
 
   it('has one h1 and a crawlable About section that links to the guides', () => {

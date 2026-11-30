@@ -50,3 +50,4 @@ public/.pseo-fixture-demo/
 
 # Supabase CLI local metadata
 supabase/.temp/
+.drafts-preview/

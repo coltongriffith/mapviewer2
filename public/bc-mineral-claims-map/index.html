@@ -116,6 +116,19 @@ article strong{color:#142126}
 .location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
 .location-table tr:nth-child(even) td{background:#f6f8f7}
 /* Category hub */
+.definition-box{border:1px solid #c6cecf;border-radius:10px;padding:16px 20px;margin:0 0 14px;background:#fff}
+article .definition-box h2,.definition-box h2{font-size:1.1rem;margin:0 0 6px;padding:0;border:0}
+.definition-box p{margin:0;color:#142126;line-height:1.65}
+.jump-links{font-size:15px;margin:0 0 20px !important}
+.jump-links .jump-primary{font-weight:700;color:#142126;text-decoration-color:#c65322}
+.jump-links span{color:#9aa5a8}
+.jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
+article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
+.jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.jurisdiction-nav li{margin:0;font-size:15px;color:#142126}
+.jurisdiction-nav li span{color:#5f6e72;font-size:13px}
+.jurisdiction-nav li[aria-current] {font-weight:700}
+.jurisdiction-nav p{margin:0;font-size:14px}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;padding:24px 0 48px}
 .hub-card{border:1px solid #dde3e3;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:6px}
 .hub-card h3{font-size:0.95rem;font-weight:700;color:#142126}
@@ -181,6 +194,16 @@ article strong{color:#142126}
 .site-footer-links{margin-bottom:8px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
 .site-footer a{color:#5f6e72}
 .site-footer-sep{color:#c6cecf}
+
+.claim-search{background:#f6f8f7;border:1px solid #c6cecf;border-radius:12px;padding:18px 20px;margin:0 0 28px}
+.claim-search-label{display:block;font-weight:700;color:#142126;font-size:1.02rem;margin-bottom:10px}
+.claim-search-row{display:flex;gap:8px;flex-wrap:wrap}
+.claim-search select,.claim-search input{font:inherit;font-size:16px;border:1px solid #c6cecf;border-radius:8px;padding:10px 12px;background:#fff;color:#142126;min-height:44px}
+.claim-search input{flex:1 1 220px;min-width:0}
+.claim-search button{font:inherit;font-weight:700;font-size:15px;background:#142126;color:#fff;border:0;border-radius:8px;padding:10px 18px;min-height:44px;cursor:pointer}
+.claim-search button:hover{background:#2c3d42}
+.claim-search-note{margin:10px 0 0 !important;font-size:13px;color:#5f6e72;line-height:1.5}
+@media(max-width:600px){.claim-search input{order:-1;flex-basis:100%}.claim-search select,.claim-search button{flex:1 1 40%;min-width:0}.claim-search{padding:14px;margin-bottom:22px}.claim-search-label{font-size:.95rem;margin-bottom:8px}.direct-answer{font-size:.98rem;line-height:1.55;padding:10px 14px;margin-bottom:16px}.breadcrumb{margin-bottom:12px}}
 </style>
 <!-- Google tag (gtag.js) — the config lives in /gtag-init.js rather than inline
      because our CSP is script-src 'self' with no 'unsafe-inline'. -->
@@ -195,7 +218,7 @@ article strong{color:#142126}
     <svg width="20" height="20" viewBox="0 0 480 520" fill="none" aria-hidden="true"><path fill="#142126" d="M60 40H180V85H410V250H445V480H30V385H60Z"/><path fill="none" stroke="#ffffff" stroke-width="22" d="M18 180H132L205 250H240V325L320 400V490"/><path fill="none" stroke="#ffffff" stroke-width="22" d="M205 250L260 195"/><rect x="250" y="145" width="90" height="90" fill="#ffffff"/><rect x="273" y="168" width="44" height="44" fill="#c65322"/></svg>
     Exploration Maps
   </a>
-  <a class="nav-cta" href="/?intent=claims&amp;region=british-columbia&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=bc-mineral-claims-map">Create my map →</a>
+  <a class="nav-cta" href="/?intent=claims&amp;region=british-columbia&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=bc-mineral-claims-map">Search claims →</a>
 </nav>
 
 <div class="lp-wrap lp">
@@ -205,13 +228,25 @@ article strong{color:#142126}
   </div>
   <article>
     <p class="lp-intro">Exploration Maps helps you turn public British Columbia mineral claim data into a clean project map — search claims, style the blocks, add project details, and export for decks, websites, and reports.</p>
-    <div class="inline-cta">
-  <div class="inline-cta-copy">
-    <strong>Start with a company name or claim number.</strong>
-    <span>Open the matching workflow, add your data, and make a map for your next update.</span>
+    <form class="claim-search" action="/" method="get" role="search" aria-label="Search BC mineral claims by owner, tenure number or area">
+  <input type="hidden" name="intent" value="claims">
+  <input type="hidden" name="region" value="british-columbia">
+  <input type="hidden" name="utm_source" value="blog">
+  <input type="hidden" name="utm_medium" value="cta">
+  <input type="hidden" name="utm_campaign" value="bc-mineral-claims-map">
+  <input type="hidden" name="utm_content" value="search-box">
+  <label class="claim-search-label" for="claim-search-q">Search BC mineral claims by owner, tenure number or area</label>
+  <div class="claim-search-row">
+    <select name="mode" aria-label="Search by">
+      <option value="company">Company</option>
+      <option value="number">Claim number(s)</option>
+      <option value="area">Area (latitude, longitude)</option>
+    </select>
+    <input id="claim-search-q" name="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="e.g. Teck, 1044501, or 56.6, -130.4">
+    <button type="submit">Search claims</button>
   </div>
-  <a class="inline-cta-btn" href="/?intent=claims&amp;region=british-columbia&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=bc-mineral-claims-map">Create my map →</a>
-</div>
+  <p class="claim-search-note">Free · no login · public registry data (live DataBC tenure query, verify in MTO)</p>
+</form>
     <p class="lp-plan-note">Start free. Free PNG exports keep a small Exploration Maps credit. Pro removes that credit for US$29/month or US$290/year.</p>
     <h2>Searching BC mineral claims</h2><p>You can pull public British Columbia mineral claim data into Exploration Maps and use it as the starting point for a project map, rather than rebuilding boundaries by hand. This is useful when you want to review a land position quickly or assemble a map without first exporting and converting files from a government portal.</p>
 <h2>Turning claim data into a clean project map</h2><p>Raw claim polygons are rarely presentation-ready. Once the claims are loaded, tag the layer as claims for standard styling, add context such as roads and water, choose a basemap, and frame the view. The result is a map a reader can interpret, not a screenshot of a data viewer.</p>
@@ -223,8 +258,9 @@ article strong{color:#142126}
     <div class="lp-cta">
       <h2>Make your first map</h2>
       <p>Find or upload your claims, choose an investor layout, and download your map.</p>
-      <a href="/?intent=claims&amp;region=british-columbia&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=bc-mineral-claims-map">Create my map →</a>
+      <a href="/?intent=claims&amp;region=british-columbia&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=bc-mineral-claims-map">Search claims →</a>
     </div>
+    <nav class="jurisdiction-nav" aria-labelledby="jurisdiction-nav-title"><h2 id="jurisdiction-nav-title">Claim search by jurisdiction</h2><ul><li aria-current="page">British Columbia claims map <span>(Mineral Titles Online)</span></li><li><a href="/blog/how-to-map-bc-mineral-claims-live-registry/">BC claims search</a> <span>(MTO, live)</span></li><li><a href="/blog/bc-mineral-titles-online-guide/">BC Mineral Titles Online guide</a> <span>(MTO)</span></li><li><a href="/blog/how-to-search-ontario-mining-claims/">Ontario</a> <span>(MLAS)</span></li><li><a href="/blog/how-to-search-quebec-mining-claims/">Quebec</a> <span>(GESTIM)</span></li><li><a href="/blog/how-to-search-manitoba-mining-claims/">Manitoba</a> <span>(iMaQs)</span></li><li><a href="/blog/how-to-search-saskatchewan-mineral-claims/">Saskatchewan</a> <span>(MARS)</span></li><li><a href="/blog/how-to-search-newfoundland-mineral-claims/">Newfoundland and Labrador</a> <span>(GeoAtlas)</span></li><li><a href="/blog/how-to-search-yukon-quartz-claims/">Yukon quartz claims</a> <span>(quartz only)</span></li></ul><p><a href="/blog/canadian-mineral-claim-registries/">All Canadian claim registries compared →</a></p></nav>
     <section class="faq-section" aria-label="Frequently Asked Questions">
   <h2>Frequently Asked Questions</h2>
   <div class="faq-item">

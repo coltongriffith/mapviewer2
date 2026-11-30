@@ -11,7 +11,7 @@ export default function EmbedCodeDialog({ projectId, canPublish, entitlements, w
   const [live, setLive] = useState(undefined); // undefined: loading; null: never published
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [opts, setOpts] = useState({ width: 960, aspect: '16:9', responsive: true });
+  const [opts, setOpts] = useState({ width: 960, aspect: '16:9', responsive: true, credit: false });
   const [copied, setCopied] = useState(false);
   const [readError, setReadError] = useState('');
   const [reading, setReading] = useState(false);
@@ -87,6 +87,7 @@ export default function EmbedCodeDialog({ projectId, canPublish, entitlements, w
                 {Object.keys(EMBED_ASPECTS).map((a) => <option key={a} value={a}>{a}</option>)}
               </select></label>
               <label><input type="checkbox" checked={opts.responsive} onChange={(e) => setOpts({ ...opts, responsive: e.target.checked })} /> Fit the page width</label>
+              <label><input type="checkbox" checked={opts.credit} onChange={(e) => setOpts({ ...opts, credit: e.target.checked })} /> Add a &quot;Map: ExplorationMaps&quot; link</label>
             </div>
             <textarea className="share-url-input embed-dialog-code" readOnly rows={4} value={code} aria-label="Embed code" onFocus={(e) => e.target.select()} />
             <div className="share-url-row">

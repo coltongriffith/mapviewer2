@@ -7855,6 +7855,10 @@ export default function App({ initialAction = null }) {
                   <p className="export-custom-hint">The editing canvas matches this size — pan &amp; zoom to frame, then export at exactly {project.layout.exportSettings.customWidth || 0}×{project.layout.exportSettings.customHeight || 0}px.</p>
                 </div>
               )}
+              <label className="toggle-row">
+                <input type="checkbox" checked={Boolean(project.layout.exportSettings.creditLink)} onChange={(e) => updateLayout({ exportSettings: { creditLink: e.target.checked } })} />
+                <span>Add a &quot;Map: ExplorationMaps&quot; credit (a link in SVG and PDF)</span>
+              </label>
             </div>
           </section>
           </>

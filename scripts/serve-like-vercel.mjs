@@ -7,6 +7,7 @@
 // invisible to the unit suite. Serving through this script means the smoke
 // tests validate vercel.json itself, not just the bundle.
 
+import { redirectMatcher } from './lib/vercel-redirects.mjs';
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { join, extname, normalize } from 'node:path';
@@ -69,7 +70,7 @@ function toRegExp(source) {
 }
 
 const rewrites = (config.rewrites || []).map((r) => ({ re: toRegExp(r.source), dest: r.destination }));
-const redirects = (config.redirects || []).map((r) => ({ re: toRegExp(r.source), dest: r.destination, permanent: r.permanent }));
+const redirects = (config.redirects || []).map((r) => ({ match: redirectMatcher(r.source), dest: r.destination, permanent: r.permanent }));
 const headerRules = (config.headers || []).map((h) => ({ re: toRegExp(h.source), headers: h.headers }));
 
 function headersFor(pathname) {
@@ -104,8 +105,9 @@ const server = createServer(async (req, res) => {
   const base = headersFor(pathname);
 
   for (const r of redirects) {
-    if (r.re.test(pathname)) {
-      res.writeHead(r.permanent ? 308 : 307, { ...base, Location: r.dest });
+    const location = r.match(pathname, r.dest);
+    if (location) {
+      res.writeHead(r.permanent ? 308 : 307, { ...base, Location: location });
       return res.end();
     }
   }

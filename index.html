@@ -64,21 +64,23 @@
       }
     },
     {
-      "@type": "SoftwareApplication",
+      "@type": "WebSite",
+      "@id": "https://www.explorationmaps.com/#website",
       "name": "Exploration Maps",
-      "publisher": { "@id": "https://www.explorationmaps.com/#organization" },
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Web",
+      "url": "https://www.explorationmaps.com/",
+      "publisher": {
+        "@id": "https://www.explorationmaps.com/#organization"
+      }
+    },
+    {
+      "@type": "Service",
+      "name": "Exploration Maps",
+      "provider": {
+        "@id": "https://www.explorationmaps.com/#organization"
+      },
       "url": "https://www.explorationmaps.com",
       "description": "Create investor-ready mining exploration maps — claims, drillholes, targets — and export as PNG, SVG, or PDF in minutes. No GIS experience required.",
-      "offers": [
-        { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD" },
-        { "@type": "Offer", "name": "Pro (monthly)", "price": "29", "priceCurrency": "USD",
-          "priceSpecification": { "@type": "UnitPriceSpecification", "price": "29", "priceCurrency": "USD", "billingDuration": 1, "billingIncrement": 1, "unitCode": "MON" } },
-        { "@type": "Offer", "name": "Pro (annual)", "price": "290", "priceCurrency": "USD",
-          "priceSpecification": { "@type": "UnitPriceSpecification", "price": "290", "priceCurrency": "USD", "billingDuration": 1, "billingIncrement": 1, "unitCode": "ANN" } }
-      ],
-      "featureList": [
+      "serviceType": [
         "Mining claims map creation",
         "Drill results map with callout labels",
         "NI 43-101-ready figure layouts",
@@ -88,6 +90,42 @@
         "Live share links and embeds for 3D figures",
         "Company workspace for properties, maps, 3D figures and data",
         "No GIS training required"
+      ],
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Free",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro (monthly)",
+          "price": "29",
+          "priceCurrency": "USD",
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "price": "29",
+            "priceCurrency": "USD",
+            "billingDuration": 1,
+            "billingIncrement": 1,
+            "unitCode": "MON"
+          }
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro (annual)",
+          "price": "290",
+          "priceCurrency": "USD",
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "price": "290",
+            "priceCurrency": "USD",
+            "billingDuration": 1,
+            "billingIncrement": 1,
+            "unitCode": "ANN"
+          }
+        }
       ]
     }
   ]
@@ -183,6 +221,20 @@
     you back to the registry to confirm ownership, status and deadlines. See
     <a href="/data-coverage/">data coverage and methodology</a> for sources and
     update timing.</p>
+
+    <h2>Claim search by jurisdiction</h2>
+    <ul>
+      <li><a href="/bc-mineral-claims-map/">British Columbia claims map</a> (Mineral Titles Online)</li>
+      <li><a href="/blog/how-to-map-bc-mineral-claims-live-registry/">BC claims search</a> (MTO, live)</li>
+      <li><a href="/blog/bc-mineral-titles-online-guide/">BC Mineral Titles Online guide</a> (MTO)</li>
+      <li><a href="/blog/how-to-search-ontario-mining-claims/">Ontario</a> (MLAS)</li>
+      <li><a href="/blog/how-to-search-quebec-mining-claims/">Quebec</a> (GESTIM)</li>
+      <li><a href="/blog/how-to-search-manitoba-mining-claims/">Manitoba</a> (iMaQs)</li>
+      <li><a href="/blog/how-to-search-saskatchewan-mineral-claims/">Saskatchewan</a> (MARS)</li>
+      <li><a href="/blog/how-to-search-newfoundland-mineral-claims/">Newfoundland and Labrador</a> (GeoAtlas)</li>
+      <li><a href="/blog/how-to-search-yukon-quartz-claims/">Yukon quartz claims</a> (quartz only)</li>
+      <li><a href="/blog/canadian-mineral-claim-registries/">All Canadian claim registries compared</a></li>
+    </ul>
 
     <h2>Use cases</h2>
     <ul>

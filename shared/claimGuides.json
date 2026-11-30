@@ -1,0 +1,15 @@
+{
+  "_comment": "The 'Claim search by jurisdiction' block. One list, read by scripts/generate-blog.js (every claim guide, the blog index) and src/components/LandingPage.jsx (homepage), so the links cannot drift apart. Registry names match the table in /blog/canadian-mineral-claim-registries/.",
+  "hub": { "href": "/blog/canadian-mineral-claim-registries/", "label": "All Canadian claim registries compared" },
+  "guides": [
+    { "href": "/bc-mineral-claims-map/", "label": "British Columbia claims map", "registry": "Mineral Titles Online" },
+    { "href": "/blog/how-to-map-bc-mineral-claims-live-registry/", "label": "BC claims search", "registry": "MTO, live" },
+    { "href": "/blog/bc-mineral-titles-online-guide/", "label": "BC Mineral Titles Online guide", "registry": "MTO" },
+    { "href": "/blog/how-to-search-ontario-mining-claims/", "label": "Ontario", "registry": "MLAS" },
+    { "href": "/blog/how-to-search-quebec-mining-claims/", "label": "Quebec", "registry": "GESTIM" },
+    { "href": "/blog/how-to-search-manitoba-mining-claims/", "label": "Manitoba", "registry": "iMaQs" },
+    { "href": "/blog/how-to-search-saskatchewan-mineral-claims/", "label": "Saskatchewan", "registry": "MARS" },
+    { "href": "/blog/how-to-search-newfoundland-mineral-claims/", "label": "Newfoundland and Labrador", "registry": "GeoAtlas" },
+    { "href": "/blog/how-to-search-yukon-quartz-claims/", "label": "Yukon quartz claims", "registry": "quartz only" }
+  ]
+}
