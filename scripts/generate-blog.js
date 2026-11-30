@@ -1031,6 +1031,8 @@ function buildSeoLandingPage(page, allLandingPages) {
   if (page.softwareApp) {
     graph.push(serviceSchema(page.h1, page.metaDescription, url));
   }
+  // FAQPage markup from the same array the visible FAQ block renders.
+  if (page.faqSchema && page.faqs?.length) graph.push(faqSchema(page.faqs));
   graph.push({
     '@type': 'BreadcrumbList',
     itemListElement: [

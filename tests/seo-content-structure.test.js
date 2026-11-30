@@ -441,13 +441,21 @@ describe('structured data', () => {
     // removal named — a second copy drifting from the visible content — is
     // what the comparison below pins.
     const posts = JSON.parse(readFileSync(join(ROOT, 'scripts/blog-data/how-to-posts.json'), 'utf8'));
-    const optedIn = new Set(posts.filter(p => p.faqSchema).map(p => `/blog/${p.slug}/`));
+    // Landing pages opt in the same way (page.faqSchema): /drill-results-map/
+    // and /mining-map-software/ at the owner's request (SEO task 6).
+    const landing = JSON.parse(readFileSync(join(ROOT, 'scripts/blog-data/seo-pages.json'), 'utf8'));
+    const optedIn = new Set([
+      ...posts.filter(p => p.faqSchema).map(p => `/blog/${p.slug}/`),
+      ...landing.filter(p => p.faqSchema).map(p => `/${p.slug}/`),
+    ]);
     expect([...optedIn].sort()).toEqual([
       '/blog/bc-mineral-titles-online-guide/',
       '/blog/how-to-map-bc-mineral-claims-live-registry/',
       '/blog/how-to-search-manitoba-mining-claims/',
       '/blog/how-to-search-ontario-mining-claims/',
       '/blog/how-to-search-quebec-mining-claims/',
+      '/drill-results-map/',
+      '/mining-map-software/',
     ]);
     for (const [path, html] of pages) {
       expect(html.includes('"FAQPage"'), `${path} FAQPage markup`).toBe(optedIn.has(path));

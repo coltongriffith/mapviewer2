@@ -450,7 +450,7 @@
     "competitor": "Leapfrog Viewer and Geoscience ANALYST",
     "directAnswer": "They do different jobs. Leapfrog Viewer and Geoscience ANALYST are free desktop 3D viewers from geological software vendors, built for exploring models and data interactively alongside modelling work. Exploration Maps 3D is a browser tool (in beta) that turns collar, survey and assay CSVs into a branded, annotated 3D figure and section for news releases and investor decks. It does no geological modelling or resource estimation. Many teams will use a desktop package for the geology and a figure maker for the image that goes public.",
     "publishedDate": "2026-10-20",
-    "updatedDate": "2026-10-20",
+    "updatedDate": "2026-11-30",
     "relatedSlugs": [
       "how-to-make-a-3d-drill-hole-figure",
       "grade-shells-from-drill-assays",
@@ -461,6 +461,11 @@
       {
         "h2": "The short answer",
         "body": "If your question is \"what does the orebody look like and how do these holes relate to the model?\", you want 3D geological software and its viewer. If your question is \"what figure goes in tomorrow's news release?\", you want something that produces a finished, branded, annotated image quickly and the same way every time. These overlap less than it seems, and this page sets out where each is the better tool."
+      },
+      {
+        "h2": "What counts as 3D exploration software",
+        "body": "\"3D exploration software\" covers three kinds of tool that are easy to confuse. Geological modelling packages, such as Leapfrog, build the model: surfaces, solids and interpretations from the drill database. Viewers, such as Leapfrog Viewer and Geoscience ANALYST, let people open, rotate and inspect that model and the data around it without a modelling licence. Figure makers, such as Exploration Maps 3D, take the drill tables and produce a finished, annotated image and section for a news release or deck. Most junior explorers need the first two inside the technical team and the third for anything that goes public.",
+        "html": "For flat figures from the same data, see the <a href=\"/drill-results-map/\">drill results map</a> and the <a href=\"/mining-map-software/\">mining map software overview</a>; to try the 3D figure maker on sample data, open <a href=\"/3d\">Exploration Maps 3D</a>."
       },
       {
         "h2": "Leapfrog Viewer",
@@ -557,6 +562,14 @@
     },
     "faqs": [
       {
+        "q": "Is Leapfrog Viewer free?",
+        "a": "Yes. Leapfrog Viewer is a free viewer from Seequent for opening and exploring scenes and models built in Leapfrog. Building or changing the model needs Leapfrog itself."
+      },
+      {
+        "q": "What is 3D exploration software?",
+        "a": "Software that shows drilling, geology and geophysics in three dimensions. It ranges from geological modelling packages that build the model, to viewers for inspecting it, to figure makers that turn drill tables into a published 3D figure and section."
+      },
+      {
         "q": "Is Exploration Maps 3D a replacement for Leapfrog?",
         "a": "No. Leapfrog is geological modelling software and Exploration Maps 3D does no modelling. Exploration Maps 3D makes presentation figures from drill data, and can show a modelled solid you export as OBJ."
       },
@@ -567,6 +580,10 @@
       {
         "q": "Which is better for a news release figure?",
         "a": "For a finished, branded, annotated image with callouts and disclosure notes, a figure maker is faster. For checking the geology the figure represents, use your modelling software and its viewer, and have the QP compare the two."
+      },
+      {
+        "q": "Do I need 3D software to publish drill results?",
+        "a": "Not always. A plan-view drill map or a cross section often carries the result on its own. A 3D figure helps when the geometry is the story, for example holes stepping out along a plunging zone. Whichever you use, the QP checks the figure against the source data."
       }
     ],
     "seoTitle": "3D Exploration Software: Leapfrog Viewer vs Browser 3D"
