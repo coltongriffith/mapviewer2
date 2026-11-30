@@ -1809,7 +1809,15 @@
     ],
     "mapTypeId": "mining-claims-map",
     "category": "mineral-claims",
-    "fullTitle": "Saskatchewan Mineral Claims Search (MARS) | Exploration Maps"
+    "fullTitle": "Saskatchewan Mineral Claims Search (MARS) | Exploration Maps",
+    "searchBox": {
+      "region": "saskatchewan",
+      "label": "Search Saskatchewan mineral claims by holder, disposition number or area",
+      "placeholder": "e.g. Cameco, MC00001234, or 57.0, -105.5",
+      "companyLabel": "Holder",
+      "note": "Free · no login · public registry data (verify in MARS)"
+    },
+    "actionLabel": "Search claims →"
   },
   {
     "slug": "how-to-search-manitoba-mining-claims",
@@ -2085,7 +2093,15 @@
       "how-to-search-ontario-mining-claims"
     ],
     "category": "mineral-claims",
-    "fullTitle": "Newfoundland Mineral Licence Search"
+    "fullTitle": "Newfoundland Mineral Licence Search",
+    "searchBox": {
+      "region": "newfoundland-labrador",
+      "label": "Search Newfoundland and Labrador mineral licences by licensee, licence number or area",
+      "placeholder": "e.g. licensee name, 012345, or 48.9, -55.6",
+      "companyLabel": "Licensee",
+      "note": "Free · no login · public registry data (verify in the NL GeoAtlas)"
+    },
+    "actionLabel": "Search claims →"
   },
   {
     "slug": "how-to-search-quebec-mining-claims",
@@ -2352,7 +2368,15 @@
       "sub": "Add the matching claims, choose a layout, download a PNG, and save your work.",
       "label": "Search Yukon quartz claims →"
     },
-    "updatedDate": "2026-09-15"
+    "updatedDate": "2026-09-15",
+    "searchBox": {
+      "region": "yukon",
+      "label": "Search Yukon quartz claims by owner, grant number or area",
+      "placeholder": "e.g. owner name, YA12345, or 63.5, -135.5",
+      "companyLabel": "Owner",
+      "note": "Free · no login · public registry data (quartz claims only, placer not included; verify in the Yukon Mining Recorder record)"
+    },
+    "actionLabel": "Search claims →"
   },
   {
     "slug": "exploration-mapping-file-types-shapefile-kml-geojson-csv",

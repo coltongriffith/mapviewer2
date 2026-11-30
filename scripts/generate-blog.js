@@ -1062,7 +1062,7 @@ function buildSeoLandingPage(page, allLandingPages) {
   </div>
   <article>
     <p class="lp-intro">${esc(page.intro)}</p>
-    ${page.reference ? '' : start}
+    ${page.searchBox ? searchBoxBlock(page) : page.reference ? '' : start}
     ${page.reference ? '' : `<p class="lp-plan-note">${esc(planNote)}</p>`}
     ${renderSections(page.sections || [], action)}
     ${disclaimerHtml}
@@ -1087,6 +1087,7 @@ function buildSeoLandingPage(page, allLandingPages) {
     ogType: 'website',
     ogImage: page.ogImage ? `${SITE}${page.ogImage}` : page.reference ? OG_IMAGE : `${SITE}/og/${page.slug}.png`,
     action,
+    ...(page.searchBox ? { extraCss: SEARCH_BOX_CSS } : {}),
   });
 }
 

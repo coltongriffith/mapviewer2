@@ -148,7 +148,14 @@
       "mining-claim-search-by-company-name",
       "mining-map-software"
     ],
-    "updatedDate": "2026-09-05"
+    "updatedDate": "2026-09-05",
+    "searchBox": {
+      "region": "british-columbia",
+      "label": "Search BC mineral claims by owner, tenure number or area",
+      "placeholder": "e.g. Teck, 1044501, or 56.6, -130.4",
+      "note": "Free · no login · public registry data (live DataBC tenure query, verify in MTO)"
+    },
+    "actionLabel": "Search claims →"
   },
   {
     "slug": "mining-claim-search-by-company-name",

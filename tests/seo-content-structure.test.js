@@ -63,8 +63,12 @@ describe('registry article journeys', () => {
     ['manitoba', 'how-to-search-manitoba-mining-claims', 'iMaQs', ['number', 'area']],
     ['british-columbia', 'how-to-map-bc-mineral-claims-live-registry', 'MTO', ['company', 'number', 'area']],
     ['british-columbia', 'bc-mineral-titles-online-guide', 'MTO', ['company', 'number', 'area']],
+    // Every provincial guide leads with the live tool, not just a button (SEO task 5).
+    ['saskatchewan', 'how-to-search-saskatchewan-mineral-claims', 'MARS', ['company', 'number', 'area']],
+    ['newfoundland-labrador', 'how-to-search-newfoundland-mineral-claims', 'the NL GeoAtlas', ['company', 'number', 'area']],
+    ['yukon', 'how-to-search-yukon-quartz-claims', 'the Yukon Mining Recorder', ['company', 'number', 'area']],
   ];
-  const SEARCH_GUIDE_PATHS = new Set(SEARCH_GUIDES.map(([, slug]) => `/blog/${slug}/`));
+  const SEARCH_GUIDE_PATHS = new Set([...SEARCH_GUIDES.map(([, slug]) => `/blog/${slug}/`), '/bc-mineral-claims-map/']);
 
   it.each(SEARCH_GUIDES)('leads the %s guide %s with a plain search form onto the editor deep link', (region, slug, registry, modes) => {
     const html = pages.get(`/blog/${slug}/`);

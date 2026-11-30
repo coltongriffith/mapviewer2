@@ -194,6 +194,16 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .site-footer-links{margin-bottom:8px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
 .site-footer a{color:#5f6e72}
 .site-footer-sep{color:#c6cecf}
+
+.claim-search{background:#f6f8f7;border:1px solid #c6cecf;border-radius:12px;padding:18px 20px;margin:0 0 28px}
+.claim-search-label{display:block;font-weight:700;color:#142126;font-size:1.02rem;margin-bottom:10px}
+.claim-search-row{display:flex;gap:8px;flex-wrap:wrap}
+.claim-search select,.claim-search input{font:inherit;font-size:16px;border:1px solid #c6cecf;border-radius:8px;padding:10px 12px;background:#fff;color:#142126;min-height:44px}
+.claim-search input{flex:1 1 220px;min-width:0}
+.claim-search button{font:inherit;font-weight:700;font-size:15px;background:#142126;color:#fff;border:0;border-radius:8px;padding:10px 18px;min-height:44px;cursor:pointer}
+.claim-search button:hover{background:#2c3d42}
+.claim-search-note{margin:10px 0 0 !important;font-size:13px;color:#5f6e72;line-height:1.5}
+@media(max-width:600px){.claim-search input{order:-1;flex-basis:100%}.claim-search select,.claim-search button{flex:1 1 40%;min-width:0}.claim-search{padding:14px;margin-bottom:22px}.claim-search-label{font-size:.95rem;margin-bottom:8px}.direct-answer{font-size:.98rem;line-height:1.55;padding:10px 14px;margin-bottom:16px}.breadcrumb{margin-bottom:12px}}
 </style>
 <!-- Google tag (gtag.js) — the config lives in /gtag-init.js rather than inline
      because our CSP is script-src 'self' with no 'unsafe-inline'. -->
@@ -208,7 +218,7 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
     <svg width="20" height="20" viewBox="0 0 480 520" fill="none" aria-hidden="true"><path fill="#142126" d="M60 40H180V85H410V250H445V480H30V385H60Z"/><path fill="none" stroke="#ffffff" stroke-width="22" d="M18 180H132L205 250H240V325L320 400V490"/><path fill="none" stroke="#ffffff" stroke-width="22" d="M205 250L260 195"/><rect x="250" y="145" width="90" height="90" fill="#ffffff"/><rect x="273" y="168" width="44" height="44" fill="#c65322"/></svg>
     Exploration Maps
   </a>
-  <a class="nav-cta" href="/?intent=claims&amp;region=yukon&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-search-yukon-quartz-claims">Create my map →</a>
+  <a class="nav-cta" href="/?intent=claims&amp;region=yukon&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-search-yukon-quartz-claims">Search claims →</a>
 </nav>
 
 <div class="page-wrap">
@@ -217,14 +227,27 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
       <p class="breadcrumb"><a href="/">Home</a><span>›</span><a href="/blog/">Blog</a><span>›</span><a href="/blog/how-to/">How-to Guides</a><span>›</span>Yukon Quartz Claims Search — Map Claims Free <span class="post-date">· Published <time datetime="2026-08-10">August 10, 2026</time></span> <span class="post-date">· Updated <time datetime="2026-09-15">September 15, 2026</time></span></p>
       <h1>Yukon Quartz Claims Search — Map Claims Free</h1>
       <p class="direct-answer">To map Yukon quartz claims, open Exploration Maps, click 'Add Claims → Search Claims Registry', choose Yukon, and search by owner name or grant number. Matching claims are grouped geographically so you can add one block rather than everything a company holds. Quartz claims only — placer claims are a separate Yukon registry and are not included.</p>
-      <figure class="blog-figure"><img src="/gallery/claims.webp" alt="Example mining map created in Exploration Maps" width="640" height="400" srcset="/gallery/claims.webp 640w, /gallery/claims@2x.webp 1000w" sizes="(max-width: 768px) calc(100vw - 48px), 724px" decoding="async" loading="eager" fetchpriority="high"><figcaption>A finished map exported from Exploration Maps — the kind of output this guide walks you to.</figcaption></figure>
-      <div class="inline-cta">
-  <div class="inline-cta-copy">
-    <strong>Search Yukon quartz claims.</strong>
-    <span>Search an owner or grant number. Placer claims are not included.</span>
+      <form class="claim-search" action="/" method="get" role="search" aria-label="Search Yukon quartz claims by owner, grant number or area">
+  <input type="hidden" name="intent" value="claims">
+  <input type="hidden" name="region" value="yukon">
+  <input type="hidden" name="utm_source" value="blog">
+  <input type="hidden" name="utm_medium" value="cta">
+  <input type="hidden" name="utm_campaign" value="how-to-search-yukon-quartz-claims">
+  <input type="hidden" name="utm_content" value="search-box">
+  <label class="claim-search-label" for="claim-search-q">Search Yukon quartz claims by owner, grant number or area</label>
+  <div class="claim-search-row">
+    <select name="mode" aria-label="Search by">
+      <option value="company">Owner</option>
+      <option value="number">Claim number(s)</option>
+      <option value="area">Area (latitude, longitude)</option>
+    </select>
+    <input id="claim-search-q" name="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="e.g. owner name, YA12345, or 63.5, -135.5">
+    <button type="submit">Search claims</button>
   </div>
-  <a class="inline-cta-btn" href="/?intent=claims&amp;region=yukon&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-search-yukon-quartz-claims&amp;utm_content=top">Search Yukon quartz claims →</a>
-</div>
+  <p class="claim-search-note">Free · no login · public registry data (quartz claims only, placer not included; verify in the Yukon Mining Recorder record)</p>
+</form>
+      <figure class="blog-figure"><img src="/gallery/claims.webp" alt="Example mining map created in Exploration Maps" width="640" height="400" srcset="/gallery/claims.webp 640w, /gallery/claims@2x.webp 1000w" sizes="(max-width: 768px) calc(100vw - 48px), 724px" decoding="async" loading="eager" fetchpriority="high"><figcaption>A finished map exported from Exploration Maps — the kind of output this guide walks you to.</figcaption></figure>
+      
       <h2>Yukon tenure in 30 seconds</h2><p>Yukon runs two separate mineral tenure systems, and which one a property sits in decides almost everything about it. Quartz claims, under the Quartz Mining Act, cover hard-rock mineral rights — the White Gold district, the Dawson Range, Keno Hill. Placer claims, under the Placer Mining Act, cover the alluvial gold ground of the Klondike and the creeks around Dawson City. They are recorded separately, renewed separately, and published as separate datasets.</p>
 <h2>What this app searches, and what it doesn't</h2><p>Exploration Maps searches Yukon's public quartz claims layer. You can search by owner name or by grant number, and both return claim boundaries you can style and export.</p><div class="capability-box"><strong class="box-title">What works for Yukon</strong><div><strong>Works:</strong> owner-name search, grant-number search, mapping the boundaries, styling, and export.<br><strong>Doesn't:</strong> <strong>placer claims</strong> — they are a separate Yukon registry and this search does not reach them, so an empty result for a Klondike placer operator means the data was never searched, not that the ground is unheld.<br><strong>Not yet:</strong> Tenure Monitor — saved claim groups with expiry reminders and change detection — covers British Columbia only.</div></div>
 <h2>Search by owner, or by grant number</h2><p>Owner search matches on each meaningful word in the name, in any order, so “Klondike Gold Corp.” and “klondike gold” find the same holder. Grant-number search takes the number recorded against the claim.</p><ul><li>In Exploration Maps: Add Claims → Search Claims Registry → Yukon</li><li>Search an owner name, or a grant number if you have one from a technical report</li><li>Results group geographically — a company with ground in two districts shows as two blocks you can add separately</li><li>Add to map: boundaries load as a styled claims layer</li><li>Trim what you don't need, add drillholes and targets, then export</li></ul>
