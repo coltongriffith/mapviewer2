@@ -1,0 +1,77 @@
+{
+  "_draft_note": "DRAFT for review — not published. Rendered only by `node scripts/generate-blog.js --drafts`. Registry counts are a dated observation (live DataBC WFS query, 30 Nov 2026). Before publishing resolve every TODO in _todo, then move this object into seo-pages.json and delete this file.",
+  "_todo": [
+    "TODO verify against the BC Mineral Tenure Act / MTO help: the one-line definitions of placer minerals vs minerals in place used in 'Placer tenure and mineral tenure'.",
+    "TODO verify: placer and mineral tenure can be held over the same ground by different holders.",
+    "TODO verify: forfeited or abandoned tenure leaves the acquired-tenure layer and the ground can be registered again, subject to MTO rules and protected areas.",
+    "TODO verify: Tenure Monitor accepts placer tenure numbers (it reads the same layer, but confirm before saying so)."
+  ],
+  "slug": "bc-placer-claims-map",
+  "fullTitle": "BC Placer Claims Map: Search Gold & Placer Tenure",
+  "h1": "BC Placer and Mineral Claims Map",
+  "label": "BC Placer Claims",
+  "metaDescription": "Map BC placer and mineral claims from public registry data: search by owner, tenure number or area, see each tenure's type and good-to date, and export.",
+  "intro": "Search British Columbia's public tenure data by owner, tenure number or area and see placer and mineral claims on one map, each labelled with its tenure type and good-to date. Free, no login.",
+  "softwareApp": false,
+  "searchBox": {
+    "region": "british-columbia",
+    "label": "Search BC placer and mineral claims by owner, tenure number or area",
+    "placeholder": "e.g. owner name, 1044501, or 53.0, -121.5",
+    "note": "Free · no login · public registry data (live DataBC tenure query, verify in MTO)"
+  },
+  "actionLabel": "Search claims →",
+  "sections": [
+    {
+      "h2": "What the map shows",
+      "body": "The BC search reads the province's public acquired-tenure layer, the Mineral Titles Online data published through DataBC. It holds both mineral tenure and placer tenure, so placer claims and placer leases appear alongside mineral claims. Click any claim to see its owner, claim name, tenure number, type (for example Placer Claim or Placer Lease), area, issue date and good-to date. On 30 November 2026 the layer held 32,607 mineral and 9,012 placer tenures, including 8,295 placer claims and 198 placer leases.",
+      "html": "How the underlying registry works is covered in the <a href=\"/blog/bc-mineral-titles-online-guide/\">BC Mineral Titles Online guide</a>."
+    },
+    {
+      "h2": "Placer tenure and mineral tenure",
+      "body": "BC registers placer tenure and mineral tenure separately. Placer tenure covers placer minerals, the valuable minerals in loose material such as sand and gravel. Mineral tenure covers minerals in place in bedrock. The two are separate titles with their own rules, and the map labels each claim with the type the registry records for it."
+    },
+    {
+      "h2": "Looking for gold claims",
+      "body": "The registry records who holds a claim and what kind of tenure it is, not which mineral it was staked for, so there is no separate 'gold claims' layer to search. To see placer ground in an area, search the area and look at the claim types; to see what a company or prospector holds, search the owner's registered name."
+    },
+    {
+      "h2": "Abandoned and forfeited claims",
+      "body": "This map shows current tenure. A claim that has been forfeited or abandoned leaves the layer, so the map cannot show historical or abandoned claims, and a gap between claims on the map does not mean the ground is open to registration. Confirm the status of any ground, including protected areas and other restrictions, in Mineral Titles Online before planning work or staking.",
+      "box": {
+        "kind": "verify",
+        "title": "The registry is the record",
+        "html": "Public tenure data can lag the official record. Confirm ownership, status and good-to dates in <a href=\"https://www.mtonline.gov.bc.ca/mtov/home\" rel=\"noopener\">Mineral Titles Online</a>."
+      }
+    },
+    {
+      "h2": "Map, monitor and export",
+      "body": "Add the claims you need to a map, style placer and mineral ground differently, add roads and a location inset, and export a PNG for a report or deck. Free PNG exports keep a small Exploration Maps credit; Pro removes it.",
+      "html": "To get reminders before good-to dates, see <a href=\"/mineral-tenure-monitoring/\">mineral tenure monitoring</a>. For claim maps in other provinces, see <a href=\"/blog/canadian-mineral-claim-registries/\">the Canadian claim registries compared</a>."
+    }
+  ],
+  "disclaimer": null,
+  "faqs": [
+    {
+      "q": "Does the map show BC placer claims?",
+      "a": "Yes. The BC search reads the public acquired-tenure layer, which includes placer claims and placer leases as well as mineral claims. Each claim shows its tenure type."
+    },
+    {
+      "q": "Can I see only gold claims?",
+      "a": "No. BC tenure records do not say which mineral a claim was staked for. You can see placer and mineral tenure, and search by owner or area."
+    },
+    {
+      "q": "Does it show abandoned or expired BC gold claims?",
+      "a": "No. It shows current tenure. Forfeited and abandoned claims leave the public layer, so check the history and status of any ground in Mineral Titles Online."
+    },
+    {
+      "q": "Is it free?",
+      "a": "Searching and mapping claims is free with no login. Free PNG exports carry a small Exploration Maps credit; Pro removes it and adds HD, SVG and PDF export."
+    }
+  ],
+  "related": [
+    "bc-mineral-claims-map",
+    "mineral-tenure-monitoring",
+    "mining-claim-search-by-company-name"
+  ],
+  "updatedDate": null
+}

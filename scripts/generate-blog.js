@@ -5,7 +5,7 @@
  * Outputs static HTML to public/blog/[slug]/index.html
  */
 
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -1296,6 +1296,24 @@ async function main() {
   ].join('\n');
   writeFile(join(ROOT, 'public', 'robots.txt'), robots);
   console.log('  ✓ robots.txt');
+
+  // Drafts (scripts/blog-data/drafts/*.json) are never published. With
+  // --drafts they render, noindexed, into .drafts-preview/ (git-ignored) for
+  // review; they are not in public/, the sitemap or any listing.
+  if (process.argv.includes('--drafts')) {
+    const draftDir = join(__dirname, 'blog-data', 'drafts');
+    const PREVIEW = join(ROOT, '.drafts-preview');
+    rmSync(PREVIEW, { recursive: true, force: true });
+    for (const file of readdirSync(draftDir).filter(f => f.endsWith('.json'))) {
+      const draft = JSON.parse(readFileSync(join(draftDir, file), 'utf8'));
+      const isLanding = Boolean(draft.h1);
+      const html = (isLanding ? buildSeoLandingPage(draft, seoPages) : buildHowToPage(draft, allPosts))
+        .replace('<head>', '<head>\n<meta name="robots" content="noindex,nofollow">');
+      const out = isLanding ? join(PREVIEW, draft.slug, 'index.html') : join(PREVIEW, 'blog', draft.slug, 'index.html');
+      writeFile(out, html);
+      console.log(`  ✓ draft preview: ${out.replace(ROOT, '')}`);
+    }
+  }
 
   console.log(`\n✅ Done — ${allUrls.length} pages generated in public/blog/`);
 }
