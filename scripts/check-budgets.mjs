@@ -767,7 +767,8 @@ const BUDGETS = {
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 356.5.
   // Place-search and lookup-card wiring (#429), as editorJsGzipKb: measured 357.1.
   // Sign-in map handoff claim/stash wiring in App, helper lazy (#430): measured 357.7.
-  editorAuthJsGzipKb: 358.1,
+  // Handoff deletes the server copy only once the map is in the account (#433): measured 358.4.
+  editorAuthJsGzipKb: 358.8,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.
@@ -804,7 +805,8 @@ const BUDGETS = {
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 369.6.
   // Registry search reads place-shaped queries (#429), as claimsJsGzipKb: measured 371.8.
   // Same handoff wiring and the spelling notice (#430): measured 372.5.
-  claimsAuthJsGzipKb: 372.9,
+  // Same handoff wiring (#433): measured 373.1.
+  claimsAuthJsGzipKb: 373.5,
   // Live web map merged with main (Point inspector, numeric classification): measured 293.2.
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 301.3.
   // Claims opens the registry search, which now reads place-shaped queries
