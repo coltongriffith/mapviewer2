@@ -1817,7 +1817,8 @@
       "companyLabel": "Holder",
       "note": "Free · no login · public registry data (verify in MARS)"
     },
-    "actionLabel": "Search claims →"
+    "actionLabel": "Search claims →",
+    "updatedDate": "2026-11-30"
   },
   {
     "slug": "how-to-search-manitoba-mining-claims",
@@ -2101,7 +2102,8 @@
       "companyLabel": "Licensee",
       "note": "Free · no login · public registry data (verify in the NL GeoAtlas)"
     },
-    "actionLabel": "Search claims →"
+    "actionLabel": "Search claims →",
+    "updatedDate": "2026-11-30"
   },
   {
     "slug": "how-to-search-quebec-mining-claims",
@@ -2368,7 +2370,7 @@
       "sub": "Add the matching claims, choose a layout, download a PNG, and save your work.",
       "label": "Search Yukon quartz claims →"
     },
-    "updatedDate": "2026-09-15",
+    "updatedDate": "2026-11-30",
     "searchBox": {
       "region": "yukon",
       "label": "Search Yukon quartz claims by owner, grant number or area",

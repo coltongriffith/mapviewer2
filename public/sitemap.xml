@@ -1,35 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://www.explorationmaps.com/</loc></url>
+  <url><loc>https://www.explorationmaps.com/</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://www.explorationmaps.com/mining-map-software/</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://www.explorationmaps.com/bc-mineral-claims-map/</loc><lastmod>2026-09-05</lastmod></url>
+  <url><loc>https://www.explorationmaps.com/bc-mineral-claims-map/</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://www.explorationmaps.com/mining-claim-search-by-company-name/</loc><lastmod>2026-09-15</lastmod></url>
   <url><loc>https://www.explorationmaps.com/shapefile-to-map/</loc><lastmod>2026-09-15</lastmod></url>
   <url><loc>https://www.explorationmaps.com/drill-results-map/</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://www.explorationmaps.com/mineral-tenure-monitoring/</loc><lastmod>2026-09-05</lastmod></url>
   <url><loc>https://www.explorationmaps.com/data-coverage/</loc><lastmod>2026-09-15</lastmod></url>
-  <url><loc>https://www.explorationmaps.com/agent/</loc><lastmod>2026-09-19</lastmod></url>
-  <url><loc>https://www.explorationmaps.com/muse/</loc><lastmod>2026-09-19</lastmod></url>
-  <url><loc>https://www.explorationmaps.com/mcp/</loc><lastmod>2026-09-20</lastmod></url>
-  <url><loc>https://www.explorationmaps.com/blog/</loc></url>
+  <url><loc>https://www.explorationmaps.com/agent/</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://www.explorationmaps.com/muse/</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://www.explorationmaps.com/mcp/</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://www.explorationmaps.com/blog/</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/how-to-map-bc-mineral-claims-live-registry/</loc><lastmod>2026-10-23</lastmod></url>
-  <url><loc>https://www.explorationmaps.com/blog/how-to-track-bc-mineral-claim-good-to-dates/</loc></url>
+  <url><loc>https://www.explorationmaps.com/blog/how-to-track-bc-mineral-claim-good-to-dates/</loc><lastmod>2026-08-06</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/how-to-make-a-mining-claims-map/</loc><lastmod>2026-09-05</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/how-to-make-a-drill-results-map/</loc><lastmod>2026-09-15</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/how-to-create-exploration-map-investor-presentation/</loc><lastmod>2026-09-05</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/how-to-import-geojson-mining-map/</loc><lastmod>2026-09-15</lastmod></url>
-  <url><loc>https://www.explorationmaps.com/blog/how-to-create-target-generation-map/</loc></url>
-  <url><loc>https://www.explorationmaps.com/blog/how-to-create-infrastructure-map/</loc></url>
-  <url><loc>https://www.explorationmaps.com/blog/how-to-import-csv-data-mining-map/</loc></url>
-  <url><loc>https://www.explorationmaps.com/blog/how-to-create-ni-43-101-compliant-map/</loc></url>
+  <url><loc>https://www.explorationmaps.com/blog/how-to-create-target-generation-map/</loc><lastmod>2025-12-08</lastmod></url>
+  <url><loc>https://www.explorationmaps.com/blog/how-to-create-infrastructure-map/</loc><lastmod>2025-12-15</lastmod></url>
+  <url><loc>https://www.explorationmaps.com/blog/how-to-import-csv-data-mining-map/</loc><lastmod>2025-12-22</lastmod></url>
+  <url><loc>https://www.explorationmaps.com/blog/how-to-create-ni-43-101-compliant-map/</loc><lastmod>2026-01-05</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/how-to-search-ontario-mining-claims/</loc><lastmod>2026-10-22</lastmod></url>
-  <url><loc>https://www.explorationmaps.com/blog/how-to-search-saskatchewan-mineral-claims/</loc></url>
+  <url><loc>https://www.explorationmaps.com/blog/how-to-search-saskatchewan-mineral-claims/</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/how-to-search-manitoba-mining-claims/</loc><lastmod>2026-10-23</lastmod></url>
-  <url><loc>https://www.explorationmaps.com/blog/how-to-search-newfoundland-mineral-claims/</loc></url>
+  <url><loc>https://www.explorationmaps.com/blog/how-to-search-newfoundland-mineral-claims/</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/how-to-search-quebec-mining-claims/</loc><lastmod>2026-10-22</lastmod></url>
-  <url><loc>https://www.explorationmaps.com/blog/how-to-search-yukon-quartz-claims/</loc><lastmod>2026-09-15</lastmod></url>
-  <url><loc>https://www.explorationmaps.com/blog/exploration-mapping-file-types-shapefile-kml-geojson-csv/</loc></url>
-  <url><loc>https://www.explorationmaps.com/blog/how-to-make-a-professional-exploration-map/</loc></url>
+  <url><loc>https://www.explorationmaps.com/blog/how-to-search-yukon-quartz-claims/</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://www.explorationmaps.com/blog/exploration-mapping-file-types-shapefile-kml-geojson-csv/</loc><lastmod>2026-06-20</lastmod></url>
+  <url><loc>https://www.explorationmaps.com/blog/how-to-make-a-professional-exploration-map/</loc><lastmod>2026-08-06</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/bc-mineral-titles-online-guide/</loc><lastmod>2026-10-23</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/find-mineral-claims-owned-by-company-bc/</loc><lastmod>2026-09-15</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/canadian-mineral-claim-registries/</loc><lastmod>2026-09-15</lastmod></url>
@@ -39,9 +39,9 @@
   <url><loc>https://www.explorationmaps.com/blog/drill-hole-cross-sections-vs-3d-block-figures/</loc><lastmod>2026-10-20</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/how-to-show-assays-pending-drill-holes/</loc><lastmod>2026-10-20</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/investor-map-figure-design-junior-mining/</loc><lastmod>2026-10-20</lastmod></url>
-  <url><loc>https://www.explorationmaps.com/blog/exploration-maps-vs-arcgis/</loc></url>
+  <url><loc>https://www.explorationmaps.com/blog/exploration-maps-vs-arcgis/</loc><lastmod>2026-01-12</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/exploration-maps-vs-qgis/</loc><lastmod>2026-09-05</lastmod></url>
-  <url><loc>https://www.explorationmaps.com/blog/best-mining-map-software-junior-exploration/</loc></url>
+  <url><loc>https://www.explorationmaps.com/blog/best-mining-map-software-junior-exploration/</loc><lastmod>2026-01-26</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/exploration-maps-vs-mapinfo/</loc><lastmod>2026-09-05</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/exploration-maps-3d-vs-leapfrog-viewer-geoscience-analyst/</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://www.explorationmaps.com/blog/how-to/</loc></url>

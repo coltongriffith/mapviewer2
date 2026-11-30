@@ -279,9 +279,22 @@ describe('sitemap and canonicals agree with what exists', () => {
 
   it('preserves reviewed revision dates for hand-authored agent pages', () => {
     const sitemap = readFileSync(join(ROOT, 'public', 'sitemap.xml'), 'utf8');
-    expect(sitemap).toContain(`<loc>${SITE}/agent/</loc><lastmod>2026-09-19</lastmod>`);
-    expect(sitemap).toContain(`<loc>${SITE}/muse/</loc><lastmod>2026-09-19</lastmod>`);
-    expect(sitemap).toContain(`<loc>${SITE}/mcp/</loc><lastmod>2026-09-20</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE}/agent/</loc><lastmod>2026-11-30</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE}/muse/</loc><lastmod>2026-11-30</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE}/mcp/</loc><lastmod>2026-11-30</lastmod>`);
+  });
+
+  it("gives every post a lastmod equal to the page's dateModified and visible Updated date", () => {
+    const sitemap = readFileSync(join(ROOT, 'public', 'sitemap.xml'), 'utf8');
+    const lastmod = new Map([...sitemap.matchAll(/<loc>([^<]+)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?/g)].map(m => [m[1].replace(SITE, ''), m[2]]));
+    for (const path of blogPages()) {
+      const html = pages.get(path);
+      const graph = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)[1])['@graph'] || [];
+      const article = graph.find(x => x['@type'] === 'Article');
+      if (!article) continue; // hubs
+      expect(lastmod.get(path), `${path} lastmod`).toBe(article.dateModified);
+      expect(html).toContain(`Updated <time datetime="${article.dateModified}">`);
+    }
   });
 
   it('lists every generated page and nothing else', () => {

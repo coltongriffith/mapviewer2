@@ -1099,14 +1099,21 @@ function buildSitemap(allUrls, landingUrls = []) {
   // lastmod is optional. Use reviewed content revisions, never the build date
   // or an old publication date when the actual last modification is unknown.
   const revisions = new Map([
-    ...[...howToPosts, ...compPosts].map(p => [`${SITE}/blog/${p.slug}/`, contentDate(p.updatedDate)]),
+    // Posts: the same date the page shows as "Updated" and states as
+    // dateModified (modifiedDate), so the three can never disagree.
+    ...[...howToPosts, ...compPosts].map(p => [`${SITE}/blog/${p.slug}/`, modifiedDate(p)]),
     ...seoPages.map(p => [`${SITE}/${p.slug}/`, contentDate(p.updatedDate)]),
+    // Revised on 2026-11-30 (SEO pass): the homepage's claim-guide section,
+    // the blog index's jurisdiction block, and the agent/MCP/Muse pages'
+    // social cards and site links.
+    [`${SITE}/`, '2026-11-30'],
+    [`${SITE}/blog/`, '2026-11-30'],
     // These hand-authored product/API pages are not part of the content data
     // above. Keep their dates here so a normal production build does not
     // silently discard a known, significant revision from the sitemap.
-    [`${SITE}/agent/`, '2026-09-19'],
-    [`${SITE}/muse/`, '2026-09-19'],
-    [`${SITE}/mcp/`, '2026-09-20'],
+    [`${SITE}/agent/`, '2026-11-30'],
+    [`${SITE}/muse/`, '2026-11-30'],
+    [`${SITE}/mcp/`, '2026-11-30'],
     // Standalone Vite pages. /teams/ was last revised in #275; /3d became
     // indexable, with its About section, on the same date.
     [`${SITE}/teams/`, '2026-10-20'],
