@@ -3304,7 +3304,7 @@
     "cardSummary": "How a copper equivalent grade is calculated, with unit conversions, recoveries, worked examples and AuEq.",
     "directAnswer": "CuEq (%) = Cu (%) + the sum of factor × grade for each other metal. Each factor is that metal's recovered value per unit of grade divided by the recovered value of 1% copper. At US$4.50/lb copper and US$3,000/oz gold, with 90% copper and 80% gold recovery, the gold factor is 0.864, so 0.45% Cu with 0.30 g/t Au is 0.71% CuEq. Wherever a CuEq number appears, state the prices, recoveries and formula behind it.",
     "publishedDate": "2026-10-20",
-    "updatedDate": "2026-10-20",
+    "updatedDate": "2026-11-30",
     "ctaTop": {
       "text": "Calculate CuEq from your own assays.",
       "sub": "The 3D maker adds a CuEq column from your prices and recoveries and writes the formula into the footnote."
@@ -3354,7 +3354,8 @@
               "Expected metallurgical recovery as a fraction, or 100% for an in-situ equivalent"
             ]
           ]
-        }
+        },
+        "id": "the-formula"
       },
       {
         "h2": "Unit conversions that trip people up",
@@ -3403,7 +3404,8 @@
       {
         "h2": "Worked example 1: copper and gold, with recoveries",
         "body": "Assume US$4.50/lb copper at 90% recovery and US$3,000/oz gold at 80% recovery. 1% copper is worth 22.0462 × 4.50 = US$99.21 per tonne; recovered, US$89.29. 1 g/t gold is worth 3,000 ÷ 31.1035 = US$96.45 per tonne; recovered, US$77.16. The gold factor is 77.16 ÷ 89.29 = 0.864.",
-        "html": "An interval of 0.45% Cu and 0.30 g/t Au is then 0.45 + 0.864 × 0.30 = <strong>0.71% CuEq</strong>. Without recoveries (100% for both) the factor would be 96.45 ÷ 99.21 = 0.972, and the same interval would be 0.74% CuEq. That gap is why the recoveries must be stated."
+        "html": "An interval of 0.45% Cu and 0.30 g/t Au is then 0.45 + 0.864 × 0.30 = <strong>0.71% CuEq</strong>. Without recoveries (100% for both) the factor would be 96.45 ÷ 99.21 = 0.972, and the same interval would be 0.74% CuEq. That gap is why the recoveries must be stated.",
+        "id": "worked-examples"
       },
       {
         "h2": "Worked example 2: adding silver",
@@ -3430,7 +3432,8 @@
           "caption": "The calculator with the example 1 assumptions: CuEq = Cu + 0.864 × Au.",
           "narrow": true
         },
-        "html": "Two behaviours matter for honest numbers. An interval missing any metal in the formula gets no equivalent value rather than being treated as zero. And a value written as \"&lt;0.01\" is read as 0.01, so if your convention for below-detection results is half the detection limit or zero, convert the column before loading it. Try it on the sample in <a href=\"/3d\">Exploration Maps 3D</a>, or follow <a href=\"/blog/how-to-make-a-3d-drill-hole-figure/\">the full 3D figure guide</a>."
+        "html": "Two behaviours matter for honest numbers. An interval missing any metal in the formula gets no equivalent value rather than being treated as zero. And a value written as \"&lt;0.01\" is read as 0.01, so if your convention for below-detection results is half the detection limit or zero, convert the column before loading it. Try it on the sample in <a href=\"/3d\">Exploration Maps 3D</a>, or follow <a href=\"/blog/how-to-make-a-3d-drill-hole-figure/\">the full 3D figure guide</a>.",
+        "id": "cueq-calculator"
       },
       {
         "image": {
@@ -3473,7 +3476,25 @@
         "a": "Only the base metal changes. AuEq divides each metal's recovered value by the recovered value of 1 g/t gold and is reported in g/t; CuEq divides by the recovered value of 1% copper and is reported in percent."
       }
     ],
-    "seoTitle": "What Is CuEq? Copper Equivalent Formula & Calculator"
+    "seoTitle": "What Is CuEq? Copper Equivalent Formula & Calculator",
+    "definition": {
+      "h2": "What is CuEq (copper equivalent)?",
+      "text": "CuEq (copper equivalent) is a single grade, in percent copper, that expresses the value of every payable metal in a drill intercept or deposit. Gold, silver, molybdenum and other metals are converted to the copper grade of equal value, using stated metal prices and usually metallurgical recoveries."
+    },
+    "jumpLinks": [
+      {
+        "href": "#cueq-calculator",
+        "label": "Jump to the CuEq calculator"
+      },
+      {
+        "href": "#the-formula",
+        "label": "the formula"
+      },
+      {
+        "href": "#worked-examples",
+        "label": "worked examples"
+      }
+    ]
   },
   {
     "slug": "grade-shells-from-drill-assays",

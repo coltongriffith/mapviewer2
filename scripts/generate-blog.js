@@ -232,6 +232,12 @@ article strong{color:#142126}
 .location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
 .location-table tr:nth-child(even) td{background:#f6f8f7}
 /* Category hub */
+.definition-box{border:1px solid #c6cecf;border-radius:10px;padding:16px 20px;margin:0 0 14px;background:#fff}
+article .definition-box h2,.definition-box h2{font-size:1.1rem;margin:0 0 6px;padding:0;border:0}
+.definition-box p{margin:0;color:#142126;line-height:1.65}
+.jump-links{font-size:15px;margin:0 0 20px !important}
+.jump-links .jump-primary{font-weight:700;color:#142126;text-decoration-color:#c65322}
+.jump-links span{color:#9aa5a8}
 .jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
 article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
 .jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
@@ -588,7 +594,7 @@ function boxBlock({ kind = 'note', title = '', html = '' } = {}) {
 // with no heading. Existing posts (h2 + body/html + items) render unchanged.
 function renderSections(sections, action) {
   return sections.map((s, index) => {
-    const h2 = s.h2 ? `<h2>${esc(s.h2)}</h2>` : '';
+    const h2 = s.h2 ? `<h2${s.id ? ` id="${esc(s.id)}"` : ''}>${esc(s.h2)}</h2>` : '';
     const h3 = s.h3 ? `<h3>${esc(s.h3)}</h3>` : '';
     // s.body is plain text and gets escaped; s.html is raw (trusted,
     // author-controlled) and allows inline internal links. A section may use
@@ -782,7 +788,9 @@ function buildHowToPage(post, allPosts) {
   <div class="blog-layout">
     <article>
       <p class="breadcrumb"><a href="/">Home</a><span>›</span><a href="/blog/">Blog</a><span>›</span><a href="/blog/how-to/">How-to Guides</a><span>›</span>${esc(post.title)} ${pubDate}</p>
-      <h1>${esc(post.title)}</h1>
+      <h1>${esc(post.title)}</h1>${post.definition ? `
+      <section class="definition-box" aria-labelledby="definition-title"><h2 id="definition-title">${esc(post.definition.h2)}</h2><p>${esc(post.definition.text)}</p></section>` : ''}${post.jumpLinks?.length ? `
+      <p class="jump-links">${post.jumpLinks.map((j, i) => `<a href="${esc(j.href)}"${i === 0 ? ' class="jump-primary"' : ''}>${esc(j.label)}${i === 0 ? ' ↓' : ''}</a>`).join('<span aria-hidden="true"> · </span>')}</p>` : ''}
       <p class="direct-answer">${esc(post.directAnswer)}</p>${post.searchBox ? `\n      ${searchBoxBlock(post)}` : ''}
       ${heroFigureForPost(post)}
       ${topCta}
@@ -844,7 +852,9 @@ function buildCompPage(post, allPosts) {
   <div class="blog-layout">
     <article>
       <p class="breadcrumb"><a href="/">Home</a><span>›</span><a href="/blog/">Blog</a><span>›</span><a href="/blog/comparisons/">Comparisons</a><span>›</span>${esc(post.title)} ${compPubDate}</p>
-      <h1>${esc(post.title)}</h1>
+      <h1>${esc(post.title)}</h1>${post.definition ? `
+      <section class="definition-box" aria-labelledby="definition-title"><h2 id="definition-title">${esc(post.definition.h2)}</h2><p>${esc(post.definition.text)}</p></section>` : ''}${post.jumpLinks?.length ? `
+      <p class="jump-links">${post.jumpLinks.map((j, i) => `<a href="${esc(j.href)}"${i === 0 ? ' class="jump-primary"' : ''}>${esc(j.label)}${i === 0 ? ' ↓' : ''}</a>`).join('<span aria-hidden="true"> · </span>')}</p>` : ''}
       <p class="direct-answer">${esc(post.directAnswer)}</p>
       ${heroFigureForPost(post)}
       ${renderSections(post.sections || [], compAction)}
