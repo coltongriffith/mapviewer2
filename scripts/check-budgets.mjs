@@ -826,7 +826,8 @@ const BUDGETS = {
   // Claims opens the registry search, which now reads place-shaped queries
   // (coordinates, map sheets, cell IDs) before searching (#429): measured 303.5.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 304.0.
-  claimsJsGzipKb: 304.4,
+  // Homepage rebuild (Dec 2026): the shared index.html entry carries the homepage; CI measured 304.41 (cap 304.4).
+  claimsJsGzipKb: 304.6,
   // Live investor web map (/embed/map/<id>): map, legend, layer list, drill-result callouts and the drill plan
   // (its overlay loaded only when published with one), no editor; measured 243.9 configured, 177.5 plain with main.
   // MapCanvas opt-in key/annotation hand-off: measured 244.2 configured;

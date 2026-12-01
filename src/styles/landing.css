@@ -381,7 +381,7 @@
   .lm2-facts-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
   .lm2-facts-inner div:nth-child(3) { padding-left: 0; border-left: 0; }
   .lm2-head, .lm2-split, .lm2-split-media, .lm2-split-co { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .lm2-bento { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: 220px; }
+  .lm2-bento { grid-template-columns: 1fr 1fr; grid-template-rows: 320px; grid-auto-rows: 220px; } /* first row holds the 320px 3D tile */
   .lm2-tile-big { grid-column: span 2; grid-row: auto; height: 320px; }
 }
 @media (max-width: 720px) {
