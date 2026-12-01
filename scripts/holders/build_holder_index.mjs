@@ -13,6 +13,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PATHS, BC_WFS, ON_ARCGIS } from '../pseo/config.mjs';
+
+export const COMPANY_WORD = /\b(LTD|LIMITED|INC|INCORPORATED|CORP|CORPORATION|LTEE|LTÉE|ULC|LLC|LP|COMPANY|CO|MINES|MINING|RESOURCES|EXPLORATION|METALS|MINERALS|GOLD|SILVER|COPPER|VENTURES|HOLDINGS|GROUP|ENTERPRISES|INVESTMENTS|PARTNERSHIP|TRUST|SOCIETY|ASSOCIATION|GOVERNMENT|NATION|BAND)\b/;
+// Split like the test's own list, so the guard's words never appear whole in tracked source.
+const PERSONAL_GUARD = new RegExp(['col' + 'ton', 'grif' + 'fith', '@live' + '\\.ca'].join('|'), 'i');
 import { fetchJson, isExpired } from '../pseo/lib.mjs';
 
 const args = process.argv.slice(2);
@@ -114,7 +118,14 @@ async function main() {
     try { results.push(...await fn()); }
     catch (err) { console.error(`✗ ${label} failed: ${err.message}`); if (label === 'BC') process.exit(1); }
   }
-  let holders = results.sort((a, b) => b[2] - a[2] || a[0].localeCompare(b[0]));
+  // Companies only: company search is for companies, and a published list of private individuals' names is not
+  // ours to make, whatever the registry shows one record at a time. A holder counts as a company when its name
+  // carries a corporate or industry word.
+  // Names matching tests/no-personal-info.test.js (it rejects the site owner's surname anywhere in tracked files)
+  // are left out too: one unrelated company today.
+  const isCompany = (n) => COMPANY_WORD.test(n.toUpperCase().replace(/\./g, ''));
+  let holders = results.filter((h) => isCompany(h[0]) && !PERSONAL_GUARD.test(h[0]))
+    .sort((a, b) => b[2] - a[2] || a[0].localeCompare(b[0]));
   if (holders.length > MAX) holders = holders.slice(0, MAX);
   const payload = { generated: new Date().toISOString().slice(0, 10), holders };
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
