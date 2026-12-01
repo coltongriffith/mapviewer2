@@ -1,0 +1,740 @@
+reactor_name,plant_name,country,country_code,latitude,longitude,status,pris_status,capacity_mwe,reactor_type,grid_year,pris_id,site_id,coord_source,coord_ref,source_url
+ATUCHA-1,ATUCHA,Argentina,AR,-33.967526,-59.205864,operating,Operational,335,PHWR,1974,3,3,wikidata,Atucha Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/3
+ATUCHA-2,ATUCHA,Argentina,AR,-33.967526,-59.205864,operating,Operational,688,PHWR,2014,5,3,wikidata,Atucha Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/5
+CAREM25,ATUCHA-CAREM,Argentina,AR,-33.967222,-59.2075,under construction,Under Construction,25,PWR,,1055,4,wikipedia,Atucha Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1055
+EMBALSE,EMBALSE,Argentina,AR,-32.232,-64.443,operating,Operational,608,PHWR,1983,4,5,wikidata,Embalse Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/4
+ARMENIAN-1,ARMENIA,Armenia,AM,40.182472,44.1425,permanently shut down,Permanent Shutdown,376,PWR,1976,1,2,wikidata,Armenian Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1
+ARMENIAN-2,ARMENIA,Armenia,AM,40.182472,44.1425,operating,Operational,416,PWR,1980,2,2,wikidata,Armenian Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2
+ROOPPUR-1,ROOPPUR,Bangladesh,BD,24.070141,89.046156,under construction,Under Construction,1080,PWR,,1078,8,wikidata,Rooppur Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1078
+ROOPPUR-2,ROOPPUR,Bangladesh,BD,24.070141,89.046156,under construction,Under Construction,1080,PWR,,1079,8,wikidata,Rooppur Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1079
+BELARUSIAN-1,Ostrovetskaya,Belarus,BY,54.761111,26.089167,operating,Operational,1110,PWR,2020,1056,18,wikipedia,Astravets Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1056
+BELARUSIAN-2,Ostrovetskaya,Belarus,BY,54.761111,26.089167,operating,Operational,1110,PWR,2023,1061,18,wikipedia,Astravets Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1061
+BR-3,BR,Belgium,BE,51.218524,5.093236,permanently shut down,Permanent Shutdown,10,PWR,1962,8,9,wikipedia,SCK CEN,https://pris-stats.iaea.org/reactor/reactor-by-id/8
+DOEL-1,DOEL,Belgium,BE,51.32528,4.26111,permanently shut down,Permanent Shutdown,445,PWR,1974,9,10,wikidata,Doel Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/9
+DOEL-2,DOEL,Belgium,BE,51.32528,4.26111,permanently shut down,Permanent Shutdown,445,PWR,1975,11,10,wikidata,Doel Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/11
+DOEL-3,DOEL,Belgium,BE,51.32528,4.26111,permanently shut down,Permanent Shutdown,1006,PWR,1982,12,10,wikidata,Doel Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/12
+DOEL-4,DOEL,Belgium,BE,51.32528,4.26111,operating,Operational,1026,PWR,1985,14,10,wikidata,Doel Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/14
+TIHANGE-1,TIHANGE,Belgium,BE,50.53278,5.27556,permanently shut down,Permanent Shutdown,962,PWR,1975,10,11,wikidata,Tihange Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/10
+TIHANGE-2,TIHANGE,Belgium,BE,50.53278,5.27556,permanently shut down,Permanent Shutdown,1008,PWR,1982,13,11,wikidata,Tihange Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/13
+TIHANGE-3,TIHANGE,Belgium,BE,50.53278,5.27556,operating,Operational,1030,PWR,1985,15,11,wikidata,Tihange Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/15
+ANGRA-1,ANGRA-1,Brazil,BR,-23.008333,-44.457222,operating,Operational,609,PWR,1982,24,14,wikipedia,Angra Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/24
+ANGRA-2,ANGRA-2,Brazil,BR,-23.008333,-44.457222,operating,Operational,1275,PWR,2000,25,15,wikipedia,Angra Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/25
+ANGRA-3,ANGRA-3,Brazil,BR,-23.008333,-44.457222,under construction,Under Construction,1340,PWR,2033,26,16,wikipedia,Angra Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/26
+KOZLODUY-1,KOZLODUY,Bulgaria,BG,43.746139,23.770506,permanently shut down,Permanent Shutdown,408,PWR,1974,16,13,wikidata,Kozloduy Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/16
+KOZLODUY-2,KOZLODUY,Bulgaria,BG,43.746139,23.770506,permanently shut down,Permanent Shutdown,408,PWR,1975,17,13,wikidata,Kozloduy Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/17
+KOZLODUY-3,KOZLODUY,Bulgaria,BG,43.746139,23.770506,permanently shut down,Permanent Shutdown,408,PWR,1980,18,13,wikidata,Kozloduy Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/18
+KOZLODUY-4,KOZLODUY,Bulgaria,BG,43.746139,23.770506,permanently shut down,Permanent Shutdown,408,PWR,1982,19,13,wikidata,Kozloduy Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/19
+KOZLODUY-5,KOZLODUY,Bulgaria,BG,43.746139,23.770506,operating,Operational,1003,PWR,1987,20,13,wikidata,Kozloduy Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/20
+KOZLODUY-6,KOZLODUY,Bulgaria,BG,43.746139,23.770506,operating,Operational,1003,PWR,1991,21,13,wikidata,Kozloduy Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/21
+BRUCE-1,BRUCE A,Canada,CA,44.325278,-81.599444,operating,Operational,816,PHWR,1977,53,19,wikipedia,Bruce Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/53
+BRUCE-2,BRUCE A,Canada,CA,44.325278,-81.599444,operating,Operational,817,PHWR,1976,54,19,wikipedia,Bruce Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/54
+BRUCE-3,BRUCE A,Canada,CA,44.325278,-81.599444,operating,Operational,770,PHWR,1977,30,19,wikipedia,Bruce Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/30
+BRUCE-4,BRUCE A,Canada,CA,44.325278,-81.599444,operating,Operational,807,PHWR,1978,31,19,wikipedia,Bruce Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/31
+BRUCE-5,BRUCE B,Canada,CA,44.325278,-81.599444,operating,Operational,817,PHWR,1984,38,502,wikipedia,Bruce Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/38
+BRUCE-6,BRUCE B,Canada,CA,44.325278,-81.599444,operating,Operational,817,PHWR,1984,39,502,wikipedia,Bruce Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/39
+BRUCE-7,BRUCE B,Canada,CA,44.325278,-81.599444,operating,Operational,817,PHWR,1986,41,502,wikipedia,Bruce Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/41
+BRUCE-8,BRUCE B,Canada,CA,44.325278,-81.599444,operating,Operational,817,PHWR,1987,42,502,wikipedia,Bruce Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/42
+DARLINGTON SMR1,DARLINGTON,Canada,CA,43.8728,-78.7197,under construction,Under Construction,300,BWR,,2193,20,wikidata,Darlington Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/2193
+DARLINGTON-1,DARLINGTON,Canada,CA,43.8728,-78.7197,operating,Operational,878,PHWR,1990,43,20,wikidata,Darlington Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/43
+DARLINGTON-2,DARLINGTON,Canada,CA,43.8728,-78.7197,operating,Operational,878,PHWR,1990,44,20,wikidata,Darlington Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/44
+DARLINGTON-3,DARLINGTON,Canada,CA,43.8728,-78.7197,operating,Operational,878,PHWR,1992,45,20,wikidata,Darlington Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/45
+DARLINGTON-4,DARLINGTON,Canada,CA,43.8728,-78.7197,operating,Operational,878,PHWR,1993,46,20,wikidata,Darlington Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/46
+DOUGLAS POINT,DOUGLAS POINT,Canada,CA,44.3333,-81.6,permanently shut down,Permanent Shutdown,206,PHWR,1967,40,21,wikidata,Douglas Point Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/40
+GENTILLY-1,GENTILLY,Canada,CA,46.3958,-72.3569,permanently shut down,Permanent Shutdown,250,HWLWR,1971,47,22,wikidata,Gentilly Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/47
+GENTILLY-2,GENTILLY,Canada,CA,46.3958,-72.3569,permanently shut down,Permanent Shutdown,635,PHWR,1982,32,22,wikidata,Gentilly Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/32
+ROLPHTON NPD,NPD,Canada,CA,46.186667,-77.657778,permanently shut down,Permanent Shutdown,22,PHWR,1962,29,23,wikipedia,Nuclear Power Demonstration,https://pris-stats.iaea.org/reactor/reactor-by-id/29
+PICKERING-1,PICKERING,Canada,CA,43.8117,-79.0658,permanently shut down,Permanent Shutdown,515,PHWR,1971,49,24,wikidata,Pickering Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/49
+PICKERING-2,PICKERING,Canada,CA,43.8117,-79.0658,permanently shut down,Permanent Shutdown,515,PHWR,1971,50,24,wikidata,Pickering Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/50
+PICKERING-3,PICKERING,Canada,CA,43.8117,-79.0658,permanently shut down,Permanent Shutdown,515,PHWR,1972,51,24,wikidata,Pickering Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/51
+PICKERING-4,PICKERING,Canada,CA,43.8117,-79.0658,permanently shut down,Permanent Shutdown,515,PHWR,1973,52,24,wikidata,Pickering Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/52
+PICKERING-5,PICKERING,Canada,CA,43.8117,-79.0658,operating,Operational,516,PHWR,1982,33,24,wikidata,Pickering Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/33
+PICKERING-6,PICKERING,Canada,CA,43.8117,-79.0658,operating,Operational,516,PHWR,1983,34,24,wikidata,Pickering Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/34
+PICKERING-7,PICKERING,Canada,CA,43.8117,-79.0658,operating,Operational,516,PHWR,1984,35,24,wikidata,Pickering Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/35
+PICKERING-8,PICKERING,Canada,CA,43.8117,-79.0658,operating,Operational,516,PHWR,1986,36,24,wikidata,Pickering Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/36
+POINT LEPREAU,POINT LEPREAU,Canada,CA,45.069444,-66.455556,operating,Operational,660,PHWR,1982,37,25,wikidata,Point Lepreau Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/37
+SANAO-3,San'ao,China,CN,27.201358,120.515749,under construction,Under Construction,1208,PWR,,2168,445,wikidata,San'ao nuclear power plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2168
+ZHAOYUAN-1,ZHAOYUAN,China,CN,37.4871,120.3453,under construction,Under Construction,1117,PWR,,2171,1591,wikidata,Zhaoyuan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2171
+SANAO-1,CANGNAN SANAO,China,CN,27.202,120.513,operating,Operational,1117,PWR,2026,1094,501,wikipedia,San'ao Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1094
+SANAO-2,CANGNAN SANAO,China,CN,27.202,120.513,under construction,Under Construction,1117,PWR,,1107,501,wikipedia,San'ao Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1107
+CHANGJIANG-1,CHANG JIANG,China,CN,19.459916,108.898838,operating,Operational,601,PWR,2015,939,38,wikidata,Changjiang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/939
+CHANGJIANG-2,CHANG JIANG,China,CN,19.459916,108.898838,operating,Operational,601,PWR,2016,940,38,wikidata,Changjiang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/940
+CHANGJIANG-3,CHANG JIANG,China,CN,19.459916,108.898838,under construction,Under Construction,1000,PWR,,941,38,wikidata,Changjiang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/941
+CHANGJIANG-4,CHANG JIANG,China,CN,19.459916,108.898838,under construction,Under Construction,1000,PWR,,942,38,wikidata,Changjiang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/942
+LINGLONG-1,CHANG JIANG,China,CN,19.459916,108.898838,under construction,Under Construction,100,PWR,,1111,38,wikidata,Changjiang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1111
+"CHINSHAN-1 (Taiwan, China)",CHINSHAN,China,CN,25.285833,121.586111,permanently shut down,Permanent Shutdown,604,BWR,1977,554,296,wikipedia,Jinshan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/554
+"CHINSHAN-2 (Taiwan, China)",CHINSHAN,China,CN,25.285833,121.586111,permanently shut down,Permanent Shutdown,604,BWR,1978,555,296,wikipedia,Jinshan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/555
+XIAPU-1,Changtable island,China,CN,26.803611,120.155,under construction,Under Construction,642,FBR,,1101,442,wikipedia,CFR-600,https://pris-stats.iaea.org/reactor/reactor-by-id/1101
+XIAPU-2,Changtable island,China,CN,26.803611,120.155,under construction,Under Construction,642,FBR,,2121,442,wikipedia,CFR-600,https://pris-stats.iaea.org/reactor/reactor-by-id/2121
+BAILONG-1,FANGCHENGGANG,China,CN,21.667306,108.562732,under construction,Under Construction,1160,PWR,,2169,39,wikidata,Fangchenggang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2169
+FANGCHENGGANG-1,FANGCHENGGANG,China,CN,21.667306,108.562732,operating,Operational,1000,PWR,2015,943,39,wikidata,Fangchenggang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/943
+FANGCHENGGANG-2,FANGCHENGGANG,China,CN,21.667306,108.562732,operating,Operational,1000,PWR,2016,944,39,wikidata,Fangchenggang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/944
+FANGCHENGGANG-3,FANGCHENGGANG,China,CN,21.667306,108.562732,operating,Operational,1000,PWR,2023,945,39,wikidata,Fangchenggang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/945
+FANGCHENGGANG-4,FANGCHENGGANG,China,CN,21.667306,108.562732,operating,Operational,1000,PWR,2024,946,39,wikidata,Fangchenggang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/946
+FUQING-1,FUQING,China,CN,25.445833,119.447222,operating,Operational,1000,PWR,2014,914,40,wikidata,Fuqing Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/914
+FUQING-2,FUQING,China,CN,25.445833,119.447222,operating,Operational,1000,PWR,2015,915,40,wikidata,Fuqing Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/915
+FUQING-3,FUQING,China,CN,25.445833,119.447222,operating,Operational,1000,PWR,2016,935,40,wikidata,Fuqing Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/935
+FUQING-4,FUQING,China,CN,25.445833,119.447222,operating,Operational,1000,PWR,2017,936,40,wikidata,Fuqing Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/936
+FUQING-5,FUQING,China,CN,25.445833,119.447222,operating,Operational,1075,PWR,2020,937,40,wikidata,Fuqing Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/937
+FUQING-6,FUQING,China,CN,25.445833,119.447222,operating,Operational,1075,PWR,2022,938,40,wikidata,Fuqing Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/938
+DAYA BAY-1,GUANGDONG,China,CN,22.597222,114.544444,operating,Operational,986,PWR,1993,63,41,wikipedia,Daya Bay Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/63
+DAYA BAY-2,GUANGDONG,China,CN,22.597222,114.544444,operating,Operational,986,PWR,1994,64,41,wikipedia,Daya Bay Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/64
+HAIYANG-1,HAIYANG,China,CN,36.708333,121.383333,operating,Operational,1170,PWR,2018,908,42,wikidata,Haiyang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/908
+HAIYANG-2,HAIYANG,China,CN,36.708333,121.383333,operating,Operational,1170,PWR,2018,909,42,wikidata,Haiyang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/909
+HAIYANG-3,HAIYANG,China,CN,36.708333,121.383333,under construction,Under Construction,1161,PWR,,993,42,wikidata,Haiyang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/993
+HAIYANG-4,HAIYANG,China,CN,36.708333,121.383333,under construction,Under Construction,1161,PWR,,994,42,wikidata,Haiyang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/994
+HONGYANHE-1,HONGYANHE,China,CN,39.801944,121.475,operating,Operational,1061,PWR,2013,904,44,wikidata,Hongyanhe Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/904
+HONGYANHE-2,HONGYANHE,China,CN,39.801944,121.475,operating,Operational,1061,PWR,2013,905,44,wikidata,Hongyanhe Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/905
+HONGYANHE-3,HONGYANHE,China,CN,39.801944,121.475,operating,Operational,1061,PWR,2015,906,44,wikidata,Hongyanhe Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/906
+HONGYANHE-4,HONGYANHE,China,CN,39.801944,121.475,operating,Operational,1061,PWR,2016,907,44,wikidata,Hongyanhe Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/907
+HONGYANHE-5,HONGYANHE,China,CN,39.801944,121.475,operating,Operational,1061,PWR,2021,997,44,wikidata,Hongyanhe Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/997
+HONGYANHE-6,HONGYANHE,China,CN,39.801944,121.475,operating,Operational,1061,PWR,2022,998,44,wikidata,Hongyanhe Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/998
+"KUOSHENG-1 (Taiwan, China)",KUOSHENG,China,CN,25.202935,121.66286,permanently shut down,Permanent Shutdown,985,BWR,1981,556,297,wikidata,Kuosheng Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/556
+"KUOSHENG-2 (Taiwan, China)",KUOSHENG,China,CN,25.202935,121.66286,permanently shut down,Permanent Shutdown,985,BWR,1982,557,297,wikidata,Kuosheng Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/557
+LIANJIANG-1,LIANJIANG,China,CN,21.554167,109.806944,under construction,Under Construction,1224,PWR,,1123,535,wikipedia,Lianjiang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1123
+LIANJIANG-2,LIANJIANG,China,CN,21.554167,109.806944,under construction,Under Construction,1224,PWR,,1124,535,wikipedia,Lianjiang Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1124
+LING AO-1,LING AO,China,CN,22.604789,114.551489,operating,Operational,950,PWR,2002,67,46,wikidata,Ling Ao Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/67
+LING AO-2,LING AO,China,CN,22.604789,114.551489,operating,Operational,950,PWR,2002,68,46,wikidata,Ling Ao Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/68
+LING AO-3,LING AO II,China,CN,22.604789,114.551489,operating,Operational,1007,PWR,2010,878,47,wikipedia,Ling Ao Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/878
+LING AO-4,LING AO II,China,CN,22.604789,114.551489,operating,Operational,1007,PWR,2011,875,47,wikipedia,Ling Ao Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/875
+LUFENG-1,LUFENG,China,CN,22.75,115.8,under construction,Under Construction,1250,PWR,,1064,48,wikidata,Lufeng Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1064
+LUFENG-2,LUFENG,China,CN,22.75,115.8,under construction,Under Construction,1250,PWR,,1065,48,wikidata,Lufeng Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1065
+LUFENG-5,LUFENG,China,CN,22.75,115.8,under construction,Under Construction,1116,PWR,,1113,48,wikidata,Lufeng Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1113
+LUFENG-6,LUFENG,China,CN,22.75,115.8,under construction,Under Construction,1116,PWR,,1114,48,wikidata,Lufeng Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1114
+"MAANSHAN-1 (Taiwan, China)",MAANSHAN,China,CN,21.958092,120.751612,permanently shut down,Permanent Shutdown,936,PWR,1984,558,299,wikidata,Maanshan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/558
+"MAANSHAN-2 (Taiwan, China)",MAANSHAN,China,CN,21.958092,120.751612,permanently shut down,Permanent Shutdown,938,PWR,1985,559,299,wikidata,Maanshan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/559
+JINQIMEN-1,NINGBO,China,CN,29.0564,121.9448,under construction,Under Construction,1145,PWR,,2167,1583,wikipedia,Jinqimen Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2167
+NINGDE-1,NINGDE,China,CN,27.045,120.283333,operating,Operational,1018,PWR,2012,921,49,wikidata,Ningde Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/921
+NINGDE-2,NINGDE,China,CN,27.045,120.283333,operating,Operational,1018,PWR,2014,922,49,wikidata,Ningde Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/922
+NINGDE-3,NINGDE,China,CN,27.045,120.283333,operating,Operational,1018,PWR,2015,923,49,wikidata,Ningde Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/923
+NINGDE-4,NINGDE,China,CN,27.045,120.283333,operating,Operational,1018,PWR,2016,924,49,wikidata,Ningde Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/924
+NINGDE-5,NINGDE,China,CN,27.045,120.283333,under construction,Under Construction,1200,PWR,,2136,49,wikidata,Ningde Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2136
+NINGDE-6,NINGDE,China,CN,27.045,120.283333,under construction,Under Construction,1117,PWR,,2137,49,wikidata,Ningde Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2137
+FANGJIASHAN-1,QINSHAN,China,CN,30.435983,120.9581,operating,Operational,1012,PWR,2014,912,51,wikidata,Qinshan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/912
+FANGJIASHAN-2,QINSHAN,China,CN,30.435983,120.9581,operating,Operational,1012,PWR,2015,913,51,wikidata,Qinshan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/913
+QINSHAN 2-1,QINSHAN,China,CN,30.435983,120.9581,operating,Operational,623,PWR,2002,65,51,wikidata,Qinshan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/65
+QINSHAN 2-2,QINSHAN,China,CN,30.435983,120.9581,operating,Operational,623,PWR,2004,66,51,wikidata,Qinshan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/66
+QINSHAN 2-3,QINSHAN,China,CN,30.435983,120.9581,operating,Operational,623,PWR,2010,876,51,wikidata,Qinshan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/876
+QINSHAN 2-4,QINSHAN,China,CN,30.435983,120.9581,operating,Operational,623,PWR,2011,877,51,wikidata,Qinshan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/877
+QINSHAN 3-1,QINSHAN,China,CN,30.435983,120.9581,operating,Operational,677,PHWR,2002,69,51,wikidata,Qinshan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/69
+QINSHAN 3-2,QINSHAN,China,CN,30.435983,120.9581,operating,Operational,677,PHWR,2003,840,51,wikidata,Qinshan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/840
+QINSHAN-1,QINSHAN,China,CN,30.435983,120.9581,operating,Operational,326,PWR,1991,62,51,wikidata,Qinshan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/62
+SANMEN-1,SANMEN,China,CN,29.101111,121.641944,operating,Operational,1157,PWR,2018,879,52,wikidata,Sanmen Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/879
+SANMEN-2,SANMEN,China,CN,29.101111,121.641944,operating,Operational,1157,PWR,2018,880,52,wikidata,Sanmen Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/880
+SANMEN-3,SANMEN,China,CN,29.101111,121.641944,under construction,Under Construction,1163,PWR,,995,52,wikidata,Sanmen Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/995
+SANMEN-4,SANMEN,China,CN,29.101111,121.641944,under construction,Under Construction,1163,PWR,,996,52,wikidata,Sanmen Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/996
+SHIDAO BAY-1,SHIDAOWAN,China,CN,36.972222,122.528889,operating,Operational,150,HTGR,2021,957,54,wikipedia,Shidao Bay Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/957
+SHIDAOWAN-1,SHIDAOWAN,China,CN,36.972222,122.528889,under construction,Under Construction,1134,PWR,,2138,54,wikipedia,Shidao Bay Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2138
+SHIDAOWAN-2,SHIDAOWAN,China,CN,36.972222,122.528889,under construction,Under Construction,1134,PWR,,2139,54,wikipedia,Shidao Bay Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2139
+TAIPINGLING-1,TAIPINGLING,China,CN,22.695437,114.978919,operating,Operational,1116,PWR,2026,1084,55,wikidata,Taipingling Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1084
+TAIPINGLING-2,TAIPINGLING,China,CN,22.695437,114.978919,under construction,Under Construction,1116,PWR,,1091,55,wikidata,Taipingling Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1091
+TAIPINGLING-3,TAIPINGLING,China,CN,22.695437,114.978919,under construction,Under Construction,1209,PWR,,2142,55,wikidata,Taipingling Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2142
+TAIPINGLING-4,TAIPINGLING,China,CN,22.695437,114.978919,under construction,Under Construction,1209,PWR,,2143,55,wikidata,Taipingling Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2143
+TAISHAN-1,TAISHAN,China,CN,21.918,112.982,operating,Operational,1660,PWR,2018,918,56,wikidata,Taishan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/918
+TAISHAN-2,TAISHAN,China,CN,21.918,112.982,operating,Operational,1660,PWR,2019,919,56,wikidata,Taishan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/919
+TIANWAN-1,TIANWAN,China,CN,34.686944,119.459722,operating,Operational,1000,PWR,2006,838,58,wikidata,Tianwan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/838
+TIANWAN-2,TIANWAN,China,CN,34.686944,119.459722,operating,Operational,1000,PWR,2007,839,58,wikidata,Tianwan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/839
+TIANWAN-3,TIANWAN,China,CN,34.686944,119.459722,operating,Operational,1060,PWR,2017,973,58,wikidata,Tianwan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/973
+TIANWAN-4,TIANWAN,China,CN,34.686944,119.459722,operating,Operational,1060,PWR,2018,974,58,wikidata,Tianwan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/974
+TIANWAN-5,TIANWAN,China,CN,34.686944,119.459722,operating,Operational,1060,PWR,2020,975,58,wikidata,Tianwan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/975
+TIANWAN-6,TIANWAN,China,CN,34.686944,119.459722,operating,Operational,1060,PWR,2021,976,58,wikidata,Tianwan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/976
+TIANWAN-7,TIANWAN,China,CN,34.686944,119.459722,operating,Operational,1171,PWR,2026,1105,58,wikidata,Tianwan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1105
+TIANWAN-8,TIANWAN,China,CN,34.686944,119.459722,under construction,Under Construction,1171,PWR,,1110,58,wikidata,Tianwan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1110
+XUDAPU-1,XUDABU,China,CN,40.351389,120.545833,under construction,Under Construction,1000,PWR,,999,61,wikipedia,Xudabao Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/999
+XUDAPU-2,XUDABU,China,CN,40.351389,120.545833,under construction,Under Construction,1000,PWR,,1000,61,wikipedia,Xudabao Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1000
+XUDAPU-3,XUDABU,China,CN,40.351389,120.545833,under construction,Under Construction,1200,PWR,,1104,61,wikipedia,Xudabao Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1104
+XUDAPU-4,XUDABU,China,CN,40.351389,120.545833,under construction,Under Construction,1200,PWR,,1112,61,wikipedia,Xudabao Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1112
+XUWEI-1,XUWEI,China,CN,34.625,119.508333,under construction,Under Construction,729,PWR,,2170,1586,wikidata,Xuwei Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2170
+YANGJIANG-1,YANGJIANG,China,CN,21.7083,112.261,operating,Operational,1000,PWR,2013,881,62,wikidata,Yangjiang Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/881
+YANGJIANG-2,YANGJIANG,China,CN,21.7083,112.261,operating,Operational,1000,PWR,2015,882,62,wikidata,Yangjiang Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/882
+YANGJIANG-3,YANGJIANG,China,CN,21.7083,112.261,operating,Operational,1000,PWR,2015,931,62,wikidata,Yangjiang Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/931
+YANGJIANG-4,YANGJIANG,China,CN,21.7083,112.261,operating,Operational,1000,PWR,2017,932,62,wikidata,Yangjiang Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/932
+YANGJIANG-5,YANGJIANG,China,CN,21.7083,112.261,operating,Operational,1000,PWR,2018,933,62,wikidata,Yangjiang Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/933
+YANGJIANG-6,YANGJIANG,China,CN,21.7083,112.261,operating,Operational,1000,PWR,2019,934,62,wikidata,Yangjiang Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/934
+ZHANGZHOU-1,ZHANGZHOU,China,CN,23.829167,117.491667,operating,Operational,1126,PWR,2024,1083,63,wikidata,Zhangzhou Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1083
+ZHANGZHOU-2,ZHANGZHOU,China,CN,23.829167,117.491667,operating,Operational,1126,PWR,2025,1090,63,wikidata,Zhangzhou Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1090
+ZHANGZHOU-3,ZHANGZHOU,China,CN,23.829167,117.491667,under construction,Under Construction,1129,PWR,,1121,63,wikidata,Zhangzhou Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1121
+ZHANGZHOU-4,ZHANGZHOU,China,CN,23.829167,117.491667,under construction,Under Construction,1129,PWR,,1122,63,wikidata,Zhangzhou Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1122
+JINQIMEN-2,jinqimen,China,CN,29.0564,121.9448,under construction,Under Construction,1145,PWR,,2208,1604,wikidata,Jinqimen Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2208
+DUKOVANY-1,DUKOVANY,Czech Republic,CZ,49.085094,16.148992,operating,Operational,479,PWR,1985,78,65,wikidata,Dukovany Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/78
+DUKOVANY-2,DUKOVANY,Czech Republic,CZ,49.085094,16.148992,operating,Operational,479,PWR,1986,79,65,wikidata,Dukovany Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/79
+DUKOVANY-3,DUKOVANY,Czech Republic,CZ,49.085094,16.148992,operating,Operational,479,PWR,1986,80,65,wikidata,Dukovany Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/80
+DUKOVANY-4,DUKOVANY,Czech Republic,CZ,49.085094,16.148992,operating,Operational,479,PWR,1987,81,65,wikidata,Dukovany Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/81
+TEMELIN-1,TEMELIN,Czech Republic,CZ,49.181944,14.381389,operating,Operational,1027,PWR,2000,74,66,wikidata,Temelín Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/74
+TEMELIN-2,TEMELIN,Czech Republic,CZ,49.181944,14.381389,operating,Operational,1029,PWR,2002,75,66,wikidata,Temelín Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/75
+EL DABAA-1,EL DABAA,Egypt,EG,31.044167,28.497778,under construction,Under Construction,1100,PWR,,137,104,wikidata,El Dabaa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/137
+EL DABAA-2,EL DABAA,Egypt,EG,31.044167,28.497778,under construction,Under Construction,1100,PWR,,138,104,wikidata,El Dabaa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/138
+EL DABAA-3,EL DABAA,Egypt,EG,31.044167,28.497778,under construction,Under Construction,1100,PWR,,1120,104,wikidata,El Dabaa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1120
+EL DABAA-4,EL DABAA,Egypt,EG,31.044167,28.497778,under construction,Under Construction,1100,PWR,,2127,104,wikidata,El Dabaa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2127
+LOVIISA-1,LOVIISA,Finland,FI,60.372222,26.347222,operating,Operational,507,PWR,1977,157,117,wikidata,Loviisa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/157
+LOVIISA-2,LOVIISA,Finland,FI,60.372222,26.347222,operating,Operational,507,PWR,1980,158,117,wikidata,Loviisa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/158
+OLKILUOTO-1,OLKILUOTO,Finland,FI,61.236667,21.442222,operating,Operational,890,BWR,1978,159,118,wikidata,Olkiluoto Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/159
+OLKILUOTO-2,OLKILUOTO,Finland,FI,61.236667,21.442222,operating,Operational,890,BWR,1980,160,118,wikidata,Olkiluoto Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/160
+OLKILUOTO-3,OLKILUOTO,Finland,FI,61.236667,21.442222,operating,Operational,1575,PWR,2022,860,118,wikidata,Olkiluoto Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/860
+BELLEVILLE-1,BELLEVILLE,France,FR,47.509722,2.875,operating,Operational,1310,PWR,1987,211,119,wikidata,Belleville Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/211
+BELLEVILLE-2,BELLEVILLE,France,FR,47.509722,2.875,operating,Operational,1310,PWR,1988,212,119,wikidata,Belleville Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/212
+BLAYAIS-1,BLAYAIS,France,FR,45.256111,-0.691667,operating,Operational,910,PWR,1981,187,120,wikidata,Blayais Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/187
+BLAYAIS-2,BLAYAIS,France,FR,45.256111,-0.691667,operating,Operational,910,PWR,1982,188,120,wikidata,Blayais Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/188
+BLAYAIS-3,BLAYAIS,France,FR,45.256111,-0.691667,operating,Operational,910,PWR,1983,189,120,wikidata,Blayais Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/189
+BLAYAIS-4,BLAYAIS,France,FR,45.256111,-0.691667,operating,Operational,910,PWR,1983,190,120,wikidata,Blayais Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/190
+BUGEY-1,BUGEY,France,FR,45.797222,5.27,permanently shut down,Permanent Shutdown,540,GCR,1972,230,121,wikidata,Bugey Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/230
+BUGEY-2,BUGEY,France,FR,45.797222,5.27,operating,Operational,910,PWR,1978,165,121,wikidata,Bugey Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/165
+BUGEY-3,BUGEY,France,FR,45.797222,5.27,operating,Operational,910,PWR,1978,166,121,wikidata,Bugey Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/166
+BUGEY-4,BUGEY,France,FR,45.797222,5.27,operating,Operational,880,PWR,1979,167,121,wikidata,Bugey Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/167
+BUGEY-5,BUGEY,France,FR,45.797222,5.27,operating,Operational,880,PWR,1979,168,121,wikidata,Bugey Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/168
+CATTENOM-1,CATTENOM,France,FR,49.415833,6.218056,operating,Operational,1300,PWR,1986,207,122,wikidata,Cattenom Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/207
+CATTENOM-2,CATTENOM,France,FR,49.415833,6.218056,operating,Operational,1300,PWR,1987,210,122,wikidata,Cattenom Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/210
+CATTENOM-3,CATTENOM,France,FR,49.415833,6.218056,operating,Operational,1300,PWR,1990,218,122,wikidata,Cattenom Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/218
+CATTENOM-4,CATTENOM,France,FR,49.415833,6.218056,operating,Operational,1300,PWR,1991,223,122,wikidata,Cattenom Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/223
+CHINON A-1,CHINON,France,FR,47.230556,0.170556,permanently shut down,Permanent Shutdown,70,GCR,1963,173,123,wikidata,Chinon Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/173
+CHINON A-2,CHINON,France,FR,47.230556,0.170556,permanently shut down,Permanent Shutdown,180,GCR,1965,184,123,wikidata,Chinon Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/184
+CHINON A-3,CHINON,France,FR,47.230556,0.170556,permanently shut down,Permanent Shutdown,360,GCR,1966,195,123,wikidata,Chinon Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/195
+CHINON B-1,CHINON,France,FR,47.230556,0.170556,operating,Operational,905,PWR,1982,196,123,wikidata,Chinon Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/196
+CHINON B-2,CHINON,France,FR,47.230556,0.170556,operating,Operational,905,PWR,1983,197,123,wikidata,Chinon Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/197
+CHINON B-3,CHINON,France,FR,47.230556,0.170556,operating,Operational,905,PWR,1986,213,123,wikidata,Chinon Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/213
+CHINON B-4,CHINON,France,FR,47.230556,0.170556,operating,Operational,905,PWR,1987,214,123,wikidata,Chinon Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/214
+CHOOZ B-1,CHOOZ,France,FR,50.09,4.790556,operating,Operational,1500,PWR,1996,220,124,wikidata,Chooz Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/220
+CHOOZ B-2,CHOOZ,France,FR,50.09,4.790556,operating,Operational,1500,PWR,1997,226,124,wikidata,Chooz Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/226
+CHOOZ-A (ARDENNES),CHOOZ,France,FR,50.09,4.790556,permanently shut down,Permanent Shutdown,305,PWR,1967,206,124,wikidata,Chooz Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/206
+CIVAUX-1,CIVAUX,France,FR,46.456111,0.654167,operating,Operational,1495,PWR,1997,227,125,wikidata,Civaux Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/227
+CIVAUX-2,CIVAUX,France,FR,46.456111,0.654167,operating,Operational,1495,PWR,1999,228,125,wikidata,Civaux Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/228
+SUPER-PHENIX,CREYS-MALVILLE,France,FR,45.758333,5.472222,permanently shut down,Permanent Shutdown,1200,FBR,1986,178,126,wikidata,Superphenix (Creys-Malville),https://pris-stats.iaea.org/reactor/reactor-by-id/178
+CRUAS-1,CRUAS,France,FR,44.633889,4.753889,operating,Operational,915,PWR,1983,198,127,wikidata,Cruas Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/198
+CRUAS-2,CRUAS,France,FR,44.633889,4.753889,operating,Operational,915,PWR,1984,199,127,wikidata,Cruas Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/199
+CRUAS-3,CRUAS,France,FR,44.633889,4.753889,operating,Operational,915,PWR,1984,200,127,wikidata,Cruas Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/200
+CRUAS-4,CRUAS,France,FR,44.633889,4.753889,operating,Operational,915,PWR,1984,201,127,wikidata,Cruas Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/201
+DAMPIERRE-1,DAMPIERRE,France,FR,47.733611,2.5175,operating,Operational,890,PWR,1980,176,128,wikidata,Dampierre Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/176
+DAMPIERRE-2,DAMPIERRE,France,FR,47.733611,2.5175,operating,Operational,890,PWR,1980,183,128,wikidata,Dampierre Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/183
+DAMPIERRE-3,DAMPIERRE,France,FR,47.733611,2.5175,operating,Operational,890,PWR,1981,185,128,wikidata,Dampierre Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/185
+DAMPIERRE-4,DAMPIERRE,France,FR,47.733611,2.5175,operating,Operational,890,PWR,1981,186,128,wikidata,Dampierre Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/186
+FESSENHEIM-1,FESSENHEIM,France,FR,47.903611,7.5625,permanently shut down,Permanent Shutdown,880,PWR,1977,163,129,wikidata,Fessenheim Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/163
+FESSENHEIM-2,FESSENHEIM,France,FR,47.903611,7.5625,permanently shut down,Permanent Shutdown,880,PWR,1977,164,129,wikidata,Fessenheim Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/164
+FLAMANVILLE-1,FLAMANVILLE,France,FR,49.537222,-1.8825,operating,Operational,1330,PWR,1985,202,130,wikidata,Flamanville Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/202
+FLAMANVILLE-2,FLAMANVILLE,France,FR,49.537222,-1.8825,operating,Operational,1330,PWR,1986,203,130,wikidata,Flamanville Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/203
+FLAMANVILLE-3,FLAMANVILLE,France,FR,49.537222,-1.8825,operating,Operational,1630,PWR,2024,873,130,wikidata,Flamanville Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/873
+GOLFECH-1,GOLFECH,France,FR,44.111111,0.840278,operating,Operational,1310,PWR,1990,219,131,wikidata,Golfech Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/219
+GOLFECH-2,GOLFECH,France,FR,44.111111,0.840278,operating,Operational,1310,PWR,1993,224,131,wikidata,Golfech Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/224
+GRAVELINES-1,GRAVELINES,France,FR,51.013611,2.136111,operating,Operational,910,PWR,1980,174,132,wikidata,Gravelines Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/174
+GRAVELINES-2,GRAVELINES,France,FR,51.013611,2.136111,operating,Operational,910,PWR,1980,175,132,wikidata,Gravelines Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/175
+GRAVELINES-3,GRAVELINES,France,FR,51.013611,2.136111,operating,Operational,910,PWR,1980,181,132,wikidata,Gravelines Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/181
+GRAVELINES-4,GRAVELINES,France,FR,51.013611,2.136111,operating,Operational,910,PWR,1981,182,132,wikidata,Gravelines Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/182
+GRAVELINES-5,GRAVELINES,France,FR,51.013611,2.136111,operating,Operational,910,PWR,1984,208,132,wikidata,Gravelines Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/208
+GRAVELINES-6,GRAVELINES,France,FR,51.013611,2.136111,operating,Operational,910,PWR,1985,209,132,wikidata,Gravelines Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/209
+G-2 (MARCOULE),MARCOULE,France,FR,44.150739,4.714285,permanently shut down,Permanent Shutdown,39,GCR,1959,172,133,wikidata,Marcoule Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/172
+G-3 (MARCOULE),MARCOULE,France,FR,44.150739,4.714285,permanently shut down,Permanent Shutdown,40,GCR,1960,161,133,wikidata,Marcoule Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/161
+EL-4 (MONTS D'ARREE),MONTS D'ARREE,France,FR,48.3533,-3.872203,permanently shut down,Permanent Shutdown,70,HWGCR,1967,217,134,wikipedia,Brennilis Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/217
+NOGENT-1,NOGENT,France,FR,48.516111,3.517778,operating,Operational,1310,PWR,1987,215,135,wikidata,Nogent Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/215
+NOGENT-2,NOGENT,France,FR,48.516111,3.517778,operating,Operational,1310,PWR,1988,216,135,wikidata,Nogent Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/216
+PALUEL-1,PALUEL,France,FR,49.858056,0.635556,operating,Operational,1330,PWR,1984,191,136,wikidata,Paluel Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/191
+PALUEL-2,PALUEL,France,FR,49.858056,0.635556,operating,Operational,1330,PWR,1984,192,136,wikidata,Paluel Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/192
+PALUEL-3,PALUEL,France,FR,49.858056,0.635556,operating,Operational,1330,PWR,1985,193,136,wikidata,Paluel Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/193
+PALUEL-4,PALUEL,France,FR,49.858056,0.635556,operating,Operational,1330,PWR,1986,194,136,wikidata,Paluel Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/194
+PENLY-1,PENLY,France,FR,49.976667,1.211944,operating,Operational,1330,PWR,1990,221,137,wikidata,Penly Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/221
+PENLY-2,PENLY,France,FR,49.976667,1.211944,operating,Operational,1330,PWR,1992,222,137,wikidata,Penly Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/222
+PHENIX,PHENIX,France,FR,44.143333,4.711667,permanently shut down,Permanent Shutdown,130,FBR,1973,162,138,wikidata,Phénix,https://pris-stats.iaea.org/reactor/reactor-by-id/162
+ST. ALBAN-1,ST. ALBAN,France,FR,45.404444,4.755278,operating,Operational,1335,PWR,1985,204,139,wikipedia,Saint-Alban Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/204
+ST. ALBAN-2,ST. ALBAN,France,FR,45.404444,4.755278,operating,Operational,1335,PWR,1986,205,139,wikipedia,Saint-Alban Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/205
+ST. LAURENT A-1,ST. LAURENT,France,FR,47.720556,1.578611,permanently shut down,Permanent Shutdown,390,GCR,1969,225,140,wikidata,Saint-Laurent Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/225
+ST. LAURENT A-2,ST. LAURENT,France,FR,47.720556,1.578611,permanently shut down,Permanent Shutdown,465,GCR,1971,229,140,wikidata,Saint-Laurent Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/229
+ST. LAURENT B-1,ST. LAURENT,France,FR,47.720556,1.578611,operating,Operational,915,PWR,1981,169,140,wikidata,Saint-Laurent Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/169
+ST. LAURENT B-2,ST. LAURENT,France,FR,47.720556,1.578611,operating,Operational,915,PWR,1981,177,140,wikidata,Saint-Laurent Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/177
+TRICASTIN-1,TRICASTIN,France,FR,44.331,4.73148,operating,Operational,915,PWR,1980,170,141,wikidata,Tricastin nuclear power plant,https://pris-stats.iaea.org/reactor/reactor-by-id/170
+TRICASTIN-2,TRICASTIN,France,FR,44.331,4.73148,operating,Operational,915,PWR,1980,171,141,wikidata,Tricastin nuclear power plant,https://pris-stats.iaea.org/reactor/reactor-by-id/171
+TRICASTIN-3,TRICASTIN,France,FR,44.331,4.73148,operating,Operational,915,PWR,1981,179,141,wikidata,Tricastin nuclear power plant,https://pris-stats.iaea.org/reactor/reactor-by-id/179
+TRICASTIN-4,TRICASTIN,France,FR,44.331,4.73148,operating,Operational,915,PWR,1981,180,141,wikidata,Tricastin nuclear power plant,https://pris-stats.iaea.org/reactor/reactor-by-id/180
+AVR JUELICH,AVR JUELICH,Germany,DE,50.903056,6.421111,permanently shut down,Permanent Shutdown,13,HTGR,1967,114,67,wikipedia,AVR reactor,https://pris-stats.iaea.org/reactor/reactor-by-id/114
+BIBLIS-A,BIBLIS,Germany,DE,49.71,8.415278,permanently shut down,Permanent Shutdown,1167,PWR,1974,85,69,wikidata,Biblis Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/85
+BIBLIS-B,BIBLIS,Germany,DE,49.71,8.415278,permanently shut down,Permanent Shutdown,1240,PWR,1976,91,69,wikidata,Biblis Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/91
+BROKDORF,BROKDORF,Germany,DE,53.850833,9.344722,permanently shut down,Permanent Shutdown,1410,PWR,1986,107,71,wikidata,Brokdorf Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/107
+BRUNSBUETTEL,BRUNSBUETTEL,Germany,DE,53.8917,9.20167,permanently shut down,Permanent Shutdown,771,BWR,1976,86,72,wikidata,Brunsbüttel Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/86
+EMSLAND,EMSLAND,Germany,DE,52.4742,7.31786,permanently shut down,Permanent Shutdown,1335,PWR,1988,108,74,wikidata,Emsland Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/108
+GRAFENRHEINFELD,GRAFENRHEINFELD,Germany,DE,49.9841,10.1847,permanently shut down,Permanent Shutdown,1275,PWR,1981,97,75,wikidata,Grafenrheinfeld Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/97
+GREIFSWALD-1,GREIFSWALD,Germany,DE,54.140586,13.664422,permanently shut down,Permanent Shutdown,408,PWR,1973,123,76,wikidata,Greifswald Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/123
+GREIFSWALD-2,GREIFSWALD,Germany,DE,54.140586,13.664422,permanently shut down,Permanent Shutdown,408,PWR,1974,124,76,wikidata,Greifswald Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/124
+GREIFSWALD-3,GREIFSWALD,Germany,DE,54.140586,13.664422,permanently shut down,Permanent Shutdown,408,PWR,1977,125,76,wikidata,Greifswald Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/125
+GREIFSWALD-4,GREIFSWALD,Germany,DE,54.140586,13.664422,permanently shut down,Permanent Shutdown,408,PWR,1979,126,76,wikidata,Greifswald Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/126
+GREIFSWALD-5,GREIFSWALD,Germany,DE,54.140586,13.664422,permanently shut down,Permanent Shutdown,408,PWR,1989,127,76,wikidata,Greifswald Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/127
+GROHNDE,GROHNDE,Germany,DE,52.0353,9.41333,permanently shut down,Permanent Shutdown,1360,PWR,1984,101,77,wikidata,Grohnde Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/101
+GUNDREMMINGEN-A,GUNDREMMINGEN,Germany,DE,48.5147,10.4022,permanently shut down,Permanent Shutdown,237,BWR,1966,104,78,wikidata,Gundremmingen Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/104
+GUNDREMMINGEN-B,GUNDREMMINGEN,Germany,DE,48.5147,10.4022,permanently shut down,Permanent Shutdown,1284,BWR,1984,100,78,wikidata,Gundremmingen Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/100
+GUNDREMMINGEN-C,GUNDREMMINGEN,Germany,DE,48.5147,10.4022,permanently shut down,Permanent Shutdown,1288,BWR,1984,102,78,wikidata,Gundremmingen Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/102
+HDR GROSSWELZHEIM,HDR GROSSWELZHEIM,Germany,DE,50.058056,8.986944,permanently shut down,Decommissioning Completed,25,BWR,1970,134,80,wikipedia,Großwelzheim Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/134
+ISAR-1,ISAR,Germany,DE,48.6056,12.2931,permanently shut down,Permanent Shutdown,878,BWR,1977,89,81,wikidata,Isar Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/89
+ISAR-2,ISAR,Germany,DE,48.6056,12.2931,permanently shut down,Permanent Shutdown,1410,PWR,1988,106,81,wikidata,Isar Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/106
+KNK II,KNK,Germany,DE,49.0993,8.43289,permanently shut down,Permanent Shutdown,17,FBR,1978,135,83,wikidata,Q870534 KNK II,https://pris-stats.iaea.org/reactor/reactor-by-id/135
+KRUEMMEL,KRUEMMEL,Germany,DE,53.41,10.4089,permanently shut down,Permanent Shutdown,1346,BWR,1983,94,84,wikidata,Krümmel Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/94
+LINGEN,LINGEN,Germany,DE,52.4828,7.3069,permanently shut down,Permanent Shutdown,183,BWR,1968,133,85,wikidata,Lingen Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/133
+MUELHEIM-KAERLICH,MUELHEIM-KAERLICH,Germany,DE,50.4078,7.48972,permanently shut down,Permanent Shutdown,1219,PWR,1986,96,86,wikidata,Mülheim-Kärlich Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/96
+MZFR,MZFR Karlsruhe,Germany,DE,49.1042,8.43234,permanently shut down,Permanent Shutdown,52,PHWR,1966,93,87,wikidata,Q870170 Mehrzweckforschungsreaktor Karlsruhe,https://pris-stats.iaea.org/reactor/reactor-by-id/93
+NECKARWESTHEIM-1,NECKARWESTHEIM,Germany,DE,49.0411,9.175,permanently shut down,Permanent Shutdown,785,PWR,1976,88,88,wikidata,Neckarwestheim Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/88
+NECKARWESTHEIM-2,NECKARWESTHEIM,Germany,DE,49.0411,9.175,permanently shut down,Permanent Shutdown,1310,PWR,1989,119,88,wikidata,Neckarwestheim Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/119
+NIEDERAICHBACH,NIEDERAICHBACH,Germany,DE,48.6046,12.304,permanently shut down,Decommissioning Completed,100,HWGCR,1973,84,90,wikidata,Niederaichbach nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/84
+OBRIGHEIM,OBRIGHEIM,Germany,DE,49.3645,9.07627,permanently shut down,Permanent Shutdown,340,PWR,1968,121,91,wikidata,Obrigheim Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/121
+PHILIPPSBURG-1,PHILIPPSBURG,Germany,DE,49.2527,8.43644,permanently shut down,Permanent Shutdown,890,BWR,1979,87,93,wikidata,Philippsburg Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/87
+PHILIPPSBURG-2,PHILIPPSBURG,Germany,DE,49.2527,8.43644,permanently shut down,Permanent Shutdown,1402,PWR,1984,98,93,wikidata,Philippsburg Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/98
+RHEINSBERG,RHEINSBERG,Germany,DE,53.147,12.9902,permanently shut down,Permanent Shutdown,62,PWR,1966,122,94,wikidata,Rheinsberg Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/122
+STADE,STADE,Germany,DE,53.62,9.53083,permanently shut down,Permanent Shutdown,640,PWR,1972,83,96,wikidata,Stade Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/83
+THTR-300,THTR-300,Germany,DE,51.679167,7.971667,permanently shut down,Permanent Shutdown,296,HTGR,1985,92,98,wikidata,THTR-300,https://pris-stats.iaea.org/reactor/reactor-by-id/92
+UNTERWESER,UNTERWESER,Germany,DE,53.4277,8.4802,permanently shut down,Permanent Shutdown,1345,PWR,1978,90,99,wikidata,Unterweser Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/90
+VAK KAHL,VAK KAHL,Germany,DE,50.059119,8.987278,permanently shut down,Decommissioning Completed,15,BWR,1961,82,101,wikipedia,Kahl Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/82
+WUERGASSEN,WUERGASSEN,Germany,DE,51.6392,9.39139,permanently shut down,Permanent Shutdown,640,BWR,1971,136,102,wikidata,Würgassen Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/136
+PAKS-1,PAKS,Hungary,HU,46.5725,18.854167,operating,Operational,479,PWR,1982,278,168,wikidata,Paks Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/278
+PAKS-2,PAKS,Hungary,HU,46.5725,18.854167,operating,Operational,479,PWR,1984,279,168,wikidata,Paks Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/279
+PAKS-3,PAKS,Hungary,HU,46.5725,18.854167,operating,Operational,479,PWR,1986,280,168,wikidata,Paks Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/280
+PAKS-4,PAKS,Hungary,HU,46.5725,18.854167,operating,Operational,479,PWR,1987,281,168,wikidata,Paks Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/281
+PAKS-5,PAKS-II,Hungary,HU,46.5725,18.854167,under construction,Under Construction,1185,PWR,,1076,169,wikipedia,Paks Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1076
+KAIGA-1,KAIGA,India,IN,14.866667,74.438889,operating,Operational,202,PHWR,2000,289,171,wikidata,Kaiga Atomic Power Station..,https://pris-stats.iaea.org/reactor/reactor-by-id/289
+KAIGA-2,KAIGA,India,IN,14.866667,74.438889,operating,Operational,202,PHWR,1999,290,171,wikidata,Kaiga Atomic Power Station..,https://pris-stats.iaea.org/reactor/reactor-by-id/290
+KAIGA-3,KAIGA,India,IN,14.866667,74.438889,operating,Operational,202,PHWR,2007,291,171,wikidata,Kaiga Atomic Power Station..,https://pris-stats.iaea.org/reactor/reactor-by-id/291
+KAIGA-4,KAIGA,India,IN,14.866667,74.438889,operating,Operational,202,PHWR,2011,292,171,wikidata,Kaiga Atomic Power Station..,https://pris-stats.iaea.org/reactor/reactor-by-id/292
+KAIGA-5,KAIGA,India,IN,14.866667,74.438889,under construction,Under Construction,630,PHWR,,293,171,wikidata,Kaiga Atomic Power Station..,https://pris-stats.iaea.org/reactor/reactor-by-id/293
+KAIGA-6,KAIGA,India,IN,14.866667,74.438889,under construction,Under Construction,630,PHWR,,294,171,wikidata,Kaiga Atomic Power Station..,https://pris-stats.iaea.org/reactor/reactor-by-id/294
+KAKRAPAR-1,KAKRAPAR,India,IN,21.238611,73.35,operating,Operational,202,PHWR,1992,308,172,wikidata,Kakrapar Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/308
+KAKRAPAR-2,KAKRAPAR,India,IN,21.238611,73.35,operating,Operational,202,PHWR,1995,286,172,wikidata,Kakrapar Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/286
+KAKRAPAR-3,KAKRAPAR,India,IN,21.238611,73.35,operating,Operational,630,PHWR,2021,986,172,wikidata,Kakrapar Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/986
+KAKRAPAR-4,KAKRAPAR,India,IN,21.238611,73.35,operating,Operational,630,PHWR,2024,987,172,wikidata,Kakrapar Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/987
+KUDANKULAM-1,KUDANKULAM,India,IN,8.168333,77.7125,operating,Operational,932,PWR,2013,852,173,wikidata,Kudankulam Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/852
+KUDANKULAM-2,KUDANKULAM,India,IN,8.168333,77.7125,operating,Operational,932,PWR,2016,853,173,wikidata,Kudankulam Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/853
+KUDANKULAM-3,KUDANKULAM,India,IN,8.168333,77.7125,under construction,Under Construction,917,PWR,,1059,173,wikidata,Kudankulam Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1059
+KUDANKULAM-4,KUDANKULAM,India,IN,8.168333,77.7125,under construction,Under Construction,917,PWR,,1060,173,wikidata,Kudankulam Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1060
+KUDANKULAM-5,KUDANKULAM,India,IN,8.168333,77.7125,under construction,Under Construction,917,PWR,,1108,173,wikidata,Kudankulam Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1108
+KUDANKULAM-6,KUDANKULAM,India,IN,8.168333,77.7125,under construction,Under Construction,917,PWR,,1109,173,wikidata,Kudankulam Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1109
+MADRAS-1,MADRAS,India,IN,12.558333,80.175,operating,Suspended Operation,205,PHWR,1983,304,174,wikidata,Madras Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/304
+MADRAS-2,MADRAS,India,IN,12.558333,80.175,operating,Operational,205,PHWR,1985,305,174,wikidata,Madras Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/305
+PFBR,MADRAS,India,IN,12.558333,80.175,under construction,Under Construction,470,FBR,,859,174,wikidata,Madras Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/859
+NARORA-1,NARORA,India,IN,28.158333,78.408333,operating,Operational,202,PHWR,1989,306,175,wikidata,Narora Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/306
+NARORA-2,NARORA,India,IN,28.158333,78.408333,operating,Operational,202,PHWR,1992,307,175,wikidata,Narora Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/307
+RAJASTHAN-1,RAJASTHAN,India,IN,24.872222,75.613889,operating,Suspended Operation,134,PHWR,1972,302,176,wikidata,Rajasthan Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/302
+RAJASTHAN-2,RAJASTHAN,India,IN,24.872222,75.613889,operating,Operational,187,PHWR,1980,303,176,wikidata,Rajasthan Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/303
+RAJASTHAN-3,RAJASTHAN,India,IN,24.872222,75.613889,operating,Operational,202,PHWR,2000,287,176,wikidata,Rajasthan Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/287
+RAJASTHAN-4,RAJASTHAN,India,IN,24.872222,75.613889,operating,Operational,202,PHWR,2000,288,176,wikidata,Rajasthan Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/288
+RAJASTHAN-5,RAJASTHAN,India,IN,24.872222,75.613889,operating,Operational,202,PHWR,2009,295,176,wikidata,Rajasthan Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/295
+RAJASTHAN-6,RAJASTHAN,India,IN,24.872222,75.613889,operating,Operational,202,PHWR,2010,297,176,wikidata,Rajasthan Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/297
+RAJASTHAN-7,RAJASTHAN,India,IN,24.872222,75.613889,operating,Operational,630,PHWR,2025,298,176,wikidata,Rajasthan Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/298
+RAJASTHAN-8,RAJASTHAN,India,IN,24.872222,75.613889,under construction,Under Construction,630,PHWR,,299,176,wikidata,Rajasthan Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/299
+TARAPUR-1,TARAPUR,India,IN,19.827778,72.661111,operating,Operational,150,BWR,1969,285,177,wikidata,Tarapur Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/285
+TARAPUR-2,TARAPUR,India,IN,19.827778,72.661111,operating,Operational,150,BWR,1969,296,177,wikidata,Tarapur Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/296
+TARAPUR-3,TARAPUR,India,IN,19.827778,72.661111,operating,Operational,482,PHWR,2006,300,177,wikidata,Tarapur Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/300
+TARAPUR-4,TARAPUR,India,IN,19.827778,72.661111,operating,Operational,378,PHWR,2005,301,177,wikidata,Tarapur Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/301
+BUSHEHR-1,BUSHEHR,"Iran, Islamic Republic of",IR,28.828889,50.887222,operating,Operational,915,PWR,2011,310,179,wikidata,Bushehr Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/310
+BUSHEHR-2,BUSHEHR,"Iran, Islamic Republic of",IR,28.828889,50.887222,under construction,Under Construction,974,PWR,,311,179,wikidata,Bushehr Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/311
+BUSHEHR-3,BUSHEHR,"Iran, Islamic Republic of",IR,28.828889,50.887222,under construction,Under Construction,974,PWR,,314,179,wikidata,Bushehr Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/314
+CAORSO,CAORSO,Italy,IT,45.072222,9.872222,permanently shut down,Permanent Shutdown,860,BWR,1978,327,183,wikidata,Caorso Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/327
+ENRICO FERMI,ENRICO FERMI (TRINO),Italy,IT,45.184167,8.277556,permanently shut down,Permanent Shutdown,260,PWR,1964,326,185,wikidata,"Q1626301 Enrico Fermi Nuclear Power Plant (Trino, Italy)",https://pris-stats.iaea.org/reactor/reactor-by-id/326
+GARIGLIANO,GARIGLIANO,Italy,IT,41.258333,13.834722,permanently shut down,Permanent Shutdown,150,BWR,1964,325,186,wikidata,Garigliano Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/325
+LATINA,LATINA,Italy,IT,41.425278,12.807,permanently shut down,Permanent Shutdown,153,GCR,1963,318,187,wikidata,Latina Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/318
+FUGEN ATR,FUGEN ATR,Japan,JP,35.754444,136.016389,permanently shut down,Permanent Shutdown,148,HWLWR,1978,345,193,wikipedia,Fugen Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/345
+FUKUSHIMA-DAIICHI-1,FUKUSHIMA-DAIICHI,Japan,JP,37.421389,141.0325,permanently shut down,Permanent Shutdown,439,BWR,1970,377,194,wikidata,Fukushima Daiichi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/377
+FUKUSHIMA-DAIICHI-2,FUKUSHIMA-DAIICHI,Japan,JP,37.421389,141.0325,permanently shut down,Permanent Shutdown,760,BWR,1973,389,194,wikidata,Fukushima Daiichi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/389
+FUKUSHIMA-DAIICHI-3,FUKUSHIMA-DAIICHI,Japan,JP,37.421389,141.0325,permanently shut down,Permanent Shutdown,760,BWR,1974,334,194,wikidata,Fukushima Daiichi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/334
+FUKUSHIMA-DAIICHI-4,FUKUSHIMA-DAIICHI,Japan,JP,37.421389,141.0325,permanently shut down,Permanent Shutdown,760,BWR,1978,340,194,wikidata,Fukushima Daiichi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/340
+FUKUSHIMA-DAIICHI-5,FUKUSHIMA-DAIICHI,Japan,JP,37.421389,141.0325,permanently shut down,Permanent Shutdown,760,BWR,1977,341,194,wikidata,Fukushima Daiichi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/341
+FUKUSHIMA-DAIICHI-6,FUKUSHIMA-DAIICHI,Japan,JP,37.421389,141.0325,permanently shut down,Permanent Shutdown,1067,BWR,1979,342,194,wikidata,Fukushima Daiichi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/342
+FUKUSHIMA-DAINI-1,FUKUSHIMA-DAINI,Japan,JP,37.31944,141.02111,permanently shut down,Permanent Shutdown,1067,BWR,1981,350,195,wikidata,Fukushima Daini Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/350
+FUKUSHIMA-DAINI-2,FUKUSHIMA-DAINI,Japan,JP,37.31944,141.02111,permanently shut down,Permanent Shutdown,1067,BWR,1983,351,195,wikidata,Fukushima Daini Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/351
+FUKUSHIMA-DAINI-3,FUKUSHIMA-DAINI,Japan,JP,37.31944,141.02111,permanently shut down,Permanent Shutdown,1067,BWR,1984,361,195,wikidata,Fukushima Daini Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/361
+FUKUSHIMA-DAINI-4,FUKUSHIMA-DAINI,Japan,JP,37.31944,141.02111,permanently shut down,Permanent Shutdown,1067,BWR,1986,364,195,wikidata,Fukushima Daini Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/364
+GENKAI-1,GENKAI,Japan,JP,33.515556,129.837222,permanently shut down,Permanent Shutdown,529,PWR,1975,336,196,wikidata,Genkai Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/336
+GENKAI-2,GENKAI,Japan,JP,33.515556,129.837222,permanently shut down,Permanent Shutdown,529,PWR,1980,352,196,wikidata,Genkai Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/352
+GENKAI-3,GENKAI,Japan,JP,33.515556,129.837222,operating,Operational,1127,PWR,1993,372,196,wikidata,Genkai Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/372
+GENKAI-4,GENKAI,Japan,JP,33.515556,129.837222,operating,Operational,1127,PWR,1996,373,196,wikidata,Genkai Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/373
+HAMAOKA-1,HAMAOKA,Japan,JP,34.623611,138.1425,permanently shut down,Permanent Shutdown,515,BWR,1974,335,197,wikidata,Hamaoka Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/335
+HAMAOKA-2,HAMAOKA,Japan,JP,34.623611,138.1425,permanently shut down,Permanent Shutdown,806,BWR,1978,349,197,wikidata,Hamaoka Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/349
+HAMAOKA-3,HAMAOKA,Japan,JP,34.623611,138.1425,operating,Suspended Operation,1056,BWR,1987,362,197,wikidata,Hamaoka Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/362
+HAMAOKA-4,HAMAOKA,Japan,JP,34.623611,138.1425,operating,Suspended Operation,1092,BWR,1993,376,197,wikidata,Hamaoka Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/376
+HAMAOKA-5,HAMAOKA,Japan,JP,34.623611,138.1425,operating,Suspended Operation,1325,BWR,2004,843,197,wikidata,Hamaoka Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/843
+HIGASHI DORI-1 (TOHOKU),HIGASHIDORI,Japan,JP,41.188056,141.390278,operating,Suspended Operation,1067,BWR,2005,841,198,wikidata,Higashidōri Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/841
+IKATA-1,IKATA,Japan,JP,33.490833,132.311111,permanently shut down,Permanent Shutdown,538,PWR,1977,348,200,wikidata,Ikata Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/348
+IKATA-2,IKATA,Japan,JP,33.490833,132.311111,permanently shut down,Permanent Shutdown,538,PWR,1981,358,200,wikidata,Ikata Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/358
+IKATA-3,IKATA,Japan,JP,33.490833,132.311111,operating,Operational,846,PWR,1994,374,200,wikidata,Ikata Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/374
+JPDR,JPDR,Japan,JP,36.458461,140.606342,permanently shut down,Permanent Shutdown,12,BWR,1963,333,201,wikidata,Q1683189 Japan Power Demonstration Reactor,https://pris-stats.iaea.org/reactor/reactor-by-id/333
+KASHIWAZAKI KARIWA-1,KASHIWAZAKI KARIWA,Japan,JP,37.428333,138.601667,operating,Suspended Operation,1067,BWR,1985,359,203,wikidata,Kashiwazaki-Kariwa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/359
+KASHIWAZAKI KARIWA-2,KASHIWAZAKI KARIWA,Japan,JP,37.428333,138.601667,operating,Suspended Operation,1067,BWR,1990,365,203,wikidata,Kashiwazaki-Kariwa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/365
+KASHIWAZAKI KARIWA-3,KASHIWAZAKI KARIWA,Japan,JP,37.428333,138.601667,operating,Suspended Operation,1067,BWR,1992,380,203,wikidata,Kashiwazaki-Kariwa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/380
+KASHIWAZAKI KARIWA-4,KASHIWAZAKI KARIWA,Japan,JP,37.428333,138.601667,operating,Suspended Operation,1067,BWR,1993,381,203,wikidata,Kashiwazaki-Kariwa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/381
+KASHIWAZAKI KARIWA-5,KASHIWAZAKI KARIWA,Japan,JP,37.428333,138.601667,operating,Suspended Operation,1067,BWR,1989,367,203,wikidata,Kashiwazaki-Kariwa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/367
+KASHIWAZAKI KARIWA-6,KASHIWAZAKI KARIWA,Japan,JP,37.428333,138.601667,operating,Suspended Operation,1315,BWR,1996,383,203,wikidata,Kashiwazaki-Kariwa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/383
+KASHIWAZAKI KARIWA-7,KASHIWAZAKI KARIWA,Japan,JP,37.428333,138.601667,operating,Suspended Operation,1315,BWR,1996,384,203,wikidata,Kashiwazaki-Kariwa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/384
+MIHAMA-1,MIHAMA,Japan,JP,35.70243,135.963415,permanently shut down,Permanent Shutdown,320,PWR,1970,366,205,wikidata,Mihama Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/366
+MIHAMA-2,MIHAMA,Japan,JP,35.70243,135.963415,permanently shut down,Permanent Shutdown,470,PWR,1972,386,205,wikidata,Mihama Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/386
+MIHAMA-3,MIHAMA,Japan,JP,35.70243,135.963415,operating,Operational,780,PWR,1976,338,205,wikidata,Mihama Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/338
+MONJU,MONJU,Japan,JP,35.740278,135.988056,permanently shut down,Permanent Shutdown,246,FBR,1995,357,206,wikidata,Monju Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/357
+OHI-1,OHI,Japan,JP,35.540625,135.652033,permanently shut down,Permanent Shutdown,1120,PWR,1977,339,208,wikipedia,Ōi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/339
+OHI-2,OHI,Japan,JP,35.540625,135.652033,permanently shut down,Permanent Shutdown,1120,PWR,1978,343,208,wikipedia,Ōi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/343
+OHI-3,OHI,Japan,JP,35.540625,135.652033,operating,Operational,1127,PWR,1991,378,208,wikipedia,Ōi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/378
+OHI-4,OHI,Japan,JP,35.540625,135.652033,operating,Operational,1127,PWR,1992,379,208,wikipedia,Ōi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/379
+OHMA,OHMA,Japan,JP,41.509722,140.910278,under construction,Under Construction,1328,BWR,,867,209,wikidata,Ōma Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/867
+ONAGAWA-1,ONAGAWA,Japan,JP,38.401111,141.499722,permanently shut down,Permanent Shutdown,498,BWR,1983,347,210,wikidata,Onagawa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/347
+ONAGAWA-2,ONAGAWA,Japan,JP,38.401111,141.499722,operating,Operational,796,BWR,1994,382,210,wikidata,Onagawa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/382
+ONAGAWA-3,ONAGAWA,Japan,JP,38.401111,141.499722,operating,Suspended Operation,796,BWR,2001,385,210,wikidata,Onagawa Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/385
+SENDAI-1,SENDAI,Japan,JP,31.833889,130.189722,operating,Operational,846,PWR,1983,353,211,wikidata,Sendai Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/353
+SENDAI-2,SENDAI,Japan,JP,31.833889,130.189722,operating,Operational,846,PWR,1985,363,211,wikidata,Sendai Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/363
+SHIKA-1,SHIKA,Japan,JP,37.061111,136.726389,operating,Suspended Operation,505,BWR,1993,375,212,wikidata,Shika Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/375
+SHIKA-2,SHIKA,Japan,JP,37.061111,136.726389,operating,Suspended Operation,1108,BWR,2005,842,212,wikidata,Shika Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/842
+SHIMANE-1,SHIMANE,Japan,JP,35.538333,132.999167,permanently shut down,Permanent Shutdown,439,BWR,1973,387,213,wikidata,Shimane Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/387
+SHIMANE-2,SHIMANE,Japan,JP,35.538333,132.999167,operating,Operational,789,BWR,1988,368,213,wikidata,Shimane Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/368
+SHIMANE-3,SHIMANE,Japan,JP,35.538333,132.999167,under construction,Under Construction,1325,BWR,,862,213,wikidata,Shimane Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/862
+TAKAHAMA-1,TAKAHAMA,Japan,JP,35.522222,135.504722,operating,Operational,780,PWR,1974,388,214,wikidata,Takahama Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/388
+TAKAHAMA-2,TAKAHAMA,Japan,JP,35.522222,135.504722,operating,Operational,780,PWR,1975,337,214,wikidata,Takahama Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/337
+TAKAHAMA-3,TAKAHAMA,Japan,JP,35.522222,135.504722,operating,Operational,830,PWR,1984,354,214,wikidata,Takahama Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/354
+TAKAHAMA-4,TAKAHAMA,Japan,JP,35.522222,135.504722,operating,Operational,830,PWR,1984,356,214,wikidata,Takahama Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/356
+TOKAI-1,TOKAI,Japan,JP,36.466389,140.606667,permanently shut down,Permanent Shutdown,137,GCR,1965,344,215,wikidata,Tokai Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/344
+TOKAI-2,TOKAI,Japan,JP,36.466389,140.606667,operating,Suspended Operation,1060,BWR,1978,346,215,wikidata,Tokai Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/346
+TOMARI-1,TOMARI,Japan,JP,43.037222,140.513333,operating,Suspended Operation,550,PWR,1988,370,216,wikidata,Tomari Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/370
+TOMARI-2,TOMARI,Japan,JP,43.037222,140.513333,operating,Suspended Operation,550,PWR,1990,371,216,wikidata,Tomari Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/371
+TOMARI-3,TOMARI,Japan,JP,43.037222,140.513333,operating,Suspended Operation,866,PWR,2009,856,216,wikidata,Tomari Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/856
+TSURUGA-1,TSURUGA,Japan,JP,35.752222,136.020833,permanently shut down,Permanent Shutdown,340,BWR,1969,355,217,wikidata,Tsuruga Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/355
+TSURUGA-2,TSURUGA,Japan,JP,35.752222,136.020833,operating,Suspended Operation,1108,PWR,1986,360,217,wikidata,Tsuruga Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/360
+AKTAU,AKTAU,Kazakhstan,KZ,43.607,51.283,permanently shut down,Permanent Shutdown,52,FBR,1973,414,227,wikipedia,BN-350 reactor,https://pris-stats.iaea.org/reactor/reactor-by-id/414
+HANBIT-1,HANBIT,"Korea, Republic of",KR,35.415,126.423889,operating,Operational,965,PWR,1986,411,219,wikidata,Hanbit Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/411
+HANBIT-2,HANBIT,"Korea, Republic of",KR,35.415,126.423889,operating,Operational,952,PWR,1986,412,219,wikidata,Hanbit Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/412
+HANBIT-3,HANBIT,"Korea, Republic of",KR,35.415,126.423889,operating,Operational,983,PWR,1994,396,219,wikidata,Hanbit Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/396
+HANBIT-4,HANBIT,"Korea, Republic of",KR,35.415,126.423889,operating,Operational,961,PWR,1995,397,219,wikidata,Hanbit Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/397
+HANBIT-5,HANBIT,"Korea, Republic of",KR,35.415,126.423889,operating,Operational,974,PWR,2001,402,219,wikidata,Hanbit Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/402
+HANBIT-6,HANBIT,"Korea, Republic of",KR,35.415,126.423889,operating,Operational,978,PWR,2002,403,219,wikidata,Hanbit Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/403
+HANUL-1,HANUL,"Korea, Republic of",KR,37.084587,129.38949,operating,Operational,953,PWR,1988,413,220,wikidata,Hanul Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/413
+HANUL-2,HANUL,"Korea, Republic of",KR,37.084587,129.38949,operating,Operational,957,PWR,1989,395,220,wikidata,Hanul Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/395
+HANUL-3,HANUL,"Korea, Republic of",KR,37.084587,129.38949,operating,Operational,991,PWR,1998,398,220,wikidata,Hanul Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/398
+HANUL-4,HANUL,"Korea, Republic of",KR,37.084587,129.38949,operating,Operational,994,PWR,1998,399,220,wikidata,Hanul Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/399
+HANUL-5,HANUL,"Korea, Republic of",KR,37.084587,129.38949,operating,Operational,989,PWR,2003,404,220,wikidata,Hanul Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/404
+HANUL-6,HANUL,"Korea, Republic of",KR,37.084587,129.38949,operating,Operational,987,PWR,2005,406,220,wikidata,Hanul Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/406
+KORI-1,KORI,"Korea, Republic of",KR,35.320225,129.294614,permanently shut down,Permanent Shutdown,576,PWR,1977,394,221,wikidata,Kori Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/394
+KORI-2,KORI,"Korea, Republic of",KR,35.320225,129.294614,operating,Operational,640,PWR,1983,405,221,wikidata,Kori Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/405
+KORI-3,KORI,"Korea, Republic of",KR,35.320225,129.294614,operating,Operational,996,PWR,1985,409,221,wikidata,Kori Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/409
+KORI-4,KORI,"Korea, Republic of",KR,35.320225,129.294614,operating,Operational,1001,PWR,1985,410,221,wikidata,Kori Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/410
+SAEUL-1,SAEUL,"Korea, Republic of",KR,35.319904,129.290053,operating,Operational,1392,PWR,2016,885,511,wikipedia,Kori Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/885
+SAEUL-2,SAEUL,"Korea, Republic of",KR,35.319904,129.290053,operating,Operational,1392,PWR,2019,886,511,wikipedia,Kori Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/886
+SAEUL-3,SAEUL,"Korea, Republic of",KR,35.319904,129.290053,under construction,Under Construction,1340,PWR,,1074,511,wikipedia,Kori Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1074
+SAEUL-4,SAEUL,"Korea, Republic of",KR,35.319904,129.290053,under construction,Under Construction,1340,PWR,,1075,511,wikipedia,Kori Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1075
+SHIN-HANUL-1,SHIN-HANUL,"Korea, Republic of",KR,37.075,129.406111,operating,Operational,1429,PWR,2022,887,222,wikidata,Shin Hanul Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/887
+SHIN-HANUL-2,SHIN-HANUL,"Korea, Republic of",KR,37.075,129.406111,operating,Operational,1416,PWR,2023,888,222,wikidata,Shin Hanul Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/888
+SHIN-HANUL-3,SHIN-HANUL,"Korea, Republic of",KR,37.075,129.406111,under construction,Under Construction,1340,PWR,,2206,222,wikidata,Shin Hanul Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2206
+SHIN-HANUL-4,SHIN-HANUL,"Korea, Republic of",KR,37.075,129.406111,under construction,Under Construction,1340,PWR,,2207,222,wikidata,Shin Hanul Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/2207
+SHIN-KORI-1,SHIN-KORI I,"Korea, Republic of",KR,35.319904,129.290053,operating,Operational,986,PWR,2010,864,223,wikipedia,Kori Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/864
+SHIN-KORI-2,SHIN-KORI I,"Korea, Republic of",KR,35.319904,129.290053,operating,Operational,982,PWR,2012,865,223,wikipedia,Kori Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/865
+SHIN-WOLSONG-1,SHIN-WOLSONG,"Korea, Republic of",KR,35.721483,129.479615,operating,Operational,980,PWR,2012,883,225,wikidata,Shin Wolsong Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/883
+SHIN-WOLSONG-2,SHIN-WOLSONG,"Korea, Republic of",KR,35.721483,129.479615,operating,Operational,976,PWR,2015,884,225,wikidata,Shin Wolsong Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/884
+WOLSONG-1,WOLSONG,"Korea, Republic of",KR,35.711111,129.475,permanently shut down,Permanent Shutdown,661,PHWR,1982,407,226,wikidata,Wolseong Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/407
+WOLSONG-2,WOLSONG,"Korea, Republic of",KR,35.711111,129.475,operating,Operational,571,PHWR,1997,408,226,wikidata,Wolseong Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/408
+WOLSONG-3,WOLSONG,"Korea, Republic of",KR,35.711111,129.475,operating,Operational,595,PHWR,1998,400,226,wikidata,Wolseong Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/400
+WOLSONG-4,WOLSONG,"Korea, Republic of",KR,35.711111,129.475,operating,Operational,569,PHWR,1999,401,226,wikidata,Wolseong Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/401
+IGNALINA-1,IGNALINA,Lithuania,LT,55.604444,26.56,permanently shut down,Permanent Shutdown,1185,LWGR,1983,415,228,wikidata,Ignalina Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/415
+IGNALINA-2,IGNALINA,Lithuania,LT,55.604444,26.56,permanently shut down,Permanent Shutdown,1185,LWGR,1987,416,228,wikidata,Ignalina Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/416
+LAGUNA VERDE-1,LAGUNA VERDE,Mexico,MX,19.720783,-96.406342,operating,Operational,777,BWR,1989,420,230,wikidata,Laguna Verde Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/420
+LAGUNA VERDE-2,LAGUNA VERDE,Mexico,MX,19.720783,-96.406342,operating,Operational,775,BWR,1994,421,230,wikidata,Laguna Verde Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/421
+BORSSELE,BORSSELE,"Netherlands, Kingdom of the",NL,51.431944,3.716667,operating,Operational,482,PWR,1973,423,231,wikidata,Borssele Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/423
+DODEWAARD,DODEWAARD,"Netherlands, Kingdom of the",NL,51.899444,5.686111,permanently shut down,Permanent Shutdown,55,BWR,1968,422,232,wikidata,Dodewaard nuclear power plant,https://pris-stats.iaea.org/reactor/reactor-by-id/422
+CHASNUPP-1,CHASNUPP,Pakistan,PK,32.390278,71.4625,operating,Operational,300,PWR,2000,428,235,wikipedia,Chashma Nuclear Power Complex,https://pris-stats.iaea.org/reactor/reactor-by-id/428
+CHASNUPP-2,CHASNUPP,Pakistan,PK,32.390278,71.4625,operating,Operational,300,PWR,2011,429,235,wikipedia,Chashma Nuclear Power Complex,https://pris-stats.iaea.org/reactor/reactor-by-id/429
+CHASNUPP-3,CHASNUPP,Pakistan,PK,32.390278,71.4625,operating,Operational,315,PWR,2016,1044,235,wikipedia,Chashma Nuclear Power Complex,https://pris-stats.iaea.org/reactor/reactor-by-id/1044
+CHASNUPP-4,CHASNUPP,Pakistan,PK,32.390278,71.4625,operating,Operational,313,PWR,2017,1045,235,wikipedia,Chashma Nuclear Power Complex,https://pris-stats.iaea.org/reactor/reactor-by-id/1045
+CHASNUPP-5,CHASNUPP,Pakistan,PK,32.390278,71.4625,under construction,Under Construction,1117,PWR,,1115,235,wikipedia,Chashma Nuclear Power Complex,https://pris-stats.iaea.org/reactor/reactor-by-id/1115
+KANUPP-1,KANUPP,Pakistan,PK,24.848611,66.781944,permanently shut down,Permanent Shutdown,90,PHWR,1971,427,236,wikipedia,Karachi Nuclear Power Complex,https://pris-stats.iaea.org/reactor/reactor-by-id/427
+KANUPP-2,KANUPP,Pakistan,PK,24.848611,66.781944,operating,Operational,1017,PWR,2021,1067,236,wikipedia,Karachi Nuclear Power Complex,https://pris-stats.iaea.org/reactor/reactor-by-id/1067
+KANUPP-3,KANUPP,Pakistan,PK,24.848611,66.781944,operating,Operational,1017,PWR,2022,1068,236,wikipedia,Karachi Nuclear Power Complex,https://pris-stats.iaea.org/reactor/reactor-by-id/1068
+CERNAVODA-1,CERNAVODA,Romania,RO,44.322347,28.057281,operating,Operational,650,PHWR,1996,442,241,wikidata,Cernavodă Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/442
+CERNAVODA-2,CERNAVODA,Romania,RO,44.322347,28.057281,operating,Operational,650,PHWR,2007,443,241,wikidata,Cernavodă Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/443
+APS-1 OBNINSK,APS-1 OBNINSK,Russian Federation,RU,55.083889,36.571389,permanently shut down,Permanent Shutdown,5,LWGR,1954,447,242,wikidata,Obninsk Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/447
+BALAKOVO-1,BALAKOVO,Russian Federation,RU,52.094444,47.958333,operating,Operational,950,PWR,1985,524,243,wikidata,Balakovo Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/524
+BALAKOVO-2,BALAKOVO,Russian Federation,RU,52.094444,47.958333,operating,Operational,950,PWR,1987,525,243,wikidata,Balakovo Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/525
+BALAKOVO-3,BALAKOVO,Russian Federation,RU,52.094444,47.958333,operating,Operational,950,PWR,1988,526,243,wikidata,Balakovo Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/526
+BALAKOVO-4,BALAKOVO,Russian Federation,RU,52.094444,47.958333,operating,Operational,950,PWR,1993,527,243,wikidata,Balakovo Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/527
+BELOYARSK-1,BELOYARSKY,Russian Federation,RU,56.85,61.316667,permanently shut down,Permanent Shutdown,102,LWGR,1964,488,247,wikidata,Beloyarsk Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/488
+BELOYARSK-2,BELOYARSKY,Russian Federation,RU,56.85,61.316667,permanently shut down,Permanent Shutdown,146,LWGR,1967,503,247,wikidata,Beloyarsk Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/503
+BELOYARSK-3,BELOYARSKY,Russian Federation,RU,56.85,61.316667,operating,Operational,560,FBR,1980,484,247,wikidata,Beloyarsk Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/484
+BELOYARSK-4,BELOYARSKY,Russian Federation,RU,56.85,61.316667,operating,Operational,820,FBR,2015,451,247,wikidata,Beloyarsk Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/451
+BILIBINO-1,BILIBINO,Russian Federation,RU,68.05086,166.538504,permanently shut down,Permanent Shutdown,11,LWGR,1974,467,248,wikidata,Bilibino Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/467
+BILIBINO-2,BILIBINO,Russian Federation,RU,68.05086,166.538504,permanently shut down,Permanent Shutdown,11,LWGR,1974,468,248,wikidata,Bilibino Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/468
+BILIBINO-3,BILIBINO,Russian Federation,RU,68.05086,166.538504,permanently shut down,Permanent Shutdown,11,LWGR,1975,469,248,wikidata,Bilibino Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/469
+BILIBINO-4,BILIBINO,Russian Federation,RU,68.05086,166.538504,permanently shut down,Permanent Shutdown,11,LWGR,1976,470,248,wikidata,Bilibino Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/470
+KALININ-1,KALININ,Russian Federation,RU,57.906944,35.063056,operating,Operational,950,PWR,1984,489,255,wikidata,Kalinin Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/489
+KALININ-2,KALININ,Russian Federation,RU,57.906944,35.063056,operating,Operational,950,PWR,1986,490,255,wikidata,Kalinin Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/490
+KALININ-3,KALININ,Russian Federation,RU,57.906944,35.063056,operating,Operational,950,PWR,2004,495,255,wikidata,Kalinin Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/495
+KALININ-4,KALININ,Russian Federation,RU,57.906944,35.063056,operating,Operational,950,PWR,2011,496,255,wikidata,Kalinin Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/496
+KOLA-1,KOLA,Russian Federation,RU,67.46528,32.48333,operating,Operational,411,PWR,1973,453,256,wikidata,Kola Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/453
+KOLA-2,KOLA,Russian Federation,RU,67.46528,32.48333,operating,Operational,411,PWR,1974,460,256,wikidata,Kola Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/460
+KOLA-3,KOLA,Russian Federation,RU,67.46528,32.48333,operating,Operational,411,PWR,1981,491,256,wikidata,Kola Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/491
+KOLA-4,KOLA,Russian Federation,RU,67.46528,32.48333,operating,Operational,411,PWR,1984,492,256,wikidata,Kola Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/492
+KURSK 2-1,KURSK,Russian Federation,RU,51.675,35.605556,operating,Operational,1200,PWR,2025,903,260,wikidata,Kursk Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/903
+KURSK 2-2,KURSK,Russian Federation,RU,51.675,35.605556,under construction,Under Construction,1123,PWR,2028,1008,260,wikidata,Kursk Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1008
+KURSK 2-3,KURSK,Russian Federation,RU,51.675,35.605556,under construction,Under Construction,1123,PWR,2031,1009,260,wikidata,Kursk Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1009
+KURSK-1,KURSK,Russian Federation,RU,51.675,35.605556,permanently shut down,Permanent Shutdown,925,LWGR,1976,476,260,wikidata,Kursk Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/476
+KURSK-2,KURSK,Russian Federation,RU,51.675,35.605556,permanently shut down,Permanent Shutdown,925,LWGR,1979,485,260,wikidata,Kursk Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/485
+KURSK-3,KURSK,Russian Federation,RU,51.675,35.605556,operating,Operational,925,LWGR,1983,497,260,wikidata,Kursk Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/497
+KURSK-4,KURSK,Russian Federation,RU,51.675,35.605556,operating,Operational,925,LWGR,1985,498,260,wikidata,Kursk Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/498
+LENINGRAD 2-1,LENINGRAD,Russian Federation,RU,59.8521,29.0512,operating,Operational,1101,PWR,2018,900,262,wikidata,Leningrad Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/900
+LENINGRAD 2-2,LENINGRAD,Russian Federation,RU,59.8521,29.0512,operating,Operational,1101,PWR,2020,901,262,wikidata,Leningrad Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/901
+LENINGRAD 2-3,LENINGRAD,Russian Federation,RU,59.8521,29.0512,under construction,Under Construction,1064,PWR,2030,902,262,wikidata,Leningrad Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/902
+LENINGRAD 2-4,LENINGRAD,Russian Federation,RU,59.8521,29.0512,under construction,Under Construction,1064,PWR,2032,970,262,wikidata,Leningrad Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/970
+LENINGRAD-1,LENINGRAD,Russian Federation,RU,59.8521,29.0512,permanently shut down,Permanent Shutdown,925,LWGR,1973,474,262,wikidata,Leningrad Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/474
+LENINGRAD-2,LENINGRAD,Russian Federation,RU,59.8521,29.0512,permanently shut down,Permanent Shutdown,925,LWGR,1975,475,262,wikidata,Leningrad Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/475
+LENINGRAD-3,LENINGRAD,Russian Federation,RU,59.8521,29.0512,operating,Operational,925,LWGR,1979,493,262,wikidata,Leningrad Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/493
+LENINGRAD-4,LENINGRAD,Russian Federation,RU,59.8521,29.0512,operating,Operational,925,LWGR,1981,494,262,wikidata,Leningrad Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/494
+NOVOVORONEZH-1,NOVOVORONEZH,Russian Federation,RU,51.269944,39.198189,permanently shut down,Permanent Shutdown,197,PWR,1964,499,265,wikidata,Novovoronezh Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/499
+NOVOVORONEZH-2,NOVOVORONEZH,Russian Federation,RU,51.269944,39.198189,permanently shut down,Permanent Shutdown,336,PWR,1969,513,265,wikidata,Novovoronezh Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/513
+NOVOVORONEZH-3,NOVOVORONEZH,Russian Federation,RU,51.269944,39.198189,permanently shut down,Permanent Shutdown,385,PWR,1971,519,265,wikidata,Novovoronezh Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/519
+NOVOVORONEZH-4,NOVOVORONEZH,Russian Federation,RU,51.269944,39.198189,operating,Operational,385,PWR,1972,448,265,wikidata,Novovoronezh Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/448
+NOVOVORONEZH-5,NOVOVORONEZH,Russian Federation,RU,51.269944,39.198189,operating,Operational,950,PWR,1980,483,265,wikidata,Novovoronezh Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/483
+NOVOVORONEZH 2-1,NOVOVORONEZH-2,Russian Federation,RU,51.269944,39.198189,operating,Operational,1100,PWR,2016,898,266,wikidata,Novovoronezh Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/898
+NOVOVORONEZH 2-2,NOVOVORONEZH-2,Russian Federation,RU,51.269944,39.198189,operating,Operational,1101,PWR,2019,899,266,wikidata,Novovoronezh Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/899
+AKADEMIK LOMONOSOV-1,PEVEK,Russian Federation,RU,69.7097,170.3061,operating,Operational,32,PWR,2019,895,267,wikipedia,Akademik Lomonosov,https://pris-stats.iaea.org/reactor/reactor-by-id/895
+AKADEMIK LOMONOSOV-2,PEVEK,Russian Federation,RU,69.7097,170.3061,operating,Operational,32,PWR,2019,896,267,wikipedia,Akademik Lomonosov,https://pris-stats.iaea.org/reactor/reactor-by-id/896
+BREST-OD-300,SEVERSK,Russian Federation,RU,56.626944,84.905278,under construction,Under Construction,281,FBR,,1106,270,wikipedia,Sibirskaya Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1106
+SMOLENSK-1,SMOLENSK,Russian Federation,RU,54.166667,33.233333,operating,Operational,925,LWGR,1982,486,271,wikidata,Smolensk Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/486
+SMOLENSK-2,SMOLENSK,Russian Federation,RU,54.166667,33.233333,operating,Operational,925,LWGR,1985,487,271,wikidata,Smolensk Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/487
+SMOLENSK-3,SMOLENSK,Russian Federation,RU,54.166667,33.233333,operating,Operational,925,LWGR,1990,508,271,wikidata,Smolensk Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/508
+ROSTOV-1,VOLGODONSK,Russian Federation,RU,47.599342,42.371878,operating,Operational,989,PWR,2001,502,280,wikipedia,Rostov Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/502
+ROSTOV-2,VOLGODONSK,Russian Federation,RU,47.599342,42.371878,operating,Operational,950,PWR,2010,505,280,wikipedia,Rostov Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/505
+ROSTOV-3,VOLGODONSK,Russian Federation,RU,47.599342,42.371878,operating,Operational,950,PWR,2014,506,280,wikipedia,Rostov Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/506
+ROSTOV-4,VOLGODONSK,Russian Federation,RU,47.599342,42.371878,operating,Operational,979,PWR,2018,507,280,wikipedia,Rostov Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/507
+BOHUNICE A1,BOHUNICE A1,Slovakia,SK,48.4918,17.6728,permanently shut down,Permanent Shutdown,93,HWGCR,1972,543,290,wikidata,Bohunice A1 Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/543
+BOHUNICE-1,BOHUNICE V1,Slovakia,SK,48.4918,17.6728,permanently shut down,Permanent Shutdown,408,PWR,1978,548,291,wikidata,Bohunice A1 Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/548
+BOHUNICE-2,BOHUNICE V1,Slovakia,SK,48.4918,17.6728,permanently shut down,Permanent Shutdown,408,PWR,1980,549,291,wikidata,Bohunice A1 Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/549
+BOHUNICE-3,BOHUNICE V2,Slovakia,SK,48.494444,17.681944,operating,Operational,466,PWR,1984,546,292,wikipedia,Bohunice Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/546
+BOHUNICE-4,BOHUNICE V2,Slovakia,SK,48.494444,17.681944,operating,Operational,466,PWR,1985,547,292,wikipedia,Bohunice Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/547
+MOCHOVCE-1,MOCHOVCE,Slovakia,SK,48.263889,18.456944,operating,Operational,467,PWR,1998,550,293,wikidata,Mochovce Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/550
+MOCHOVCE-2,MOCHOVCE,Slovakia,SK,48.263889,18.456944,operating,Operational,469,PWR,1999,551,293,wikidata,Mochovce Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/551
+MOCHOVCE-3,MOCHOVCE II,Slovakia,SK,48.263889,18.456944,operating,Operational,438,PWR,2023,544,294,wikipedia,Mochovce Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/544
+MOCHOVCE-4,MOCHOVCE II,Slovakia,SK,48.263889,18.456944,operating,Operational,440,PWR,2026,545,294,wikipedia,Mochovce Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/545
+KRSKO,KRSKO,Slovenia,SI,45.938414,15.515469,operating,Operational,696,PWR,1981,542,289,wikidata,Krško Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/542
+KOEBERG-1,KOEBERG,South Africa,ZA,-33.676667,18.431944,operating,Operational,924,PWR,1984,836,440,wikidata,Koeberg Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/836
+KOEBERG-2,KOEBERG,South Africa,ZA,-33.676667,18.431944,operating,Operational,930,PWR,1985,837,440,wikidata,Koeberg Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/837
+ALMARAZ-1,ALMARAZ,Spain,ES,39.808056,-5.696944,operating,Operational,1011,PWR,1981,153,105,wikidata,Almaraz Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/153
+ALMARAZ-2,ALMARAZ,Spain,ES,39.808056,-5.696944,operating,Operational,1006,PWR,1983,154,105,wikidata,Almaraz Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/154
+ASCO-1,ASCO,Spain,ES,41.2,0.569444,operating,Operational,995,PWR,1983,155,106,wikidata,Ascó Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/155
+ASCO-2,ASCO,Spain,ES,41.2,0.569444,operating,Operational,997,PWR,1985,156,106,wikidata,Ascó Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/156
+COFRENTES,COFRENTES,Spain,ES,39.216667,-1.05,operating,Operational,1064,BWR,1984,140,107,wikidata,Cofrentes Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/140
+JOSE CABRERA-1,JOSE CABRERA,Spain,ES,40.349167,-2.884444,permanently shut down,Permanent Shutdown,141,PWR,1968,139,108,wikidata,José Cabrera Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/139
+SANTA MARIA DE GARONA,SANTA MARIA DE GARONA,Spain,ES,42.775,-3.208333,permanently shut down,Permanent Shutdown,446,BWR,1971,149,111,wikidata,Santa María de Garoña Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/149
+TRILLO-1,TRILLO,Spain,ES,40.701389,-2.622222,operating,Operational,1003,PWR,1988,141,113,wikidata,Trillo Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/141
+VANDELLOS-1,VANDELLOS,Spain,ES,40.951389,0.866667,permanently shut down,Permanent Shutdown,480,GCR,1972,150,115,wikidata,Vandellòs Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/150
+VANDELLOS-2,VANDELLOS,Spain,ES,40.951389,0.866667,operating,Operational,1047,PWR,1987,146,115,wikidata,Vandellòs Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/146
+AGESTA,AGESTA,Sweden,SE,59.206111,18.0825,permanently shut down,Permanent Shutdown,10,PHWR,1964,528,283,wikidata,Ågesta Nuclear Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/528
+BARSEBACK-1,BARSEBACK,Sweden,SE,55.744444,12.920833,permanently shut down,Permanent Shutdown,600,BWR,1975,538,284,wikidata,Barsebäck Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/538
+BARSEBACK-2,BARSEBACK,Sweden,SE,55.744444,12.920833,permanently shut down,Permanent Shutdown,600,BWR,1977,540,284,wikidata,Barsebäck Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/540
+FORSMARK-1,FORSMARK,Sweden,SE,60.403333,18.166667,operating,Operational,1103,BWR,1980,541,285,wikidata,Forsmark Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/541
+FORSMARK-2,FORSMARK,Sweden,SE,60.403333,18.166667,operating,Operational,1121,BWR,1981,530,285,wikidata,Forsmark Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/530
+FORSMARK-3,FORSMARK,Sweden,SE,60.403333,18.166667,operating,Operational,1172,BWR,1985,532,285,wikidata,Forsmark Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/532
+OSKARSHAMN-1,OSKARSHAMN,Sweden,SE,57.415556,16.671111,permanently shut down,Permanent Shutdown,473,BWR,1971,534,287,wikidata,Oskarshamn Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/534
+OSKARSHAMN-2,OSKARSHAMN,Sweden,SE,57.415556,16.671111,permanently shut down,Permanent Shutdown,638,BWR,1974,535,287,wikidata,Oskarshamn Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/535
+OSKARSHAMN-3,OSKARSHAMN,Sweden,SE,57.415556,16.671111,operating,Operational,1400,BWR,1985,531,287,wikidata,Oskarshamn Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/531
+RINGHALS-1,RINGHALS,Sweden,SE,57.261111,12.108333,permanently shut down,Permanent Shutdown,881,BWR,1974,536,288,wikidata,Ringhals Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/536
+RINGHALS-2,RINGHALS,Sweden,SE,57.261111,12.108333,permanently shut down,Permanent Shutdown,852,PWR,1974,537,288,wikidata,Ringhals Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/537
+RINGHALS-3,RINGHALS,Sweden,SE,57.261111,12.108333,operating,Operational,1084,PWR,1980,539,288,wikidata,Ringhals Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/539
+RINGHALS-4,RINGHALS,Sweden,SE,57.261111,12.108333,operating,Operational,1134,PWR,1982,529,288,wikidata,Ringhals Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/529
+BEZNAU-1,BEZNAU,Switzerland,CH,47.5522,8.22778,operating,Operational,365,PWR,1969,55,26,wikidata,Beznau Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/55
+BEZNAU-2,BEZNAU,Switzerland,CH,47.5522,8.22778,operating,Operational,365,PWR,1971,57,26,wikidata,Beznau Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/57
+GOESGEN,GOESGEN,Switzerland,CH,47.3658,7.96889,operating,Operational,1010,PWR,1979,58,27,wikidata,Gösgen Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/58
+LEIBSTADT,LEIBSTADT,Switzerland,CH,47.6013,8.18375,operating,Operational,1233,BWR,1984,59,31,wikidata,Leibstadt Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/59
+LUCENS,LUCENS,Switzerland,CH,46.692822,6.826892,permanently shut down,Permanent Shutdown,6,HWGCR,1968,966,32,wikipedia,Lucens reactor,https://pris-stats.iaea.org/reactor/reactor-by-id/966
+MUEHLEBERG,MUEHLEBERG,Switzerland,CH,46.9708,7.27028,permanently shut down,Permanent Shutdown,373,BWR,1971,56,33,wikidata,Mühleberg Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/56
+AKKUYU-1,AKKUYU,Türkiye,TR,36.144444,33.541111,under construction,Under Construction,1114,PWR,,553,295,wikidata,Akkuyu Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/553
+AKKUYU-2,AKKUYU,Türkiye,TR,36.144444,33.541111,under construction,Under Construction,1114,PWR,,1080,295,wikidata,Akkuyu Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1080
+AKKUYU-3,AKKUYU,Türkiye,TR,36.144444,33.541111,under construction,Under Construction,1114,PWR,,1081,295,wikidata,Akkuyu Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1081
+AKKUYU-4,AKKUYU,Türkiye,TR,36.144444,33.541111,under construction,Under Construction,1114,PWR,,1082,295,wikidata,Akkuyu Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1082
+CHORNOBYL-1,CHORNOBYL,Ukraine,UA,51.389553,30.099147,permanently shut down,Permanent Shutdown,740,LWGR,1977,568,300,wikidata,Chernobyl Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/568
+CHORNOBYL-2,CHORNOBYL,Ukraine,UA,51.389553,30.099147,permanently shut down,Permanent Shutdown,925,LWGR,1978,569,300,wikidata,Chernobyl Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/569
+CHORNOBYL-3,CHORNOBYL,Ukraine,UA,51.389553,30.099147,permanently shut down,Permanent Shutdown,925,LWGR,1981,575,300,wikidata,Chernobyl Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/575
+CHORNOBYL-4,CHORNOBYL,Ukraine,UA,51.389553,30.099147,permanently shut down,Permanent Shutdown,925,LWGR,1983,576,300,wikidata,Chernobyl Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/576
+KHMELNYTSKYI-1,KHMELNYTSKYI,Ukraine,UA,50.305,26.645,operating,Operational,950,PWR,1987,573,303,wikidata,Khmelnytskyi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/573
+KHMELNYTSKYI-2,KHMELNYTSKYI,Ukraine,UA,50.305,26.645,operating,Operational,950,PWR,2004,574,303,wikidata,Khmelnytskyi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/574
+KHMELNYTSKYI-3,KHMELNYTSKYI,Ukraine,UA,50.305,26.645,under construction,Under Construction,1035,PWR,,581,303,wikidata,Khmelnytskyi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/581
+KHMELNYTSKYI-4,KHMELNYTSKYI,Ukraine,UA,50.305,26.645,under construction,Under Construction,1035,PWR,,582,303,wikidata,Khmelnytskyi Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/582
+RIVNE-1,RIVNE,Ukraine,UA,51.327778,25.891667,operating,Operational,381,PWR,1980,570,1605,wikidata,Rivne Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/570
+RIVNE-2,RIVNE,Ukraine,UA,51.327778,25.891667,operating,Operational,376,PWR,1981,571,1605,wikidata,Rivne Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/571
+RIVNE-3,RIVNE,Ukraine,UA,51.327778,25.891667,operating,Operational,950,PWR,1986,572,1605,wikidata,Rivne Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/572
+RIVNE-4,RIVNE,Ukraine,UA,51.327778,25.891667,operating,Operational,950,PWR,2004,589,1605,wikidata,Rivne Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/589
+SOUTH UKRAINE-1,SOUTH UKRAINE,Ukraine,UA,47.816667,31.216667,operating,Operational,950,PWR,1982,577,306,wikidata,South Ukraine Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/577
+SOUTH UKRAINE-2,SOUTH UKRAINE,Ukraine,UA,47.816667,31.216667,operating,Operational,950,PWR,1985,578,306,wikidata,South Ukraine Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/578
+SOUTH UKRAINE-3,SOUTH UKRAINE,Ukraine,UA,47.816667,31.216667,operating,Operational,950,PWR,1989,579,306,wikidata,South Ukraine Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/579
+ZAPORIZHZHIA-1,ZAPORIZHZHIA,Ukraine,UA,47.508333,34.591667,operating,Operational,950,PWR,1984,584,1606,wikidata,Zaporizhzhia Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/584
+ZAPORIZHZHIA-2,ZAPORIZHZHIA,Ukraine,UA,47.508333,34.591667,operating,Operational,950,PWR,1985,586,1606,wikidata,Zaporizhzhia Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/586
+ZAPORIZHZHIA-3,ZAPORIZHZHIA,Ukraine,UA,47.508333,34.591667,operating,Operational,950,PWR,1986,594,1606,wikidata,Zaporizhzhia Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/594
+ZAPORIZHZHIA-4,ZAPORIZHZHIA,Ukraine,UA,47.508333,34.591667,operating,Operational,950,PWR,1987,595,1606,wikidata,Zaporizhzhia Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/595
+ZAPORIZHZHIA-5,ZAPORIZHZHIA,Ukraine,UA,47.508333,34.591667,operating,Operational,950,PWR,1989,566,1606,wikidata,Zaporizhzhia Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/566
+ZAPORIZHZHIA-6,ZAPORIZHZHIA,Ukraine,UA,47.508333,34.591667,operating,Operational,950,PWR,1995,567,1606,wikidata,Zaporizhzhia Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/567
+BARAKAH-1,BARAKAH,United Arab Emirates,AE,23.967778,52.231667,operating,Operational,1337,PWR,2020,1050,1,wikidata,Barakah nuclear power plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1050
+BARAKAH-2,BARAKAH,United Arab Emirates,AE,23.967778,52.231667,operating,Operational,1337,PWR,2021,1051,1,wikidata,Barakah nuclear power plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1051
+BARAKAH-3,BARAKAH,United Arab Emirates,AE,23.967778,52.231667,operating,Operational,1337,PWR,2022,1052,1,wikidata,Barakah nuclear power plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1052
+BARAKAH-4,BARAKAH,United Arab Emirates,AE,23.967778,52.231667,operating,Operational,1337,PWR,2024,1053,1,wikidata,Barakah nuclear power plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1053
+BERKELEY-1,BERKELEY,United Kingdom,GB,51.6925,-2.49361,permanently shut down,Permanent Shutdown,138,GCR,1962,264,142,wikidata,Berkeley nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/264
+BERKELEY-2,BERKELEY,United Kingdom,GB,51.6925,-2.49361,permanently shut down,Permanent Shutdown,138,GCR,1962,265,142,wikidata,Berkeley nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/265
+BRADWELL-1,BRADWELL,United Kingdom,GB,51.7414,0.896944,permanently shut down,Permanent Shutdown,123,GCR,1962,266,143,wikidata,Bradwell nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/266
+BRADWELL-2,BRADWELL,United Kingdom,GB,51.7414,0.896944,permanently shut down,Permanent Shutdown,123,GCR,1962,267,143,wikidata,Bradwell nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/267
+CALDER HALL-1,CALDER HALL,United Kingdom,GB,54.419817,-3.492028,permanently shut down,Permanent Shutdown,50,GCR,1956,231,144,wikidata,Calder Hall,https://pris-stats.iaea.org/reactor/reactor-by-id/231
+CALDER HALL-2,CALDER HALL,United Kingdom,GB,54.419817,-3.492028,permanently shut down,Permanent Shutdown,50,GCR,1957,232,144,wikidata,Calder Hall,https://pris-stats.iaea.org/reactor/reactor-by-id/232
+CALDER HALL-3,CALDER HALL,United Kingdom,GB,54.419817,-3.492028,permanently shut down,Permanent Shutdown,50,GCR,1958,233,144,wikidata,Calder Hall,https://pris-stats.iaea.org/reactor/reactor-by-id/233
+CALDER HALL-4,CALDER HALL,United Kingdom,GB,54.419817,-3.492028,permanently shut down,Permanent Shutdown,50,GCR,1959,234,144,wikidata,Calder Hall,https://pris-stats.iaea.org/reactor/reactor-by-id/234
+CHAPELCROSS-1,CHAPELCROSS,United Kingdom,GB,55.015619,-3.2265,permanently shut down,Permanent Shutdown,48,GCR,1959,252,146,wikidata,Chapelcross nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/252
+CHAPELCROSS-2,CHAPELCROSS,United Kingdom,GB,55.015619,-3.2265,permanently shut down,Permanent Shutdown,48,GCR,1959,253,146,wikidata,Chapelcross nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/253
+CHAPELCROSS-3,CHAPELCROSS,United Kingdom,GB,55.015619,-3.2265,permanently shut down,Permanent Shutdown,48,GCR,1959,254,146,wikidata,Chapelcross nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/254
+CHAPELCROSS-4,CHAPELCROSS,United Kingdom,GB,55.015619,-3.2265,permanently shut down,Permanent Shutdown,48,GCR,1960,255,146,wikidata,Chapelcross nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/255
+DOUNREAY DFR,DOUNREAY,United Kingdom,GB,58.5801,-3.7437,permanently shut down,Permanent Shutdown,11,FBR,1962,242,147,wikipedia,Dounreay,https://pris-stats.iaea.org/reactor/reactor-by-id/242
+DUNGENESS A-1,DUNGENESS A,United Kingdom,GB,50.9132,0.96392,permanently shut down,Permanent Shutdown,225,GCR,1965,275,148,wikidata,Dungeness A power station,https://pris-stats.iaea.org/reactor/reactor-by-id/275
+DUNGENESS A-2,DUNGENESS A,United Kingdom,GB,50.9132,0.96392,permanently shut down,Permanent Shutdown,225,GCR,1965,276,148,wikidata,Dungeness A power station,https://pris-stats.iaea.org/reactor/reactor-by-id/276
+DUNGENESS B-1,DUNGENESS B,United Kingdom,GB,50.9134,0.95976,permanently shut down,Permanent Shutdown,545,GCR,1983,248,149,wikidata,Dungeness B power station,https://pris-stats.iaea.org/reactor/reactor-by-id/248
+DUNGENESS B-2,DUNGENESS B,United Kingdom,GB,50.9134,0.95976,permanently shut down,Permanent Shutdown,545,GCR,1985,249,149,wikidata,Dungeness B power station,https://pris-stats.iaea.org/reactor/reactor-by-id/249
+HARTLEPOOL A-1,HARTLEPOOL,United Kingdom,GB,54.635,-1.18083,operating,Operational,590,GCR,1983,250,150,wikidata,Hartlepool Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/250
+HARTLEPOOL A-2,HARTLEPOOL,United Kingdom,GB,54.635,-1.18083,operating,Operational,595,GCR,1984,251,150,wikidata,Hartlepool Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/251
+HEYSHAM A-1,HEYSHAM,United Kingdom,GB,54.0273,-2.91504,operating,Operational,485,GCR,1983,256,151,wikidata,Heysham 2 power station,https://pris-stats.iaea.org/reactor/reactor-by-id/256
+HEYSHAM A-2,HEYSHAM,United Kingdom,GB,54.0273,-2.91504,operating,Operational,575,GCR,1984,257,151,wikidata,Heysham 2 power station,https://pris-stats.iaea.org/reactor/reactor-by-id/257
+HEYSHAM B-1,HEYSHAM,United Kingdom,GB,54.0273,-2.91504,operating,Operational,620,GCR,1988,259,151,wikidata,Heysham 2 power station,https://pris-stats.iaea.org/reactor/reactor-by-id/259
+HEYSHAM B-2,HEYSHAM,United Kingdom,GB,54.0273,-2.91504,operating,Operational,620,GCR,1988,260,151,wikidata,Heysham 2 power station,https://pris-stats.iaea.org/reactor/reactor-by-id/260
+HINKLEY POINT A-1,HINKLEY POINT A,United Kingdom,GB,51.208739,-3.133743,permanently shut down,Permanent Shutdown,235,GCR,1965,271,152,wikidata,Hinkley Point A nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/271
+HINKLEY POINT A-2,HINKLEY POINT A,United Kingdom,GB,51.208739,-3.133743,permanently shut down,Permanent Shutdown,235,GCR,1965,272,152,wikidata,Hinkley Point A nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/272
+HINKLEY POINT B-1,HINKLEY POINT B,United Kingdom,GB,51.20889,-3.128089,permanently shut down,Permanent Shutdown,485,GCR,1976,244,153,wikidata,Hinkley Point B Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/244
+HINKLEY POINT B-2,HINKLEY POINT B,United Kingdom,GB,51.20889,-3.128089,permanently shut down,Permanent Shutdown,480,GCR,1976,245,153,wikidata,Hinkley Point B Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/245
+HINKLEY POINT C-1,HINKLEY POINT C,United Kingdom,GB,51.20611,-3.142916,under construction,Under Construction,1630,PWR,,1072,154,wikidata,Hinkley Point C nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/1072
+HINKLEY POINT C-2,HINKLEY POINT C,United Kingdom,GB,51.20611,-3.142916,under construction,Under Construction,1630,PWR,,1073,154,wikidata,Hinkley Point C nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/1073
+HUNTERSTON A-1,HUNTERSTON A,United Kingdom,GB,55.7222,-4.89,permanently shut down,Permanent Shutdown,150,GCR,1964,269,155,wikidata,Hunterston A nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/269
+HUNTERSTON A-2,HUNTERSTON A,United Kingdom,GB,55.7222,-4.89,permanently shut down,Permanent Shutdown,150,GCR,1964,270,155,wikidata,Hunterston A nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/270
+HUNTERSTON B-1,HUNTERSTON B,United Kingdom,GB,55.7221,-4.89009,permanently shut down,Permanent Shutdown,490,GCR,1976,246,156,wikidata,Hunterston B nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/246
+HUNTERSTON B-2,HUNTERSTON B,United Kingdom,GB,55.7221,-4.89009,permanently shut down,Permanent Shutdown,495,GCR,1977,247,156,wikidata,Hunterston B nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/247
+OLDBURY A-1,OLDBURY,United Kingdom,GB,51.6489,-2.57083,permanently shut down,Permanent Shutdown,217,GCR,1967,237,157,wikidata,Oldbury Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/237
+OLDBURY A-2,OLDBURY,United Kingdom,GB,51.6489,-2.57083,permanently shut down,Permanent Shutdown,217,GCR,1968,238,157,wikidata,Oldbury Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/238
+DOUNREAY PFR,PFR DOUNREAY,United Kingdom,GB,58.5801,-3.7437,permanently shut down,Permanent Shutdown,234,FBR,1975,243,158,wikipedia,Dounreay,https://pris-stats.iaea.org/reactor/reactor-by-id/243
+SIZEWELL A-1,SIZEWELL A,United Kingdom,GB,52.215,1.61972,permanently shut down,Permanent Shutdown,210,GCR,1966,235,159,wikidata,Sizewell C nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/235
+SIZEWELL A-2,SIZEWELL A,United Kingdom,GB,52.215,1.61972,permanently shut down,Permanent Shutdown,210,GCR,1966,236,159,wikidata,Sizewell C nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/236
+SIZEWELL B,SIZEWELL B,United Kingdom,GB,52.215,1.61972,operating,Operational,1198,PWR,1995,263,160,wikidata,Sizewell B power station,https://pris-stats.iaea.org/reactor/reactor-by-id/263
+TORNESS-1,TORNESS,United Kingdom,GB,55.968,-2.40908,operating,Operational,595,GCR,1988,261,161,wikidata,Torness Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/261
+TORNESS-2,TORNESS,United Kingdom,GB,55.968,-2.40908,operating,Operational,605,GCR,1989,262,161,wikidata,Torness Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/262
+TRAWSFYNYDD-1,TRAWSFYNYDD,United Kingdom,GB,52.9249,-3.94844,permanently shut down,Permanent Shutdown,195,GCR,1965,273,162,wikidata,Trawsfynydd nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/273
+TRAWSFYNYDD-2,TRAWSFYNYDD,United Kingdom,GB,52.9249,-3.94844,permanently shut down,Permanent Shutdown,195,GCR,1965,274,162,wikidata,Trawsfynydd nuclear power station,https://pris-stats.iaea.org/reactor/reactor-by-id/274
+WINDSCALE AGR,WINDSCALE,United Kingdom,GB,54.4205,-3.4975,permanently shut down,Permanent Shutdown,24,GCR,1963,268,163,wikipedia,Sellafield,https://pris-stats.iaea.org/reactor/reactor-by-id/268
+WINFRITH SGHWR,WINFRITH,United Kingdom,GB,50.684058,-2.269536,permanently shut down,Permanent Shutdown,92,SGHWR,1967,239,164,wikidata,Winfrith,https://pris-stats.iaea.org/reactor/reactor-by-id/239
+WYLFA-1,WYLFA,United Kingdom,GB,53.4167,-4.48333,permanently shut down,Permanent Shutdown,490,GCR,1971,240,165,wikidata,Wylfa Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/240
+WYLFA-2,WYLFA,United Kingdom,GB,53.4167,-4.48333,permanently shut down,Permanent Shutdown,490,GCR,1971,241,165,wikidata,Wylfa Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/241
+ANO-1,ARKANSAS ONE,United States of America,US,35.3103,-93.2314,operating,Operational,836,PWR,1974,652,309,wikidata,Arkansas Nuclear One,https://pris-stats.iaea.org/reactor/reactor-by-id/652
+ANO-2,ARKANSAS ONE,United States of America,US,35.3103,-93.2314,operating,Operational,988,PWR,1978,689,309,wikidata,Arkansas Nuclear One,https://pris-stats.iaea.org/reactor/reactor-by-id/689
+BEAVER VALLEY-1,BEAVER VALLEY,United States of America,US,40.6233,-80.4306,operating,Operational,908,PWR,1976,669,313,wikidata,Beaver Valley Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/669
+BEAVER VALLEY-2,BEAVER VALLEY,United States of America,US,40.6233,-80.4306,operating,Operational,905,PWR,1987,712,313,wikidata,Beaver Valley Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/712
+BIG ROCK POINT,BIG ROCK POINT,United States of America,US,45.3589,-85.1972,permanently shut down,Permanent Shutdown,67,BWR,1962,601,316,wikidata,Big Rock Point Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/601
+BONUS,BONUS,United States of America,US,18.366389,-67.268611,permanently shut down,Permanent Shutdown,17,BWR,1964,703,319,wikipedia,Boiling Nuclear Superheater Reactor Facility,https://pris-stats.iaea.org/reactor/reactor-by-id/703
+BRAIDWOOD-1,BRAIDWOOD,United States of America,US,41.2436,-88.2292,operating,Operational,1194,PWR,1987,737,320,wikidata,Braidwood Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/737
+BRAIDWOOD-2,BRAIDWOOD,United States of America,US,41.2436,-88.2292,operating,Operational,1160,PWR,1988,738,320,wikidata,Braidwood Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/738
+BROWNS FERRY-1,BROWNS FERRY,United States of America,US,34.7039,-87.1186,operating,Operational,1200,BWR,1973,617,321,wikidata,Browns Ferry Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/617
+BROWNS FERRY-2,BROWNS FERRY,United States of America,US,34.7039,-87.1186,operating,Operational,1200,BWR,1974,618,321,wikidata,Browns Ferry Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/618
+BROWNS FERRY-3,BROWNS FERRY,United States of America,US,34.7039,-87.1186,operating,Operational,1210,BWR,1976,641,321,wikidata,Browns Ferry Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/641
+BRUNSWICK-1,BRUNSWICK,United States of America,US,33.9583,-78.0103,operating,Operational,938,BWR,1976,662,322,wikidata,Brunswick Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/662
+BRUNSWICK-2,BRUNSWICK,United States of America,US,33.9583,-78.0103,operating,Operational,932,BWR,1975,661,322,wikidata,Brunswick Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/661
+BYRON-1,BYRON,United States of America,US,42.0742,-89.2819,operating,Operational,1164,PWR,1985,735,323,wikidata,Byron Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/735
+BYRON-2,BYRON,United States of America,US,42.0742,-89.2819,operating,Operational,1136,PWR,1987,736,323,wikidata,Byron Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/736
+CALLAWAY-1,CALLAWAY,United States of America,US,38.761667,-91.78,operating,Operational,1215,PWR,1984,752,324,wikipedia,Callaway Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/752
+CALVERT CLIFFS-1,CALVERT CLIFFS,United States of America,US,38.4319,-76.4422,operating,Operational,877,PWR,1975,655,325,wikidata,Calvert Cliffs Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/655
+CALVERT CLIFFS-2,CALVERT CLIFFS,United States of America,US,38.4319,-76.4422,operating,Operational,855,PWR,1976,656,325,wikidata,Calvert Cliffs Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/656
+CATAWBA-1,CATAWBA,United States of America,US,35.0517,-81.07,operating,Operational,1160,PWR,1985,713,326,wikidata,Catawba Nuclear Station,https://pris-stats.iaea.org/reactor/reactor-by-id/713
+CATAWBA-2,CATAWBA,United States of America,US,35.0517,-81.07,operating,Operational,1150,PWR,1986,714,326,wikidata,Catawba Nuclear Station,https://pris-stats.iaea.org/reactor/reactor-by-id/714
+CLINTON-1,CLINTON,United States of America,US,40.1722,-88.835,operating,Operational,1062,BWR,1987,742,330,wikidata,Clinton Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/742
+COLUMBIA,COLUMBIA,United States of America,US,46.4711,-119.334,operating,Operational,1131,BWR,1984,702,331,wikidata,Columbia Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/702
+COMANCHE PEAK-1,COMANCHE PEAK,United States of America,US,32.2983,-97.785,operating,Operational,1205,PWR,1990,729,332,wikidata,Comanche Peak Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/729
+COMANCHE PEAK-2,COMANCHE PEAK,United States of America,US,32.2983,-97.785,operating,Operational,1195,PWR,1993,730,332,wikidata,Comanche Peak Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/730
+COOPER,COOPER,United States of America,US,40.3619,-95.6414,operating,Operational,769,BWR,1974,642,333,wikidata,Cooper Nuclear Station,https://pris-stats.iaea.org/reactor/reactor-by-id/642
+CRYSTAL RIVER-3,CRYSTAL RIVER,United States of America,US,28.9575,-82.6983,permanently shut down,Permanent Shutdown,860,PWR,1977,645,334,wikidata,Crystal River 3 Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/645
+CVTR,CVTR,United States of America,US,34.2625,-81.329167,permanently shut down,Permanent Shutdown,17,PHWR,1963,600,335,wikipedia,Carolinas–Virginia Tube Reactor,https://pris-stats.iaea.org/reactor/reactor-by-id/600
+DAVIS BESSE-1,DAVIS BESSE,United States of America,US,41.59692,-83.088999,operating,Operational,894,PWR,1977,676,336,wikidata,Davis-Besse Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/676
+DIABLO CANYON-1,DIABLO CANYON,United States of America,US,35.2108,-120.856,operating,Operational,1138,PWR,1984,628,337,wikidata,Diablo Canyon Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/628
+DIABLO CANYON-2,DIABLO CANYON,United States of America,US,35.2108,-120.856,operating,Operational,1118,PWR,1985,660,337,wikidata,Diablo Canyon Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/660
+COOK-1,DONALD COOK,United States of America,US,41.9754,-86.5659,operating,Operational,1030,PWR,1975,653,338,wikidata,Donald C. Cook Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/653
+COOK-2,DONALD COOK,United States of America,US,41.9754,-86.5659,operating,Operational,1168,PWR,1978,654,338,wikidata,Donald C. Cook Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/654
+DRESDEN-1,DRESDEN,United States of America,US,41.3897,-88.2681,permanently shut down,Permanent Shutdown,197,BWR,1960,597,340,wikidata,Dresden Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/597
+DRESDEN-2,DRESDEN,United States of America,US,41.3897,-88.2681,operating,Operational,894,BWR,1970,608,340,wikidata,Dresden Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/608
+DRESDEN-3,DRESDEN,United States of America,US,41.3897,-88.2681,operating,Operational,879,BWR,1971,612,340,wikidata,Dresden Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/612
+DUANE ARNOLD-1,DUANE ARNOLD,United States of America,US,42.100556,-91.777222,permanently shut down,Permanent Shutdown,601,BWR,1974,667,341,wikipedia,Duane Arnold Energy Center,https://pris-stats.iaea.org/reactor/reactor-by-id/667
+ELK RIVER,ELK RIVER,United States of America,US,45.2952,-93.5567,permanently shut down,Permanent Shutdown,22,BWR,1963,596,342,wikidata,Elk River Station,https://pris-stats.iaea.org/reactor/reactor-by-id/596
+FERMI-1,ENRICO FERMI,United States of America,US,41.9628,-83.2575,permanently shut down,Permanent Shutdown,60,FBR,1966,602,343,wikidata,"Q522938 Enrico Fermi Nuclear Generating Station (Michigan, USA)",https://pris-stats.iaea.org/reactor/reactor-by-id/602
+FERMI-2,ENRICO FERMI,United States of America,US,41.9628,-83.2575,operating,Operational,1115,BWR,1986,674,343,wikidata,"Q522938 Enrico Fermi Nuclear Generating Station (Michigan, USA)",https://pris-stats.iaea.org/reactor/reactor-by-id/674
+FARLEY-1,FARLEY,United States of America,US,31.223056,-85.111667,operating,Operational,874,PWR,1977,677,345,wikipedia,Joseph M. Farley Nuclear Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/677
+FARLEY-2,FARLEY,United States of America,US,31.223056,-85.111667,operating,Operational,883,PWR,1981,686,345,wikipedia,Joseph M. Farley Nuclear Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/686
+FITZPATRICK,FITZPATRICK,United States of America,US,43.523333,-76.398333,operating,Operational,813,BWR,1975,668,346,wikipedia,James A. FitzPatrick Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/668
+FORT CALHOUN-1,FORT CALHOUN,United States of America,US,41.5203,-96.0772,permanently shut down,Permanent Shutdown,482,PWR,1973,634,349,wikidata,Fort Calhoun Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/634
+FORT ST. VRAIN,FORT ST. VRAIN,United States of America,US,40.244444,-104.874167,permanently shut down,Permanent Shutdown,330,HTGR,1976,623,350,wikipedia,Fort Saint Vrain Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/623
+GRAND GULF-1,GRAND GULF,United States of America,US,32.0067,-91.0483,operating,Operational,1401,BWR,1984,715,352,wikidata,Grand Gulf Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/715
+ROBINSON-2,H.B. ROBINSON,United States of America,US,34.4028,-80.1583,operating,Operational,741,PWR,1970,619,355,wikidata,H. B. Robinson Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/619
+HADDAM NECK,HADDAM NECK,United States of America,US,41.482222,-72.498333,permanently shut down,Permanent Shutdown,560,PWR,1967,605,356,wikipedia,Connecticut Yankee Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/605
+HATCH-1,HATCH,United States of America,US,31.934167,-82.343889,operating,Operational,876,BWR,1974,658,358,wikipedia,Edwin I. Hatch Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/658
+HATCH-2,HATCH,United States of America,US,31.934167,-82.343889,operating,Operational,883,BWR,1978,687,358,wikipedia,Edwin I. Hatch Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/687
+HOPE CREEK-1,HOPE CREEK,United States of America,US,39.467778,-75.538056,operating,Operational,1172,BWR,1986,680,360,wikidata,Hope Creek Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/680
+HUMBOLDT BAY,HUMBOLDT BAY,United States of America,US,40.7413,-124.209,permanently shut down,Permanent Shutdown,63,BWR,1963,599,361,wikidata,Humboldt Bay Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/599
+INDIAN POINT-1,INDIAN POINT,United States of America,US,41.269722,-73.952222,permanently shut down,Permanent Shutdown,257,PWR,1962,643,362,wikipedia,Indian Point Energy Center,https://pris-stats.iaea.org/reactor/reactor-by-id/643
+INDIAN POINT-2,INDIAN POINT,United States of America,US,41.269722,-73.952222,permanently shut down,Permanent Shutdown,998,PWR,1973,611,362,wikipedia,Indian Point Energy Center,https://pris-stats.iaea.org/reactor/reactor-by-id/611
+INDIAN POINT-3,INDIAN POINT,United States of America,US,41.269722,-73.952222,permanently shut down,Permanent Shutdown,1030,PWR,1976,635,362,wikipedia,Indian Point Energy Center,https://pris-stats.iaea.org/reactor/reactor-by-id/635
+KEWAUNEE,KEWAUNEE,United States of America,US,44.3422,-87.5361,permanently shut down,Permanent Shutdown,566,PWR,1974,647,364,wikidata,Kewaunee Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/647
+LACROSSE,LACROSSE,United States of America,US,43.5601,-91.2315,permanently shut down,Permanent Shutdown,48,BWR,1968,710,365,wikipedia,La Crosse Boiling Water Reactor,https://pris-stats.iaea.org/reactor/reactor-by-id/710
+LASALLE-1,LASALLE,United States of America,US,41.245556,-88.669167,operating,Operational,1137,BWR,1982,692,366,wikipedia,LaSalle County Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/692
+LASALLE-2,LASALLE,United States of America,US,41.245556,-88.669167,operating,Operational,1140,BWR,1984,693,366,wikipedia,LaSalle County Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/693
+LIMERICK-1,LIMERICK,United States of America,US,40.2267,-75.5872,operating,Operational,1134,BWR,1985,678,368,wikidata,Limerick Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/678
+LIMERICK-2,LIMERICK,United States of America,US,40.2267,-75.5872,operating,Operational,1134,BWR,1989,679,368,wikidata,Limerick Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/679
+MAINE YANKEE,MAINE YANKEE,United States of America,US,43.950556,-69.696111,permanently shut down,Permanent Shutdown,860,PWR,1972,649,369,wikidata,Maine Yankee Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/649
+MCGUIRE-1,MCGUIRE,United States of America,US,35.4325,-80.9483,operating,Operational,1158,PWR,1981,690,371,wikidata,McGuire Nuclear Station,https://pris-stats.iaea.org/reactor/reactor-by-id/690
+MCGUIRE-2,MCGUIRE,United States of America,US,35.4325,-80.9483,operating,Operational,1158,PWR,1983,691,371,wikidata,McGuire Nuclear Station,https://pris-stats.iaea.org/reactor/reactor-by-id/691
+MILLSTONE-1,MILLSTONE,United States of America,US,41.311944,-72.168611,permanently shut down,Permanent Shutdown,641,BWR,1970,610,373,wikidata,Millstone Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/610
+MILLSTONE-2,MILLSTONE,United States of America,US,41.311944,-72.168611,operating,Operational,869,PWR,1975,671,373,wikidata,Millstone Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/671
+MILLSTONE-3,MILLSTONE,United States of America,US,41.311944,-72.168611,operating,Operational,1210,PWR,1986,717,373,wikidata,Millstone Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/717
+MONTICELLO,MONTICELLO,United States of America,US,45.3336,-93.8492,operating,Operational,628,BWR,1971,620,375,wikidata,Monticello Nuclear Generating Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/620
+HALLAM,NEBRASKA,United States of America,US,40.55833,-96.78469,permanently shut down,Permanent Shutdown,75,SGR,1963,891,376,wikipedia,Hallam Nuclear Power Facility,https://pris-stats.iaea.org/reactor/reactor-by-id/891
+NINE MILE POINT-1,NINE MILE POINT,United States of America,US,43.5208,-76.4069,operating,Operational,613,BWR,1969,607,379,wikidata,Nine Mile Point Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/607
+NINE MILE POINT-2,NINE MILE POINT,United States of America,US,43.5208,-76.4069,operating,Operational,1277,BWR,1987,711,379,wikidata,Nine Mile Point Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/711
+NORTH ANNA-1,NORTH ANNA,United States of America,US,38.0606,-77.7894,operating,Operational,948,PWR,1978,672,381,wikidata,North Anna Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/672
+NORTH ANNA-2,NORTH ANNA,United States of America,US,38.0606,-77.7894,operating,Operational,944,PWR,1980,673,381,wikidata,North Anna Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/673
+OCONEE-1,OCONEE,United States of America,US,34.7939,-82.8981,operating,Operational,847,PWR,1973,624,382,wikidata,Oconee Nuclear Station,https://pris-stats.iaea.org/reactor/reactor-by-id/624
+OCONEE-2,OCONEE,United States of America,US,34.7939,-82.8981,operating,Operational,848,PWR,1973,625,382,wikidata,Oconee Nuclear Station,https://pris-stats.iaea.org/reactor/reactor-by-id/625
+OCONEE-3,OCONEE,United States of America,US,34.7939,-82.8981,operating,Operational,859,PWR,1974,636,382,wikidata,Oconee Nuclear Station,https://pris-stats.iaea.org/reactor/reactor-by-id/636
+OYSTER CREEK,OYSTER CREEK,United States of America,US,39.8147,-74.205,permanently shut down,Permanent Shutdown,619,BWR,1969,606,384,wikidata,Oyster Creek Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/606
+PALISADES,PALISADES,United States of America,US,42.3228,-86.3144,permanently shut down,Permanent Shutdown,805,PWR,1971,616,385,wikidata,Palisades Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/616
+PALO VERDE-1,PALO VERDE,United States of America,US,33.3892,-112.865,operating,Operational,1311,PWR,1985,789,386,wikidata,Palo Verde Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/789
+PALO VERDE-2,PALO VERDE,United States of America,US,33.3892,-112.865,operating,Operational,1314,PWR,1986,790,386,wikidata,Palo Verde Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/790
+PALO VERDE-3,PALO VERDE,United States of America,US,33.3892,-112.865,operating,Operational,1312,PWR,1987,791,386,wikidata,Palo Verde Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/791
+PATHFINDER,PATHFINDER,United States of America,US,43.6036,-96.6375,permanently shut down,Permanent Shutdown,59,BWR,1966,598,387,wikidata,Pathfinder Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/598
+PEACH BOTTOM-1,PEACH BOTTOM,United States of America,US,39.7583,-76.2681,permanently shut down,Permanent Shutdown,40,HTGR,1967,603,388,wikidata,Peach Bottom Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/603
+PEACH BOTTOM-2,PEACH BOTTOM,United States of America,US,39.7583,-76.2681,operating,Operational,1300,BWR,1974,629,388,wikidata,Peach Bottom Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/629
+PEACH BOTTOM-3,PEACH BOTTOM,United States of America,US,39.7583,-76.2681,operating,Operational,1331,BWR,1974,630,388,wikidata,Peach Bottom Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/630
+PERRY-1,PERRY,United States of America,US,41.8008,-81.1433,operating,Operational,1240,BWR,1986,725,391,wikidata,Perry Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/725
+PILGRIM-1,PILGRIM,United States of America,US,41.945,-70.5783,permanently shut down,Permanent Shutdown,677,BWR,1972,639,394,wikidata,Pilgrim Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/639
+PIQUA,PIQUA,United States of America,US,40.1323,-84.2348,permanently shut down,Permanent Shutdown,12,OMR,1963,894,395,wikidata,Piqua Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/894
+POINT BEACH-1,POINT BEACH,United States of America,US,44.2811,-87.5367,operating,Operational,591,PWR,1970,622,396,wikidata,Point Beach Nuclear Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/622
+POINT BEACH-2,POINT BEACH,United States of America,US,44.2811,-87.5367,operating,Operational,591,PWR,1972,644,396,wikidata,Point Beach Nuclear Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/644
+PRAIRIE ISLAND-1,PRAIRIE ISLAND,United States of America,US,44.6217,-92.6331,operating,Operational,522,PWR,1973,633,397,wikidata,Prairie Island Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/633
+PRAIRIE ISLAND-2,PRAIRIE ISLAND,United States of America,US,44.6217,-92.6331,operating,Operational,519,PWR,1974,648,397,wikidata,Prairie Island Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/648
+QUAD CITIES-1,QUAD CITIES,United States of America,US,41.7264,-90.31,operating,Operational,908,BWR,1972,615,398,wikidata,Quad Cities Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/615
+QUAD CITIES-2,QUAD CITIES,United States of America,US,41.7264,-90.31,operating,Operational,911,BWR,1972,621,398,wikidata,Quad Cities Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/621
+GINNA,R.E. GINNA,United States of America,US,43.277778,-77.31,operating,Operational,560,PWR,1969,609,399,wikipedia,R. E. Ginna Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/609
+RANCHO SECO-1,RANCHO SECO,United States of America,US,38.3453,-121.122,permanently shut down,Permanent Shutdown,873,PWR,1974,651,400,wikidata,Rancho Seco Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/651
+RIVER BEND-1,RIVER BEND,United States of America,US,30.7567,-91.3333,operating,Operational,967,BWR,1985,739,401,wikidata,River Bend Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/739
+SALEM-1,SALEM,United States of America,US,39.462977,-75.534225,operating,Operational,1169,PWR,1976,627,402,wikidata,Salem Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/627
+SALEM-2,SALEM,United States of America,US,39.462977,-75.534225,operating,Operational,1158,PWR,1981,650,402,wikidata,Salem Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/650
+SAN ONOFRE-1,SAN ONOFRE,United States of America,US,33.3689,-117.555,permanently shut down,Permanent Shutdown,436,PWR,1967,604,403,wikidata,San Onofre Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/604
+SAN ONOFRE-2,SAN ONOFRE,United States of America,US,33.3689,-117.555,permanently shut down,Permanent Shutdown,1070,PWR,1982,683,403,wikidata,San Onofre Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/683
+SAN ONOFRE-3,SAN ONOFRE,United States of America,US,33.3689,-117.555,permanently shut down,Permanent Shutdown,1080,PWR,1983,684,403,wikidata,San Onofre Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/684
+SAXTON,SAXTON,United States of America,US,40.2269,-78.2419,permanently shut down,Permanent Shutdown,3,PWR,1967,892,404,wikidata,Saxton Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/892
+SEABROOK-1,SEABROOK,United States of America,US,42.8989,-70.8508,operating,Operational,1246,PWR,1990,727,405,wikidata,Seabrook Station Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/727
+SEQUOYAH-1,SEQUOYAH,United States of America,US,35.2264,-85.0917,operating,Operational,1152,PWR,1980,663,406,wikidata,Sequoyah Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/663
+SEQUOYAH-2,SEQUOYAH,United States of America,US,35.2264,-85.0917,operating,Operational,1139,PWR,1981,664,406,wikidata,Sequoyah Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/664
+HARRIS-1,SHEARON HARRIS,United States of America,US,35.6333,-78.955,operating,Operational,964,PWR,1987,704,407,wikidata,Shearon Harris Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/704
+SHIPPINGPORT,SHIPPINGPORT,United States of America,US,40.621111,-80.435278,permanently shut down,Permanent Shutdown,60,PWR,1957,890,408,wikipedia,Shippingport Atomic Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/890
+SHOREHAM,SHOREHAM,United States of America,US,40.9611,-72.865,permanently shut down,Permanent Shutdown,820,BWR,1986,659,409,wikidata,Shoreham Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/659
+SOUTH TEXAS-1,SOUTH TEXAS,United States of America,US,28.7956,-96.0489,operating,Operational,1280,PWR,1988,764,414,wikidata,South Texas Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/764
+SOUTH TEXAS-2,SOUTH TEXAS,United States of America,US,28.7956,-96.0489,operating,Operational,1280,PWR,1989,765,414,wikidata,South Texas Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/765
+ST. LUCIE-1,ST. LUCIE,United States of America,US,27.3486,-80.2464,operating,Operational,981,PWR,1976,670,415,wikidata,St. Lucie Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/670
+ST. LUCIE-2,ST. LUCIE,United States of America,US,27.3486,-80.2464,operating,Operational,987,PWR,1983,698,415,wikidata,St. Lucie Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/698
+SURRY-1,SURRY,United States of America,US,37.1656,-76.6978,operating,Operational,838,PWR,1972,631,419,wikidata,Surry Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/631
+SURRY-2,SURRY,United States of America,US,37.1656,-76.6978,operating,Operational,838,PWR,1973,632,419,wikidata,Surry Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/632
+SUSQUEHANNA-1,SUSQUEHANNA,United States of America,US,41.088889,-76.148889,operating,Operational,1257,BWR,1982,696,420,wikipedia,Susquehanna Steam Electric Station,https://pris-stats.iaea.org/reactor/reactor-by-id/696
+SUSQUEHANNA-2,SUSQUEHANNA,United States of America,US,41.088889,-76.148889,operating,Operational,1257,BWR,1984,697,420,wikipedia,Susquehanna Steam Electric Station,https://pris-stats.iaea.org/reactor/reactor-by-id/697
+THREE MILE ISLAND-1,THREE MILE ISLAND,United States of America,US,40.152047,-76.724911,permanently shut down,Permanent Shutdown,819,PWR,1974,637,421,wikidata,Three Mile Island Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/637
+THREE MILE ISLAND-2,THREE MILE ISLAND,United States of America,US,40.152047,-76.724911,permanently shut down,Permanent Shutdown,880,PWR,1978,657,421,wikidata,Three Mile Island Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/657
+TROJAN,TROJAN,United States of America,US,46.0383,-122.885,permanently shut down,Permanent Shutdown,1095,PWR,1975,675,422,wikidata,Trojan Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/675
+TURKEY POINT-3,TURKEY POINT,United States of America,US,25.4342,-80.3306,operating,Operational,837,PWR,1972,613,423,wikidata,Turkey Point Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/613
+TURKEY POINT-4,TURKEY POINT,United States of America,US,25.4342,-80.3306,operating,Operational,821,PWR,1973,614,423,wikidata,Turkey Point Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/614
+GE VALLECITOS,VALLECITOS,United States of America,US,37.613267,-121.840164,permanently shut down,Permanent Shutdown,24,BWR,1957,893,425,wikipedia,Vallecitos Nuclear Center,https://pris-stats.iaea.org/reactor/reactor-by-id/893
+VERMONT YANKEE,VERMONT YANKEE,United States of America,US,42.7789,-72.5131,permanently shut down,Permanent Shutdown,605,BWR,1972,626,427,wikidata,Vermont Yankee Nuclear Power Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/626
+SUMMER-1,VIRGIL C. SUMMER,United States of America,US,34.298528,-81.315083,operating,Operational,973,PWR,1982,701,429,wikidata,Virgil C. Summer Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/701
+VOGTLE-1,VOGTLE,United States of America,US,33.143333,-81.760556,operating,Operational,1150,PWR,1987,718,430,wikipedia,Vogtle Electric Generating Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/718
+VOGTLE-2,VOGTLE,United States of America,US,33.143333,-81.760556,operating,Operational,1152,PWR,1989,719,430,wikipedia,Vogtle Electric Generating Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/719
+VOGTLE-3,VOGTLE,United States of America,US,33.143333,-81.760556,operating,Operational,1117,PWR,2023,1042,430,wikipedia,Vogtle Electric Generating Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1042
+VOGTLE-4,VOGTLE,United States of America,US,33.143333,-81.760556,operating,Operational,1117,PWR,2024,1043,430,wikipedia,Vogtle Electric Generating Plant,https://pris-stats.iaea.org/reactor/reactor-by-id/1043
+WATERFORD-3,WATERFORD,United States of America,US,29.9953,-90.4711,operating,Operational,1168,PWR,1985,695,431,wikidata,Waterford Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/695
+WATTS BAR-1,WATTS BAR,United States of America,US,35.6028,-84.7894,operating,Operational,1157,PWR,1996,699,432,wikidata,Watts Bar Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/699
+WATTS BAR-2,WATTS BAR,United States of America,US,35.6028,-84.7894,operating,Operational,1164,PWR,2016,700,432,wikidata,Watts Bar Nuclear Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/700
+WOLF CREEK,WOLF CREEK,United States of America,US,38.2389,-95.6889,operating,Operational,1200,PWR,1985,751,434,wikidata,Wolf Creek Generating Station,https://pris-stats.iaea.org/reactor/reactor-by-id/751
+YANKEE NPS,YANKEE NPS,United States of America,US,42.727839,-72.929108,permanently shut down,Permanent Shutdown,167,PWR,1960,638,435,wikipedia,Yankee Rowe Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/638
+ZION-1,ZION,United States of America,US,42.4464,-87.803,permanently shut down,Permanent Shutdown,1040,PWR,1973,640,438,wikidata,Zion Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/640
+ZION-2,ZION,United States of America,US,42.4464,-87.803,permanently shut down,Permanent Shutdown,1040,PWR,1973,646,438,wikidata,Zion Nuclear Power Station,https://pris-stats.iaea.org/reactor/reactor-by-id/646

@@ -1,0 +1,310 @@
+country_code,site_id,site_name,latitude,longitude,coord_source,coord_ref
+AE,1,BARAKAH,23.967778,52.231667,wikidata,Barakah nuclear power plant
+AM,2,ARMENIA,40.182472,44.1425,wikidata,Armenian Nuclear Power Plant
+AR,3,ATUCHA,-33.967526,-59.205864,wikidata,Atucha Nuclear Power Plant
+AR,4,ATUCHA-CAREM,-33.967222,-59.2075,wikipedia,Atucha Nuclear Power Plant
+AR,5,EMBALSE,-32.232,-64.443,wikidata,Embalse Nuclear Power Station
+BD,8,ROOPPUR,24.070141,89.046156,wikidata,Rooppur Nuclear Power Plant
+BE,9,BR,51.218524,5.093236,wikipedia,SCK CEN
+BE,10,DOEL,51.32528,4.26111,wikidata,Doel Nuclear Power Station
+BE,11,TIHANGE,50.53278,5.27556,wikidata,Tihange Nuclear Power Station
+BG,13,KOZLODUY,43.746139,23.770506,wikidata,Kozloduy Nuclear Power Plant
+BR,14,ANGRA-1,-23.008333,-44.457222,wikipedia,Angra Nuclear Power Plant
+BR,15,ANGRA-2,-23.008333,-44.457222,wikipedia,Angra Nuclear Power Plant
+BR,16,ANGRA-3,-23.008333,-44.457222,wikipedia,Angra Nuclear Power Plant
+BY,18,Ostrovetskaya,54.761111,26.089167,wikipedia,Astravets Nuclear Power Plant
+CA,19,BRUCE A,44.325278,-81.599444,wikipedia,Bruce Nuclear Generating Station
+CA,502,BRUCE B,44.325278,-81.599444,wikipedia,Bruce Nuclear Generating Station
+CA,20,DARLINGTON,43.8728,-78.7197,wikidata,Darlington Nuclear Generating Station
+CA,21,DOUGLAS POINT,44.3333,-81.6,wikidata,Douglas Point Nuclear Generating Station
+CA,22,GENTILLY,46.3958,-72.3569,wikidata,Gentilly Nuclear Generating Station
+CA,23,NPD,46.186667,-77.657778,wikipedia,Nuclear Power Demonstration
+CA,24,PICKERING,43.8117,-79.0658,wikidata,Pickering Nuclear Generating Station
+CA,25,POINT LEPREAU,45.069444,-66.455556,wikidata,Point Lepreau Nuclear Generating Station
+CH,26,BEZNAU,47.5522,8.22778,wikidata,Beznau Nuclear Power Plant
+CH,27,GOESGEN,47.3658,7.96889,wikidata,Gösgen Nuclear Power Plant
+CH,31,LEIBSTADT,47.6013,8.18375,wikidata,Leibstadt Nuclear Power Plant
+CH,32,LUCENS,46.692822,6.826892,wikipedia,Lucens reactor
+CH,33,MUEHLEBERG,46.9708,7.27028,wikidata,Mühleberg Nuclear Power Plant
+CN,445,  San'ao ,27.201358,120.515749,wikidata,San'ao nuclear power plant
+CN,1591, ZHAOYUAN ,37.4871,120.3453,wikidata,Zhaoyuan Nuclear Power Plant
+CN,501,CANGNAN SANAO,27.202,120.513,wikipedia,San'ao Nuclear Power Plant
+CN,38,CHANG JIANG,19.459916,108.898838,wikidata,Changjiang Nuclear Power Plant
+CN,296,CHINSHAN,25.285833,121.586111,wikipedia,Jinshan Nuclear Power Plant
+CN,442,Changtable island,26.803611,120.155,wikipedia,CFR-600
+CN,39,FANGCHENGGANG,21.667306,108.562732,wikidata,Fangchenggang Nuclear Power Plant
+CN,40,FUQING,25.445833,119.447222,wikidata,Fuqing Nuclear Power Plant
+CN,41,GUANGDONG,22.597222,114.544444,wikipedia,Daya Bay Nuclear Power Plant
+CN,42,HAIYANG,36.708333,121.383333,wikidata,Haiyang Nuclear Power Plant
+CN,44,HONGYANHE,39.801944,121.475,wikidata,Hongyanhe Nuclear Power Plant
+CN,297,KUOSHENG,25.202935,121.66286,wikidata,Kuosheng Nuclear Power Plant
+CN,535,LIANJIANG,21.554167,109.806944,wikipedia,Lianjiang Nuclear Power Plant
+CN,46,LING AO,22.604789,114.551489,wikidata,Ling Ao Nuclear Power Plant
+CN,47,LING AO II,22.604789,114.551489,wikipedia,Ling Ao Nuclear Power Plant
+CN,48,LUFENG,22.75,115.8,wikidata,Lufeng Nuclear Power Plant
+CN,299,MAANSHAN,21.958092,120.751612,wikidata,Maanshan Nuclear Power Plant
+CN,1583,NINGBO,29.0564,121.9448,wikipedia,Jinqimen Nuclear Power Plant
+CN,49,NINGDE,27.045,120.283333,wikidata,Ningde Nuclear Power Plant
+CN,51,QINSHAN,30.435983,120.9581,wikidata,Qinshan Nuclear Power Plant
+CN,52,SANMEN,29.101111,121.641944,wikidata,Sanmen Nuclear Power Station
+CN,54,SHIDAOWAN,36.972222,122.528889,wikipedia,Shidao Bay Nuclear Power Plant
+CN,55,TAIPINGLING,22.695437,114.978919,wikidata,Taipingling Nuclear Power Plant
+CN,56,TAISHAN,21.918,112.982,wikidata,Taishan Nuclear Power Plant
+CN,58,TIANWAN,34.686944,119.459722,wikidata,Tianwan Nuclear Power Plant
+CN,61,XUDABU,40.351389,120.545833,wikipedia,Xudabao Nuclear Power Plant
+CN,1586,XUWEI,34.625,119.508333,wikidata,Xuwei Nuclear Power Plant
+CN,62,YANGJIANG,21.7083,112.261,wikidata,Yangjiang Nuclear Power Station
+CN,63,ZHANGZHOU,23.829167,117.491667,wikidata,Zhangzhou Nuclear Power Plant
+CN,1604,jinqimen,29.0564,121.9448,wikidata,Jinqimen Nuclear Power Plant
+CZ,65,DUKOVANY,49.085094,16.148992,wikidata,Dukovany Nuclear Power Station
+CZ,66,TEMELIN,49.181944,14.381389,wikidata,Temelín Nuclear Power Station
+DE,67,AVR JUELICH,50.903056,6.421111,wikipedia,AVR reactor
+DE,69,BIBLIS,49.71,8.415278,wikidata,Biblis Nuclear Power Plant
+DE,71,BROKDORF,53.850833,9.344722,wikidata,Brokdorf Nuclear Power Plant
+DE,72,BRUNSBUETTEL,53.8917,9.20167,wikidata,Brunsbüttel Nuclear Power Plant
+DE,74,EMSLAND,52.4742,7.31786,wikidata,Emsland Nuclear Power Plant
+DE,75,GRAFENRHEINFELD ,49.9841,10.1847,wikidata,Grafenrheinfeld Nuclear Power Plant
+DE,76,GREIFSWALD,54.140586,13.664422,wikidata,Greifswald Nuclear Power Plant
+DE,77,GROHNDE ,52.0353,9.41333,wikidata,Grohnde Nuclear Power Plant
+DE,78,GUNDREMMINGEN,48.5147,10.4022,wikidata,Gundremmingen Nuclear Power Plant
+DE,80,HDR GROSSWELZHEIM,50.058056,8.986944,wikipedia,Großwelzheim Nuclear Power Plant
+DE,81,ISAR,48.6056,12.2931,wikidata,Isar Nuclear Power Plant
+DE,83,KNK,49.0993,8.43289,wikidata,Q870534 KNK II
+DE,84,KRUEMMEL,53.41,10.4089,wikidata,Krümmel Nuclear Power Plant
+DE,85,LINGEN,52.4828,7.3069,wikidata,Lingen Nuclear Power Plant
+DE,86,MUELHEIM-KAERLICH,50.4078,7.48972,wikidata,Mülheim-Kärlich Nuclear Power Plant
+DE,87,MZFR Karlsruhe,49.1042,8.43234,wikidata,Q870170 Mehrzweckforschungsreaktor Karlsruhe
+DE,88,NECKARWESTHEIM,49.0411,9.175,wikidata,Neckarwestheim Nuclear Power Plant
+DE,90,NIEDERAICHBACH,48.6046,12.304,wikidata,Niederaichbach nuclear power station
+DE,91,OBRIGHEIM,49.3645,9.07627,wikidata,Obrigheim Nuclear Power Plant
+DE,93,PHILIPPSBURG,49.2527,8.43644,wikidata,Philippsburg Nuclear Power Plant
+DE,94,RHEINSBERG,53.147,12.9902,wikidata,Rheinsberg Nuclear Power Plant
+DE,96,STADE,53.62,9.53083,wikidata,Stade Nuclear Power Plant
+DE,98,THTR-300,51.679167,7.971667,wikidata,THTR-300
+DE,99,UNTERWESER,53.4277,8.4802,wikidata,Unterweser Nuclear Power Plant
+DE,101,VAK KAHL,50.059119,8.987278,wikipedia,Kahl Nuclear Power Plant
+DE,102,WUERGASSEN,51.6392,9.39139,wikidata,Würgassen Nuclear Power Plant
+EG,104,EL DABAA,31.044167,28.497778,wikidata,El Dabaa Nuclear Power Plant
+ES,105,ALMARAZ,39.808056,-5.696944,wikidata,Almaraz Nuclear Power Plant
+ES,106,ASCO,41.2,0.569444,wikidata,Ascó Nuclear Power Plant
+ES,107,COFRENTES,39.216667,-1.05,wikidata,Cofrentes Nuclear Power Plant
+ES,108,JOSE CABRERA,40.349167,-2.884444,wikidata,José Cabrera Nuclear Power Station
+ES,111,SANTA MARIA DE GARONA,42.775,-3.208333,wikidata,Santa María de Garoña Nuclear Power Plant
+ES,113,TRILLO,40.701389,-2.622222,wikidata,Trillo Nuclear Power Plant
+ES,115,VANDELLOS,40.951389,0.866667,wikidata,Vandellòs Nuclear Power Plant
+FI,117,LOVIISA,60.372222,26.347222,wikidata,Loviisa Nuclear Power Plant
+FI,118,OLKILUOTO,61.236667,21.442222,wikidata,Olkiluoto Nuclear Power Plant
+FR,119,BELLEVILLE,47.509722,2.875,wikidata,Belleville Nuclear Power Plant
+FR,120,BLAYAIS,45.256111,-0.691667,wikidata,Blayais Nuclear Power Plant
+FR,121,BUGEY,45.797222,5.27,wikidata,Bugey Nuclear Power Plant
+FR,122,CATTENOM,49.415833,6.218056,wikidata,Cattenom Nuclear Power Plant
+FR,123,CHINON,47.230556,0.170556,wikidata,Chinon Nuclear Power Plant
+FR,124,CHOOZ,50.09,4.790556,wikidata,Chooz Nuclear Power Plant
+FR,125,CIVAUX,46.456111,0.654167,wikidata,Civaux Nuclear Power Plant
+FR,126,CREYS-MALVILLE,45.758333,5.472222,wikidata,Superphenix (Creys-Malville)
+FR,127,CRUAS,44.633889,4.753889,wikidata,Cruas Nuclear Power Plant
+FR,128,DAMPIERRE,47.733611,2.5175,wikidata,Dampierre Nuclear Power Plant
+FR,129,FESSENHEIM,47.903611,7.5625,wikidata,Fessenheim Nuclear Power Plant
+FR,130,FLAMANVILLE,49.537222,-1.8825,wikidata,Flamanville Nuclear Power Plant
+FR,131,GOLFECH,44.111111,0.840278,wikidata,Golfech Nuclear Power Plant
+FR,132,GRAVELINES,51.013611,2.136111,wikidata,Gravelines Nuclear Power Station
+FR,133,MARCOULE,44.150739,4.714285,wikidata,Marcoule Nuclear Power Plant
+FR,134,MONTS D'ARREE,48.3533,-3.872203,wikipedia,Brennilis Nuclear Power Plant
+FR,135,NOGENT,48.516111,3.517778,wikidata,Nogent Nuclear Power Plant
+FR,136,PALUEL,49.858056,0.635556,wikidata,Paluel Nuclear Power Plant
+FR,137,PENLY,49.976667,1.211944,wikidata,Penly Nuclear Power Plant
+FR,138,PHENIX,44.143333,4.711667,wikidata,Phénix
+FR,139,ST. ALBAN,45.404444,4.755278,wikipedia,Saint-Alban Nuclear Power Plant
+FR,140,ST. LAURENT,47.720556,1.578611,wikidata,Saint-Laurent Nuclear Power Plant
+FR,141,TRICASTIN,44.331,4.73148,wikidata,Tricastin nuclear power plant
+GB,142,BERKELEY,51.6925,-2.49361,wikidata,Berkeley nuclear power station
+GB,143,BRADWELL,51.7414,0.896944,wikidata,Bradwell nuclear power station
+GB,144,CALDER HALL,54.419817,-3.492028,wikidata,Calder Hall
+GB,146,CHAPELCROSS,55.015619,-3.2265,wikidata,Chapelcross nuclear power station
+GB,147,DOUNREAY,58.5801,-3.7437,wikipedia,Dounreay
+GB,148,DUNGENESS A,50.9132,0.96392,wikidata,Dungeness A power station
+GB,149,DUNGENESS B,50.9134,0.95976,wikidata,Dungeness B power station
+GB,150,HARTLEPOOL,54.635,-1.18083,wikidata,Hartlepool Nuclear Power Station
+GB,151,HEYSHAM,54.0273,-2.91504,wikidata,Heysham 2 power station
+GB,152,HINKLEY POINT A,51.208739,-3.133743,wikidata,Hinkley Point A nuclear power station
+GB,153,HINKLEY POINT B,51.20889,-3.128089,wikidata,Hinkley Point B Nuclear Power Station
+GB,154,HINKLEY POINT C,51.20611,-3.142916,wikidata,Hinkley Point C nuclear power station
+GB,155,HUNTERSTON A,55.7222,-4.89,wikidata,Hunterston A nuclear power station
+GB,156,HUNTERSTON B,55.7221,-4.89009,wikidata,Hunterston B nuclear power station
+GB,157,OLDBURY,51.6489,-2.57083,wikidata,Oldbury Nuclear Power Station
+GB,158,PFR DOUNREAY,58.5801,-3.7437,wikipedia,Dounreay
+GB,159,SIZEWELL A,52.215,1.61972,wikidata,Sizewell C nuclear power station
+GB,160,SIZEWELL B,52.215,1.61972,wikidata,Sizewell B power station
+GB,161,TORNESS,55.968,-2.40908,wikidata,Torness Nuclear Power Station
+GB,162,TRAWSFYNYDD,52.9249,-3.94844,wikidata,Trawsfynydd nuclear power station
+GB,163,WINDSCALE,54.4205,-3.4975,wikipedia,Sellafield
+GB,164,WINFRITH,50.684058,-2.269536,wikidata,Winfrith
+GB,165,WYLFA,53.4167,-4.48333,wikidata,Wylfa Nuclear Power Station
+HU,168,PAKS,46.5725,18.854167,wikidata,Paks Nuclear Power Plant
+HU,169,PAKS-II,46.5725,18.854167,wikipedia,Paks Nuclear Power Plant
+IN,171,KAIGA,14.866667,74.438889,wikidata,Kaiga Atomic Power Station..
+IN,172,KAKRAPAR,21.238611,73.35,wikidata,Kakrapar Atomic Power Station
+IN,173,KUDANKULAM,8.168333,77.7125,wikidata,Kudankulam Nuclear Power Plant
+IN,174,MADRAS,12.558333,80.175,wikidata,Madras Atomic Power Station
+IN,175,NARORA,28.158333,78.408333,wikidata,Narora Atomic Power Station
+IN,176,RAJASTHAN,24.872222,75.613889,wikidata,Rajasthan Atomic Power Station
+IN,177,TARAPUR,19.827778,72.661111,wikidata,Tarapur Atomic Power Station
+IR,179,BUSHEHR,28.828889,50.887222,wikidata,Bushehr Nuclear Power Plant
+IT,183,CAORSO,45.072222,9.872222,wikidata,Caorso Nuclear Power Plant
+IT,185,ENRICO FERMI (TRINO),45.184167,8.277556,wikidata,"Q1626301 Enrico Fermi Nuclear Power Plant (Trino, Italy)"
+IT,186,GARIGLIANO,41.258333,13.834722,wikidata,Garigliano Nuclear Power Plant
+IT,187,LATINA,41.425278,12.807,wikidata,Latina Nuclear Power Plant
+JP,193,FUGEN ATR,35.754444,136.016389,wikipedia,Fugen Nuclear Power Plant
+JP,194,FUKUSHIMA-DAIICHI,37.421389,141.0325,wikidata,Fukushima Daiichi Nuclear Power Plant
+JP,195,FUKUSHIMA-DAINI,37.31944,141.02111,wikidata,Fukushima Daini Nuclear Power Plant
+JP,196,GENKAI,33.515556,129.837222,wikidata,Genkai Nuclear Power Plant
+JP,197,HAMAOKA,34.623611,138.1425,wikidata,Hamaoka Nuclear Power Plant
+JP,198,HIGASHIDORI,41.188056,141.390278,wikidata,Higashidōri Nuclear Power Plant
+JP,200,IKATA,33.490833,132.311111,wikidata,Ikata Nuclear Power Plant
+JP,201,JPDR,36.458461,140.606342,wikidata,Q1683189 Japan Power Demonstration Reactor
+JP,203,KASHIWAZAKI KARIWA,37.428333,138.601667,wikidata,Kashiwazaki-Kariwa Nuclear Power Plant
+JP,205,MIHAMA,35.70243,135.963415,wikidata,Mihama Nuclear Power Plant
+JP,206,MONJU,35.740278,135.988056,wikidata,Monju Nuclear Power Plant
+JP,208,OHI,35.540625,135.652033,wikipedia,Ōi Nuclear Power Plant
+JP,209,OHMA,41.509722,140.910278,wikidata,Ōma Nuclear Power Plant
+JP,210,ONAGAWA,38.401111,141.499722,wikidata,Onagawa Nuclear Power Plant
+JP,211,SENDAI,31.833889,130.189722,wikidata,Sendai Nuclear Power Plant
+JP,212,SHIKA,37.061111,136.726389,wikidata,Shika Nuclear Power Plant
+JP,213,SHIMANE,35.538333,132.999167,wikidata,Shimane Nuclear Power Plant
+JP,214,TAKAHAMA,35.522222,135.504722,wikidata,Takahama Nuclear Power Plant
+JP,215,TOKAI,36.466389,140.606667,wikidata,Tokai Power Station
+JP,216,TOMARI,43.037222,140.513333,wikidata,Tomari Nuclear Power Plant
+JP,217,TSURUGA,35.752222,136.020833,wikidata,Tsuruga Nuclear Power Plant
+KR,219,HANBIT,35.415,126.423889,wikidata,Hanbit Nuclear Power Plant
+KR,220,HANUL,37.084587,129.38949,wikidata,Hanul Nuclear Power Plant
+KR,221,KORI,35.320225,129.294614,wikidata,Kori Nuclear Power Plant
+KR,511,SAEUL,35.319904,129.290053,wikipedia,Kori Nuclear Power Plant
+KR,222,SHIN-HANUL,37.075,129.406111,wikidata,Shin Hanul Nuclear Power Plant
+KR,223,SHIN-KORI I,35.319904,129.290053,wikipedia,Kori Nuclear Power Plant
+KR,225,SHIN-WOLSONG,35.721483,129.479615,wikidata,Shin Wolsong Nuclear Power Plant
+KR,226,WOLSONG,35.711111,129.475,wikidata,Wolseong Nuclear Power Plant
+KZ,227,AKTAU,43.607,51.283,wikipedia,BN-350 reactor
+LT,228,IGNALINA,55.604444,26.56,wikidata,Ignalina Nuclear Power Plant
+MX,230,LAGUNA VERDE,19.720783,-96.406342,wikidata,Laguna Verde Nuclear Power Station
+NL,231,BORSSELE,51.431944,3.716667,wikidata,Borssele Nuclear Power Station
+NL,232,DODEWAARD,51.899444,5.686111,wikidata,Dodewaard nuclear power plant
+PK,235,CHASNUPP,32.390278,71.4625,wikipedia,Chashma Nuclear Power Complex
+PK,236,KANUPP,24.848611,66.781944,wikipedia,Karachi Nuclear Power Complex
+RO,241,CERNAVODA,44.322347,28.057281,wikidata,Cernavodă Nuclear Power Plant
+RU,242,APS-1 OBNINSK,55.083889,36.571389,wikidata,Obninsk Nuclear Power Plant
+RU,243,BALAKOVO,52.094444,47.958333,wikidata,Balakovo Nuclear Power Plant
+RU,247,BELOYARSKY,56.85,61.316667,wikidata,Beloyarsk Nuclear Power Station
+RU,248,BILIBINO,68.05086,166.538504,wikidata,Bilibino Nuclear Power Plant
+RU,255,KALININ,57.906944,35.063056,wikidata,Kalinin Nuclear Power Plant
+RU,256,KOLA,67.46528,32.48333,wikidata,Kola Nuclear Power Plant
+RU,260,KURSK,51.675,35.605556,wikidata,Kursk Nuclear Power Plant
+RU,262,LENINGRAD,59.8521,29.0512,wikidata,Leningrad Nuclear Power Plant
+RU,265,NOVOVORONEZH,51.269944,39.198189,wikidata,Novovoronezh Nuclear Power Plant
+RU,266,NOVOVORONEZH-2,51.269944,39.198189,wikidata,Novovoronezh Nuclear Power Plant
+RU,267,PEVEK,69.7097,170.3061,wikipedia,Akademik Lomonosov
+RU,270,SEVERSK,56.626944,84.905278,wikipedia,Sibirskaya Nuclear Power Plant
+RU,271,SMOLENSK,54.166667,33.233333,wikidata,Smolensk Nuclear Power Plant
+RU,280,VOLGODONSK,47.599342,42.371878,wikipedia,Rostov Nuclear Power Plant
+SE,283,AGESTA,59.206111,18.0825,wikidata,Ågesta Nuclear Plant
+SE,284,BARSEBACK,55.744444,12.920833,wikidata,Barsebäck Nuclear Power Plant
+SE,285,FORSMARK,60.403333,18.166667,wikidata,Forsmark Nuclear Power Plant
+SE,287,OSKARSHAMN,57.415556,16.671111,wikidata,Oskarshamn Nuclear Power Plant
+SE,288,RINGHALS,57.261111,12.108333,wikidata,Ringhals Nuclear Power Plant
+SI,289,KRSKO,45.938414,15.515469,wikidata,Krško Nuclear Power Plant
+SK,290,BOHUNICE A1,48.4918,17.6728,wikidata,Bohunice A1 Nuclear Power Plant
+SK,291,BOHUNICE V1,48.4918,17.6728,wikidata,Bohunice A1 Nuclear Power Plant
+SK,292,BOHUNICE V2,48.494444,17.681944,wikipedia,Bohunice Nuclear Power Plant
+SK,293,MOCHOVCE,48.263889,18.456944,wikidata,Mochovce Nuclear Power Plant
+SK,294,MOCHOVCE II,48.263889,18.456944,wikipedia,Mochovce Nuclear Power Plant
+TR,295,AKKUYU,36.144444,33.541111,wikidata,Akkuyu Nuclear Power Plant
+UA,300,CHORNOBYL,51.389553,30.099147,wikidata,Chernobyl Nuclear Power Plant
+UA,303,KHMELNYTSKYI,50.305,26.645,wikidata,Khmelnytskyi Nuclear Power Plant
+UA,1605,RIVNE,51.327778,25.891667,wikidata,Rivne Nuclear Power Plant
+UA,306,SOUTH UKRAINE,47.816667,31.216667,wikidata,South Ukraine Nuclear Power Plant
+UA,1606,ZAPORIZHZHIA ,47.508333,34.591667,wikidata,Zaporizhzhia Nuclear Power Plant
+US,309,ARKANSAS ONE,35.3103,-93.2314,wikidata,Arkansas Nuclear One
+US,313,BEAVER VALLEY,40.6233,-80.4306,wikidata,Beaver Valley Nuclear Generating Station
+US,316,BIG ROCK POINT,45.3589,-85.1972,wikidata,Big Rock Point Nuclear Power Plant
+US,319,BONUS,18.366389,-67.268611,wikipedia,Boiling Nuclear Superheater Reactor Facility
+US,320,BRAIDWOOD,41.2436,-88.2292,wikidata,Braidwood Nuclear Generating Station
+US,321,BROWNS FERRY,34.7039,-87.1186,wikidata,Browns Ferry Nuclear Power Plant
+US,322,BRUNSWICK,33.9583,-78.0103,wikidata,Brunswick Nuclear Generating Station
+US,323,BYRON,42.0742,-89.2819,wikidata,Byron Nuclear Generating Station
+US,324,CALLAWAY,38.761667,-91.78,wikipedia,Callaway Nuclear Generating Station
+US,325,CALVERT CLIFFS,38.4319,-76.4422,wikidata,Calvert Cliffs Nuclear Power Plant
+US,326,CATAWBA,35.0517,-81.07,wikidata,Catawba Nuclear Station
+US,330,CLINTON,40.1722,-88.835,wikidata,Clinton Nuclear Generating Station
+US,331,COLUMBIA,46.4711,-119.334,wikidata,Columbia Generating Station
+US,332,COMANCHE PEAK,32.2983,-97.785,wikidata,Comanche Peak Nuclear Power Plant
+US,333,COOPER,40.3619,-95.6414,wikidata,Cooper Nuclear Station
+US,334,CRYSTAL RIVER,28.9575,-82.6983,wikidata,Crystal River 3 Nuclear Power Plant
+US,335,CVTR,34.2625,-81.329167,wikipedia,Carolinas–Virginia Tube Reactor
+US,336,DAVIS BESSE,41.59692,-83.088999,wikidata,Davis-Besse Nuclear Power Station
+US,337,DIABLO CANYON,35.2108,-120.856,wikidata,Diablo Canyon Power Plant
+US,338,DONALD COOK,41.9754,-86.5659,wikidata,Donald C. Cook Nuclear Generating Station
+US,340,DRESDEN,41.3897,-88.2681,wikidata,Dresden Generating Station
+US,341,DUANE ARNOLD,42.100556,-91.777222,wikipedia,Duane Arnold Energy Center
+US,342,ELK RIVER,45.2952,-93.5567,wikidata,Elk River Station
+US,343,ENRICO FERMI,41.9628,-83.2575,wikidata,"Q522938 Enrico Fermi Nuclear Generating Station (Michigan, USA)"
+US,345,FARLEY,31.223056,-85.111667,wikipedia,Joseph M. Farley Nuclear Plant
+US,346,FITZPATRICK,43.523333,-76.398333,wikipedia,James A. FitzPatrick Nuclear Power Plant
+US,349,FORT CALHOUN,41.5203,-96.0772,wikidata,Fort Calhoun Nuclear Generating Station
+US,350,FORT ST. VRAIN,40.244444,-104.874167,wikipedia,Fort Saint Vrain Nuclear Power Plant
+US,352,GRAND GULF,32.0067,-91.0483,wikidata,Grand Gulf Nuclear Generating Station
+US,355,H.B. ROBINSON,34.4028,-80.1583,wikidata,H. B. Robinson Nuclear Generating Station
+US,356,HADDAM NECK,41.482222,-72.498333,wikipedia,Connecticut Yankee Nuclear Power Plant
+US,358,HATCH,31.934167,-82.343889,wikipedia,Edwin I. Hatch Nuclear Power Plant
+US,360,HOPE CREEK,39.467778,-75.538056,wikidata,Hope Creek Nuclear Generating Station
+US,361,HUMBOLDT BAY,40.7413,-124.209,wikidata,Humboldt Bay Nuclear Power Plant
+US,362,INDIAN POINT,41.269722,-73.952222,wikipedia,Indian Point Energy Center
+US,364,KEWAUNEE,44.3422,-87.5361,wikidata,Kewaunee Power Station
+US,365,LACROSSE,43.5601,-91.2315,wikipedia,La Crosse Boiling Water Reactor
+US,366,LASALLE,41.245556,-88.669167,wikipedia,LaSalle County Nuclear Generating Station
+US,368,LIMERICK,40.2267,-75.5872,wikidata,Limerick Generating Station
+US,369,MAINE YANKEE,43.950556,-69.696111,wikidata,Maine Yankee Nuclear Power Plant
+US,371,MCGUIRE,35.4325,-80.9483,wikidata,McGuire Nuclear Station
+US,373,MILLSTONE,41.311944,-72.168611,wikidata,Millstone Nuclear Power Plant
+US,375,MONTICELLO,45.3336,-93.8492,wikidata,Monticello Nuclear Generating Plant
+US,376,NEBRASKA,40.55833,-96.78469,wikipedia,Hallam Nuclear Power Facility
+US,379,NINE MILE POINT,43.5208,-76.4069,wikidata,Nine Mile Point Nuclear Generating Station
+US,381,NORTH ANNA,38.0606,-77.7894,wikidata,North Anna Nuclear Generating Station
+US,382,OCONEE,34.7939,-82.8981,wikidata,Oconee Nuclear Station
+US,384,OYSTER CREEK,39.8147,-74.205,wikidata,Oyster Creek Nuclear Generating Station
+US,385,PALISADES,42.3228,-86.3144,wikidata,Palisades Nuclear Generating Station
+US,386,PALO VERDE,33.3892,-112.865,wikidata,Palo Verde Nuclear Generating Station
+US,387,PATHFINDER,43.6036,-96.6375,wikidata,Pathfinder Nuclear Generating Station
+US,388,PEACH BOTTOM,39.7583,-76.2681,wikidata,Peach Bottom Nuclear Generating Station
+US,391,PERRY,41.8008,-81.1433,wikidata,Perry Nuclear Generating Station
+US,394,PILGRIM,41.945,-70.5783,wikidata,Pilgrim Nuclear Power Station
+US,395,PIQUA,40.1323,-84.2348,wikidata,Piqua Nuclear Generating Station
+US,396,POINT BEACH,44.2811,-87.5367,wikidata,Point Beach Nuclear Plant
+US,397,PRAIRIE ISLAND,44.6217,-92.6331,wikidata,Prairie Island Nuclear Power Plant
+US,398,QUAD CITIES,41.7264,-90.31,wikidata,Quad Cities Nuclear Generating Station
+US,399,R.E. GINNA,43.277778,-77.31,wikipedia,R. E. Ginna Nuclear Power Plant
+US,400,RANCHO SECO,38.3453,-121.122,wikidata,Rancho Seco Nuclear Generating Station
+US,401,RIVER BEND,30.7567,-91.3333,wikidata,River Bend Nuclear Generating Station
+US,402,SALEM,39.462977,-75.534225,wikidata,Salem Nuclear Power Plant
+US,403,SAN ONOFRE,33.3689,-117.555,wikidata,San Onofre Nuclear Generating Station
+US,404,SAXTON,40.2269,-78.2419,wikidata,Saxton Nuclear Generating Station
+US,405,SEABROOK,42.8989,-70.8508,wikidata,Seabrook Station Nuclear Power Plant
+US,406,SEQUOYAH,35.2264,-85.0917,wikidata,Sequoyah Nuclear Generating Station
+US,407,SHEARON HARRIS,35.6333,-78.955,wikidata,Shearon Harris Nuclear Power Plant
+US,408,SHIPPINGPORT,40.621111,-80.435278,wikipedia,Shippingport Atomic Power Station
+US,409,SHOREHAM,40.9611,-72.865,wikidata,Shoreham Nuclear Power Plant
+US,414,SOUTH TEXAS,28.7956,-96.0489,wikidata,South Texas Nuclear Generating Station
+US,415,ST. LUCIE,27.3486,-80.2464,wikidata,St. Lucie Nuclear Power Plant
+US,419,SURRY,37.1656,-76.6978,wikidata,Surry Nuclear Power Plant
+US,420,SUSQUEHANNA,41.088889,-76.148889,wikipedia,Susquehanna Steam Electric Station
+US,421,THREE MILE ISLAND,40.152047,-76.724911,wikidata,Three Mile Island Nuclear Generating Station
+US,422,TROJAN,46.0383,-122.885,wikidata,Trojan Nuclear Power Plant
+US,423,TURKEY POINT,25.4342,-80.3306,wikidata,Turkey Point Nuclear Generating Station
+US,425,VALLECITOS,37.613267,-121.840164,wikipedia,Vallecitos Nuclear Center
+US,427,VERMONT YANKEE,42.7789,-72.5131,wikidata,Vermont Yankee Nuclear Power Plant
+US,429,VIRGIL C. SUMMER,34.298528,-81.315083,wikidata,Virgil C. Summer Nuclear Generating Station
+US,430,VOGTLE,33.143333,-81.760556,wikipedia,Vogtle Electric Generating Plant
+US,431,WATERFORD,29.9953,-90.4711,wikidata,Waterford Nuclear Generating Station
+US,432,WATTS BAR,35.6028,-84.7894,wikidata,Watts Bar Nuclear Generating Station
+US,434,WOLF CREEK,38.2389,-95.6889,wikidata,Wolf Creek Generating Station
+US,435,YANKEE NPS,42.727839,-72.929108,wikipedia,Yankee Rowe Nuclear Power Station
+US,438,ZION,42.4464,-87.803,wikidata,Zion Nuclear Power Station
+ZA,440,KOEBERG,-33.676667,18.431944,wikidata,Koeberg Nuclear Power Station
