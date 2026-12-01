@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { resolvePaths, SITE, SITE_NAME, PAGES } from './config.mjs';
 import { readCsv, esc, fmtHa, centroidOf, haversineKm, todayIso, isExpired, geojsonBounds } from './lib.mjs';
+import { loadCompanyFacts, aboutLine, loadSnapshots, recordSnapshot, changeLine } from './companyExtras.mjs';
 import { claimsAtAGlance, checkLinks, companyStats, hubTable, REGISTRY_GUIDE, companyFacts, buildTitle, buildDescription, directAnswer, buildFaq, shortName } from './companyCopy.mjs';
 
 const args = process.argv.slice(2);
@@ -73,6 +74,13 @@ table.facts th[scope=row]{width:34%;background:#f3f6fa;border-bottom:1px solid #
 .faq p{color:#2c3d42;font-size:14.5px;max-width:70ch}
 .claim-cta{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(135deg,#f6f8f7,#f6f8f7);border:1px solid #c7d7fe;border-radius:12px;padding:16px 20px;margin:30px 0}
 .claim-cta b{font-size:15px}
+.claim-cta .logo-cta{flex-basis:100%;font-size:13px;color:#5f6e72;margin-top:-4px}
+.about{font-size:14.5px;color:#18212e;max-width:75ch;margin:-12px 0 22px}
+.about .src{display:block;font-size:12.5px;color:#5f6e72}
+.co-logo{display:block;max-height:40px;width:auto;margin-bottom:8px}
+.co-update{background:#fff8eb;border:1px solid #f1d39a;border-radius:10px;padding:12px 16px;font-size:14px;margin:-8px 0 22px}
+.co-update b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#8a5a00}
+.change{font-weight:600}
 .claim-cta span{display:block;font-size:13px;color:#5f6e72}
 .neigh{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .neigh a{background:#fff;border:1px solid #dde3e3;border-radius:11px;padding:13px 15px;display:block}
@@ -136,7 +144,7 @@ ${body}
 </html>`;
 }
 
-function companyPage({ iss, claims, neighbours, updated, owners = [], bounds = null }) {
+function companyPage({ iss, claims, neighbours, updated, owners = [], bounds = null, facts = null, change = null }) {
   const provs = [...new Set(claims.map((c) => c.province))];
   const provNames = provs.map((p) => PROV_NAME[p] || p).join(' and ');
   // Some registries (Ontario MLAS) don't publish a claim area and the polygon
@@ -189,6 +197,8 @@ function companyPage({ iss, claims, neighbours, updated, owners = [], bounds = n
     ['Earliest good-to date', esc(f.earliest || '—')],
     ['Latest good-to date', esc(f.latest || '—')],
     nearest ? ['Nearest other company in this directory', `<a href="/companies/${nearest.ticker.toLowerCase()}/">${esc(nearest.company)}</a> (${esc(nearest.exchange)}: ${esc(nearest.ticker)}), about ${Math.round(nearest.km)} km away`] : null,
+    facts?.website ? [facts.websiteIsSuccessor ? 'Successor company website' : 'Company website', `<a href="${esc(facts.website)}" rel="noopener">${esc(facts.website.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`] : null,
+    facts?.projects.length ? ['BC projects (company-reported)', `${esc(facts.projects.join(', '))} (<a href="${esc(facts.sourceUrl)}" rel="noopener">company website</a>, checked ${esc(facts.checked)})`] : null,
     ['Data date', esc(updated)],
     ['Source', sourceLinks],
   ].filter(Boolean);
@@ -196,6 +206,9 @@ function companyPage({ iss, claims, neighbours, updated, owners = [], bounds = n
 ${keyFacts.map(([k, v]) => `      <tr><th scope="row">${esc(k)}</th><td>${v}</td></tr>`).join('\n')}
   </tbody></table></div>`;
 
+  const about = aboutLine(short, facts);
+  const aboutHtml = about ? `  <p class="about">${facts.logo ? `<img class="co-logo" src="${esc(facts.logo)}" alt="${esc(short)} logo" width="120" height="40" loading="lazy">` : ''}${esc(about)} <span class="src">Source: <a href="${esc(facts.sourceUrl)}" rel="noopener">company website</a>, ${esc(facts.checked)}.</span></p>\n` : '';
+  const statusHtml = facts?.statusNote ? `  <div class="co-update" role="note"><b>Company update</b> ${esc(facts.statusNote)} <a href="${esc(facts.statusSource)}" rel="noopener">Source</a>.</div>\n` : '';
   const exportCopy = PAGES.showPricing ? PAGES.pricedExportCopy : PAGES.freeExportCopy;
   // Soonest good-to date first (then claim ID), so the order is stable however the claims were loaded.
   const tableOrder = [...claims].sort((a, b) => String(a.good_to_date || '9999').localeCompare(String(b.good_to_date || '9999'))
@@ -214,7 +227,11 @@ ${keyFacts.map(([k, v]) => `      <tr><th scope="row">${esc(k)}</th><td>${v}</td
     '@graph': [
       // tickerSymbol belongs to Corporation; on Organization it fails
       // schema.org validation.
-      { '@type': 'Corporation', '@id': `${url}#company`, name: iss.company, tickerSymbol: `${iss.exchange}:${iss.ticker}` },
+      {
+        '@type': 'Corporation', '@id': `${url}#company`, name: iss.company, tickerSymbol: `${iss.exchange}:${iss.ticker}`,
+        ...(facts?.website && !facts.websiteIsSuccessor ? { url: facts.website, sameAs: [facts.website] } : {}),
+        ...(facts?.logo ? { logo: `${SITE}${facts.logo}` } : {}),
+      },
       {
         '@type': 'Dataset',
         name: `${iss.company} mineral claims`,
@@ -256,7 +273,7 @@ ${keyFacts.map(([k, v]) => `      <tr><th scope="row">${esc(k)}</th><td>${v}</td
   <h1>${esc(iss.company)} (${esc(iss.exchange)}: ${esc(iss.ticker)}) — Mineral Claims Map</h1>
   <p class="sub answer">${answerHtml}</p>
   <p class="updated">Claims updated <time datetime="${esc(updated)}">${esc(updated)}</time></p>
-
+${statusHtml}${aboutHtml}
   <h2>Where are ${esc(short)}'s claims?</h2>
   <div class="map-card">${mapImg}</div>
   <div class="map-actions">
@@ -276,11 +293,13 @@ ${keyFacts.map(([k, v]) => `      <tr><th scope="row">${esc(k)}</th><td>${v}</td
   <div class="claim-cta">
     <div><b>Is this your company?</b><span>Save an editable copy to your free account. Customize the map and download a PNG with credit; Pro removes the credit.</span></div>
     <a class="btn btn-primary" href="/?claims=${encodeURIComponent(iss.ticker)}&amp;company=${encodeURIComponent(iss.company)}&amp;claim=1&amp;utm_source=companies&amp;utm_medium=claim_cta&amp;utm_campaign=${encodeURIComponent(iss.ticker)}">Save an editable copy</a>
+    <p class="logo-cta"><a href="mailto:${PAGES.correctionEmail}?subject=${encodeURIComponent(`Add our logo: ${iss.ticker}`)}">Add your logo and project links to this page</a></p>
   </div>
 
   <h2>Claims at a glance</h2>
   ${keyFactsHtml}
   <p class="glance">${esc(claimsAtAGlance(claims, updated))}</p>
+  ${change ? `<p class="glance change">${esc(change)}</p>` : ''}
 
   <h2>When do the claims expire?</h2>
   <p class="glance">${esc(expiryLine)} Good-to dates are from ${sourceLinks} on ${esc(updated)}.</p>
@@ -310,7 +329,7 @@ ${keyFacts.map(([k, v]) => `      <tr><th scope="row">${esc(k)}</th><td>${v}</td
   </ul>
 
   <div class="disclaimer">
-    Sourced from ${registries.map((r) => esc(r.name)).join(' and ')} public records on ${esc(updated)}. ${esc(SITE_NAME)} is a mapping tool, not the official registry — claim status changes daily. Always verify current ownership, status, and boundaries with the registry.
+    Data: ${registries.map((r) => esc(r.name)).join(' and ')}, ${esc(updated)}.
     <a href="mailto:${PAGES.correctionEmail}?subject=${encodeURIComponent(`Data correction: ${iss.ticker}`)}">Report an error</a>.
   </div>
 </div>`;
@@ -408,6 +427,9 @@ function main() {
   // the date stamped in each geometry file by 05 (data_date), else --data-date for older files.
   const updated = FROM_ASSETS ? DATA_DATE : todayIso();
   const dataDateByTicker = new Map();
+  const factsByTicker = loadCompanyFacts(path.join(PATHS.root || process.cwd(), 'data', 'pseo', 'manual', 'company_facts.json'));
+  const snapshotFile = path.join(PATHS.root || process.cwd(), 'data', 'pseo', 'snapshots.json');
+  const snapshots = FIXTURE ? {} : loadSnapshots(snapshotFile);
   // Registered owner strings per ticker (matches.csv is tracked), shown in Key facts.
   const ownerStrings = new Map();
   if (fs.existsSync(PATHS.matches)) {
@@ -540,7 +562,8 @@ function main() {
     let bounds = null;
     try { bounds = geojsonBounds(JSON.parse(fs.readFileSync(gf, 'utf8'))); } catch { /* no geometry bounds */ }
     const tickerDate = dataDateByTicker.get(ticker) || updated;
-    const html = companyPage({ iss, claims, neighbours, updated: tickerDate, owners: [...(ownerStrings.get(ticker) || [])], bounds });
+    const snap = FIXTURE ? null : recordSnapshot(snapshots, ticker, tickerDate, claims);
+    const html = companyPage({ iss, claims, neighbours, updated: tickerDate, owners: [...(ownerStrings.get(ticker) || [])], bounds, facts: factsByTicker.get(ticker.toUpperCase()) || null, change: changeLine(snap) });
     const dir = path.join(PATHS.pagesOut, ticker.toLowerCase());
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'index.html'), html);
@@ -578,6 +601,13 @@ function main() {
         console.log(`  ✂ pruned orphaned asset ${f}`);
       }
     }
+  }
+
+  // Snapshot store: the claim IDs per ticker for the current and previous registry snapshot, for the change line.
+  if (!FIXTURE && published.length) {
+    const keep = Object.fromEntries(Object.entries(snapshots).filter(([t]) => published.some((p) => p.ticker === t)).sort(([a], [b]) => a.localeCompare(b)));
+    // One line per ticker keeps the diffs readable.
+    fs.writeFileSync(snapshotFile, `{\n${Object.entries(keep).map(([t, v]) => `${JSON.stringify(t)}: ${JSON.stringify(v)}`).join(',\n')}\n}\n`);
   }
 
   // Sitemap (skipped entirely in fixture mode — fixture pages are noindex)

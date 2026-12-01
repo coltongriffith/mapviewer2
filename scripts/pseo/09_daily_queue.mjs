@@ -92,6 +92,7 @@ Quality gates passed: owner score 100 (or alias), no other ticker shares the own
 **Before merging (nothing here is auto-merged):**
 - [ ] Open the Vercel preview of each new page and confirm the map and claim list look right.
 - [ ] Confirm the company is still a live issuer (company site or SEDAR+), and that the owner string is really that company (JV or numbered-company holdings).
+- [ ] Add a \`data/pseo/manual/company_facts.json\` entry from the company's own site (website, BC project names, commodities, source_url, checked date), then rebuild with 07 \`--from-assets\`.
 - [ ] Optional: set \`verified=yes\` for the ticker in \`data/pseo/matches.csv\`.
 
 Merging publishes the page(s) and marks the ticker(s) \`published\` in the queue.
