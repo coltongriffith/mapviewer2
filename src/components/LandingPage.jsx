@@ -75,6 +75,43 @@ function LoopVideo({ src, srcHi, poster, className, label, width, height }) {
   return <video ref={ref} className={className} src={file} poster={poster} width={width} height={height} muted loop playsInline preload="none" aria-label={label} />;
 }
 
+const HERO_LABEL = 'Live 3D tour of an illustrative deposit: the ground turns to glass and drill holes drill down into a glowing grade shell';
+const webglOk = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
+
+// The hero's 3D tour. Desktop: drawn live (WebGL at the screen's own resolution, so the grade shell and holes stay
+// sharp, which a compressed video cannot do), loaded after the page so the headline and search paint first; the
+// poster shows until the first frame. Phones, or no WebGL: the looping video. Reduced motion: the poster.
+function HeroTour() {
+  const canvas = useRef(null);
+  const [mode, setMode] = useState('poster'); // poster | live | video
+  useEffect(() => {
+    if (reducedMotion()) return undefined;
+    if (!window.matchMedia?.('(min-width: 900px)').matches || !webglOk()) { setMode('video'); return undefined; }
+    let scene = null, gone = false;
+    const start = async () => {
+      try {
+        const mod = await import('../three-d/landing-scene.js');
+        await Promise.race([mod.loadTerrain().catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
+        if (gone) return;
+        let shown = false;
+        scene = mod.createLandingScene(canvas.current, { mode: 'loop', onFrame: () => { if (!shown && !gone) { shown = true; setMode('live'); } } });
+      } catch { if (!gone) setMode('video'); }
+    };
+    const kick = () => (window.requestIdleCallback ? window.requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 200));
+    if (document.readyState === 'complete') kick(); else window.addEventListener('load', kick, { once: true });
+    return () => { gone = true; window.removeEventListener('load', kick); scene?.dispose(); };
+  }, []);
+  if (mode === 'video') {
+    return <LoopVideo className="lm2-hero-video" src="/landing/hero-3d.mp4" srcHi="/landing/hero-3d-1920.mp4" poster="/landing/hero-3d.webp" width={960} height={666} label={HERO_LABEL} />;
+  }
+  return (
+    <>
+      <img className={`lm2-hero-video lm2-hero-poster${mode === 'live' ? ' is-hidden' : ''}`} src="/landing/hero-3d.webp" width="1440" height="1000" alt="" decoding="async" />
+      <canvas ref={canvas} className={`lm2-hero-video lm2-hero-canvas${mode === 'live' ? ' is-live' : ''}`} role="img" aria-label={HERO_LABEL} />
+    </>
+  );
+}
+
 // The 3D band: the /3d landing's tour, running live and a little faster than on /3d. The poster shows first; the
 // scene (three.js and the terrain, ~300 KB) loads only when the band comes near the screen, and never for reduced
 // motion or without WebGL, where the poster stays.
@@ -112,8 +149,8 @@ function BeforeAfter() {
   const [x, setX] = useState(50);
   return (
     <div className="lm2-ba" style={{ '--x': `${x}%` }}>
-      <img src="/landing/before-registry.webp" alt="Before: Dolly Varden Silver's 275 mineral claims as the BC Mineral Titles download gives them, one outline and number per claim" width="1600" height="1000" loading="lazy" decoding="async" />
-      <img className="lm2-ba-after" src="/companies-assets/DV-map.webp" alt="After: the same claims merged into one property on a relief map, with neighbouring holders, a BC locator and a legend" width="1600" height="1000" loading="lazy" decoding="async" />
+      <img src="/landing/before-registry.webp" alt="Before: Dolly Varden Silver's main claim block as the BC Mineral Titles download gives it, one outline and tenure number per claim" width="1600" height="1000" loading="lazy" decoding="async" />
+      <img className="lm2-ba-after" src="/landing/after-registry.webp" alt="After: the same claims merged into one property on a relief map, with neighbouring holders, a BC locator and a legend" width="1600" height="1000" loading="lazy" decoding="async" />
       <span className="lm2-ba-lab" style={{ left: 12 }}>BC Mineral Titles download</span>
       <span className="lm2-ba-lab" style={{ left: 'calc(var(--x) + 12px)' }}>Exploration Maps</span>
       <span className="lm2-ba-bar" aria-hidden="true" /><span className="lm2-ba-knob" aria-hidden="true">↔</span>
@@ -266,8 +303,7 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
               </p>
             </div>
             <div className="lm2-hero-visual">
-              <LoopVideo className="lm2-hero-video" src="/landing/hero-3d.mp4" srcHi="/landing/hero-3d-1920.mp4" poster="/landing/hero-3d.webp" width={960} height={666}
-                label="Live 3D tour of an illustrative deposit: the ground turns to glass and drill holes drill down into a glowing grade shell" />
+              <HeroTour />
               <a className="lm2-hero-tag" href="/3d" data-track="Hero: 3D tour"><b>Live 3D tour</b><span>Example Ridge · illustrative data</span></a>
             </div>
           </div>
@@ -346,8 +382,8 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
         <section className="lm2-band lm2-band-tight lm-reveal" data-section="before-after">
           <div className="lm2-inner lm2-split">
             <div>
-              <h2 className="lm2-h2">275 claims in.<br />One clear property map out.</h2>
-              <p className="lm2-intro">Dolly Varden Silver's claims exactly as BC Mineral Titles hands them over, and the same claims in Exploration Maps. Drag the handle to compare.</p>
+              <h2 className="lm2-h2">214 claim boxes in.<br />One clear property map out.</h2>
+              <p className="lm2-intro">Dolly Varden Silver's main claim block exactly as BC Mineral Titles hands it over, and the same claims in Exploration Maps. Drag the handle to compare.</p>
               <ul className="lm2-ticks">
                 <li>Claims merged into one property outline, not hundreds of boxes</li>
                 <li>Neighbouring holders, relief and a locator added for you</li>

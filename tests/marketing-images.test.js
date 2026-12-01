@@ -37,7 +37,7 @@ describe('marketing images', () => {
     expect(videos.map((m) => m[1])).toEqual(['/landing/hero-3d.mp4', '/gallery/3d-live-tour.mp4']);
     expect(statSync(pub('/landing/hero-3d.mp4')).size).toBeLessThanOrEqual(600 * KB);
     expect(statSync(pub('/landing/hero-3d-1920.mp4')).size).toBeLessThanOrEqual(1300 * KB); // large screens only (srcHi)
-    expect(statSync(pub('/gallery/3d-live-tour.mp4')).size).toBeLessThanOrEqual(400 * KB);
+    expect(statSync(pub('/gallery/3d-live-tour.mp4')).size).toBeLessThanOrEqual(900 * KB); // rendered at 2x for clean edges; lazy, below the fold
     for (const [, , poster] of videos) expect(statSync(pub(poster)).size, poster).toBeLessThanOrEqual(60 * KB);
     expect(src).toContain('preload="none"');
     expect(src).toContain('prefers-reduced-motion');

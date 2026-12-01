@@ -81,7 +81,7 @@ for (const width of [1440, 390]) {
     expect(await bg.evaluate((img) => img.currentSrc)).toContain('hero-valley');
     await expect(page.locator('.lm2-h1')).toBeVisible();
     await expect(page.locator('#lm-lookup-input')).toBeVisible();
-    await expect(page.locator('.lm2-hero-video')).toBeVisible();
+    await expect(page.locator('.lm2-hero-visual')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`hero-${width}.png`), fullPage: true });
   });
