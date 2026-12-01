@@ -13,7 +13,7 @@ import regionsNA from '../assets/regionsNA.json';
 import { resolveCalloutBoxes, panelObstacles, intersects, leaderEndpoint, arrowheadPoints, calloutLogoSize } from '../utils/calloutLayout';
 import { resolveScoredBoxes } from '../utils/calloutScorer.js';
 import { leaderGeometry, leaderTangentFrom, leaderSvgD, anchorMark } from '../../shared/leaderGeometry.js';
-import dissolveGeo from '@turf/dissolve';
+import { dissolvePolygons } from '../utils/layerGeometry.js';
 import { exportCreditLines } from '../utils/claimProvenance';
 import { referenceOverlayCredits } from '../utils/referenceOverlayCredits.js';
 import { featureKey, visibleGeojson } from '../utils/featureIdentity.js';
@@ -2669,8 +2669,8 @@ export function getLayerGeojson(layer) {
   if (!canDissolve(layer) || layer.type === 'line' || layer.role === 'drillholes') return source;
   try {
     const fc = source.type === 'FeatureCollection' ? source : { type: 'FeatureCollection', features: [source] };
-    const dissolved = dissolveGeo(fc);
-    if (dissolved?.features?.length) return dissolved;
+    const dissolved = dissolvePolygons(fc);
+    if (dissolved) return dissolved;
   } catch (_) {}
   return source;
 }

@@ -32,14 +32,14 @@ const COMPANY_PAGES = [
 
 // Map types. Each tile opens a real, style-matched demo project (src/assets/galleryDemos.js) or the claim search.
 const MAP_TYPES = [
-  { id: 'hero', title: 'Exploration & drill', desc: 'For your news release', img: '/gallery/hero-exploration.webp', w: 870, h: 653,
-    alt: 'Exploration map with bedrock geology, classified soil samples, drill collars and target callouts' },
-  { id: 'district', title: 'Property & neighbours', desc: 'Neighbouring holders, side by side', img: '/gallery/stewart-district-tile.webp', w: 1200, h: 800,
-    alt: 'District map of claim holders around Stewart, British Columbia, each in its own colour' },
-  { id: 'regional', title: 'Investor map', desc: 'For decks and the website', img: '/gallery/dark.webp', w: 640, h: 400,
-    alt: 'Investor overview map with targets, collars and a location map' },
-  { id: 'target', title: 'Technical report', desc: 'UTM ticks, title block, QP sign-off', img: '/gallery/studio-fig2.webp', w: 640, h: 427,
-    alt: 'Technical figure with a title card, UTM ticks, targets and drilling' },
+  { id: 'hero', title: 'Exploration & drill', desc: 'For your news release', img: '/landing/tiles/exploration-drill.webp', w: 1200, h: 705,
+    alt: 'Exploration map with bedrock geology, classed soil samples, drill collars and intercept callouts' },
+  { id: 'district', title: 'Property & neighbours', desc: 'Neighbouring holders, side by side', img: '/landing/tiles/property-neighbours.webp', w: 1200, h: 705,
+    alt: 'District map of the claim holders around Stewart, British Columbia, each in its own colour' },
+  { id: 'drill_plan', title: 'Investor map', desc: 'For decks and the website', img: '/landing/tiles/investor.webp', w: 1200, h: 705,
+    alt: 'Investor map on satellite imagery with the property, drill collars and intercept callouts' },
+  { id: 'technical', title: 'Technical report', desc: 'Title block, UTM grid, QP field', img: '/landing/tiles/technical-report.webp', w: 1200, h: 705,
+    alt: 'Technical report figure with a UTM frame, grouped legend and a title block with scale, projection and qualified person' },
 ];
 
 // "Try it now": ChatGPT and Claude accept a prompt in the URL; Gemini has no such link, so the prompt is copied.
@@ -61,8 +61,10 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.
 
 // A muted loop that loads nothing until it is near the screen, plays only while visible, and stays on its poster for
 // reduced motion.
-function LoopVideo({ src, poster, className, label, width, height }) {
+// srcHi: a sharper encode for large or high-density screens (window width x pixel ratio of 1400 or more).
+function LoopVideo({ src, srcHi, poster, className, label, width, height }) {
   const ref = useRef(null);
+  const [file] = useState(() => (srcHi && typeof window !== 'undefined' && window.innerWidth * (window.devicePixelRatio || 1) >= 1400 ? srcHi : src));
   useEffect(() => {
     const v = ref.current;
     if (!v || typeof IntersectionObserver === 'undefined' || reducedMotion()) return undefined;
@@ -70,17 +72,50 @@ function LoopVideo({ src, poster, className, label, width, height }) {
     io.observe(v);
     return () => io.disconnect();
   }, []);
-  return <video ref={ref} className={className} src={src} poster={poster} width={width} height={height} muted loop playsInline preload="none" aria-label={label} />;
+  return <video ref={ref} className={className} src={file} poster={poster} width={width} height={height} muted loop playsInline preload="none" aria-label={label} />;
+}
+
+// The 3D band: the /3d landing's tour, running live and a little faster than on /3d. The poster shows first; the
+// scene (three.js and the terrain, ~300 KB) loads only when the band comes near the screen, and never for reduced
+// motion or without WebGL, where the poster stays.
+function LiveTour() {
+  const box = useRef(null), canvas = useRef(null);
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || reducedMotion() || typeof IntersectionObserver === 'undefined') return undefined;
+    let scene = null, gone = false;
+    const io = new IntersectionObserver(async ([e]) => {
+      if (!e.isIntersecting || scene) return;
+      io.disconnect();
+      try {
+        const mod = await import('../three-d/landing-scene.js');
+        await Promise.race([mod.loadTerrain().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+        if (gone) return;
+        let shown = false;
+        scene = mod.createLandingScene(canvas.current, { mode: 'hero', speed: 1.6, offset: false, zoom: 1.12, onFrame: () => { if (!shown && !gone) { shown = true; setLive(true); } } });
+      } catch { /* no WebGL: the poster stays */ }
+    }, { rootMargin: '300px 0px' });
+    io.observe(el);
+    return () => { gone = true; io.disconnect(); scene?.dispose(); };
+  }, []);
+  return (
+    <div className={`lm2-3d-media lm2-live${live ? ' is-live' : ''}`} ref={box} data-track="3D band: live tour">
+      <img src="/3d/landing-poster.webp" alt="3D block model with drill holes coloured by grade inside a glowing grade shell" width="1600" height="1000" loading="lazy" decoding="async" />
+      <canvas ref={canvas} aria-hidden="true" />
+      <span className="lm2-live-tag">Live 3D tour · drag to look around</span>
+    </div>
+  );
 }
 
 function BeforeAfter() {
   const [x, setX] = useState(50);
   return (
     <div className="lm2-ba" style={{ '--x': `${x}%` }}>
-      <img src="/gallery/ba-before.webp" alt="Before: a raw claims outline exported from a registry on a topographic base" width="1280" height="853" loading="lazy" decoding="async" />
-      <img className="lm2-ba-after" src="/gallery/ba-after.webp" alt="After: the same claims as a finished map on satellite with targets, callouts and a locator" width="1280" height="853" loading="lazy" decoding="async" />
-      <span className="lm2-ba-lab" style={{ left: 12 }}>Registry export</span>
-      <span className="lm2-ba-lab" style={{ right: 12 }}>Exploration Maps</span>
+      <img src="/landing/before-registry.webp" alt="Before: Dolly Varden Silver's 275 mineral claims as the BC Mineral Titles download gives them, one outline and number per claim" width="1600" height="1000" loading="lazy" decoding="async" />
+      <img className="lm2-ba-after" src="/companies-assets/DV-map.webp" alt="After: the same claims merged into one property on a relief map, with neighbouring holders, a BC locator and a legend" width="1600" height="1000" loading="lazy" decoding="async" />
+      <span className="lm2-ba-lab" style={{ left: 12 }}>BC Mineral Titles download</span>
+      <span className="lm2-ba-lab" style={{ left: 'calc(var(--x) + 12px)' }}>Exploration Maps</span>
       <span className="lm2-ba-bar" aria-hidden="true" /><span className="lm2-ba-knob" aria-hidden="true">↔</span>
       <input type="range" min="0" max="100" value={x} onChange={(e) => setX(+e.target.value)} aria-label="Compare the registry export with the finished map" />
     </div>
@@ -231,7 +266,7 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
               </p>
             </div>
             <div className="lm2-hero-visual">
-              <LoopVideo className="lm2-hero-video" src="/landing/hero-3d.mp4" poster="/landing/hero-3d.webp" width={960} height={666}
+              <LoopVideo className="lm2-hero-video" src="/landing/hero-3d.mp4" srcHi="/landing/hero-3d-1920.mp4" poster="/landing/hero-3d.webp" width={960} height={666}
                 label="Live 3D tour of an illustrative deposit: the ground turns to glass and drill holes drill down into a glowing grade shell" />
               <a className="lm2-hero-tag" href="/3d" data-track="Hero: 3D tour"><b>Live 3D tour</b><span>Example Ridge · illustrative data</span></a>
             </div>
@@ -293,7 +328,7 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
             </div>
             <div className="lm2-bento">
               <a className="lm2-tile lm2-tile-big" href="/3d?landing=1" data-track="Map type: 3D drill tour">
-                <LoopVideo src="/gallery/3d-live-tour.mp4" poster="/gallery/3d-live-tour.jpg" width={720} height={480}
+                <LoopVideo src="/gallery/3d-live-tour.mp4" poster="/gallery/3d-live-tour.jpg" width={1080} height={720}
                   label="3D tour clip: holes drill down into the deposit" />
                 <span className="lm2-lbl"><b>3D drill tour</b><small>Holes drill down as the ground turns to glass. Embed it on your project page.</small></span>
               </a>
@@ -311,13 +346,14 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
         <section className="lm2-band lm2-band-tight lm-reveal" data-section="before-after">
           <div className="lm2-inner lm2-split">
             <div>
-              <h2 className="lm2-h2">From a registry download to a release figure.</h2>
-              <p className="lm2-intro">Same claims, same afternoon. Drag the handle to compare.</p>
+              <h2 className="lm2-h2">275 claims in.<br />One clear property map out.</h2>
+              <p className="lm2-intro">Dolly Varden Silver's claims exactly as BC Mineral Titles hands them over, and the same claims in Exploration Maps. Drag the handle to compare.</p>
               <ul className="lm2-ticks">
-                <li>Claims straight from the official registry, with the fetch date on the map</li>
-                <li>Your logo, colours and fonts from a saved brand kit</li>
-                <li>PNG, SVG and PDF sized for slides, releases and print</li>
+                <li>Claims merged into one property outline, not hundreds of boxes</li>
+                <li>Neighbouring holders, relief and a locator added for you</li>
+                <li>The registry and fetch date on every map</li>
               </ul>
+              <button type="button" className="lm-btn lm-btn-primary lm2-mt" onClick={() => { document.getElementById('lm-lookup-input')?.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} data-track="Before/after: Map a company">Map a company's claims</button>
             </div>
             <BeforeAfter />
           </div>
@@ -326,9 +362,7 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
         {/* ── 3D ──────────────────────────────────────────────────── */}
         <section className="lm2-dark lm-reveal" id="three-d" data-section="3d">
           <div className="lm2-inner lm2-split lm2-split-media">
-            <a className="lm2-3d-media" href="/3d" data-track="3D band: image">
-              <img src="/3d/landing-poster.webp" alt="3D block model with drill holes coloured by grade inside a glowing grade shell" width="1600" height="1000" loading="lazy" decoding="async" />
-            </a>
+            <LiveTour />
             <div>
               <h2 className="lm2-h2">Put investors inside your drill program.</h2>
               <p className="lm2-intro">Upload collars, surveys and assays. The holes drill down as the ground turns to glass.</p>
@@ -337,7 +371,7 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
                 <li>Release figures and a cross-section A–A′ from the same data</li>
                 <li>Three steps: add data, pick a look, publish</li>
               </ul>
-              <a className="lm-btn lm-btn-primary lm2-mt" href="/3d" data-track="3D band: See the 3D tour">See the 3D tour</a>
+              <a className="lm-btn lm-btn-primary lm2-mt" href="/3d?landing=1" data-track="3D band: See the 3D tour">See the 3D tour</a>
             </div>
           </div>
         </section>

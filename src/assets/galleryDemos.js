@@ -250,6 +250,19 @@ export const GALLERY_DEMOS = {
 
   // Bedrock Geology — one polygon file coloured by unit, the claims and
   // targets over it, on a light base with the UTM frame.
+  // Technical report: the target map as an NI 43-101 style figure (the app's technical template: title strip,
+  // UTM frame, grouped legend, standalone notes), the same layers and callouts as Target Generation.
+  technical: {
+    title: TITLE, subtitle: 'Soil Geochemistry and Drill Targets',
+    layout: brand({ basemap: 'hillshade', mode: 'target_anomaly', templateId: 'ni_43101_technical', themeId: 'ni_43101',
+      technicalReportVersion: 1, mapUse: 'standalone', legendFit: true,
+      qpName: 'Example figure — not signed off', figureNumber: '7-2', figureRevision: 'A', companyName: 'Aurora Ridge Minerals (fictional)', legendGrouped: true, legendTitle: 'Legend',
+      showCoordinateFrame: true, showProjectionLabel: true, projectionName: 'NAD83 / UTM Zone 9N',
+      exportSettings: { filename: 'cedar-ridge-technical-figure', pixelRatio: 2 } }),
+    layers: null,
+    callouts: null,
+  },
+
   geology: {
     title: TITLE, subtitle: 'Bedrock Geology & Target Areas',
     layout: brand({ basemap: 'light', mode: 'project_overview', footerEnabled: true, footerText: FOOTER,
@@ -325,3 +338,7 @@ export const GALLERY_DEMOS = {
     callouts: auroraCallouts,
   },
 };
+
+// The technical figure carries the Target Generation map's layers and callouts.
+GALLERY_DEMOS.technical.layers = GALLERY_DEMOS.target.layers;
+GALLERY_DEMOS.technical.callouts = GALLERY_DEMOS.target.callouts;

@@ -5,6 +5,20 @@ const NO_OVERRIDES = Object.freeze({});
 
 // Geometry and overrides are immutable in project state. Weak keys allow old
 // projects/undo snapshots to be collected without an unbounded global cache.
+// turf's dissolve takes Polygons only and throws on a MultiPolygon. Registry downloads mix the two (a claim in two
+// parts), and one such claim used to leave the whole layer undissolved, on the map and in exports. Split them first.
+// Returns the merged FeatureCollection, or null when there is nothing to merge or the merge fails.
+export function dissolvePolygons(fc) {
+  const features = (fc?.features || []).flatMap((f) => (f?.geometry?.type === 'MultiPolygon'
+    ? f.geometry.coordinates.map((coordinates) => ({ type: 'Feature', properties: f.properties || {}, geometry: { type: 'Polygon', coordinates } }))
+    : f?.geometry?.type === 'Polygon' ? [f] : []));
+  if (!features.length) return null;
+  try {
+    const result = dissolveGeo({ type: 'FeatureCollection', features });
+    return result?.features?.length ? result : null;
+  } catch { return null; }
+}
+
 export function createLayerGeometryCache() {
   const cache = new WeakMap();
   return (layer, { dissolve = false } = {}) => {
@@ -20,10 +34,7 @@ export function createLayerGeometryCache() {
     const fc = data.type === 'FeatureCollection' ? data : {
       type: 'FeatureCollection', features: data.type === 'Feature' ? [data] : [{ type: 'Feature', geometry: data, properties: {} }],
     };
-    try {
-      const result = dissolveGeo(fc);
-      entry.dissolved = result?.features?.length ? result : data;
-    } catch { entry.dissolved = data; }
+    entry.dissolved = dissolvePolygons(fc) || data;
     return entry.dissolved;
   };
 }

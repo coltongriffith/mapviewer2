@@ -33,9 +33,10 @@ describe('marketing images', () => {
 
   it('the homepage clips exist, are small, and load nothing until they are near the screen', () => {
     const src = read('src/components/LandingPage.jsx');
-    const videos = [...src.matchAll(/<LoopVideo[^>]*src="([^"]+)" poster="([^"]+)"/g)];
+    const videos = [...src.matchAll(/<LoopVideo[^>]*?\bsrc="([^"]+)"(?: srcHi="[^"]+")? poster="([^"]+)"/g)];
     expect(videos.map((m) => m[1])).toEqual(['/landing/hero-3d.mp4', '/gallery/3d-live-tour.mp4']);
     expect(statSync(pub('/landing/hero-3d.mp4')).size).toBeLessThanOrEqual(600 * KB);
+    expect(statSync(pub('/landing/hero-3d-1920.mp4')).size).toBeLessThanOrEqual(1300 * KB); // large screens only (srcHi)
     expect(statSync(pub('/gallery/3d-live-tour.mp4')).size).toBeLessThanOrEqual(400 * KB);
     for (const [, , poster] of videos) expect(statSync(pub(poster)).size, poster).toBeLessThanOrEqual(60 * KB);
     expect(src).toContain('preload="none"');
