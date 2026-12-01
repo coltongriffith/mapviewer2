@@ -168,6 +168,13 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
 .inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
 .inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+.make-map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid #d9e1e3;border-radius:14px;padding:14px;margin:28px 0;background:#fff}
+.make-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #e3e8ea}
+.make-map h2{font-size:1.15rem;margin:0 0 6px}
+.make-map p{margin:0 0 14px;font-size:0.95rem;color:#5f6e72}
+.make-map .inline-cta-btn{background:#c65322}
+.make-map .inline-cta-btn:hover{background:#e0662f}
+@media (max-width:720px){.make-map{grid-template-columns:minmax(0,1fr)}}
 /* Screenshot figure placeholder */
 .blog-figure{margin:22px 0}
 .blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
@@ -225,6 +232,11 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
   </div>
   <a class="inline-cta-btn" href="/?intent=claims&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-create-ni-43-101-compliant-map&amp;utm_content=top">Create my map →</a>
 </div>
+      <section class="make-map" aria-labelledby="make-map-title">
+  <img src="/landing/tiles/technical-report.webp" alt="The example technical report figure this guide builds, as it opens in Exploration Maps" width="1200" height="705" loading="lazy" decoding="async">
+  <div><h2 id="make-map-title">Make this map</h2><p>Open this technical report figure in the editor with every layer, legend and callout in place, then swap in your own claims and data.</p>
+  <a class="inline-cta-btn" href="/?demo=technical&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-create-ni-43-101-compliant-map&amp;utm_content=make-this-map">Open this map →</a></div>
+</section>
       <h2>What this guide does not claim</h2><p>That qualification is not throat-clearing. A map produced in any tool can fail a review for reasons that have nothing to do with the tool — a missing datum statement, an unlabelled figure, a scale that contradicts the text.</p><div class="note-box"><strong class="box-title">Software cannot make a figure NI 43-101 compliant</strong><div>National Instrument 43-101 is a Canadian Securities Administrators instrument governing disclosure of scientific and technical information about mineral projects. It applies to the disclosure and to the technical report, and responsibility for meeting it rests with the issuer and the qualified person — not with a mapping tool. This guide covers figure conventions that are widely expected in technical reports. Consult the current instrument and companion policy, and your QP, for what your report actually requires: <a href="https://www.osc.ca/en/securities-law/instruments-rules-policies/4/43-101" rel="nofollow noopener" target="_blank">NI 43-101 on the OSC site</a>.</div></div>
 <h2>The standard figure checklist</h2><p>Technical report figures follow strong conventions. Before any map goes to your QP, it should carry:</p><ul class="checklist"><li>Title block: project name, figure title, figure number</li><li>Company name and map date (effective date of the data)</li><li>Scale bar (true ground distance) and north arrow</li><li>Legend covering every symbol and line style on the figure</li><li>Location/index inset so the reader can place the map</li><li>Data sources (e.g. 'Claim boundaries: BC Mineral Titles Online, retrieved 2026-07-06')</li><li>Legible styling in print: no reliance on subtle colour differences</li></ul>
 <h2>Where each element lives in Exploration Maps</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>Requirement</th><th>Where</th><th>Notes</th></tr></thead><tbody><tr><td>Title, company, date</td><td>Title block (Design section)</td><td>Shows project, subtitle, and date; add figure number to the title text</td></tr><tr><td>Scale bar / north arrow</td><td>Design section toggles</td><td>True-distance scale bar; corner-assignable</td></tr><tr><td>Legend</td><td>Per-layer legend settings</td><td>Every visible layer can carry a legend entry — audit before export</td></tr><tr><td>Location inset</td><td>Inset map (Design section)</td><td>Province/state inset places the property automatically</td></tr><tr><td>Source &amp; datum note</td><td>Footer text</td><td>E.g. 'WGS84 / Web Mercator. Claims: MTO, 2026-07-06. Not an official tenure record.'</td></tr><tr><td>Print quality</td><td>Export settings</td><td>PDF, Letter/A4, pixel ratio 3×</td></tr></tbody></table></div>

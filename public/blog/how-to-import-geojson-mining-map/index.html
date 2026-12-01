@@ -168,6 +168,13 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
 .inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
 .inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+.make-map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid #d9e1e3;border-radius:14px;padding:14px;margin:28px 0;background:#fff}
+.make-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #e3e8ea}
+.make-map h2{font-size:1.15rem;margin:0 0 6px}
+.make-map p{margin:0 0 14px;font-size:0.95rem;color:#5f6e72}
+.make-map .inline-cta-btn{background:#c65322}
+.make-map .inline-cta-btn:hover{background:#e0662f}
+@media (max-width:720px){.make-map{grid-template-columns:minmax(0,1fr)}}
 /* Screenshot figure placeholder */
 .blog-figure{margin:22px 0}
 .blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
@@ -225,6 +232,7 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
   </div>
   <a class="inline-cta-btn" href="/?intent=claims-upload&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-import-geojson-mining-map&amp;utm_content=top">Upload my data →</a>
 </div>
+      
       <h2>Choose the file you already have</h2><p>You do not need to convert a Shapefile or KML just to open it in Exploration Maps. Keep a copy of your original data and use the corresponding import path below.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>File</th><th>What to supply</th><th>Coordinate handling</th></tr></thead><tbody><tr><td>GeoJSON / JSON</td><td>A FeatureCollection with geometry and properties</td><td>Use WGS84 longitude, latitude (EPSG:4326).</td></tr><tr><td>Zipped Shapefile</td><td>Matching .shp, .shx, .dbf and .prj files in one .zip</td><td>The .prj supplies the source projection for conversion.</td></tr><tr><td>KML / KMZ</td><td>Upload the .kml or compressed .kmz directly</td><td>KML uses geographic longitude/latitude.</td></tr><tr><td>CSV</td><td>A header row and a coordinate pair for each point</td><td>Use WGS84 decimal degrees; convert projected eastings/northings first.</td></tr></tbody></table></div>
 <h2>Try a boundary with a known result</h2><p>This sample contains 161 fictional claim cells near 55.45° N, 127.20° W. It is the boundary used in the Claims gallery example below. It is not an actual title record.</p><p><a href="/examples/cedar-ridge-claims.geojson" download>Download the Cedar Ridge GeoJSON boundary</a> · <a href="/examples/README.txt">Read the sample notes</a></p><figure class="blog-figure"><img src="/gallery/claims.webp" alt="Cedar Ridge demonstration claim boundary with a legend, scale bar and location inset" width="640" height="400" srcset="/gallery/claims.webp 640w, /gallery/claims@2x.webp 1000w" sizes="(max-width: 768px) calc(100vw - 48px), 724px" decoding="async" loading="lazy"><figcaption>Finished Claims gallery example using the downloadable Cedar Ridge boundary. Fictional demonstration data; styling is configured separately from the file.</figcaption></figure>
 <h2>Import and check the location</h2><p>Open the upload workflow, select the file, and review the feature preview. Click Add to map, then wait for the map to fit its bounds. The sample should form a compact block in northwestern British Columbia. For your own file, compare the position with a known coordinate or landmark before styling it. Attributes remain available as feature properties.</p>

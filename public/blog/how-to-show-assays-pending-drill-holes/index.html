@@ -168,6 +168,13 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
 .inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
 .inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+.make-map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid #d9e1e3;border-radius:14px;padding:14px;margin:28px 0;background:#fff}
+.make-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #e3e8ea}
+.make-map h2{font-size:1.15rem;margin:0 0 6px}
+.make-map p{margin:0 0 14px;font-size:0.95rem;color:#5f6e72}
+.make-map .inline-cta-btn{background:#c65322}
+.make-map .inline-cta-btn:hover{background:#e0662f}
+@media (max-width:720px){.make-map{grid-template-columns:minmax(0,1fr)}}
 /* Screenshot figure placeholder */
 .blog-figure{margin:22px 0}
 .blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
@@ -225,6 +232,7 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
   </div>
   <a class="inline-cta-btn" href="/3d?utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-show-assays-pending-drill-holes&amp;utm_content=top">Open Exploration Maps 3D →</a>
 </div>
+      
       <h2>Why pending holes belong on the figure</h2><p>Programs report in batches. A release may cover eight holes while six more are at the lab. Leaving those six off the figure makes the program look smaller than it is, or, worse, makes the reported holes look selected. Drawing them without a label is no better: a plain grey trace sits in the same colour as low-grade core, so a reader sees six barren holes. The fix is a label on each one.</p><div class="verify-box"><strong class="box-title">Not legal advice: consult your QP</strong><div>This guide covers how to make a figure clear. It is not legal or regulatory advice and does not interpret NI 43-101 or any other disclosure rule. The issuer and its Qualified Person decide what results may be shown, how they are described, and what a figure must state. Have the QP review the final figure.</div></div>
 <h2>Four states a hole can be in</h2><p>Each state needs to look different from the others. The main error is drawing pending and unsampled holes in the same way as low-grade results.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>State</th><th>What to draw</th><th>Label</th></tr></thead><tbody><tr><td>Reported</td><td>Trace coloured by grade, callout for headline intervals</td><td>Hole ID; intercept as length @ grade from depth</td></tr><tr><td>Drilled, assays pending</td><td>Trace drawn, not coloured as grade</td><td>&quot;Assays pending&quot; along the hole</td></tr><tr><td>Drilled, not sampled or abandoned</td><td>Trace drawn</td><td>A short note such as &quot;not sampled&quot; or &quot;abandoned at 85 m&quot;</td></tr><tr><td>Planned</td><td>Usually a collar symbol or dashed trace on plans only</td><td>&quot;Planned&quot;, kept visually distinct from drilled holes</td></tr></tbody></table></div>
 <h2>Provisional collar positions</h2><p>Collars located by handheld GPS, or projected from a planned position, are often surveyed properly later. Until then, a figure that draws them the same as surveyed collars overstates the precision. Draw them visibly differently and say so in the legend. In Exploration Maps 3D, a hole whose collar status or flags say provisional, projected, approximate, unverified, unsurveyed, hand-held or uncertain is drawn dashed and fainter, and the legend adds &quot;Provisional position&quot;. You can also switch the flag on or off per hole.</p>

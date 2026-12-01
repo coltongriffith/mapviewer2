@@ -168,6 +168,13 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
 .inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
 .inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+.make-map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid #d9e1e3;border-radius:14px;padding:14px;margin:28px 0;background:#fff}
+.make-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #e3e8ea}
+.make-map h2{font-size:1.15rem;margin:0 0 6px}
+.make-map p{margin:0 0 14px;font-size:0.95rem;color:#5f6e72}
+.make-map .inline-cta-btn{background:#c65322}
+.make-map .inline-cta-btn:hover{background:#e0662f}
+@media (max-width:720px){.make-map{grid-template-columns:minmax(0,1fr)}}
 /* Screenshot figure placeholder */
 .blog-figure{margin:22px 0}
 .blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
@@ -225,6 +232,7 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
   </div>
   <a class="inline-cta-btn" href="/?intent=claims-upload&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=exploration-mapping-file-types-shapefile-kml-geojson-csv&amp;utm_content=top">Upload my data →</a>
 </div>
+      
       <h2>Quick reference</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>Format</th><th>Extensions</th><th>Best for</th><th>Watch out for</th></tr></thead><tbody><tr><td>Shapefile</td><td>.shp + .dbf + .shx + .prj</td><td>Claims/target boundaries from GIS and registries</td><td>It's 4+ files — a missing .prj loses the projection</td></tr><tr><td>GeoJSON</td><td>.geojson / .json</td><td>Everything — the cleanest interchange format</td><td>Large files can be slow; simplify heavy geometry</td></tr><tr><td>KML/KMZ</td><td>.kml / .kmz</td><td>Google Earth sketches, some registry exports</td><td>Styling is discarded on import; geometry survives</td></tr><tr><td>CSV</td><td>.csv</td><td>Drill collars, samples — any point list</td><td>Coordinate column naming and UTM vs lat/long</td></tr></tbody></table></div>
 <h2>Shapefile — the GIS incumbent</h2><p>Decades old and still what most registries and consultants hand over. A 'shapefile' is really a bundle: .shp (geometry), .dbf (attributes), .shx (index), .prj (projection). Keep the set together — especially the .prj, without which no tool can know where your data belongs. Convert to GeoJSON at mapshaper.org (drag the whole set or a .zip in, export GeoJSON) for the smoothest import.</p>
 <h2>GeoJSON — ask for this one</h2><p>One text file, human-readable, no companion files to lose, imports directly. When a consultant or data room asks what format you want, say GeoJSON in WGS84. Its only weakness is bulk — survey-grade boundaries carry more vertices than a presentation map needs, and mapshaper's Simplify fixes that in seconds.</p>

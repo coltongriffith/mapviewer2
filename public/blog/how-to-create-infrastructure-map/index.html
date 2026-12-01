@@ -168,6 +168,13 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
 .inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
 .inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+.make-map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid #d9e1e3;border-radius:14px;padding:14px;margin:28px 0;background:#fff}
+.make-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #e3e8ea}
+.make-map h2{font-size:1.15rem;margin:0 0 6px}
+.make-map p{margin:0 0 14px;font-size:0.95rem;color:#5f6e72}
+.make-map .inline-cta-btn{background:#c65322}
+.make-map .inline-cta-btn:hover{background:#e0662f}
+@media (max-width:720px){.make-map{grid-template-columns:minmax(0,1fr)}}
 /* Screenshot figure placeholder */
 .blog-figure{margin:22px 0}
 .blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
@@ -225,6 +232,7 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
   </div>
   <a class="inline-cta-btn" href="/?intent=claims&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-create-infrastructure-map&amp;utm_content=top">Create my map →</a>
 </div>
+      
       <h2>What you need</h2><ul class="checklist"><li>Property/claims boundary</li><li>Infrastructure line data — roads, powerlines, rail (government open-data portals publish these for most jurisdictions)</li><li>Point locations for facilities: towns, ports, mills, airstrips, camps</li><li>The distances that matter to your story (to power, to port, to labour)</li></ul>
 <h2>Build the map</h2><ul><li>Import the property boundary (Claims role)</li><li>Import each infrastructure type as its own layer — separate layers mean separate legend entries and independent styling</li><li>Style lines by type: solid for existing roads, dashed for proposed routes; distinct colours for power vs rail</li><li>Add facility points with labels (port, mill, town names)</li><li>Choose the Topographic basemap — terrain context explains why routes go where they go</li><li>Add distance rings from key infrastructure (e.g. '35 km from grid power')</li><li>Title block, legend, scale bar, north arrow — then export</li></ul>
 <h2>Layer sources and styling</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>Feature</th><th>Typical source</th><th>Style</th></tr></thead><tbody><tr><td>Roads</td><td>Provincial/state open-data road network</td><td>Solid line, neutral grey/brown</td></tr><tr><td>Powerlines</td><td>Utility or government GIS portals</td><td>Distinct colour (e.g. orange), medium weight</td></tr><tr><td>Rail</td><td>National rail network datasets</td><td>Dark solid line</td></tr><tr><td>Proposed routes</td><td>Your engineering sketch</td><td>Dashed — never solid</td></tr><tr><td>Facilities</td><td>Manually placed points</td><td>Labelled markers, kept sparse</td></tr></tbody></table></div>

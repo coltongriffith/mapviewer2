@@ -747,7 +747,7 @@ describe('the 3D and Teams launch guides', () => {
     for (const slug of NEW) {
       const html = pages.get(`/blog/${slug}/`);
       for (const [, src] of html.matchAll(/<img[^>]+src="([^"]+)"/g)) {
-        expect(src, `${slug} uses an image outside the sample renders and gallery`).toMatch(/^\/(blog-img\/3d|gallery)\//);
+        expect(src, `${slug} uses an image outside the sample renders and gallery`).toMatch(/^\/(blog-img\/3d|gallery|landing\/tiles|3d)\//); // fictional sample renders and demo screenshots
         expect(existsSync(join(ROOT, 'public', src)), `${src} is missing`).toBe(true);
       }
     }

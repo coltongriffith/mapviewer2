@@ -168,6 +168,13 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
 .inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
 .inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+.make-map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid #d9e1e3;border-radius:14px;padding:14px;margin:28px 0;background:#fff}
+.make-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #e3e8ea}
+.make-map h2{font-size:1.15rem;margin:0 0 6px}
+.make-map p{margin:0 0 14px;font-size:0.95rem;color:#5f6e72}
+.make-map .inline-cta-btn{background:#c65322}
+.make-map .inline-cta-btn:hover{background:#e0662f}
+@media (max-width:720px){.make-map{grid-template-columns:minmax(0,1fr)}}
 /* Screenshot figure placeholder */
 .blog-figure{margin:22px 0}
 .blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
@@ -225,6 +232,11 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
   </div>
   <a class="inline-cta-btn" href="/?intent=claims&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-make-a-professional-exploration-map&amp;utm_content=top">Create my map →</a>
 </div>
+      <section class="make-map" aria-labelledby="make-map-title">
+  <img src="/landing/tiles/exploration-drill.webp" alt="The example exploration map this guide builds, as it opens in Exploration Maps" width="1200" height="705" loading="lazy" decoding="async">
+  <div><h2 id="make-map-title">Make this map</h2><p>Open this exploration map in the editor with every layer, legend and callout in place, then swap in your own claims and data.</p>
+  <a class="inline-cta-btn" href="/?demo=hero&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-make-a-professional-exploration-map&amp;utm_content=make-this-map">Open this map →</a></div>
+</section>
       <h2>What separates a figure from an illustration</h2><p>A map without a scale bar and a north arrow is an illustration. Reviewers of technical reports expect both on every figure, and investors read their presence as competence without consciously noticing them. The same is true of a legend that names every layer and a title block that says what the project is and when the map was made. None of this is difficult — it is just easy to forget under deadline, and its absence is the first thing an experienced reader notices.</p>
 <h2>Choose the basemap by where the map is going</h2><p>The basemap is the single biggest decision, and it should be made by output rather than by taste.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Basemap</th><th>Use it for</th><th>Why</th></tr></thead><tbody><tr><td>Light</td><td>Technical reports, permitting, regulatory filings</td><td>Neutral grey canvas keeps claim boundaries, collars and labels legible, and survives photocopying and greyscale printing</td></tr><tr><td>Satellite</td><td>Investor presentations, location maps</td><td>Answers 'how remote is this?' and 'is there access?' before anyone asks. Pair with light-coloured layer strokes</td></tr><tr><td>Topographic</td><td>Access, infrastructure, drill planning</td><td>Contours and elevation shading carry the story when it is physical — road access, pad locations, powerline routes</td></tr><tr><td>Dark</td><td>Website heroes, social posts, on-screen dashboards</td><td>High contrast makes coloured layers glow on screen. Do not print it</td></tr></tbody></table></div>
 <h2>Add context, then get out of the way</h2><p>Two overlays sharpen almost any exploration map: the Context overlay (roads, water bodies and towns) and Reference Labels (place names that orient a reader instantly). Drop the context opacity to roughly 40–60% so your own data stays dominant. The failure mode here is enthusiasm — a map carrying every available layer at full strength communicates less than one carrying three.</p><figure class="blog-figure"><img src="/blog-img/layer-claims-role.png" alt="Exploration map with claim boundaries over a satellite basemap, context overlay at reduced opacity" width="562" height="914"  decoding="async" loading="lazy"><figcaption>Context at reduced opacity: enough to orient, not enough to compete</figcaption></figure>

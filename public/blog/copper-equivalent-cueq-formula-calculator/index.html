@@ -168,6 +168,13 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
 .inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
 .inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+.make-map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid #d9e1e3;border-radius:14px;padding:14px;margin:28px 0;background:#fff}
+.make-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #e3e8ea}
+.make-map h2{font-size:1.15rem;margin:0 0 6px}
+.make-map p{margin:0 0 14px;font-size:0.95rem;color:#5f6e72}
+.make-map .inline-cta-btn{background:#c65322}
+.make-map .inline-cta-btn:hover{background:#e0662f}
+@media (max-width:720px){.make-map{grid-template-columns:minmax(0,1fr)}}
 /* Screenshot figure placeholder */
 .blog-figure{margin:22px 0}
 .blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
@@ -227,6 +234,7 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
   </div>
   <a class="inline-cta-btn" href="/3d?utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=copper-equivalent-cueq-formula-calculator&amp;utm_content=top">Open Exploration Maps 3D →</a>
 </div>
+      
       <h2>What a copper equivalent grade is for</h2><p>Porphyry and other polymetallic deposits carry value in more than one metal. A copper equivalent (CuEq) grade expresses the gold, silver, molybdenum or zinc in an interval as the amount of copper that would be worth the same, so a single number can rank intervals, colour a drill figure or summarise a hole. It is a convenience for comparison. It is not an assay, and it is only as good as the prices and recoveries chosen, which is why readers expect to see them next to the number.</p>
 <h2 id="the-formula">The formula</h2><p>Work out what one unit of each metal's grade is worth per tonne at its price, multiply by its recovery, and divide by the same figure for 1% copper. That ratio is the metal's factor. Then add each metal's grade multiplied by its factor to the copper grade.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody><tr><td>CuEq</td><td>Cu + F(Au) × Au + F(Ag) × Ag + F(Mo) × Mo + …</td></tr><tr><td>F(metal)</td><td>(value per tonne of one grade unit of the metal × its recovery) ÷ (value per tonne of 1% Cu × copper recovery)</td></tr><tr><td>Value of 1% Cu</td><td>22.0462 lb per tonne × copper price in US$/lb</td></tr><tr><td>Value of 1 g/t Au or Ag</td><td>(1 ÷ 31.1035) troy oz per tonne × price in US$/oz</td></tr><tr><td>Recovery</td><td>Expected metallurgical recovery as a fraction, or 100% for an in-situ equivalent</td></tr></tbody></table></div>
 <h2>Unit conversions that trip people up</h2><p>Most CuEq mistakes are unit mistakes. Base metals are priced per pound and reported in percent; precious metals are priced per troy ounce and reported in grams per tonne. The conversions below are the whole trick.</p><p>A troy ounce is 31.1035 g, not the 28.35 g avoirdupois ounce. Using the wrong one inflates a gold factor by about 10%. A pound is 453.592 g, which is where 22.0462 lb per tonne for each 1% comes from (10,000 g ÷ 453.592 g). Example prices here are illustrative; use the prices your QP has approved.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Grade</th><th>Per tonne</th><th>Value at an example price</th></tr></thead><tbody><tr><td>1% Cu</td><td>10,000 g = 22.0462 lb</td><td>US$99.21 at US$4.50/lb</td></tr><tr><td>1 g/t Au</td><td>0.032151 troy oz</td><td>US$96.45 at US$3,000/oz</td></tr><tr><td>1 g/t Ag</td><td>0.032151 troy oz</td><td>US$1.13 at US$35/oz</td></tr><tr><td>1% Mo</td><td>22.0462 lb</td><td>US$440.92 at US$20/lb</td></tr><tr><td>1 ppm</td><td>1 g/t</td><td>Same as g/t</td></tr><tr><td>1 ppb</td><td>0.001 g/t</td><td>One thousandth of g/t</td></tr></tbody></table></div>

@@ -168,6 +168,13 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
 .inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
 .inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+.make-map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid #d9e1e3;border-radius:14px;padding:14px;margin:28px 0;background:#fff}
+.make-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #e3e8ea}
+.make-map h2{font-size:1.15rem;margin:0 0 6px}
+.make-map p{margin:0 0 14px;font-size:0.95rem;color:#5f6e72}
+.make-map .inline-cta-btn{background:#c65322}
+.make-map .inline-cta-btn:hover{background:#e0662f}
+@media (max-width:720px){.make-map{grid-template-columns:minmax(0,1fr)}}
 /* Screenshot figure placeholder */
 .blog-figure{margin:22px 0}
 .blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
@@ -225,6 +232,7 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
   </div>
   <a class="inline-cta-btn" href="/tenure-monitor?utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-track-bc-mineral-claim-good-to-dates&amp;utm_content=top">Monitor my claims →</a>
 </div>
+      
       <h2>The problem with the spreadsheet</h2><p>Most junior explorers track good-to-dates in a spreadsheet somebody built years ago. It works until one of four things happens: the person who maintained it leaves, a good-to-date moves and nobody re-enters it, a claim is transferred and the row goes stale, or the reminder was a calendar entry that got dismissed on a busy morning. Every one of those is a normal week at a small company, and the cost of the failure is not a missed meeting — it is ground.</p>
 <h2>What a good-to-date is</h2><p>The good-to-date is the date by which a British Columbia mineral claim must be maintained to stay in good standing. Maintenance means recorded assessment work, or a cash payment in lieu of work, filed through Mineral Titles Online. Miss it and the claim can forfeit, and the ground becomes open.</p><p>It is published as a date, not a timestamp, and Exploration Maps treats it that way — days remaining are counted in Pacific time, because a British Columbia deadline is a British Columbia deadline wherever you are reading from. Checking your claims at breakfast in London still shows you the province's date.</p>
 <h2>What moves a good-to-date</h2><p>All of those happen in MTO. The consequence for tracking is that a good-to-date is not a fixed annual date you can put in a calendar once — it moves, and a spreadsheet only knows it moved if somebody re-enters it. When the province moves a date, monitored reminders are recalculated automatically and the outdated ones are cancelled.</p><ul><li>Registering a statement of work, which pushes the date forward by the value of work recorded</li><li>Paying cash in lieu of assessment work</li><li>Certain title transactions, which can change the date on the resulting tenure</li></ul>
