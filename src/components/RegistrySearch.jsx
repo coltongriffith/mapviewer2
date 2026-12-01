@@ -17,6 +17,8 @@ import ClaimRequestForm from './ClaimRequestForm';
 const ClaimSearchHelp = lazyGuarded(() => import('./FeedbackModal'));
 import { clusterFeatures, clusterLabels } from '../utils/featureClusters.js';
 import { readSearchQuery } from '../utils/searchIntent.js';
+// Suggestions + the matcher (and its index) load on first use, never with the route.
+const HolderSuggest = lazyGuarded(() => import('./HolderSuggest'));
 
 // ── Spatial clustering helpers ─────────────────────────────────────────────
 //
@@ -270,6 +272,11 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     crossProvinceHits, crossProvinceLoading, searchOtherProvinces, adoptResults,
   } = useClaims();
   const pendingSearchRef = useRef(null);
+
+  // ── Holder suggestions (type-ahead while typing, "did you mean" when empty) ──
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [pendingPick, setPendingPick] = useState(null);
+  const inputRef = useRef(null);
   // What the results on screen are answers to — not what the form now says.
   //
   // CAPTURED AT DISPATCH, alongside pendingSearchRef, and that timing is the
@@ -321,6 +328,16 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
   }, []);
 
   const provinceCfg = ALL_JURISDICTIONS.find(p => p.value === province) || ALL_JURISDICTIONS[0];
+
+
+  // A suggestion from another province switches province first; the search
+  // runs once that state has landed.
+  useEffect(() => {
+    if (!pendingPick || pendingPick.province.toLowerCase() !== province) return;
+    setPendingPick(null);
+    runSearch(pendingPick.name, 'company', { asTyped: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingPick, province]);
 
   // Record the outcome of a submitted search once it resolves (results or error).
   useEffect(() => {
@@ -620,8 +637,22 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     search(q, m, province);
   }
 
+  function pickHolder(h, source) {
+    trackEvent('search_recovery_clicked', { province, mode: 'company', source });
+    setSuggestOpen(false);
+    setQuery(h.name);
+    if (h.province.toLowerCase() !== province && ALL_JURISDICTIONS.some((p) => p.value === h.province.toLowerCase())) {
+      handleProvinceChange(h.province.toLowerCase());
+      setMode('company');
+      setPendingPick({ name: h.name, province: h.province });
+      return;
+    }
+    runSearch(h.name, 'company', { asTyped: true });
+  }
+
   function handleSearch(e) {
     e.preventDefault();
+    setSuggestOpen(false);
     if (query.trim().length < 2) return;
     runSearch(query, mode);
   }
@@ -649,6 +680,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
 
   function handleQueryChange(val) {
     setQuery(val);
+    setSuggestOpen(true);
     setSearchNotice(null);
     setPlaceOffer(null);
     if (results || error) {
@@ -876,7 +908,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
         ))}
       </div>
 
-      <form onSubmit={handleSearch}>
+      <form onSubmit={handleSearch} style={{ position: 'relative' }}>
         <div className="claims-search-row">
           <input
             className="export-hd-input claims-search-input"
@@ -885,6 +917,10 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
             value={query}
             onChange={e => handleQueryChange(e.target.value)}
             onPaste={handlePaste}
+            ref={inputRef}
+            onBlur={() => setSuggestOpen(false)}
+            autoComplete="off"
+            aria-autocomplete="list"
             autoFocus
           />
           <button
@@ -896,6 +932,12 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
             {loading ? '…' : 'Search'}
           </button>
         </div>
+        {suggestOpen && mode === 'company' && query.trim().length >= 3 && !isUsJurisdiction(province) && (
+          <React.Suspense fallback={null}>
+            <HolderSuggest variant="typeahead" query={query.trim()} province={province} inputRef={inputRef}
+              onPick={pickHolder} onClose={() => setSuggestOpen(false)} />
+          </React.Suspense>
+        )}
       </form>
 
       {searchNotice && <p className="claims-relaxed" role="status">{searchNotice}</p>}
@@ -1013,6 +1055,11 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
                 Look it up in {officialRegistry(recoverySearch.province).name} ↗</a></>
             ) : null}
           </p>
+          {recoverySearch.mode === 'company' && !isUsJurisdiction(recoverySearch.province) && (
+            <React.Suspense fallback={null}>
+              <HolderSuggest variant="didyoumean" query={recoverySearch.query} onPick={pickHolder} />
+            </React.Suspense>
+          )}
           <ClaimRequestForm query={recoverySearch.query} province={recoverySearch.province}
             provinceLabel={recoveryCfg.label} mode={recoverySearch.mode} />
           <div className="claims-recovery-actions">
