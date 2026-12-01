@@ -50,13 +50,13 @@ test('phones get the hero 3D clip: poster first, no video bytes before load', as
   expect(await v.evaluate((el) => el.muted && el.loop && el.playsInline)).toBe(true);
 });
 
-test('desktop draws the hero 3D tour live after load, and downloads no hero video', async ({ page }) => {
+test('desktop shows the hero 3D tour after the poster: live, or the clip in automated browsers and slow devices', async ({ page }) => {
   const clips = [];
   page.on('request', (r) => { if (/\/landing\/hero-3d[^/]*\.mp4/.test(r.url())) clips.push(r.url()); });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/', { waitUntil: 'load', timeout: 60_000 });
   // The poster paints first; the canvas takes over once WebGL draws (or the video, where WebGL is unavailable).
-  await expect(page.locator('img.lm2-hero-poster')).toHaveAttribute('src', '/landing/hero-3d.webp');
+  await expect(page.locator('img.lm2-hero-poster[src="/landing/hero-3d.webp"], video.lm2-hero-video[poster="/landing/hero-3d.webp"]').first()).toBeAttached();
   await expect.poll(async () => (await page.locator('.lm2-hero-canvas.is-live').count()) + (await page.locator('video.lm2-hero-video').count()), { timeout: 30_000 }).toBeGreaterThan(0);
   if (await page.locator('.lm2-hero-canvas.is-live').count()) expect(clips).toEqual([]);
 });

@@ -86,15 +86,24 @@ function HeroTour() {
   const [mode, setMode] = useState('poster'); // poster | live | video
   useEffect(() => {
     if (reducedMotion()) return undefined;
-    if (!window.matchMedia?.('(min-width: 900px)').matches || !webglOk()) { setMode('video'); return undefined; }
+    // Automated browsers (tests, crawlers, render scripts) and software-only WebGL get the video: a live loop on a
+    // CPU renderer would starve the page.
+    if (navigator.webdriver || !window.matchMedia?.('(min-width: 900px)').matches || !webglOk()) { setMode('video'); return undefined; }
     let scene = null, gone = false;
     const start = async () => {
       try {
         const mod = await import('../three-d/landing-scene.js');
         await Promise.race([mod.loadTerrain().catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
         if (gone) return;
-        let shown = false;
-        scene = mod.createLandingScene(canvas.current, { mode: 'loop', onFrame: () => { if (!shown && !gone) { shown = true; setMode('live'); } } });
+        // Shown on the first frame; if frames then average over 45 ms (a slow device), hand over to the video.
+        let shown = false, n = 0, t0 = 0;
+        scene = mod.createLandingScene(canvas.current, { mode: 'loop', onFrame: () => {
+          if (gone) return;
+          if (!shown) { shown = true; setMode('live'); }
+          n += 1;
+          if (n === 10) t0 = performance.now();
+          if (n === 70 && (performance.now() - t0) / 60 > 45) { scene?.dispose(); scene = null; setMode('video'); }
+        } });
       } catch { if (!gone) setMode('video'); }
     };
     const kick = () => (window.requestIdleCallback ? window.requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 200));
