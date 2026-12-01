@@ -442,6 +442,8 @@ const BUDGETS = {
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 1143.3.
   // Editor map-type prompt and export-sizes line (both lazy; the first-layer effect lives in App): measured 1144.6.
   totalJsGzipKb: 1145.2,
+  // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
+  worldMapPageJsGzipKb: 60,
 
   // 940.9 → 957.8 (measured 957.5): Excel import, as totalAuthJsGzipKb above.
   // 940.9 → 944.8 (P2-8, measured 944.6): the same lazy property recipe path
@@ -961,6 +963,17 @@ for (const [name, entry, limit] of STANDALONE) {
     report.push(`3d tour export JS: ${tz.toFixed(1)} kB gzip across ${tour.size} chunks (loaded on export)`);
     if (tz > BUDGETS.threeDTourJsGzipKb) failures.push(`3d tour export JS ${tz.toFixed(1)} kB exceeds ${BUDGETS.threeDTourJsGzipKb} kB`);
   }
+}
+
+// World map series pages (scripts/viral): static pages that self-host Leaflet, topojson-client and
+// the explorer, loaded only when the map section scrolls into view. Their own budget; not app JS.
+for (const slug of ['nuclear-fuel-cycle', 'earthquakes', 'volcanoes', 'copper-mines', 'gold-mines']) {
+  const pageFiles = distFiles.filter((f) => f.startsWith(join(DIST, slug) + '/') && extname(f) === '.js');
+  if (!pageFiles.length) continue;
+  let kb = 0;
+  for (const f of pageFiles) { kb += await gzipKb(f); standaloneOnly.add(f); }
+  report.push(`/${slug}/ map JS: ${kb.toFixed(1)} kB gzip across ${pageFiles.length} files (lazy, after the hero image)`);
+  if (kb > BUDGETS.worldMapPageJsGzipKb) failures.push(`/${slug}/ map JS ${kb.toFixed(1)} kB exceeds ${BUDGETS.worldMapPageJsGzipKb} kB`);
 }
 
 // The app's totals leave out chunks only a standalone page loads.
