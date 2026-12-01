@@ -440,3 +440,11 @@
     border: 0;
   }
 }
+
+/* ── First-layer prompt: pick a map type ─────────────────────────────────── */
+.map-type-nudge { align-items: flex-start; border-left: 3px solid var(--ui-accent); background: var(--ui-surface); }
+.map-type-nudge-body { display: grid; gap: var(--sp-2); flex: 1 1 auto; min-width: 0; }
+.map-type-nudge-text { margin: 0; font-weight: 600; color: var(--ui-text); }
+.map-type-nudge-types { display: flex; flex-wrap: wrap; gap: 6px; }
+.map-type-nudge-dismiss { margin-left: auto; flex: 0 0 auto; }
+.ins-export-sizes { margin: 0; padding: var(--sp-2) var(--sp-3) 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--ui-text-muted); text-align: center; }

@@ -337,7 +337,8 @@ const BUDGETS = {
   // /3d landing lazy chunks (landing-run.js + landing-scene.js, loaded only when the landing shows): CI measured 1210.3.
   // Simple editor runner (simple-run.js, 1.3 kB lazy): 1210.3 + 1.3.
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 1213.8.
-  totalAuthJsGzipKb: 1214.3,
+  // Editor map-type prompt and export-sizes line (lazy; first-layer effect in App): measured 1215.2.
+  totalAuthJsGzipKb: 1215.7,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -439,7 +440,8 @@ const BUDGETS = {
   // Optional "Map: ExplorationMaps" export/embed credit (export/creditLink.js and its toggles): measured 1139.2.
   // Dec 2026, /3d landing lazy chunks: measured 1139.8.
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 1143.3.
-  totalJsGzipKb: 1143.8,
+  // Editor map-type prompt and export-sizes line (both lazy; the first-layer effect lives in App): measured 1144.6.
+  totalJsGzipKb: 1145.2,
 
   // 940.9 → 957.8 (measured 957.5): Excel import, as totalAuthJsGzipKb above.
   // 940.9 → 944.8 (P2-8, measured 944.6): the same lazy property recipe path
@@ -789,7 +791,8 @@ const BUDGETS = {
   // Export-settings credit toggle and the credit in renderScene/exportPDF: measured 358.6.
   // Homepage live 3D tour loader, real before/after and map-type demos (Dec 2026; the shared entry carries the homepage): measured 359.6.
   // Live hero 3D tour on desktop (HeroTour, the scene itself lazy): measured 360.1.
-  editorAuthJsGzipKb: 360.4,
+  // Editor map-type prompt and export-sizes line (lazy; first-layer effect in App): measured 360.8.
+  editorAuthJsGzipKb: 361.2,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.
@@ -813,7 +816,8 @@ const BUDGETS = {
   // Gallery demos can name a layer's GeoJSON by url (the homepage's Stewart District demo): CI measured 289.9.
   // Homepage live 3D tour loader, real before/after and map-type demos (Dec 2026; the shared entry carries the homepage): measured 290.7.
   // Live hero 3D tour on desktop (HeroTour, the scene itself lazy): measured 291.2.
-  editorJsGzipKb: 291.4,
+  // Editor map-type prompt and export-sizes line (lazy chunks; first-layer effect in App): measured 291.8.
+  editorJsGzipKb: 292.2,
   // 355 to 355.3 (Oct 2026): claims shares the editor API bridge/control names; measured 355.0 in CI.
   // Same shared compression increase as above (274.4 measured).
   // Claims also restores drafts through shared compression (355.3 measured).
@@ -834,7 +838,8 @@ const BUDGETS = {
   // Homepage live 3D tour loader, real before/after and map-type demos (Dec 2026; the shared entry carries the homepage): measured 374.4.
   // Live hero 3D tour on desktop (HeroTour, the scene itself lazy): measured 374.9.
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 375.4.
-  claimsAuthJsGzipKb: 375.7,
+  // Editor map-type prompt and export-sizes line (lazy; first-layer effect in App): measured 375.8.
+  claimsAuthJsGzipKb: 376.2,
   // Live web map merged with main (Point inspector, numeric classification): measured 293.2.
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 301.3.
   // Claims opens the registry search, which now reads place-shaped queries
@@ -844,7 +849,8 @@ const BUDGETS = {
   // Homepage live 3D tour loader, real before/after and map-type demos (Dec 2026; the shared entry carries the homepage): measured 305.3.
   // Live hero 3D tour on desktop (HeroTour, the scene itself lazy): measured 305.8.
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 306.3.
-  claimsJsGzipKb: 306.6,
+  // Editor map-type prompt (claims shares App): measured 306.9.
+  claimsJsGzipKb: 307.3,
   // Live investor web map (/embed/map/<id>): map, legend, layer list, drill-result callouts and the drill plan
   // (its overlay loaded only when published with one), no editor; measured 243.9 configured, 177.5 plain with main.
   // MapCanvas opt-in key/annotation hand-off: measured 244.2 configured;

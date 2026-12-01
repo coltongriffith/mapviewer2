@@ -59,3 +59,40 @@ test('clicking the selected layer in Data still opens its settings', async ({ pa
     await expect(page.locator('#group-layers')).toBeVisible();
   }
 });
+
+// After the first layer, a prompt above the map offers the map types. It is
+// offered once, never for the sample map, and picking one is the Style card.
+test.describe('map type prompt', () => {
+  const csv = { name: 'drill-collars.csv', mimeType: 'text/csv', buffer: Buffer.from('Hole ID,Longitude,Latitude\nDH-01,-125.2,54.1\nDH-02,-125.201,54.102\n') };
+  const prompt = (page) => page.getByRole('region', { name: 'Pick a map type' });
+
+  test('appears after the first upload, applies a type, and shows the export sizes line', async ({ page }) => {
+    const events = [];
+    await page.route('**/api/track', (route) => { events.push(route.request().postData() || ''); route.fulfill({ status: 204 }); });
+    await page.locator('input[type=file]').first().setInputFiles(csv);
+    await expect(prompt(page)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Exports as PNG, SVG or PDF/)).toBeVisible();
+
+    await prompt(page).getByRole('button', { name: 'Property & Neighbours' }).click();
+    await expect(prompt(page)).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: /Claims & tenure/ })).toHaveAttribute('aria-checked', 'true');
+    expect(events.join('\n')).toContain('"action":"picked"');
+
+    await page.getByRole('button', { name: 'See export options' }).click();
+    await expect(page.getByRole('tab', { name: 'Export', exact: true })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('Not now is remembered for the session', async ({ page }) => {
+    await page.locator('input[type=file]').first().setInputFiles(csv);
+    await expect(prompt(page)).toBeVisible({ timeout: 15_000 });
+    await prompt(page).getByRole('button', { name: 'Not now' }).click();
+    await expect(prompt(page)).toHaveCount(0);
+    expect(await page.evaluate(() => sessionStorage.getItem('em_map_type_nudge'))).toBe('dismissed');
+  });
+
+  test('is not shown for the sample map', async ({ page }) => {
+    await page.getByRole('button', { name: 'Try sample data' }).click();
+    await expect(page.getByRole('tab', { name: 'Style', exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+    await expect(prompt(page)).toHaveCount(0);
+  });
+});

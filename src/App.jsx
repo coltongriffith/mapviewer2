@@ -46,6 +46,8 @@ const ClassificationPanel = lazyGuarded(() => import('./components/Classificatio
 const NumericColumnInspector = lazyGuarded(() => import('./components/NumericColumnInspector'));
 const AddClaimsModal = lazyGuarded(() => import('./components/AddClaimsModal'));
 const ClaimLookupCard = lazyGuarded(() => import('./components/ClaimLookupCard'));
+const MapTypeNudge = lazyGuarded(() => import('./components/MapTypeNudge'));
+const ExportSizesLine = lazyGuarded(() => import('./components/MapTypeNudge').then((m) => ({ default: m.ExportSizesLine })));
 const UpgradeModal = lazyGuarded(() => import('./components/UpgradeModal'));
 const EmbedCodeDialog = lazyGuarded(() => import('./components/EmbedCodeDialog'));
 const FullResOfferModal = lazyGuarded(() => import('./components/FullResOfferModal'));
@@ -96,6 +98,7 @@ import { studioOn } from './utils/studioLayout.js';
 import { saveLead, getLastLeadEmail } from './utils/leadCapture';
 import { trackSearch, trackEvent, trackEventOnce } from './utils/track';
 import { isPhoneDevice } from './utils/device';
+import { readNudgeState, writeNudgeState, shouldShowMapTypeNudge } from './utils/mapTypeNudge';
 import { createSaveCoordinator, runGuardedSave, isMissingProjectError } from './utils/saveCoordinator';
 import { US_CLAIMS_ENABLED, US_STATES, US_GROUP_LABEL, US_GEOMETRY_DISCLAIMER, isUsJurisdiction } from './utils/jurisdictions';
 import { parseWorkspacePath, propertyPath } from './utils/workspaceRoutes';
@@ -2014,6 +2017,9 @@ export default function App({ initialAction = null }) {
   // people on a form with no next step. Opening a saved map (a new project id)
   // is not a first add. The skip flag stops the import's own layer selection,
   // committed in the same render, from pulling the panel to Customize.
+  const [mapTypeNudge, setMapTypeNudge] = useState(false);
+  // Set by a sample / ?demo= load, read at the first layer that follows it.
+  const demoLoadRef = useRef(false);
   const prevLayerCountRef = useRef(project.layers.length);
   const prevProjectIdRef = useRef(projectId);
   const skipLayerRevealRef = useRef(false);
@@ -2028,6 +2034,18 @@ export default function App({ initialAction = null }) {
     prevLayerCountRef.current = project.layers.length;
     prevProjectIdRef.current = projectId;
     if (sameProject && prevCount === 0 && project.layers.length > 0) {
+      // Once per session, and not for a demo, a saved map or a style already
+      // chosen: offer the map types where the first layer just landed.
+      const wasDemo = demoLoadRef.current;
+      demoLoadRef.current = false;
+      if (shouldShowMapTypeNudge({
+        firstAdd: true, demo: wasDemo, projectId, layoutChosen: Boolean(project.layout.onboardingLayoutSelected),
+        phone: Boolean(mobileViewer), state: readNudgeState(),
+      })) {
+        writeNudgeState('shown');
+        setMapTypeNudge(true);
+        trackEvent('onboarding_step', { step: 'map_type_nudge', action: 'shown' });
+      }
       setInspectorTab('style');
       skipLayerRevealRef.current = true;
       setTimeout(() => { skipLayerRevealRef.current = false; }, 0);
@@ -3139,6 +3157,8 @@ export default function App({ initialAction = null }) {
   };
 
   const loadSampleData = async (styleId) => {
+    demoLoadRef.current = true;
+    setMapTypeNudge(false);
     saveCoordRef.current.switchWorkspace();
     resetHistory();
     setProject(createInitialProjectState());
@@ -4090,6 +4110,19 @@ export default function App({ initialAction = null }) {
     });
     if (changed || typeId === 'claims' || typeId === 'drill' || typeId === 'infrastructure') setInvestorFrameRequest((value) => value + 1);
     trackEvent('onboarding_step', { step: 'style', via: 'card', type: typeId });
+  };
+
+  // The prompt above the map after the first layer: same change as a Style
+  // card, then the prompt goes.
+  const pickMapTypeFromNudge = (typeId) => {
+    pickMapStyle(typeId);
+    setMapTypeNudge(false);
+    trackEvent('onboarding_step', { step: 'map_type_nudge', action: 'picked', type: typeId });
+  };
+  const dismissMapTypeNudge = () => {
+    setMapTypeNudge(false);
+    writeNudgeState('dismissed');
+    trackEvent('onboarding_step', { step: 'map_type_nudge', action: 'dismissed' });
   };
 
   // Moving between the inspector's steps, from a tab, a Next button or a link.
@@ -5445,6 +5478,7 @@ export default function App({ initialAction = null }) {
 
 
   const startNewProject = () => {
+    demoLoadRef.current = false;
     const base = createInitialProjectState();
     const blank = { ...base, layout: seedLayoutWithSettings(base.layout) };
     saveCoordRef.current.switchWorkspace();
@@ -5866,7 +5900,14 @@ export default function App({ initialAction = null }) {
         next={NEXT_STEP[inspectorTab] && { label: NEXT_STEP[inspectorTab].label, onClick: () => goToStep(NEXT_STEP[inspectorTab].step, 'next') }}
         open={inspectorOpen}
         onClose={() => setInspectorOpen(false)}
-        footer={<UserMenu onSaveToAccount={() => { requestAccountSave(); trackEvent('onboarding_step', { step: 'save', before_export: !hasExported }); }} onOpenTemplates={() => setShowBrandKitManager(true)} onOpenAccount={() => setScreen('dashboard')} onOpenTenureMonitor={() => { setTenureInitialFilter(null); setScreen('tenure'); }} onOpenWorkspace={() => setScreen('workspace')} />}
+        footer={<>
+          {project.layers.length > 0 && inspectorTab !== 'export' && (
+            <React.Suspense fallback={null}>
+              <ExportSizesLine onOpen={() => { setInspectorTab('export'); trackEvent('onboarding_step', { step: 'export_sizes_link' }); }} />
+            </React.Suspense>
+          )}
+          <UserMenu onSaveToAccount={() => { requestAccountSave(); trackEvent('onboarding_step', { step: 'save', before_export: !hasExported }); }} onOpenTemplates={() => setShowBrandKitManager(true)} onOpenAccount={() => setScreen('dashboard')} onOpenTenureMonitor={() => { setTenureInitialFilter(null); setScreen('tenure'); }} onOpenWorkspace={() => setScreen('workspace')} />
+        </>}
       >
         {inspectorTab === 'data' && (
           <>
@@ -7862,6 +7903,11 @@ export default function App({ initialAction = null }) {
             {exportError}
             <button type="button" className="ui-btn ui-btn--sm" onClick={() => setExportError(null)}>Dismiss</button>
           </div>
+        )}
+        {mapTypeNudge && project.layers.length > 0 && !previewMode && !project.layout.onboardingLayoutSelected && (
+          <React.Suspense fallback={null}>
+            <MapTypeNudge onPick={pickMapTypeFromNudge} onDismiss={dismissMapTypeNudge} />
+          </React.Suspense>
         )}
         {lookupCard && contentEntryRef.current && !mobileViewer && (
           <React.Suspense fallback={null}>

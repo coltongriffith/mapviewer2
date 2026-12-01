@@ -4,7 +4,7 @@ import { getThemeTokens } from '../utils/themeTokens';
 
 // Finished-map exports from public/gallery, one per map type, so a card shows
 // the kind of map it makes rather than describing it.
-const CARD_TEXT = {
+export const MAP_STYLE_TEXT = {
   investor: { name: 'Investor', sub: 'Property in district context', thumb: '/gallery/regional.webp' },
   claims: { name: 'Property & Neighbours', sub: 'Claims & tenure · your data and brand', thumb: '/gallery/claims.webp' },
   drill: { name: 'Exploration & Drill', sub: 'Supplied drilling, samples and targets', thumb: '/gallery/drill-results.webp' },
@@ -21,7 +21,7 @@ export default function MapStyleGallery({ value, onSelect, onCustom }) {
   return (
     <div className="style-cards" role="radiogroup" aria-label="Map style">
       {Object.entries(MAP_TYPES).map(([id, t]) => {
-        const text = CARD_TEXT[id] || { name: t.label, sub: '' };
+        const text = MAP_STYLE_TEXT[id] || { name: t.label, sub: '' };
         return (
           <button
             key={id}
