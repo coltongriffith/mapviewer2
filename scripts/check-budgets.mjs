@@ -727,7 +727,8 @@ const BUDGETS = {
   // Shared account restore-context guards:202.2plain/202.6configured;0.3KiB margin.
   // Shared account safety hooks also reach the lazy Tour graph (205.8KiB).
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 206.1+.
-  threeDTourJsGzipKb: 206.5,
+  // Dec 2026, tour drill-down reveal + night look (tour-template.html, export-only chunk): CI measured 208.3.
+  threeDTourJsGzipKb: 209.0,
   // 161.2 → 162.7 (P2-8, measured 162.2 plain / 162.4 configured): explicit
   // recipe selection, snapshot ownership, collision/edited-wording guards and
   // recipe-only update notices in property-data. No eager 3D page growth.
