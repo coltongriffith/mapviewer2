@@ -785,7 +785,8 @@ const BUDGETS = {
   // Sign-in map handoff claim/stash wiring in App, helper lazy (#430): measured 357.7.
   // SEO: the lazy import and Suspense for the claim-guide chunk in LandingPage: measured 358.1.
   // Export-settings credit toggle and the credit in renderScene/exportPDF: measured 358.6.
-  editorAuthJsGzipKb: 359.0,
+  // Homepage live 3D tour loader, real before/after and map-type demos (Dec 2026; the shared entry carries the homepage): measured 359.6.
+  editorAuthJsGzipKb: 360.0,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.
@@ -807,7 +808,8 @@ const BUDGETS = {
   // Place-search and lookup-card wiring in App (#429; the card itself is lazy): measured 288.9.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 289.4.
   // Gallery demos can name a layer's GeoJSON by url (the homepage's Stewart District demo): CI measured 289.9.
-  editorJsGzipKb: 290.1,
+  // Homepage live 3D tour loader, real before/after and map-type demos (Dec 2026; the shared entry carries the homepage): measured 290.7.
+  editorJsGzipKb: 291.0,
   // 355 to 355.3 (Oct 2026): claims shares the editor API bridge/control names; measured 355.0 in CI.
   // Same shared compression increase as above (274.4 measured).
   // Claims also restores drafts through shared compression (355.3 measured).
@@ -825,14 +827,16 @@ const BUDGETS = {
   // Registry search reads place-shaped queries (#429), as claimsJsGzipKb: measured 371.8.
   // Same handoff wiring and the spelling notice (#430): measured 372.5.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 373.1.
-  claimsAuthJsGzipKb: 373.5,
+  // Homepage live 3D tour loader, real before/after and map-type demos (Dec 2026; the shared entry carries the homepage): measured 374.4.
+  claimsAuthJsGzipKb: 374.8,
   // Live web map merged with main (Point inspector, numeric classification): measured 293.2.
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 301.3.
   // Claims opens the registry search, which now reads place-shaped queries
   // (coordinates, map sheets, cell IDs) before searching (#429): measured 303.5.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 304.0.
   // Homepage rebuild (Dec 2026): the shared index.html entry carries the homepage; CI measured 304.41 (cap 304.4).
-  claimsJsGzipKb: 304.6,
+  // Homepage live 3D tour loader, real before/after and map-type demos (Dec 2026; the shared entry carries the homepage): measured 305.3.
+  claimsJsGzipKb: 305.6,
   // Live investor web map (/embed/map/<id>): map, legend, layer list, drill-result callouts and the drill plan
   // (its overlay loaded only when published with one), no editor; measured 243.9 configured, 177.5 plain with main.
   // MapCanvas opt-in key/annotation hand-off: measured 244.2 configured;
@@ -840,12 +844,14 @@ const BUDGETS = {
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 246.2.
   // Homepage rebuild (Dec 2026): the embed counts the shared index.html entry, which carries the homepage
   // (clips, before/after, AI prompt buttons); measured 247.0 (main 246.4). Total JS fell 2 kB with LandingNew gone.
-  embedAuthJsGzipKb: 247.3,
+  // Homepage live 3D tour loader, real before/after and map-type demos (Dec 2026; the shared entry carries the homepage): measured 247.9.
+  embedAuthJsGzipKb: 248.2,
   // Same opt-in MapCanvas hand-off: hosted plain measured 177.8 at the exact
   // threshold; retain 0.4 KiB stamp/hash allowance as on the configured route.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 179.7.
   // Homepage rebuild (Dec 2026), as above: measured 180.6.
-  embedJsGzipKb: 180.8,
+  // Homepage live 3D tour loader, real before/after and map-type demos (Dec 2026; the shared entry carries the homepage): measured 181.4.
+  embedJsGzipKb: 181.8,
   // Stylesheet, gzipped. Today ~29 kB.
   maxCssGzipKb: 40,
   // Any single image shipped from public/, including legacy PNG downloads.

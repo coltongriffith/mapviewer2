@@ -5,7 +5,7 @@
 //   npx vite --port 5179 &
 //   BASE=http://127.0.0.1:5179 node scripts/render-3d-landing-clip.mjs
 //
-// Writes public/3d/landing-poster.webp (hero frame, 1600x1000), public/gallery/3d-live-tour.mp4 (6 s, 720x480,
+// Writes public/3d/landing-poster.webp (hero frame, 1600x1000), public/gallery/3d-live-tour.mp4 (6 s, 1080x720,
 // holes drilling by 1 s and down by 2.6 s) and its poster public/gallery/3d-live-tour.jpg.
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -50,7 +50,7 @@ async function stage(width, height, mode) {
 
 // Card clip.
 {
-  const page = await stage(720, 480, 'clip');
+  const page = await stage(1080, 720, 'clip'); // the homepage's big tile is up to ~950px wide
   for (let i = 0; i < FPS * SECONDS; i++) {
     await page.evaluate((x) => window.__scene.seek(x), i / FPS);
     await page.screenshot({ path: path.join(TMP, `f${String(i).padStart(4, '0')}.png`) });

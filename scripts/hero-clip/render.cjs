@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path');
   const out = process.argv[2] || 'hero-frames', which = process.argv[3] || 'all', FPS = 30, N = FPS * 10;
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
-  const p = await b.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+  const p = await b.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: Number(process.env.DPR || 1) });
   p.on('pageerror', (e) => console.log('ERR', e.message));
   await p.route('**/api/track', (r) => r.fulfill({ status: 204 }));
   await p.goto('http://127.0.0.1:5179/3d/?landing=0');

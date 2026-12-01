@@ -202,7 +202,9 @@ function buildWorld(scene) {
 /** Intercepts for the callouts, e.g. { id: 'EX-002', text: '204.8 m @ 0.52% Cu', from: 'from 254 m' }. */
 export function calloutText(p) { return { id: p.id, text: `${p.m.toFixed(1)} m @ ${p.g.toFixed(2)}% Cu`, from: `from ${p.from.toFixed(0)} m` }; }
 
-export function createLandingScene(canvas, { mode = 'hero', reduce = false, onFrame } = {}) {
+// speed: tour time per second (the homepage plays it faster); offset: false keeps the model centred (no room for a
+// headline); zoom > 1 brings the camera closer (a small box).
+export function createLandingScene(canvas, { mode = 'hero', reduce = false, onFrame, speed = 1, offset = true, zoom = 1 } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: mode === 'clip' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, matchMedia('(max-width: 760px)').matches ? 1.5 : 2));
   renderer.setClearColor(0x000000, 0);
@@ -213,12 +215,12 @@ export function createLandingScene(canvas, { mode = 'hero', reduce = false, onFr
   function resize() {
     const r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height);
     renderer.setSize(W, H, false); camera.aspect = W / H;
-    const wide = mode === 'hero' && W > 760;
+    const wide = mode === 'hero' && offset && W > 760;
     camera.setViewOffset(W, H, wide ? -W * 0.1 : 0, wide ? H * 0.04 : 0, W, H); camera.updateProjectionMatrix();
   }
   function render(now) {
     const [, pitch, dist0, ty, surf, sh, rev, claim] = pose(plan.keys, t);
-    const dist = dist0 * (W / H < 1 ? 1 + (1 - W / H) * 0.9 : 1), p = pitch * D + offPitch, y = mode === 'clip' ? 0.4 + t * 0.12 : yaw + offYaw;
+    const dist = dist0 / zoom * (W / H < 1 ? 1 + (1 - W / H) * 0.9 : 1), p = pitch * D + offPitch, y = mode === 'clip' ? 0.4 + t * 0.12 : yaw + offYaw;
     camera.position.set(Math.sin(y) * Math.cos(p) * dist, ty + Math.sin(p) * dist, Math.cos(y) * Math.cos(p) * dist); camera.lookAt(0, ty, 0);
     W0.tmat.uniforms.uA.value = surf; W0.tmat.depthWrite = surf > 0.9; W0.tmat.uniforms.uClaim.value = claim;
     W0.smat.uniforms.uO.value = sh * (0.85 + 0.15 * Math.sin(now / 900));
@@ -231,7 +233,7 @@ export function createLandingScene(canvas, { mode = 'hero', reduce = false, onFr
   function frame(now) {
     raf = 0;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (playing && !drag) { t = (t + dt) % plan.loop; yaw += dt * (Math.PI * 2 / 90); if (now - lastInput > 3000) { const k = Math.exp(-dt * 1.2); offYaw *= k; offPitch *= k; } }
+    if (playing && !drag) { t = (t + dt * speed) % plan.loop; yaw += dt * speed * (Math.PI * 2 / 90); if (now - lastInput > 3000) { const k = Math.exp(-dt * 1.2); offYaw *= k; offPitch *= k; } }
     render(now);
     if (playing && visible && !document.hidden) raf = requestAnimationFrame(frame);
   }
