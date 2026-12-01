@@ -6,7 +6,8 @@ test('hero opens the pictured, editable exploration map and exports a PNG', asyn
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Open this map as a live demo', exact: true }).click();
+  // The "Exploration & drill" map type tile opens this demo.
+  await page.locator('#map-types').getByRole('button', { name: /Exploration & drill/ }).click();
   await expect(page.locator('.map-stage')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Cedar Ridge Project', exact: true })).toBeVisible();
   await expect(page.locator('.map-stage')).toContainText('Geology, Soil Geochemistry & Drill Targets');
@@ -75,10 +76,12 @@ for (const width of [1440, 390]) {
   test(`hero stays intact at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('/');
-    const image = page.locator('.lm-mock-img');
-    await expect(image).toBeVisible();
-    await expect.poll(() => image.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
-    expect(await image.evaluate((img) => img.currentSrc)).toContain('hero-exploration');
+    const bg = page.locator('.lm2-hero-bg img');
+    await expect.poll(() => bg.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+    expect(await bg.evaluate((img) => img.currentSrc)).toContain('hero-valley');
+    await expect(page.locator('.lm2-h1')).toBeVisible();
+    await expect(page.locator('#lm-lookup-input')).toBeVisible();
+    await expect(page.locator('.lm2-hero-video')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`hero-${width}.png`), fullPage: true });
   });

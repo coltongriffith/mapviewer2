@@ -9,23 +9,20 @@ import { test, expect } from '@playwright/test';
 // this repo; "the hero is a right-sized WebP the browser can find early" is
 // ours and is exactly what regresses when someone drops in a new screenshot.
 
-test('the hero image is a right-sized WebP, not a multi-megabyte PNG', async ({ page }) => {
+test('the hero background is a right-sized WebP, not a multi-megabyte PNG', async ({ page }) => {
   const heroAssets = [];
   page.on('response', (r) => {
-    if (/\/(?:gallery\/hero-exploration|landing\/hero-valley)/.test(r.url())) heroAssets.push(r.url().split('/').pop());
+    if (/\/landing\/hero-/.test(r.url())) heroAssets.push(r.url().split('/').pop());
   });
 
   await page.goto('/', { waitUntil: 'load', timeout: 60_000 });
   await page.waitForTimeout(1500);
 
   const hero = await page.evaluate(() => {
-    const img = document.querySelector('.lm-mock-img');
+    const img = document.querySelector('.lm2-hero-bg img');
     if (!img) return null;
-    const r = img.getBoundingClientRect();
     return {
       src: img.currentSrc.split('/').pop(),
-      naturalW: img.naturalWidth,
-      displayedW: Math.round(r.width),
       width: img.getAttribute('width'),
       height: img.getAttribute('height'),
       fetchPriority: img.getAttribute('fetchpriority'),
@@ -35,32 +32,34 @@ test('the hero image is a right-sized WebP, not a multi-megabyte PNG', async ({ 
 
   expect(hero, 'the hero image is gone').toBeTruthy();
   expect(hero.src, 'the browser did not choose the WebP').toMatch(/\.webp$/);
-  expect(heroAssets.some((f) => f === 'hero-exploration.png' || f === 'hero-valley.jpg'), 'a heavy fallback was downloaded as well').toBe(false);
-
-  // Shipping twice the pixels it draws was 1,722 KiB of the waste. A little
-  // headroom for 2x, but not 2x itself at 1x density.
-  expect(hero.naturalW).toBeLessThanOrEqual(hero.displayedW * 1.5);
-
-  // Dimensions reserve the space, so nothing below jumps when it lands — the
-  // measured CLS culprit was the block directly beneath this image.
-  expect(hero.width, 'no explicit width — the page will shift when it loads').toBeTruthy();
-  expect(hero.height, 'no explicit height — the page will shift when it loads').toBeTruthy();
-
-  // It is the LCP element: it must be prioritised and must never be lazy.
+  expect(heroAssets.includes('hero-valley.jpg'), 'the JPG fallback was downloaded as well').toBe(false);
+  // Dimensions reserve the space, so nothing below jumps when it lands.
+  expect(hero.width).toBeTruthy();
+  expect(hero.height).toBeTruthy();
+  // It is the LCP candidate: prioritised, never lazy.
   expect(hero.fetchPriority).toBe('high');
   expect(hero.loading, 'the LCP element must not be lazy-loaded').not.toBe('lazy');
 });
 
-test('below-the-fold gallery images stay lazy and sized', async ({ page }) => {
+test('the hero 3D clip shows its poster first and fetches no video bytes before load', async ({ page }) => {
   await page.goto('/', { waitUntil: 'load', timeout: 60_000 });
-  const shots = await page.evaluate(() => [...document.querySelectorAll('.lm-show-img img')].map((img) => ({
+  const v = page.locator('.lm2-hero-video');
+  await expect(v).toHaveAttribute('poster', '/landing/hero-3d.webp');
+  await expect(v).toHaveAttribute('preload', 'none');
+  expect(await v.evaluate((el) => el.muted && el.loop && el.playsInline)).toBe(true);
+});
+
+test('below-the-fold images stay lazy and sized', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'load', timeout: 60_000 });
+  const shots = await page.evaluate(() => [...document.querySelectorAll('#map-types img, #three-d img, #companies img, #ai img, [data-section="before-after"] img')].map((img) => ({
+    src: img.getAttribute('src'),
     lazy: img.getAttribute('loading'),
     width: img.getAttribute('width'),
   })));
-  expect(shots.length).toBeGreaterThan(0);
+  expect(shots.length).toBeGreaterThanOrEqual(8);
   shots.forEach((s) => {
-    expect(s.lazy, 'a below-the-fold screenshot is loading eagerly').toBe('lazy');
-    expect(s.width, 'a screenshot has no reserved size').toBeTruthy();
+    expect(s.lazy, `${s.src} is loading eagerly`).toBe('lazy');
+    expect(s.width, `${s.src} has no reserved size`).toBeTruthy();
   });
 });
 

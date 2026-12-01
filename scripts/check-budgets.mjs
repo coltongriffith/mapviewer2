@@ -832,11 +832,14 @@ const BUDGETS = {
   // MapCanvas opt-in key/annotation hand-off: measured 244.2 configured;
   // rendering/validation remains in lazy fx modules. Other route caps unchanged.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 246.2.
-  embedAuthJsGzipKb: 246.6,
+  // Homepage rebuild (Dec 2026): the embed counts the shared index.html entry, which carries the homepage
+  // (clips, before/after, AI prompt buttons); measured 247.0 (main 246.4). Total JS fell 2 kB with LandingNew gone.
+  embedAuthJsGzipKb: 247.3,
   // Same opt-in MapCanvas hand-off: hosted plain measured 177.8 at the exact
   // threshold; retain 0.4 KiB stamp/hash allowance as on the configured route.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 179.7.
-  embedJsGzipKb: 180.1,
+  // Homepage rebuild (Dec 2026), as above: measured 180.6.
+  embedJsGzipKb: 180.8,
   // Stylesheet, gzipped. Today ~29 kB.
   maxCssGzipKb: 40,
   // Any single image shipped from public/, including legacy PNG downloads.

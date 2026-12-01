@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
     return route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG_1PX });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Open this map as a live demo', exact: true }).click();
+  await page.locator('#map-types').getByRole('button', { name: /Exploration & drill/ }).click();
   await expect(page.getByRole('heading', { name: 'Cedar Ridge Project', exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Export', exact: true }).click();
 });

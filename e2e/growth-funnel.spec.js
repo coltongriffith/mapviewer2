@@ -4,7 +4,7 @@ test('fresh homepage keeps map and export engines off the network', async ({ pag
   const requests = [];
   page.on('request', (r) => requests.push(r.url()));
   await page.goto('/');
-  await expect(page.locator('.lm-h1')).toBeVisible();
+  await expect(page.locator('.lm2-h1')).toBeVisible();
   expect(requests.filter((url) => /\/assets\/(App-|vendor-leaflet-|vendor-geo-|vendor-export-)/.test(url))).toEqual([]);
   await page.getByRole('banner').getByRole('button', { name: 'Start a map', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -166,7 +166,7 @@ test('tenure acquisition CTA opens the monitor directly', async ({ page }) => {
   await page.goto('/mineral-tenure-monitoring/');
   await page.locator('.lp .inline-cta').getByRole('link', { name: 'Monitor my claims →' }).click();
   await expect(page).toHaveURL(/\/tenure-monitor/);
-  await expect(page.locator('.lm-h1')).toHaveCount(0);
+  await expect(page.locator('.lm2-h1')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: /tenure|monitor/i }).first()).toBeVisible();
 });
 
@@ -177,6 +177,6 @@ test('static pages preserve acquisition when the reader opens the app in another
   expect(first.utm_source).toBe('partner');
   const next = await context.newPage();
   await next.goto('/?utm_source=blog&utm_campaign=internal');
-  await expect(next.locator('.lm-h1')).toBeVisible();
+  await expect(next.locator('.lm2-h1')).toBeVisible();
   expect(await next.evaluate(() => window.emAcquisition.get())).toEqual(first);
 });
