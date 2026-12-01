@@ -400,3 +400,8 @@
 
 /* Link-styled buttons (e.g. "See the 3D tour") never take the body link underline. */
 .lm2 a.lm-btn, .lm2 a.lm-btn:hover { text-decoration: none; }
+
+/* Wide screens: the page grows with the window instead of leaving wide empty margins. */
+@media (min-width: 1500px) { .lm2 { --lm-measure: 1360px; --lm-gutter: 40px; } }
+@media (min-width: 1800px) { .lm2 { --lm-measure: 1560px; --lm-gutter: 48px; } }
+@media (min-width: 2200px) { .lm2 { --lm-measure: 1760px; } }

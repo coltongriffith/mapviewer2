@@ -3201,8 +3201,17 @@ export default function App({ initialAction = null }) {
   // styling/legend, places callouts, and configures the layout so the loaded
   // map matches the style the gallery card advertises.
   const loadGalleryDemo = async (recipe) => {
-    for (const layer of recipe.layers) {
-      await addGeoJSONAsLayer(layer.data, layer.name, 'demo');
+    // A layer may name its GeoJSON by url (a public file fetched on open) instead of carrying it.
+    const datas = await Promise.all(recipe.layers.map(async (layer) => {
+      if (layer.data || !layer.url) return layer.data;
+      try {
+        const r = await fetch(layer.url);
+        const text = await r.text();
+        return r.ok && text.trim().startsWith('{') ? JSON.parse(text) : null;
+      } catch { return null; }
+    }));
+    for (const [i, layer] of recipe.layers.entries()) {
+      if (datas[i]) await addGeoJSONAsLayer(datas[i], layer.name, 'demo');
     }
     setProject((prev) => ({
       ...prev,

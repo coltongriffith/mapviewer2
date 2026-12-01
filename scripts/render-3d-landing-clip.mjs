@@ -1,5 +1,5 @@
 // Renders the /3d landing poster and the homepage "Live 3D tour" card clip from the landing scene
-// (src/three-d/landing-scene.js, the fictional Example Ridge), frame by frame so the result does not depend on
+// (src/three-d/landing-scene.js, the fictional Example Ridge drilled into a real ridge's terrain), frame by frame so the result does not depend on
 // the machine's frame rate. Needs the Vite dev server (it imports the scene module directly) and ffmpeg.
 //
 //   npx vite --port 5179 &
@@ -32,6 +32,7 @@ async function stage(width, height, mode) {
   await page.evaluate(async ({ mode }) => {
     document.body.innerHTML = '<canvas id="c" style="position:fixed;inset:0;width:100vw;height:100vh;background:radial-gradient(120% 90% at 55% 40%,#13262b 0%,#0a1315 55%,#070d0f 100%)"></canvas>';
     const m = await import('/src/three-d/landing-scene.js');
+    await m.loadTerrain('/3d/'); // the real ridge, as the live landing shows it
     window.__scene = m.createLandingScene(document.getElementById('c'), { mode, reduce: true });
   }, { mode });
   return page;

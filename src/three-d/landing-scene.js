@@ -15,12 +15,12 @@ const BINS = [[0.5, 0xe24bd0], [0.2, 0xe2452f], [0.1, 0xf0962e], [0.05, 0xd9cf4a
 // The drilling starts 2.5 s in and is done by 5.5 s, so visitors see it before they read the headline.
 export const HERO = { loop: 23, callouts: [7.5, 18.5], keys: [
   [0, 34, 3300, -180, 1, 0, 0, 1], [2, 30, 3000, -185, 1, 0, 0, 0.8], [2.5, 28, 2850, -195, 0.9, 0, 0.02, 0.6],
-  [5.5, 18, 2350, -245, 0.25, 0.5, 1, 0.2], [7, 15, 2550, -260, 0.12, 0.8, 1, 0.15], [18, 17, 2450, -260, 0.12, 0.8, 1, 0.15],
+  [5.5, 18, 2350, -245, 0.42, 0.5, 1, 0.2], [7, 15, 2550, -260, 0.36, 0.8, 1, 0.15], [18, 17, 2450, -260, 0.36, 0.8, 1, 0.15],
   [21, 30, 3000, -190, 1, 0, 1, 1], [23, 34, 3300, -180, 1, 0, 0, 1]] };
 // The card clip gets to the drilling fast: holes start at 0.8 s and are all down by 2.6 s.
 const CLIP = { loop: 6, keys: [
-  [0, 80, 3700, -130, 1, 0, 0, 1], [0.8, 52, 3100, -160, 0.7, 0, 0.02, 0.7], [2.6, 24, 2450, -240, 0.18, 0.45, 1, 0.2],
-  [4.2, 16, 2300, -260, 0.12, 0.85, 1, 0.15], [6, 15, 2250, -260, 0.12, 0.85, 1, 0.15]] };
+  [0, 80, 3700, -130, 1, 0, 0, 1], [0.8, 52, 3100, -160, 0.7, 0, 0.02, 0.7], [2.6, 24, 2450, -240, 0.42, 0.45, 1, 0.2],
+  [4.2, 16, 2300, -260, 0.36, 0.85, 1, 0.15], [6, 15, 2250, -260, 0.36, 0.85, 1, 0.15]] };
 export const CHAPTERS = [0, 2.5, 6];
 
 const ease = (x) => x * x * (3 - 2 * x);
@@ -30,8 +30,29 @@ export function pose(keys, t) {
   return a.map((v, j) => v + (b[j] - v) * u);
 }
 
-const h = (x, z) => 0.62 * (55 * Math.sin(x * 0.004 + 1) * Math.cos(z * 0.0032) + 32 * Math.sin(x * 0.011 + z * 0.007)
+const proc = (x, z) => 0.62 * (55 * Math.sin(x * 0.004 + 1) * Math.cos(z * 0.0032) + 32 * Math.sin(x * 0.011 + z * 0.007)
   + 12 * Math.sin(x * 0.027 - z * 0.019) + 90 * Math.exp(-(((x * 0.6 + z * 0.8 - 120) / 260) ** 2)));
+// Real terrain (setTerrain, before createLandingScene): heights in scene units on an n x n grid, row 0 north, and a
+// satellite image draped over them. Without it the surface above is used (no network, or the data failed to load).
+let DEM = null;
+export function setTerrain(t) { DEM = t; }
+// The illustrative ridge (an alpine ridge near Stewart, BC: AWS Terrain Tiles heights, Esri World Imagery), in
+// public/3d/. Heights are int16 quarter-units, base64, so the file stays small.
+export async function loadTerrain(base = '/3d/') {
+  const [dem, image] = await Promise.all([
+    fetch(`${base}ridge-dem.json`).then((r) => { if (!r.ok) throw new Error('ridge heights'); return r.json(); }),
+    new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = `${base}ridge-sat.webp`; }),
+  ]);
+  const raw = Uint8Array.from(atob(dem.data), (c) => c.charCodeAt(0)), q = new Int16Array(raw.buffer), data = new Float32Array(q.length);
+  for (let i = 0; i < q.length; i++) data[i] = q[i] / dem.q;
+  setTerrain({ n: dem.n, data, image });
+}
+const h = (x, z) => {
+  if (!DEM) return proc(x, z);
+  const n = DEM.n, d = DEM.data, fx = Math.min(n - 1.001, Math.max(0, (x / HALF * 0.5 + 0.5) * (n - 1))), fz = Math.min(n - 1.001, Math.max(0, (z / HALF * 0.5 + 0.5) * (n - 1)));
+  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+  return d[j * n + i] * (1 - u) * (1 - v) + d[j * n + i + 1] * u * (1 - v) + d[(j + 1) * n + i] * (1 - u) * v + d[(j + 1) * n + i + 1] * u * v;
+};
 const Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 function grade(p, n) {
   const v = p.clone().sub(C).applyAxisAngle(Y, -TH).applyAxisAngle(Z, -PH);
@@ -87,20 +108,22 @@ function buildWorld(scene) {
   const keep = (o) => { disposables.push(o); return o; };
 
   // terrain top: contours, claim grid, hillshade
-  const tg = keep(new THREE.PlaneGeometry(HALF * 2, HALF * 2, 180, 180)); tg.rotateX(-Math.PI / 2);
+  const tg = keep(new THREE.PlaneGeometry(HALF * 2, HALF * 2, DEM ? 255 : 180, DEM ? 255 : 180)); tg.rotateX(-Math.PI / 2);
   const tp = tg.attributes.position; for (let i = 0; i < tp.count; i++) tp.setY(i, h(tp.getX(i), tp.getZ(i))); tg.computeVertexNormals();
   const tmat = keep(new THREE.ShaderMaterial({
-    transparent: true, extensions: { derivatives: true }, uniforms: { uA: { value: 1 }, uClaim: { value: 1 } },
-    vertexShader: 'varying vec3 vP;varying vec3 vN;void main(){vP=position;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform float uA;uniform float uClaim;varying vec3 vP;varying vec3 vN;
+    transparent: true, extensions: { derivatives: true },
+    uniforms: { uA: { value: 1 }, uClaim: { value: 1 }, uReal: { value: DEM ? 1 : 0 }, uMap: { value: DEM ? keep(Object.assign(new THREE.Texture(DEM.image), { needsUpdate: true, anisotropy: 8, encoding: THREE.sRGBEncoding })) : null } },
+    vertexShader: 'varying vec3 vP;varying vec3 vN;varying vec2 vUv;void main(){vP=position;vN=normal;vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform float uA;uniform float uClaim;uniform float uReal;uniform sampler2D uMap;varying vec3 vP;varying vec3 vN;varying vec2 vUv;
     float gridLine(float v,float s){float d=abs(fract(v/s+.5)-.5)*s;return 1.-smoothstep(0.,fwidth(v)*1.4,d);}
     void main(){vec3 L=normalize(vec3(-.55,.75,.35));float sh=clamp(dot(normalize(vN),L),0.,1.);
     float e=clamp((vP.y+90.)/290.,0.,1.);vec3 c=mix(vec3(.07,.12,.11),vec3(.33,.34,.27),e)*(.3+.95*sh);
     float f=vP.y/10.;float cl=1.-min(abs(fract(f-.5)-.5)/fwidth(f),1.);float f5=vP.y/50.;float ci=1.-min(abs(fract(f5-.5)-.5)/fwidth(f5),1.);
-    c+=vec3(.85,.72,.55)*(cl*.07+ci*.16);
+    c+=vec3(.85,.72,.55)*(cl*.07+ci*.16)*(1.-uReal);
+    if(uReal>.5){vec3 s=texture2D(uMap,vUv).rgb;c=s*(.62+.55*sh)*vec3(.92,.96,1.)+vec3(.85,.72,.55)*ci*.06;}
     float inR=step(abs(vP.x+30.),330.)*step(abs(vP.z-20.),330.);
     float cg=max(gridLine(vP.x+30.+330.,220.),gridLine(vP.z-20.+330.,220.))*inR;
-    c=mix(c,vec3(.98,.52,.27),cg*.85*uClaim);c+=vec3(.78,.33,.13)*inR*.05*uClaim;
+    c=mix(c,vec3(.98,.52,.27),cg*(.85-.3*uReal)*uClaim);c+=vec3(.78,.33,.13)*inR*.05*uClaim;
     gl_FragColor=vec4(c,uA);}`,
   }));
   const terrain = new THREE.Mesh(tg, tmat); terrain.renderOrder = 5; scene.add(terrain);

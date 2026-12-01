@@ -33,7 +33,7 @@ test('homepage: the map types, 3D, companies and AI figures load, with alt text,
   expect(bad).toEqual([]);
   // The big tile is the 3D clip: muted, looping, with a poster, fetched only near the screen.
   const big = types.locator('.lm2-tile-big');
-  await expect(big).toHaveAttribute('href', '/3d');
+  await expect(big).toHaveAttribute('href', '/3d?landing=1');
   const video = big.locator('video');
   await expect(video).toHaveAttribute('poster', '/gallery/3d-live-tour.jpg');
   await expect(video).toHaveAttribute('preload', 'none');

@@ -34,8 +34,8 @@ const COMPANY_PAGES = [
 const MAP_TYPES = [
   { id: 'hero', title: 'Exploration & drill', desc: 'For your news release', img: '/gallery/hero-exploration.webp', w: 870, h: 653,
     alt: 'Exploration map with bedrock geology, classified soil samples, drill collars and target callouts' },
-  { id: 'claims', title: 'Property & neighbours', desc: 'Neighbouring holders, side by side', img: '/gallery/stewart-district-tile.webp', w: 1200, h: 800,
-    alt: 'District map of claim holders around Stewart, British Columbia, each in its own colour', search: true },
+  { id: 'district', title: 'Property & neighbours', desc: 'Neighbouring holders, side by side', img: '/gallery/stewart-district-tile.webp', w: 1200, h: 800,
+    alt: 'District map of claim holders around Stewart, British Columbia, each in its own colour' },
   { id: 'regional', title: 'Investor map', desc: 'For decks and the website', img: '/gallery/dark.webp', w: 640, h: 400,
     alt: 'Investor overview map with targets, collars and a location map' },
   { id: 'target', title: 'Technical report', desc: 'UTM ticks, title block, QP sign-off', img: '/gallery/studio-fig2.webp', w: 640, h: 427,
@@ -292,7 +292,7 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
               <p className="lm2-intro">Every type opens as a ready layout with the right layers, legend and locator. Swap in your claims and export.</p>
             </div>
             <div className="lm2-bento">
-              <a className="lm2-tile lm2-tile-big" href="/3d" data-track="Map type: 3D drill tour">
+              <a className="lm2-tile lm2-tile-big" href="/3d?landing=1" data-track="Map type: 3D drill tour">
                 <LoopVideo src="/gallery/3d-live-tour.mp4" poster="/gallery/3d-live-tour.jpg" width={720} height={480}
                   label="3D tour clip: holes drill down into the deposit" />
                 <span className="lm2-lbl"><b>3D drill tour</b><small>Holes drill down as the ground turns to glass. Embed it on your project page.</small></span>
