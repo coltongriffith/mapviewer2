@@ -334,7 +334,8 @@ const BUDGETS = {
   // SEO: same lazy claim-guide chunk: measured 1208.0.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 1209.0.
   // Optional "Map: ExplorationMaps" export/embed credit, as totalJsGzipKb: measured 1209.6.
-  totalAuthJsGzipKb: 1210.0,
+  // /3d landing lazy chunks (landing-run.js + landing-scene.js, loaded only when the landing shows): CI measured 1210.3.
+  totalAuthJsGzipKb: 1211.0,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
