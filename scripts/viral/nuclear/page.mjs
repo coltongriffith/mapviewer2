@@ -255,6 +255,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
 <script defer src="/gtag-init.js"></script>
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Nj1JOEhHV5bRKYBBoUJVVg" async></script>
 <script defer src="/acquisition.js"></script>
 </head>
 <body>
