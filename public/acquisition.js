@@ -87,6 +87,20 @@
         }).catch(function () { /* optional */ });
       } catch (_) { /* never block navigation */ }
     });
+    // A real reader scrolls, moves the pointer, types or touches; a crawler that runs JavaScript does not.
+    // One page_engaged event per page per tab lets reports count readers, not page loads.
+    (function () {
+      var engagedPath = window.location.pathname, engagedKey = 'em_engaged:' + engagedPath, kinds = ['scroll', 'pointermove', 'keydown', 'touchstart'];
+      try { if (sessionStorage.getItem(engagedKey)) return; } catch (_) { /* optional */ }
+      function engaged() {
+        kinds.forEach(function (k) { window.removeEventListener(k, engaged, true); });
+        try { if (sessionStorage.getItem(engagedKey)) return; sessionStorage.setItem(engagedKey, '1'); } catch (_) { /* optional */ }
+        fetch('/api/track', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind: 'event', session_id: session(), event: 'page_engaged', props: { path: engagedPath }, automated: navigator.webdriver === true || undefined })
+        }).catch(function () { /* optional */ });
+      }
+      kinds.forEach(function (k) { window.addEventListener(k, engaged, { capture: true, passive: true }); });
+    })();
     var sid = session();
     var visitKey = 'em_pageview:' + window.location.pathname;
     try { if (sessionStorage.getItem(visitKey)) return; } catch (_) { /* optional */ }

@@ -21,6 +21,11 @@ export const HERO = { loop: 23, callouts: [7.5, 18.5], keys: [
 const CLIP = { loop: 6, keys: [
   [0, 80, 3700, -130, 1, 0, 0, 1], [0.8, 52, 3100, -160, 0.7, 0, 0.02, 0.7], [2.6, 24, 2450, -240, 0.42, 0.45, 1, 0.2],
   [4.2, 16, 2300, -260, 0.36, 0.85, 1, 0.15], [6, 15, 2250, -260, 0.36, 0.85, 1, 0.15]] };
+// The homepage hero, live: a 10 s seamless loop (the ground turns to glass, the holes drill down, back to the
+// surface) with the camera swinging gently, the same moves as public/landing/hero-3d.mp4.
+const LOOP = { loop: 10, keys: [
+  [0, 30, 3050, -185, 1, 0, 0, 1], [1.4, 27, 2850, -195, 0.9, 0, 0.02, 0.8], [4, 18, 2500, -240, 0.42, 0.5, 1, 0.25],
+  [7.6, 16, 2450, -255, 0.36, 0.85, 1, 0.2], [9.2, 28, 2950, -188, 1, 0, 1, 0.9], [10, 30, 3050, -185, 1, 0, 0, 1]] };
 export const CHAPTERS = [0, 2.5, 6];
 
 const ease = (x) => x * x * (3 - 2 * x);
@@ -209,18 +214,18 @@ export function createLandingScene(canvas, { mode = 'hero', reduce = false, onFr
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, matchMedia('(max-width: 760px)').matches ? 1.5 : 2));
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 10, 20000);
-  const W0 = buildWorld(scene), plan = mode === 'clip' ? CLIP : HERO;
-  let t = reduce ? 12 : 0, yaw = 0.7, offYaw = 0, offPitch = 0, lastInput = -1e9, last = performance.now(), W = 1, H = 1, raf = 0, playing = !reduce && mode === 'hero', visible = true;
+  const W0 = buildWorld(scene), plan = mode === 'clip' ? CLIP : mode === 'loop' ? LOOP : HERO;
+  let t = reduce ? 12 : 0, yaw = 0.7, offYaw = 0, offPitch = 0, lastInput = -1e9, last = performance.now(), W = 1, H = 1, raf = 0, playing = !reduce && (mode === 'hero' || mode === 'loop'), visible = true;
 
   function resize() {
     const r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height);
     renderer.setSize(W, H, false); camera.aspect = W / H;
     const wide = mode === 'hero' && offset && W > 760;
-    camera.setViewOffset(W, H, wide ? -W * 0.1 : 0, wide ? H * 0.04 : 0, W, H); camera.updateProjectionMatrix();
+    camera.setViewOffset(W, H, wide ? -W * 0.1 : 0, mode === 'loop' ? H * 0.02 : wide ? H * 0.04 : 0, W, H); camera.updateProjectionMatrix();
   }
   function render(now) {
     const [, pitch, dist0, ty, surf, sh, rev, claim] = pose(plan.keys, t);
-    const dist = dist0 / zoom * (W / H < 1 ? 1 + (1 - W / H) * 0.9 : 1), p = pitch * D + offPitch, y = mode === 'clip' ? 0.4 + t * 0.12 : yaw + offYaw;
+    const dist = dist0 / zoom * (W / H < 1 ? 1 + (1 - W / H) * 0.9 : 1), p = pitch * D + offPitch, y = mode === 'clip' ? 0.4 + t * 0.12 : mode === 'loop' ? 0.75 + 0.32 * Math.sin(t / LOOP.loop * Math.PI * 2) : yaw + offYaw;
     camera.position.set(Math.sin(y) * Math.cos(p) * dist, ty + Math.sin(p) * dist, Math.cos(y) * Math.cos(p) * dist); camera.lookAt(0, ty, 0);
     W0.tmat.uniforms.uA.value = surf; W0.tmat.depthWrite = surf > 0.9; W0.tmat.uniforms.uClaim.value = claim;
     W0.smat.uniforms.uO.value = sh * (0.85 + 0.15 * Math.sin(now / 900));

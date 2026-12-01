@@ -1,0 +1,41 @@
+ticker,province,reason,status
+XIM,BC,"BC backlog by area: 99,640 ha, 548 claims; owner score 100, not yet hand-verified",queued
+OMM,BC,"BC backlog by area: 69,968 ha, 122 claims; owner score 100, not yet hand-verified",queued
+DLP,BC,"BC backlog by area: 54,903 ha, 129 claims; owner score 100, not yet hand-verified",queued
+EGM,BC,"BC backlog by area: 27,998 ha, 103 claims; owner score 100, not yet hand-verified",queued
+TWR,BC,"BC backlog by area: 26,927 ha, 53 claims; owner score 100, not yet hand-verified",queued
+RKR,BC,"BC backlog by area: 20,947 ha, 64 claims; owner score 100, not yet hand-verified",queued
+IZN,BC,"BC backlog by area: 19,920 ha, 23 claims; owner score 100, not yet hand-verified",queued
+QZM,BC,"BC backlog by area: 15,149 ha, 35 claims; owner score 100, not yet hand-verified",queued
+NIM,BC,"BC backlog by area: 13,354 ha, 59 claims; owner score 100, not yet hand-verified",queued
+CONE,BC,"BC backlog by area: 13,191 ha, 48 claims; owner score 100, not yet hand-verified",queued
+FEX,BC,"BC backlog by area: 9,505 ha, 13 claims; owner score 100, not yet hand-verified",queued
+AFF,BC,"BC backlog by area: 8,908 ha, 43 claims; owner score 100, not yet hand-verified",queued
+DCOP,BC,"BC backlog by area: 6,158 ha, 22 claims; owner score 100, not yet hand-verified",queued
+CASA,BC,"BC backlog by area: 3,546 ha, 4 claims; owner score 100, not yet hand-verified",queued
+CASC,BC/ON,"10 claims, 5,753 ha across BC and ON; both owner rows must land on one page (merge check)",queued
+LBC,BC,"27,098 ha, 21 claims; pulled from batch for JV/alias review",hold
+AMK,BC,"386 ha, 7 claims; pulled from batch for JV/alias review",hold
+JUGR,BC,"Search demand (misspelt query returned 0 results); no registry match yet, add an alias first",hold
+XTM,ON/BC,"1,460 claims mostly Ontario (area unknown) plus 9,909 ha in BC; mixed province, check after Ontario area is computed",later
+FG,ON/BC,"34 claims, 414 ha across ON and BC; mixed province, thin",later
+ADZ,BC,"1 claim (16,116 ha): below the 3-claim indexing rule, would be noindex",later
+GMR,BC,"2 claims (1,364 ha): below the 3-claim indexing rule, would be noindex",later
+BMV,BC,"1 claim, 82 ha: fails the 5-claim/1,000 ha gate",skip
+GFG,ON,"4,269 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
+CNC,ON,"3,410 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
+DRY,ON,"2,511 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
+PPP,ON,"1,910 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
+AMX,ON,"1,417 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
+DLTA,ON,"1,187 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
+NBRK,ON,"1,134 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
+EVNI,ON,945 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog,later
+MLM,ON,527 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog,later
+GRDM,ON,466 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog,later
+LME,ON,250 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog,later
+MEK,ON,233 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog,later
+WRLG,ON,159 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog,later
+PX,ON,151 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog,later
+GSH,ON,109 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog,later
+BEX,ON,59 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog,later
+NOB,ON,10 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog,later

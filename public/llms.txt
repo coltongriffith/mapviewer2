@@ -52,6 +52,15 @@
 - [Exploration Maps 3D vs desktop 3D software (Leapfrog Viewer, Geoscience ANALYST)](https://www.explorationmaps.com/blog/exploration-maps-3d-vs-leapfrog-viewer-geoscience-analyst/)
 - All guides: https://www.explorationmaps.com/blog/
 
+## Company claim pages (directory)
+
+- [Company directory](https://www.explorationmaps.com/companies/) — one page per TSXV/CSE mining company that holds mineral claims in British Columbia or Ontario, plus the [BC claim holders table](https://www.explorationmaps.com/companies/bc/)
+- URL pattern: https://www.explorationmaps.com/companies/{ticker}/ (lower-case ticker, e.g. /companies/dv/)
+- Source: the official provincial registries (BC Mineral Titles Online, Ontario MLAS), matched to the company by the registered owner name. Each page states its data date (the day the registry was read) and links the registry. Pages are not produced or endorsed by the companies; they are not the registry and claim status changes daily.
+- Key facts on every page (stable labels in a "Key facts" table under "Claims at a glance"): Registered owner (as in registry), Mineral claims, Total area (ha), Province, Earliest good-to date, Latest good-to date, Nearest other company in this directory, Data date, Source.
+- Each page also has a direct-answer paragraph under the heading, a claim list sorted by good-to date, and an FAQ (how many claims, how much area, when they expire, where they are) with FAQPage and Dataset structured data. The pages hold registry facts only: no minerals, grades, project descriptions or investment views.
+- Corrections: hello@explorationmaps.com
+
 ## Blog Posts
 
 ### How to Search & Map BC Mineral Claims by Company Name — Free Tool

@@ -168,6 +168,13 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
 .inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
 .inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+.make-map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid #d9e1e3;border-radius:14px;padding:14px;margin:28px 0;background:#fff}
+.make-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #e3e8ea}
+.make-map h2{font-size:1.15rem;margin:0 0 6px}
+.make-map p{margin:0 0 14px;font-size:0.95rem;color:#5f6e72}
+.make-map .inline-cta-btn{background:#c65322}
+.make-map .inline-cta-btn:hover{background:#e0662f}
+@media (max-width:720px){.make-map{grid-template-columns:minmax(0,1fr)}}
 /* Screenshot figure placeholder */
 .blog-figure{margin:22px 0}
 .blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
@@ -225,6 +232,11 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
   </div>
   <a class="inline-cta-btn" href="/?intent=claims&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-make-a-mining-claims-map&amp;utm_content=top">Create my map →</a>
 </div>
+      <section class="make-map" aria-labelledby="make-map-title">
+  <img src="/landing/tiles/property-neighbours.webp" alt="The example claims and neighbours map this guide builds, as it opens in Exploration Maps" width="1200" height="705" loading="lazy" decoding="async">
+  <div><h2 id="make-map-title">Make this map</h2><p>Open this claims and neighbours map in the editor with every layer, legend and callout in place, then swap in your own claims and data.</p>
+  <a class="inline-cta-btn" href="/?demo=district&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-make-a-mining-claims-map&amp;utm_content=make-this-map">Open this map →</a></div>
+</section>
       <h2>What you need before you start</h2><p>A mining claims map needs claim geometry plus a little context. Gather:</p><ul class="checklist"><li>Claim data: a claimholder name to search, or a boundary file (GeoJSON, Shapefile, or KML)</li><li>Optional context: roads, water, or infrastructure files</li><li>Your company logo (PNG or JPG)</li><li>Project name, map date, and any required disclaimers</li></ul>
 <h2>Find your province's claim-search guide first</h2><p>The fastest way to map claims is to search a claimholder and pull public registry data straight into the map. Each province's registry works a little differently — start with the guide for your jurisdiction, then come back here to style and export.</p><p>Province guides: <a href="/blog/how-to-map-bc-mineral-claims-live-registry/">British Columbia</a> · <a href="/blog/how-to-search-ontario-mining-claims/">Ontario</a> · <a href="/blog/how-to-search-quebec-mining-claims/">Quebec</a> · <a href="/blog/how-to-search-saskatchewan-mineral-claims/">Saskatchewan</a> · <a href="/blog/how-to-search-manitoba-mining-claims/">Manitoba</a> · <a href="/blog/how-to-search-newfoundland-mineral-claims/">Newfoundland &amp; Labrador</a>. <a href="/blog/how-to-search-yukon-quartz-claims/">Yukon</a>. See the <a href="/blog/canadian-mineral-claim-registries/">Canadian registry guide</a> for what each jurisdiction supports.</p>
 <h2>Step 1: Get your claims onto the map</h2><p>Open Exploration Maps. To search public data, choose Add Claims → Search Claims Registry, pick your province, and type a company or claimholder name. To use your own file, click the import button in the Layers section and select your GeoJSON, Shapefile, or KML. Either way the layer is added automatically and the map fits to your claims. If your data is corner coordinates in a spreadsheet, import the CSV and the Column Mapper assigns the fields.</p><figure class="blog-figure"><img src="/blog-img/map-claims.webp" alt="Layers panel with a claims boundary imported and the map fit to its extent" width="724" height="643" srcset="/blog-img/map-claims.webp 724w, /blog-img/map-claims@2x.webp 1448w" sizes="(max-width: 768px) calc(100vw - 48px), 724px" decoding="async" loading="lazy"><figcaption>A claims boundary imported and framed automatically</figcaption></figure>

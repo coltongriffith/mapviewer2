@@ -473,7 +473,10 @@ describe('structured data', () => {
       '/mining-map-software/',
     ]);
     for (const [path, html] of pages) {
-      expect(html.includes('"FAQPage"'), `${path} FAQPage markup`).toBe(optedIn.has(path));
+      // /companies/<ticker>/ pages carry a four-question FAQ generated from registry fields; their
+      // markup-vs-visible copy is pinned in tests/pseo-company-seo.test.js.
+      const companyFaq = /^\/companies\/[^/]+\/$/.test(path) && html.includes('<div class="faq">');
+      expect(html.includes('"FAQPage"'), `${path} FAQPage markup`).toBe(optedIn.has(path) || companyFaq);
       if (!optedIn.has(path)) continue;
       const graph = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)[1])['@graph'];
       const faq = graph.find(x => x['@type'] === 'FAQPage');
@@ -668,7 +671,7 @@ describe('Exploration Maps 3D (/3d) is indexable and described', () => {
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
   });
 
-  it('describes itself as a free beta service, without an invalid SoftwareApplication', () => {
+  it('describes itself as a free service (no longer beta), without an invalid SoftwareApplication', () => {
     const nodes = ld().flatMap(b => b['@graph'] || [b]);
     // Google's Software App rich result requires ratings or reviews the site
     // does not have, so a SoftwareApplication node is a rich-result error.
@@ -677,7 +680,7 @@ describe('Exploration Maps 3D (/3d) is indexable and described', () => {
     expect(app).toBeTruthy();
     expect(app.url).toBe(`${SITE}/3d`);
     expect(app.offers).toMatchObject({ '@type': 'Offer', price: '0', priceCurrency: 'USD' });
-    expect(app.description).toMatch(/beta/i);
+    expect(app.description).not.toMatch(/beta/i);
     expect(app.serviceType.length).toBeGreaterThan(5);
   });
 
@@ -744,7 +747,7 @@ describe('the 3D and Teams launch guides', () => {
     for (const slug of NEW) {
       const html = pages.get(`/blog/${slug}/`);
       for (const [, src] of html.matchAll(/<img[^>]+src="([^"]+)"/g)) {
-        expect(src, `${slug} uses an image outside the sample renders and gallery`).toMatch(/^\/(blog-img\/3d|gallery)\//);
+        expect(src, `${slug} uses an image outside the sample renders and gallery`).toMatch(/^\/(blog-img\/3d|gallery|landing\/tiles|3d)\//); // fictional sample renders and demo screenshots
         expect(existsSync(join(ROOT, 'public', src)), `${src} is missing`).toBe(true);
       }
     }

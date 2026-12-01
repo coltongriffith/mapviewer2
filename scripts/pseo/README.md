@@ -40,6 +40,46 @@ workflow → **Run workflow**):
 Re-run *Generate* any time to refresh data (claim status, good-to dates) —
 each run's PR shows exactly what changed.
 
+## Daily growth job (one company page a day)
+
+`.github/workflows/pseo-daily.yml` runs at 13:17 UTC every day (and on manual
+dispatch, input `count` 1 or 2). It takes the next `status=queued` tickers from
+`data/pseo/queue.csv` and opens **one PR**. It never merges; a person checks the
+Vercel preview and merges.
+
+Queue file `data/pseo/queue.csv` (tracked): `ticker,province,reason,status`.
+The job takes `queued` rows in file order. Other statuses: `published` (set by
+the job), `hold` (needs a human: JV or alias review, e.g. LBC, AMK, JUGR),
+`later` (Ontario holders, mixed-province or noindex-size companies), `skip`.
+To add a company: add its owner string to `matches.csv` through the normal
+04/aliases loop, then add a `queued` row. Order the rows by priority (area,
+then neighbours of live pages, then companies people search for).
+
+What a run does, for just those tickers (no full registry pull; 05 queries the
+registry per owner string from `matches.csv`):
+
+1. `05 --ticker T` (geometry, stamped with today's `data_date`), copy the geojson
+   to `public/companies-assets/`, `06 --ticker T --skip-og`
+2. `06b_render_company_maps.py T` (relief map webp, needs Python with pillow,
+   numpy, scipy, shapely and Playwright Chromium)
+3. `09_daily_queue.mjs gate`: fails the job, with no PR, if any gate fails:
+   under 3 claims, under 5 claims and under 1,000 ha, missing geometry, missing
+   webp, owner match score under 100 (no alias), another ticker with the same
+   owner string, or a page that already exists
+4. add the tickers to `publish_batch.txt`, `07 --from-assets` (existing pages
+   keep their own data date), mark `published` in the queue, open the PR
+
+A failed gate keeps the ticker at the front of the queue; set it to `hold` once
+you have looked. On the schedule the job skips while an earlier `pseo-daily` PR
+is still open, so there is one review at a time. PRs opened with the default
+`GITHUB_TOKEN` do not start other workflows; set the repo secret
+`PSEO_PR_TOKEN` (PAT or app token) to run CI on them. Create the `pseo` and
+`pseo-daily` labels once.
+
+Each page stamps the real registry read date (`data_date` in the geometry file)
+into the page, the Dataset `dateModified` and the sitemap `lastmod`. The monthly
+`pseo-generate.yml` now also runs 06b so a refresh keeps the relief maps.
+
 ## Run it locally (alternative)
 
 ```
@@ -51,6 +91,7 @@ node scripts/pseo/03_fetch_claims_on.mjs --layer N     # claims_on.csv
 node scripts/pseo/04_match_owners.mjs                  # matches.csv + review_queue.csv
 node scripts/pseo/05_fetch_geometry.mjs --layer N      # data/pseo/geo/[TICKER].geojson
 node scripts/pseo/06_render_maps.mjs --skip-og         # SVG map per ticker (see OG images below)
+node scripts/pseo/06b_render_company_maps.py [TICKER ...]  # relief map webp (needs the geojson in public/companies-assets/)
 node scripts/pseo/07_generate_pages.mjs                # pages for tickers in publish_batch.txt
 ```
 

@@ -168,6 +168,13 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
 .inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
 .inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+.make-map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid #d9e1e3;border-radius:14px;padding:14px;margin:28px 0;background:#fff}
+.make-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #e3e8ea}
+.make-map h2{font-size:1.15rem;margin:0 0 6px}
+.make-map p{margin:0 0 14px;font-size:0.95rem;color:#5f6e72}
+.make-map .inline-cta-btn{background:#c65322}
+.make-map .inline-cta-btn:hover{background:#e0662f}
+@media (max-width:720px){.make-map{grid-template-columns:minmax(0,1fr)}}
 /* Screenshot figure placeholder */
 .blog-figure{margin:22px 0}
 .blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
@@ -225,6 +232,7 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
   </div>
   <a class="inline-cta-btn" href="/3d?utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=grade-shells-from-drill-assays&amp;utm_content=top">Open Exploration Maps 3D →</a>
 </div>
+      
       <h2>What a grade shell is</h2><p>Drill holes are lines through a volume. A grade shell joins them up: it estimates grade between the holes and draws the surface where that estimate crosses a chosen cut-off, so the inside of the shell is the part of the drilled ground that interpolates above it. On a figure, a shell makes a set of intercepts read as one body, which is why companies like them. It is also why they need care: the shell looks like a solid fact, and between the holes it is an interpolation.</p>
 <h2>Two kinds of shell</h2><p>A modelled shell comes from geological modelling software, built by a geologist with domains, structural controls and judgement, and often reviewed as part of a technical report. An exploratory envelope is a quick, rule-based interpolation of the assays alone. Both have a place on an investor figure. They should never be confused, and a figure should name which one it shows.</p><p>Exploration Maps 3D does both jobs separately: a modelled shell exported as an OBJ mesh is loaded as a model shape and drawn as supplied, while the grade shell option builds an exploratory envelope from the assays. If you are weighing the two approaches, <a href="/blog/exploration-maps-3d-vs-leapfrog-viewer-geoscience-analyst/">the comparison with desktop 3D software</a> covers where each fits.</p>
 <h2>The method in plain words</h2><p>This is how the grade shell in Exploration Maps 3D is built, step by step. The same description is in the tool, under How the shell is built.</p><ul><li>Composite: each hole is split into 10 m length-weighted composites of the grade column the holes are coloured by. Only assayed lengths count, and a composite needs at least 5 m assayed.</li><li>Grid: a regular grid is laid over the block, with cells about one fortieth of its width, between 5 and 25 m.</li><li>Group the collars: holes whose collars are within 20 m of each other form one collar group and count once, so a fan of holes from one pad does not outvote the rest.</li><li>Interpolate: at each grid point, the nearest composite from each group is found; the nearest groups within the search radius, at most four, are combined with inverse-distance-squared weights, with a 5 m minimum distance.</li><li>Require support: at least three groups must be in range, or the point is left unestimated.</li><li>Set the reach: the search radius is 75 m, or 1.5 times the median spacing between collar groups for wider drilling. Nothing is estimated above the terrain or collar surface.</li><li>Draw: the surface is extracted at the cut-off with marching cubes and lightly smoothed.</li></ul>

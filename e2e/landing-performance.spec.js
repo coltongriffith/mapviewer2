@@ -41,12 +41,24 @@ test('the hero background is a right-sized WebP, not a multi-megabyte PNG', asyn
   expect(hero.loading, 'the LCP element must not be lazy-loaded').not.toBe('lazy');
 });
 
-test('the hero 3D clip shows its poster first and fetches no video bytes before load', async ({ page }) => {
+test('phones get the hero 3D clip: poster first, no video bytes before load', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/', { waitUntil: 'load', timeout: 60_000 });
-  const v = page.locator('.lm2-hero-video');
+  const v = page.locator('video.lm2-hero-video');
   await expect(v).toHaveAttribute('poster', '/landing/hero-3d.webp');
   await expect(v).toHaveAttribute('preload', 'none');
   expect(await v.evaluate((el) => el.muted && el.loop && el.playsInline)).toBe(true);
+});
+
+test('desktop shows the hero 3D tour after the poster: live, or the clip in automated browsers and slow devices', async ({ page }) => {
+  const clips = [];
+  page.on('request', (r) => { if (/\/landing\/hero-3d[^/]*\.mp4/.test(r.url())) clips.push(r.url()); });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/', { waitUntil: 'load', timeout: 60_000 });
+  // The poster paints first; the canvas takes over once WebGL draws (or the video, where WebGL is unavailable).
+  await expect(page.locator('img.lm2-hero-poster[src="/landing/hero-3d.webp"], video.lm2-hero-video[poster="/landing/hero-3d.webp"]').first()).toBeAttached();
+  await expect.poll(async () => (await page.locator('.lm2-hero-canvas.is-live').count()) + (await page.locator('video.lm2-hero-video').count()), { timeout: 30_000 }).toBeGreaterThan(0);
+  if (await page.locator('.lm2-hero-canvas.is-live').count()) expect(clips).toEqual([]);
 });
 
 test('below-the-fold images stay lazy and sized', async ({ page }) => {

@@ -25,7 +25,7 @@ const browser = await chromium.launch({
 });
 
 async function stage(width, height, mode) {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: mode === 'clip' ? 2 : 1 }); // the clip renders at 2x and is scaled down: anti-aliased holes and a clean grade shell
   page.on('pageerror', (e) => console.log('pageerror', e.message));
   await page.route('**/api/track', (r) => r.fulfill({ status: 204 }));
   await page.goto(`${BASE}/3d?landing=0`);
@@ -56,8 +56,8 @@ async function stage(width, height, mode) {
     await page.screenshot({ path: path.join(TMP, `f${String(i).padStart(4, '0')}.png`) });
   }
   await page.close();
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(TMP, 'f%04d.png'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '30', '-preset', 'slow', '-movflags', '+faststart', '-an', path.join(REPO, 'public/gallery/3d-live-tour.mp4')]);
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(TMP, 'f0025.png'), '-q:v', '5', path.join(REPO, 'public/gallery/3d-live-tour.jpg')]);
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(TMP, 'f%04d.png'), '-vf', 'scale=1080:-2:flags=lanczos', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', '-tune', 'animation', '-x264-params', 'aq-mode=3', '-preset', 'slow', '-movflags', '+faststart', '-an', path.join(REPO, 'public/gallery/3d-live-tour.mp4')]);
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(TMP, 'f0025.png'), '-vf', 'scale=1080:-2:flags=lanczos', '-q:v', '4', path.join(REPO, 'public/gallery/3d-live-tour.jpg')]);
 }
 await browser.close();
 console.log('wrote public/3d/landing-poster.webp, public/gallery/3d-live-tour.mp4, public/gallery/3d-live-tour.jpg');

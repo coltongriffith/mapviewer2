@@ -284,6 +284,13 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
 .inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
 .inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+.make-map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid #d9e1e3;border-radius:14px;padding:14px;margin:28px 0;background:#fff}
+.make-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #e3e8ea}
+.make-map h2{font-size:1.15rem;margin:0 0 6px}
+.make-map p{margin:0 0 14px;font-size:0.95rem;color:#5f6e72}
+.make-map .inline-cta-btn{background:#c65322}
+.make-map .inline-cta-btn:hover{background:#e0662f}
+@media (max-width:720px){.make-map{grid-template-columns:minmax(0,1fr)}}
 /* Screenshot figure placeholder */
 .blog-figure{margin:22px 0}
 .blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
@@ -509,6 +516,30 @@ function contentAction(post = {}) {
   const files = ['shapefile-to-map', 'how-to-import-geojson-mining-map', 'exploration-mapping-file-types-shapefile-kml-geojson-csv'].includes(slug);
   const drill = mapTypeId === 'drill-results-map' || ['drill-results-map', 'how-to-make-a-drill-results-map', 'how-to-import-csv-data-mining-map'].includes(slug);
   return { monitor: false, href: appLink({ intent: files ? 'claims-upload' : drill ? 'drill-results' : 'claims', region, campaign: slug }), label: label(files || drill ? 'Upload my data →' : 'Create my map →') };
+}
+
+// "Make this map": guides about one map type open that exact map, ready to edit (the homepage's map-type demos,
+// whose pictures are screenshots of the maps they open).
+const MAKE_THIS_MAP = {
+  'how-to-create-exploration-map-investor-presentation': { href: '/?demo=drill_plan', img: '/landing/tiles/investor.webp', what: 'investor map' },
+  'investor-map-figure-design-junior-mining': { href: '/?demo=drill_plan', img: '/landing/tiles/investor.webp', what: 'investor map' },
+  'how-to-make-a-drill-results-map': { href: '/?demo=drill_plan', img: '/landing/tiles/investor.webp', what: 'drill results map' },
+  'how-to-create-ni-43-101-compliant-map': { href: '/?demo=technical', img: '/landing/tiles/technical-report.webp', what: 'technical report figure' },
+  'how-to-create-target-generation-map': { href: '/?demo=hero', img: '/landing/tiles/exploration-drill.webp', what: 'target and drill map' },
+  'how-to-make-a-professional-exploration-map': { href: '/?demo=hero', img: '/landing/tiles/exploration-drill.webp', what: 'exploration map' },
+  'how-to-make-a-mining-claims-map': { href: '/?demo=district', img: '/landing/tiles/property-neighbours.webp', what: 'claims and neighbours map' },
+  'how-to-make-a-3d-drill-hole-figure': { href: '/3d?landing=1', img: '/3d/landing-poster.webp', what: '3D drill tour', w: 1600, h: 1000 },
+};
+function makeThisMapBlock(post) {
+  const m = MAKE_THIS_MAP[post.slug];
+  if (!m) return '';
+  const target = new URL(m.href, SITE);
+  for (const [k, v] of [['utm_source', 'blog'], ['utm_medium', 'cta'], ['utm_campaign', post.slug], ['utm_content', 'make-this-map']]) target.searchParams.set(k, v);
+  return `<section class="make-map" aria-labelledby="make-map-title">
+  <img src="${esc(m.img)}" alt="The example ${esc(m.what)} this guide builds, as it opens in Exploration Maps" width="${m.w || 1200}" height="${m.h || 705}" loading="lazy" decoding="async">
+  <div><h2 id="make-map-title">Make this map</h2><p>Open this ${esc(m.what)} in the editor with every layer, legend and callout in place, then swap in your own claims and data.</p>
+  <a class="inline-cta-btn" href="${esc(target.pathname + target.search)}">Open this map →</a></div>
+</section>`;
 }
 
 function inlineCta({ text, sub = '', href = '/', label = 'Open Exploration Maps →', position } = {}) {
@@ -794,6 +825,7 @@ function buildHowToPage(post, allPosts) {
       <p class="direct-answer">${esc(post.directAnswer)}</p>${post.searchBox ? `\n      ${searchBoxBlock(post)}` : ''}
       ${heroFigureForPost(post)}
       ${topCta}
+      ${makeThisMapBlock(post)}
       ${renderSections(post.sections || [], action)}
       ${nextStepsBlock(post)}
       ${bottomCta}

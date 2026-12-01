@@ -168,6 +168,13 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
 .inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
 .inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+.make-map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid #d9e1e3;border-radius:14px;padding:14px;margin:28px 0;background:#fff}
+.make-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #e3e8ea}
+.make-map h2{font-size:1.15rem;margin:0 0 6px}
+.make-map p{margin:0 0 14px;font-size:0.95rem;color:#5f6e72}
+.make-map .inline-cta-btn{background:#c65322}
+.make-map .inline-cta-btn:hover{background:#e0662f}
+@media (max-width:720px){.make-map{grid-template-columns:minmax(0,1fr)}}
 /* Screenshot figure placeholder */
 .blog-figure{margin:22px 0}
 .blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
@@ -247,6 +254,7 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
   <p class="claim-search-note">Free · no login · public registry data (quartz claims only, placer not included; verify in the Yukon Mining Recorder record)</p>
 </form>
       <figure class="blog-figure"><img src="/gallery/claims.webp" alt="Example mining map created in Exploration Maps" width="640" height="400" srcset="/gallery/claims.webp 640w, /gallery/claims@2x.webp 1000w" sizes="(max-width: 768px) calc(100vw - 48px), 724px" decoding="async" loading="eager" fetchpriority="high"><figcaption>A finished map exported from Exploration Maps — the kind of output this guide walks you to.</figcaption></figure>
+      
       
       <h2>Yukon tenure in 30 seconds</h2><p>Yukon runs two separate mineral tenure systems, and which one a property sits in decides almost everything about it. Quartz claims, under the Quartz Mining Act, cover hard-rock mineral rights — the White Gold district, the Dawson Range, Keno Hill. Placer claims, under the Placer Mining Act, cover the alluvial gold ground of the Klondike and the creeks around Dawson City. They are recorded separately, renewed separately, and published as separate datasets.</p>
 <h2>What this app searches, and what it doesn't</h2><p>Exploration Maps searches Yukon's public quartz claims layer. You can search by owner name or by grant number, and both return claim boundaries you can style and export.</p><div class="capability-box"><strong class="box-title">What works for Yukon</strong><div><strong>Works:</strong> owner-name search, grant-number search, mapping the boundaries, styling, and export.<br><strong>Doesn't:</strong> <strong>placer claims</strong> — they are a separate Yukon registry and this search does not reach them, so an empty result for a Klondike placer operator means the data was never searched, not that the ground is unheld.<br><strong>Not yet:</strong> Tenure Monitor — saved claim groups with expiry reminders and change detection — covers British Columbia only.</div></div>
