@@ -16,8 +16,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { resolvePaths, SITE, SITE_NAME, PAGES } from './config.mjs';
-import { readCsv, esc, fmtHa, centroidOf, haversineKm, todayIso, isExpired } from './lib.mjs';
-import { claimsAtAGlance, checkLinks, companyStats, hubTable, REGISTRY_GUIDE } from './companyCopy.mjs';
+import { readCsv, esc, fmtHa, centroidOf, haversineKm, todayIso, isExpired, geojsonBounds } from './lib.mjs';
+import { claimsAtAGlance, checkLinks, companyStats, hubTable, REGISTRY_GUIDE, companyFacts, buildTitle, buildDescription, directAnswer, buildFaq, shortName } from './companyCopy.mjs';
 
 const args = process.argv.slice(2);
 const FIXTURE = args.includes('--fixture');
@@ -66,6 +66,11 @@ th{background:#f3f6fa;text-align:left;padding:9px 12px;font-weight:650;color:#45
 td{padding:8px 12px;border-bottom:1px solid #eef2f7;font-variant-numeric:tabular-nums}
 tr:last-child td{border-bottom:none}
 .tbl-wrap{overflow-x:auto;border-radius:10px}
+.answer{color:#18212e;font-size:16px;margin-bottom:10px}
+table.facts th[scope=row]{width:34%;background:#f3f6fa;border-bottom:1px solid #eef2f7}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.faq h3{font-size:15px;margin:18px 0 4px}
+.faq p{color:#2c3d42;font-size:14.5px;max-width:70ch}
 .claim-cta{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(135deg,#f6f8f7,#f6f8f7);border:1px solid #c7d7fe;border-radius:12px;padding:16px 20px;margin:30px 0}
 .claim-cta b{font-size:15px}
 .claim-cta span{display:block;font-size:13px;color:#5f6e72}
@@ -131,7 +136,7 @@ ${body}
 </html>`;
 }
 
-function companyPage({ iss, claims, neighbours, updated }) {
+function companyPage({ iss, claims, neighbours, updated, owners = [], bounds = null }) {
   const provs = [...new Set(claims.map((c) => c.province))];
   const provNames = provs.map((p) => PROV_NAME[p] || p).join(' and ');
   // Some registries (Ontario MLAS) don't publish a claim area and the polygon
@@ -141,15 +146,6 @@ function companyPage({ iss, claims, neighbours, updated }) {
   const knownArea = claims.filter(hasArea);
   const totalHa = knownArea.reduce((a, c) => a + Number(c.area_ha), 0);
   const allAreasKnown = knownArea.length === claims.length;
-  // Prose fragment: "" when no areas known, " totalling X ha" when all known,
-  // " spanning over X ha" when only some are.
-  const haPhrase = knownArea.length === 0 ? ''
-    : allAreasKnown ? ` totalling ${fmtHa(totalHa)} ha`
-    : ` spanning over ${fmtHa(totalHa)} ha`;
-  // Same fragment with the hectares figure bolded, for the on-page headline.
-  const haPhraseHtml = knownArea.length === 0 ? ''
-    : allAreasKnown ? ` totalling <strong>${fmtHa(totalHa)} ha</strong>`
-    : ` spanning over <strong>${fmtHa(totalHa)} ha</strong>`;
   const totalHaStat = knownArea.length === 0 ? '—'
     : allAreasKnown ? fmtHa(totalHa) : `${fmtHa(totalHa)}+`;
   const registries = provs.map((p) => REGISTRY_BY_PROV[p]).filter(Boolean);
@@ -168,18 +164,37 @@ function companyPage({ iss, claims, neighbours, updated }) {
   // default so pages never link a 404'd image when Playwright isn't set up.
   const ogPngPath = path.join(PATHS.assetsOut, `${iss.ticker}-og.png`);
   const ogPng = fs.existsSync(ogPngPath) ? `${SITE}/companies-assets/${iss.ticker}-og.png` : `${SITE}/og-image.png`;
-  // Title tags over 60 characters are cut off in results: drop words from the
-  // end until it fits, never the company name or ticker.
-  const title = [
-    `${iss.company} (${iss.exchange}: ${iss.ticker}) — Mineral Claims Map`,
-    `${iss.company} (${iss.exchange}: ${iss.ticker}) Claims Map`,
-    `${iss.company} (${iss.ticker}) Claims Map`,
-  ].find((t) => t.length <= 60) || `${iss.company} (${iss.ticker})`;
-  // Meta descriptions over ~155 characters get truncated in results, so the
-  // trailing clause shortens for long company names instead of the facts.
-  const facts = `${iss.company} holds ${claims.length} mineral claims${haPhrase} in ${provNames}.`;
-  const description = [' Claims map, claim list and expiry dates from public records.', ' Claims map and expiry dates.', '']
-    .map((tail) => facts + tail).find((d) => d.length < 155) || facts;
+  const f = companyFacts(claims);
+  const registryNames = registries.map((r) => r.name).join(' and ');
+  const title = buildTitle(iss, f);
+  const description = buildDescription(iss, f, registryNames, updated);
+  const answerText = directAnswer(iss, f, registryNames, updated);
+  // The same sentence with the registry name(s) linked.
+  let answerHtml = esc(answerText);
+  for (const r of registries) answerHtml = answerHtml.replace(esc(r.name), `<a href="${esc(r.url)}" rel="nofollow noopener">${esc(r.name)}</a>`);
+  const faq = buildFaq(iss, f, registryNames, updated, bounds);
+  const short = shortName(iss.company);
+  const mapUrl = hasReliefMap ? `${SITE}/companies-assets/${iss.ticker}-map.webp` : `${SITE}${mapSvg}`;
+  const provHubs = provs.map((p) => (p === 'BC' ? { href: '/companies/bc/', label: 'BC claim holders' } : p === 'ON' ? { href: '/companies/#ontario', label: 'Ontario claim holders' } : null)).filter(Boolean);
+  const nearest = neighbours[0];
+  const expiryLine = f.earliest
+    ? `The earliest good-to date is ${f.earliest}${f.earliestCount > 1 ? ` (${f.earliestCount} claims)` : ''}${f.latest !== f.earliest ? `, and the latest is ${f.latest}` : ''}.`
+    : 'The registry record shows no good-to date for these claims.';
+  const sourceLinks = registries.map((r) => `<a href="${esc(r.url)}" rel="nofollow noopener">${esc(r.name)}</a>`).join(' and ');
+  const keyFacts = [
+    owners.length ? ['Registered owner (as in registry)', esc(owners.join('; '))] : null,
+    ['Mineral claims', String(claims.length)],
+    ['Total area', knownArea.length === 0 ? 'Not published by the registry' : `${totalHaStat} ha${allAreasKnown ? '' : ` (known areas only, ${knownArea.length} of ${claims.length} claims)`}`],
+    ['Province', esc(provNames)],
+    ['Earliest good-to date', esc(f.earliest || '—')],
+    ['Latest good-to date', esc(f.latest || '—')],
+    nearest ? ['Nearest other company in this directory', `<a href="/companies/${nearest.ticker.toLowerCase()}/">${esc(nearest.company)}</a> (${esc(nearest.exchange)}: ${esc(nearest.ticker)}), about ${Math.round(nearest.km)} km away`] : null,
+    ['Data date', esc(updated)],
+    ['Source', sourceLinks],
+  ].filter(Boolean);
+  const keyFactsHtml = `<div class="tbl-wrap"><table class="facts"><caption class="sr">Key facts for ${esc(short)}</caption><tbody>
+${keyFacts.map(([k, v]) => `      <tr><th scope="row">${esc(k)}</th><td>${v}</td></tr>`).join('\n')}
+  </tbody></table></div>`;
 
   const exportCopy = PAGES.showPricing ? PAGES.pricedExportCopy : PAGES.freeExportCopy;
   // Soonest good-to date first (then claim ID), so the order is stable however the claims were loaded.
@@ -189,7 +204,7 @@ function companyPage({ iss, claims, neighbours, updated }) {
       <tr><td>${esc(c.claim_id)}</td><td>${esc(c.claim_name || '—')}</td><td>${hasArea(c) ? fmtHa(c.area_ha) : '—'}</td><td>${esc(c.good_to_date || '—')}</td><td>${esc(c.province)}</td></tr>`).join('');
 
   const neighHtml = neighbours.length ? `
-  <h2>Neighbouring claim holders</h2>
+  <h2>Who holds neighbouring claims?</h2>
   <div class="neigh">
     ${neighbours.map((n) => `<a href="/companies/${n.ticker.toLowerCase()}/"><b>${esc(n.company)}</b><span>${esc(n.exchange)}: ${esc(n.ticker)} · ~${Math.round(n.km)} km away</span></a>`).join('\n    ')}
   </div>` : '';
@@ -208,20 +223,41 @@ function companyPage({ iss, claims, neighbours, updated }) {
         about: { '@id': `${url}#company` },
         creator: { '@type': 'Organization', name: SITE_NAME, url: SITE },
         dateModified: updated,
+        temporalCoverage: updated,
         // The registry is the source of the records, not a licence for them.
         isBasedOn: registries.map((r) => r.url),
-        spatialCoverage: provNames,
+        spatialCoverage: {
+          '@type': 'Place',
+          name: provNames,
+          ...(bounds ? { geo: { '@type': 'GeoShape', box: `${bounds.minLat.toFixed(4)} ${bounds.minLng.toFixed(4)} ${bounds.maxLat.toFixed(4)} ${bounds.maxLng.toFixed(4)}` } } : {}),
+        },
+        image: { '@id': `${url}#map` },
+      },
+      {
+        '@type': 'ImageObject',
+        '@id': `${url}#map`,
+        contentUrl: mapUrl,
+        url: mapUrl,
+        name: `${iss.company} mineral claims map`,
+        caption: mapAlt,
+        ...(hasReliefMap ? { width: 1600, height: 1000, encodingFormat: 'image/webp' } : { encodingFormat: 'image/svg+xml' }),
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${url}#faq`,
+        mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
       },
     ],
   };
 
   const body = `
 <div class="wrap">
-  <p class="crumb"><a href="/">Home</a> › <a href="/companies/">Companies</a> › ${esc(iss.ticker)}</p>
+  <p class="crumb"><a href="/">Home</a> › <a href="/companies/">Companies</a> › ${provHubs.map((h) => `<a href="${h.href}">${esc(h.label)}</a> › `).join('')}${esc(iss.ticker)}</p>
   <h1>${esc(iss.company)} (${esc(iss.exchange)}: ${esc(iss.ticker)}) — Mineral Claims Map</h1>
-  <p class="sub">${esc(iss.company)} holds <strong>${claims.length} mineral claims</strong>${haPhraseHtml} in ${esc(provNames)}. Data from ${registries.map((r) => `<a href="${esc(r.url)}" rel="nofollow noopener">${esc(r.name)}</a>`).join(' and ')} public records.</p>
-  <p class="updated">Claims updated ${esc(updated)}</p>
+  <p class="sub answer">${answerHtml}</p>
+  <p class="updated">Claims updated <time datetime="${esc(updated)}">${esc(updated)}</time></p>
 
+  <h2>Where are ${esc(short)}'s claims?</h2>
   <div class="map-card">${mapImg}</div>
   <div class="map-actions">
     <a class="btn btn-primary" href="/?claims=${encodeURIComponent(iss.ticker)}&amp;company=${encodeURIComponent(iss.company)}&amp;region=${encodeURIComponent((provs[0] || '').toLowerCase())}&amp;utm_source=companies&amp;utm_campaign=${encodeURIComponent(iss.ticker)}">Open this company's claims map →</a>
@@ -243,9 +279,14 @@ function companyPage({ iss, claims, neighbours, updated }) {
   </div>
 
   <h2>Claims at a glance</h2>
+  ${keyFactsHtml}
   <p class="glance">${esc(claimsAtAGlance(claims, updated))}</p>
 
+  <h2>When do the claims expire?</h2>
+  <p class="glance">${esc(expiryLine)} Good-to dates are from ${sourceLinks} on ${esc(updated)}.</p>
+
   <h2>Claim list</h2>
+  <p class="glance">Every claim with its area and good-to date, soonest first.</p>
   <div class="tbl-wrap">
   <table>
     <thead><tr><th>Claim ID</th><th>Name</th><th>Area (ha)</th><th>Good-to date</th><th>Province</th></tr></thead>
@@ -256,6 +297,12 @@ function companyPage({ iss, claims, neighbours, updated }) {
   ${claims.length > PAGES.claimsTableMax ? `<p class="updated">Showing first ${PAGES.claimsTableMax} of ${claims.length} claims — open the interactive version for the full list.</p>` : ''}
 
   ${neighHtml}
+
+  <h2>Frequently asked questions</h2>
+  <div class="faq">
+    ${faq.map(({ q, a }) => `<h3>${esc(q)}</h3>\n    <p>${esc(a)}</p>`).join('\n    ')}
+  </div>
+  <p class="glance">${provHubs.map((h) => `<a href="${h.href}">All ${esc(h.label)} in this directory</a>`).join(' · ')}</p>
 
   <h2>Check these claims yourself</h2>
   <ul class="check-list">
@@ -344,9 +391,19 @@ function main() {
   const claimsAll = FROM_ASSETS ? [] : [PATHS.claimsBc, PATHS.claimsOn].filter((f) => fs.existsSync(f)).flatMap((f) => readCsv(f));
   const issuerByTicker = new Map(issuers.map((i) => [i.ticker, i]));
   // updated: the registry snapshot the claims come from (shown on the page and in
-  // the Dataset). pageDate: when the page itself was written (sitemap lastmod).
+  // the Dataset and sitemap lastmod).
+  // The data date is the real registry snapshot date, never the build date: with --from-assets it is
+  // the date stamped in each geometry file by 05 (data_date), else --data-date for older files.
   const updated = FROM_ASSETS ? DATA_DATE : todayIso();
-  const pageDate = todayIso();
+  const dataDateByTicker = new Map();
+  // Registered owner strings per ticker (matches.csv is tracked), shown in Key facts.
+  const ownerStrings = new Map();
+  if (fs.existsSync(PATHS.matches)) {
+    for (const m of readCsv(PATHS.matches)) {
+      if (!ownerStrings.has(m.ticker)) ownerStrings.set(m.ticker, new Set());
+      ownerStrings.get(m.ticker).add(m.owner_raw);
+    }
+  }
   const geoFile = (ticker) => path.join(FROM_ASSETS ? PATHS.assetsOut : PATHS.geo, `${ticker}.geojson`);
 
   // Publish allowlist (rollout batching). --all / --fixture bypasses.
@@ -379,6 +436,7 @@ function main() {
       // Pulls list BC claims before Ontario ones (claims_bc.csv, then claims_on.csv), which sets the order the
       // provinces are named in; keep it.
       const rank = (c) => (c.province === 'BC' ? 0 : 1);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(gj.data_date || '')) dataDateByTicker.set(ticker, gj.data_date);
       assetClaims.set(ticker, (gj.features || []).map((ft) => ({ ...ft.properties, claim_id: String(ft.properties?.claim_id ?? '') }))
         .map((c, i) => [c, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([c]) => c));
       ownersByTicker.set(ticker, new Set());
@@ -400,7 +458,7 @@ function main() {
   // ticker whose claims all expired (nothing for 05 to cache) as publishable.
   const liveClaimsByTicker = new Map([...ownersByTicker].map(([ticker, owners]) => [
     ticker,
-    FROM_ASSETS ? assetClaims.get(ticker).filter((c) => !isExpired(c.good_to_date, updated))
+    FROM_ASSETS ? assetClaims.get(ticker).filter((c) => !isExpired(c.good_to_date, dataDateByTicker.get(ticker) || updated))
       : claimsAll.filter((c) => owners.has(c.owner_raw) && !isExpired(c.good_to_date)),
   ]));
   const publishable = [...ownersByTicker.keys()]
@@ -467,7 +525,10 @@ function main() {
       .sort((a, b) => a.km - b.km)
       .slice(0, PAGES.neighboursMax) : [];
 
-    const html = companyPage({ iss, claims, geo: gf, neighbours, updated });
+    let bounds = null;
+    try { bounds = geojsonBounds(JSON.parse(fs.readFileSync(gf, 'utf8'))); } catch { /* no geometry bounds */ }
+    const tickerDate = dataDateByTicker.get(ticker) || updated;
+    const html = companyPage({ iss, claims, neighbours, updated: tickerDate, owners: [...(ownerStrings.get(ticker) || [])], bounds });
     const dir = path.join(PATHS.pagesOut, ticker.toLowerCase());
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'index.html'), html);
@@ -475,15 +536,17 @@ function main() {
     // can deep-link into the editor (/?claims=TICKER fetches this file).
     fs.mkdirSync(PATHS.assetsOut, { recursive: true });
     if (!FROM_ASSETS) fs.copyFileSync(gf, path.join(PATHS.assetsOut, `${ticker}.geojson`));
-    published.push({ ...iss, claims, stats: companyStats(claims) });
+    published.push({ ...iss, claims, stats: companyStats(claims), dataDate: tickerDate });
     console.log(`  ✓ /companies/${ticker.toLowerCase()}/ (${claims.length} claims)`);
   }
 
   // Hubs
   const byName = [...published].sort((a, b) => a.company.localeCompare(b.company));
+  // Hub pages describe the newest snapshot among the companies they list.
+  const hubDate = published.map((p) => p.dataDate).sort().pop() || updated;
   const hubs = [
-    { slug: '', title: 'Mineral Claim Maps by Company', description: `Mineral claim maps for ${published.length} TSXV and CSE mining companies, built from BC and Ontario public registry data: claim lists, hectares and good-to dates.`, body: directoryBody(byName, updated) },
-    { slug: 'bc', title: 'BC Mineral Claim Holders', description: 'TSXV and CSE companies holding mineral claims in British Columbia, each with a claim map, claim list and good-to dates from BC Mineral Titles Online data.', body: bcBody(byName, updated) },
+    { slug: '', title: 'Mineral Claim Maps by Company', description: `Mineral claim maps for ${published.length} TSXV and CSE mining companies, built from BC and Ontario public registry data: claim lists, hectares and good-to dates.`, body: directoryBody(byName, hubDate) },
+    { slug: 'bc', title: 'BC Mineral Claim Holders', description: 'TSXV and CSE companies holding mineral claims in British Columbia, each with a claim map, claim list and good-to dates from BC Mineral Titles Online data.', body: bcBody(byName, hubDate) },
   ];
   for (const hub of hubs) {
     const dir = hub.slug ? path.join(PATHS.pagesOut, hub.slug) : PATHS.pagesOut;
@@ -507,12 +570,13 @@ function main() {
 
   // Sitemap (skipped entirely in fixture mode — fixture pages are noindex)
   if (!FIXTURE) {
+    // lastmod is the real data date of each page (hubs: the newest of their companies), not the build date.
     const urls = [
-      `${SITE}/companies/`,
-      ...hubs.filter((h) => h.slug).map((h) => `${SITE}/companies/${h.slug}/`),
-      ...published.filter((p) => p.claims.length >= PAGES.minIndexableClaims).map((p) => `${SITE}/companies/${p.ticker.toLowerCase()}/`),
+      { loc: `${SITE}/companies/`, lastmod: hubDate },
+      ...hubs.filter((h) => h.slug).map((h) => ({ loc: `${SITE}/companies/${h.slug}/`, lastmod: hubDate })),
+      ...published.filter((p) => p.claims.length >= PAGES.minIndexableClaims).map((p) => ({ loc: `${SITE}/companies/${p.ticker.toLowerCase()}/`, lastmod: p.dataDate })),
     ];
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${pageDate}</lastmod><changefreq>weekly</changefreq></url>`).join('\n')}\n</urlset>\n`;
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${u.lastmod}</lastmod><changefreq>weekly</changefreq></url>`).join('\n')}\n</urlset>\n`;
     fs.writeFileSync(PATHS.sitemap, xml.replace('https://www.sitemaps.org', 'http://www.sitemaps.org'));
     console.log(`  ✓ ${PATHS.sitemap} (${urls.length} urls) — submit in Search Console alongside sitemap.xml`);
   } else {

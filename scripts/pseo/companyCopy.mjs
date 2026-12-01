@@ -79,3 +79,138 @@ export function hubTable(entries) {
   </table>
   </div>`;
 }
+
+// ── SEO / AEO copy (title, meta description, direct answer, key facts, FAQ) ──
+// Everything here is computed from registry fields (claims, hectares, province,
+// good-to dates, data date) and the claim geometry bounds. Nothing about
+// minerals, grades, projects or what the company does.
+
+export const PROV_NAME = { BC: 'British Columbia', ON: 'Ontario' };
+
+// "Dolly Varden Silver Corporation" -> "Dolly Varden Silver" (legal suffix only).
+export function shortName(company) {
+  const s = String(company).replace(/[\s,]+(corporation|corp\.?|incorporated|inc\.?|limited|ltd\.?)$/i, '').trim();
+  return s || String(company);
+}
+
+const WORDS = (s) => String(s).trim().split(/\s+/).filter(Boolean).length;
+export const wordCount = WORDS;
+
+// Figures every piece of copy shares.
+export function companyFacts(claims) {
+  const known = claims.filter(hasArea);
+  const dates = claims.map((c) => c.good_to_date).filter(Boolean).sort();
+  const earliest = dates[0] || '';
+  const latest = dates[dates.length - 1] || '';
+  return {
+    n: claims.length,
+    ha: known.reduce((a, c) => a + Number(c.area_ha), 0),
+    knownCount: known.length,
+    allAreasKnown: known.length === claims.length,
+    earliest, latest,
+    earliestCount: earliest ? claims.filter((c) => c.good_to_date === earliest).length : 0,
+    provinces: [...new Set(claims.map((c) => c.province))],
+  };
+}
+
+// "N ha" / "over N ha" / '' as a prose fragment.
+function haText(f) {
+  if (!f.knownCount) return '';
+  return f.allAreasKnown ? `${fmtHa(f.ha)} ha` : `over ${fmtHa(f.ha)} ha`;
+}
+
+// Title tag, at most 65 characters:
+//   [Company] ([EXCH: TICKER]) mineral claims: [N] claims, [ha] ha in [Province]
+// Falls back to shorter forms (province code, legal suffix dropped, then the
+// name truncated) and never drops the ticker.
+export function buildTitle(iss, f, max = 65) {
+  const prov = f.provinces.map((p) => PROV_NAME[p] || p);
+  const code = f.provinces.join('/');
+  const ha = f.knownCount ? `, ${fmtHa(f.ha)}${f.allAreasKnown ? '' : '+'} ha` : '';
+  const claimsTxt = `${f.n} claim${f.n === 1 ? '' : 's'}`;
+  const tail = (p) => `mineral claims: ${claimsTxt}${ha} in ${p}`;
+  const short = shortName(iss.company);
+  const ex = `${iss.exchange}: ${iss.ticker}`;
+  const candidates = [];
+  for (const nm of [iss.company, short]) {
+    candidates.push(`${nm} (${ex}) ${tail(prov.join(' and '))}`);
+    candidates.push(`${nm} (${ex}) ${tail(code)}`);
+  }
+  candidates.push(`${short} (${ex}) claims: ${claimsTxt}${ha}, ${code}`);
+  candidates.push(`${short} (${iss.ticker}) claims: ${claimsTxt}${ha}, ${code}`);
+  const hit = candidates.find((t) => t.length <= max);
+  if (hit) return hit;
+  const suffix = ` (${ex}) mineral claims: ${claimsTxt}, ${code}`;
+  const room = max - suffix.length - 1;
+  return `${short.slice(0, Math.max(room, 8)).trim()}…${suffix}`.slice(0, max);
+}
+
+// Meta description, at most ~155 characters:
+//   "[Company] holds N mineral claims, X ha, in BC. Earliest good-to date D. Source: Registry, updated DATE."
+export function buildDescription(iss, f, registryNames, dataDate, max = 158) {
+  const code = f.provinces.join('/');
+  const ha = f.knownCount ? ` covering ${fmtHa(f.ha)}${f.allAreasKnown ? '' : '+'} ha` : '';
+  const exp = f.earliest ? ` Earliest good-to date ${f.earliest}.` : '';
+  const src = ` Source: ${registryNames}, updated ${dataDate}.`;
+  const short = shortName(iss.company);
+  const sets = [
+    [`${iss.company} holds ${f.n} mineral claims${ha} in ${code}.`, exp, src],
+    [`${short} holds ${f.n} mineral claims${ha} in ${code}.`, exp, src],
+    [`${short}: ${f.n} claims${ha} in ${code}.`, exp, src],
+    [`${short}: ${f.n} claims in ${code}.`, exp, ` Source: ${registryNames}, ${dataDate}.`],
+  ];
+  for (const parts of sets) {
+    const d = parts.join('');
+    if (d.length <= max) return d;
+  }
+  return sets[sets.length - 1].join('').slice(0, max);
+}
+
+// Direct-answer paragraph, 40-60 words, plain text. `registryNames` is the
+// registry name(s) as a string. Sentences are added until the paragraph is at
+// least 40 words and never past 60.
+export function directAnswer(iss, f, registryNames, dataDate) {
+  const provs = f.provinces.map((p) => PROV_NAME[p] || p).join(' and ');
+  const ha = haText(f);
+  const first = `${iss.company} holds ${f.n} mineral claim${f.n === 1 ? '' : 's'}${ha ? ` covering ${ha}` : ''} in ${provs}, per ${registryNames} on ${dataDate}.`;
+  const sentences = [first];
+  if (f.earliest) sentences.push(`The earliest good-to date is ${f.earliest}${f.latest && f.latest !== f.earliest ? ` and the latest is ${f.latest}` : ''}.`);
+  const extras = [
+    'The claim list below shows every claim with its area and good-to date.',
+    'Claim status changes daily, so confirm it in the registry before relying on it.',
+    'This page maps the public registry record, not the company\'s own disclosure.',
+  ];
+  let text = sentences.join(' ');
+  for (const e of extras) {
+    if (WORDS(text) >= 40) break;
+    if (WORDS(`${text} ${e}`) <= 60) text = `${text} ${e}`;
+  }
+  return text;
+}
+
+// The four questions, answered from the same facts. bounds = {minLng,minLat,maxLng,maxLat} or null.
+export function buildFaq(iss, f, registryNames, dataDate, bounds) {
+  const short = shortName(iss.company);
+  const provs = f.provinces.map((p) => PROV_NAME[p] || p).join(' and ');
+  const asOf = `per ${registryNames} on ${dataDate}`;
+  const a1 = `${iss.company} holds ${f.n} mineral claim${f.n === 1 ? '' : 's'} in ${provs}, ${asOf}.`;
+  const a2 = !f.knownCount
+    ? `The registry does not publish an area for these claims, so no total is shown. ${a1}`
+    : f.allAreasKnown
+      ? `The ${f.n} claim${f.n === 1 ? '' : 's'} cover${f.n === 1 ? 's' : ''} ${fmtHa(f.ha)} hectares, ${asOf}.`
+      : `The registry gives an area for ${f.knownCount} of the ${f.n} claims, together ${fmtHa(f.ha)} hectares, ${asOf}. The total is higher than shown.`;
+  const a3 = !f.earliest
+    ? `The registry record does not show a good-to date for these claims, ${asOf}.`
+    : `The earliest good-to date is ${f.earliest}${f.earliestCount > 1 ? ` (${f.earliestCount} claims)` : ''}${f.latest && f.latest !== f.earliest ? ` and the latest is ${f.latest}` : ''}, ${asOf}. A good-to date is the date to which a claim is recorded as in good standing.`;
+  const fmtLat = (v) => `${Math.abs(v).toFixed(2)}°${v >= 0 ? 'N' : 'S'}`;
+  const fmtLng = (v) => `${Math.abs(v).toFixed(2)}°${v >= 0 ? 'E' : 'W'}`;
+  const a4 = bounds
+    ? `The claims are in ${provs}, between ${fmtLat(bounds.minLat)} and ${fmtLat(bounds.maxLat)} and ${fmtLng(bounds.minLng)} and ${fmtLng(bounds.maxLng)}, ${asOf}. The map above shows their outlines.`
+    : `The claims are in ${provs}, ${asOf}. The map above shows their outlines.`;
+  return [
+    { q: `How many mineral claims does ${short} hold?`, a: a1 },
+    { q: `How much area do ${short}'s claims cover?`, a: a2 },
+    { q: `When do ${short}'s claims expire?`, a: a3 },
+    { q: `Where are ${short}'s claims?`, a: a4 },
+  ];
+}

@@ -1,0 +1,150 @@
+name: pSEO — Daily company page
+
+# Adds the next 1-2 companies from data/pseo/queue.csv (status=queued) as new
+# /companies/<ticker>/ pages and opens ONE pull request for them. Never merges:
+# a person checks the Vercel preview, then merges (the owner-match review the
+# README asks for). If a quality gate fails the job fails and no PR is opened.
+#
+# The registries are queried per owner (05 uses data/pseo/matches.csv), so no
+# full BC/Ontario pull is needed. Existing pages are rebuilt from their committed
+# geometry (07 --from-assets), which is why the legacy data date below is passed.
+#
+# PRs opened with the default GITHUB_TOKEN do not start other workflows (CI
+# tests). To get CI on the daily PR, add a repo secret PSEO_PR_TOKEN (a PAT or
+# GitHub App token with contents + pull-requests write); it is used when set.
+
+on:
+  schedule:
+    - cron: '17 13 * * *'   # 13:17 UTC daily
+  workflow_dispatch:
+    inputs:
+      count:
+        description: 'How many queued companies to add (1 or 2)'
+        required: false
+        default: '1'
+        type: choice
+        options: ['1', '2']
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: pseo-daily
+  cancel-in-progress: false
+
+env:
+  # Pages built before per-file data dates existed carry no data_date in their
+  # geometry file; they keep the snapshot date they were published with.
+  LEGACY_DATA_DATE: '2026-09-01'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.open.outputs.skip }}
+    steps:
+      # One review at a time: on the schedule, do nothing while yesterday's PR
+      # is still open (the queue only advances when it is merged). A manual run
+      # always goes ahead.
+      - id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          n=$(gh pr list --repo "$GITHUB_REPOSITORY" --label pseo-daily --state open --json number --jq length)
+          if [ "$EVENT" = "schedule" ] && [ "$n" -gt 0 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "An open pseo-daily PR exists; skipping today's run." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  daily:
+    needs: check
+    if: needs.check.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install (locked)
+        run: npm ci
+
+      - name: Install map-render dependencies (Python + Chromium)
+        run: |
+          pip install pillow numpy scipy shapely
+          npx playwright install --with-deps chromium
+
+      - name: Pick the next queued tickers
+        id: pick
+        env:
+          COUNT: ${{ inputs.count || '1' }}
+        run: node scripts/pseo/09_daily_queue.mjs pick --count "$COUNT"
+
+      - name: 05 / 06 — Claim geometry and SVG map for those tickers only
+        env:
+          TICKERS: ${{ steps.pick.outputs.tickers }}
+        run: |
+          for t in ${TICKERS//,/ }; do
+            node scripts/pseo/05_fetch_geometry.mjs --ticker "$t"
+            # 06b and 07 read the committed assets folder, so the fresh geometry goes there first.
+            cp "data/pseo/geo/$t.geojson" "public/companies-assets/$t.geojson"
+            node scripts/pseo/06_render_maps.mjs --ticker "$t" --skip-og
+          done
+
+      - name: 06b — Relief map (webp) for those tickers
+        env:
+          TICKERS: ${{ steps.pick.outputs.tickers }}
+        run: python3 scripts/pseo/06b_render_company_maps.py ${TICKERS//,/ }
+
+      - name: Quality gates (fail without a PR if any fails)
+        env:
+          TICKERS: ${{ steps.pick.outputs.tickers }}
+        run: node scripts/pseo/09_daily_queue.mjs gate --tickers "$TICKERS" --body-out "$RUNNER_TEMP/pr-body.md"
+
+      - name: Add to the publish batch and generate the pages (07)
+        env:
+          TICKERS: ${{ steps.pick.outputs.tickers }}
+        run: |
+          node scripts/pseo/09_daily_queue.mjs batch-add --tickers "$TICKERS"
+          node scripts/pseo/07_generate_pages.mjs --from-assets --data-date="$LEGACY_DATA_DATE"
+          node scripts/pseo/09_daily_queue.mjs mark --tickers "$TICKERS"
+
+      - name: Summary
+        env:
+          TICKERS: ${{ steps.pick.outputs.tickers }}
+        run: |
+          echo "### pSEO daily run" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Added: $TICKERS" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Queued left: $(grep -c ',queued$' data/pseo/queue.csv)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Published pages: $(find public/companies -mindepth 1 -maxdepth 1 -type d | wc -l)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open the daily PR
+        uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7.0.11
+        with:
+          token: ${{ secrets.PSEO_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          commit-message: 'pSEO: add company page(s) ${{ steps.pick.outputs.tickers }}'
+          # Same tickers give the same branch, so a re-run updates the open PR instead of adding another.
+          branch: pseo-daily/${{ steps.pick.outputs.tickers }}
+          title: 'pSEO daily — add ${{ steps.pick.outputs.tickers }}'
+          body-path: ${{ runner.temp }}/pr-body.md
+          add-paths: |
+            public/companies
+            public/companies-assets
+            public/sitemap-companies.xml
+            data/pseo/queue.csv
+            data/pseo/publish_batch.txt
+          labels: |
+            pseo
+            pseo-daily
