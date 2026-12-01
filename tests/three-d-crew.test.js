@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { DESIGN_VERSION, LEGACY_V1, LEGACY_V2, LEGACY_V4, withDefaults } from '../src/three-d/design-version.js';
+import { DESIGN_VERSION, LEGACY_V1, LEGACY_V2, LEGACY_V4, LEGACY_V5, withDefaults } from '../src/three-d/design-version.js';
 import * as crew from '../src/three-d/crew.js';
 
 // Exploration Maps 3D drill crew (crew.js): a toy rig and crew at the drill pad. Off by default, so a figure that
@@ -20,8 +20,8 @@ describe('settings and saved figures', () => {
   it('is off by default, with no design version or legacy default', () => {
     expect(studio).toMatch(/crew: \{ on: false, at: 'auto', scale: 1, heading: null \}/);
     expect(crew.CREW).toEqual({ on: false, at: 'auto', scale: 1, heading: null, chatter: true, life: true }); // life and chatter on whenever the crew is
-    expect(DESIGN_VERSION).toBe(5);
-    for (const T of [LEGACY_V1, LEGACY_V2, LEGACY_V4]) expect(T).not.toHaveProperty('crew');
+    expect(DESIGN_VERSION).toBe(6);
+    for (const T of [LEGACY_V1, LEGACY_V2, LEGACY_V4, LEGACY_V5]) expect(T).not.toHaveProperty('crew');
   });
   it('a figure saved before it opens with the crew off', () => {
     const S = withDefaults(legacy.settings, { designVersion: DESIGN_VERSION, crew: { ...crew.CREW } });

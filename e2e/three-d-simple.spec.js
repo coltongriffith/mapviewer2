@@ -42,3 +42,15 @@ test('simple editor: All settings brings back the four steps and is remembered',
   await page.goto('/3d');
   await expect(page.locator('#step-layout')).toBeVisible();
 });
+
+test('simple editor: plain labels on the first path, technical ones back under All settings', async ({ page }) => {
+  await page.goto('/3d?simple=1');
+  await expect(page.locator('#need-collar span')).toHaveText('Drill holes (collars) · required');
+  await expect(page.locator('#need-survey span')).toHaveText('Hole directions (surveys) · optional');
+  await expect(page.locator('label.check', { has: page.locator('#shell-on') })).toHaveText('Show the higher-grade zone (exploratory grade shell)');
+  await expect(page.locator('#co-cut').locator('xpath=preceding-sibling::span')).toHaveText('Lowest grade in a callout');
+  await page.locator('#simple-toggle').click();
+  await expect(page.locator('#need-collar span')).toHaveText('Collars · required');
+  await expect(page.locator('label.check', { has: page.locator('#shell-on') })).toHaveText('Show an exploratory grade shell');
+  await expect(page.locator('#co-cut').locator('xpath=preceding-sibling::span')).toHaveText('Broad cut-off');
+});

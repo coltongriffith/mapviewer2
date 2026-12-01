@@ -203,6 +203,28 @@ export const GALLERY_DEMOS = {
     callouts: null,
   },
 
+  // Property & neighbours: the Stewart District from public BC Mineral Titles records, the same six holders and
+  // colours as the homepage district map. The claims are the company pages' own files (public/companies-assets),
+  // fetched when the demo opens (layer.url), so this file stays small.
+  district: {
+    title: 'Stewart District', subtitle: 'Who holds the ground',
+    layout: brand({
+      logo: null, basemap: 'hillshade', mode: 'regional_claims', titleBgColor: '#142126', accentColor: '#c65322',
+      footerEnabled: true, footerText: 'Claims: BC Mineral Titles Online (public registry, not a title opinion)',
+      insetTitle: 'British Columbia', legendTitle: 'Claim holders',
+      exportSettings: { filename: 'stewart-district-claims', pixelRatio: 2 },
+    }),
+    layers: [
+      ['DV', 'Dolly Varden Silver', '#d0582a'], ['GOT', 'Goliath Resources', '#1f8a7e'], ['SCOT', 'Scottie Resources', '#5b57b8'],
+      ['ESK', 'Eskay Mining', '#b07d1c'], ['TUD', 'Tudor Gold', '#3d8a3a'], ['SKP', 'StrikePoint Gold', '#a8457a'],
+    ].map(([ticker, name, color]) => ({
+      url: `/companies-assets/${ticker}.geojson`, name: `${name}.geojson`, role: 'claims', displayName: name,
+      style: { stroke: color, fill: color, fillOpacity: 0.34, strokeWidth: 2, dissolve: true },
+      legend: { enabled: true, label: name },
+    })),
+    callouts: null,
+  },
+
   // Target Generation — classed soil copper on hillshade, drill traces, a
   // UTM frame, grouped legend and boxed intercept callouts: the technical
   // target map from a results release.

@@ -10,28 +10,43 @@ const pub = (src) => join(ROOT, 'public', src);
 const KB = 1024;
 
 describe('marketing images', () => {
-  it('the homepage figures exist as 1x and 2x WebP and a JPG fallback, each under 200 kB', () => {
-    const src = read('src/components/LandingNew.jsx');
-    const items = [...src.matchAll(/img: '([\w-]+)', w: (\d+), h: (\d+), w2: (\d+),\s*alt: '([^']+)'/g)];
-    expect(items.map((m) => m[1])).toEqual(['3d-block-section', 'studio-fig2', '3d-crew-hello']);
-    for (const [, name, , , , alt] of items) {
-      expect(alt.length).toBeGreaterThan(40);
-      for (const f of [`${name}.webp`, `${name}@2x.webp`, `${name}.jpg`]) {
-        expect(existsSync(pub(`/gallery/${f}`)), f).toBe(true);
-        expect(statSync(pub(`/gallery/${f}`)).size, f).toBeLessThanOrEqual(200 * KB);
+  it('every image and clip the homepage names exists, is small and has alt text and dimensions', () => {
+    const src = read('src/components/LandingPage.jsx');
+    const imgs = [...src.matchAll(/<img\b[\s\S]*?\/>/g)].map((m) => m[0]);
+    expect(imgs.length).toBeGreaterThanOrEqual(7);
+    for (const tag of imgs) {
+      const file = /\bsrc=(?:"([^"]+)"|\{(\w+)\.img\})/.exec(tag);
+      if (file[1]) {
+        expect(existsSync(pub(file[1])), file[1]).toBe(true);
+        expect(statSync(pub(file[1])).size, file[1]).toBeLessThanOrEqual(260 * KB);
       }
+      expect(tag).toMatch(/\bwidth=/);
+      expect(tag).toMatch(/\bheight=/);
+      expect(tag).toMatch(/\balt=/);
+    }
+    for (const [, img] of src.matchAll(/img: '([^']+)'/g)) {
+      expect(existsSync(pub(img)), img).toBe(true);
+      expect(statSync(pub(img)).size, img).toBeLessThanOrEqual(200 * KB);
     }
     expect(src).toContain('loading="lazy"');
   });
 
-  it('the homepage 3D card clip exists, is small, and loads nothing until it is near the screen', () => {
-    const src = read('src/components/LandingNew.jsx');
-    const videos = [...src.matchAll(/video: '([\w-]+)'/g)].map((m) => m[1]);
-    expect(videos).toEqual(['3d-live-tour']);
+  it('the homepage clips exist, are small, and load nothing until they are near the screen', () => {
+    const src = read('src/components/LandingPage.jsx');
+    const videos = [...src.matchAll(/<LoopVideo[^>]*src="([^"]+)" poster="([^"]+)"/g)];
+    expect(videos.map((m) => m[1])).toEqual(['/landing/hero-3d.mp4', '/gallery/3d-live-tour.mp4']);
+    expect(statSync(pub('/landing/hero-3d.mp4')).size).toBeLessThanOrEqual(600 * KB);
     expect(statSync(pub('/gallery/3d-live-tour.mp4')).size).toBeLessThanOrEqual(400 * KB);
-    expect(statSync(pub('/gallery/3d-live-tour.jpg')).size).toBeLessThanOrEqual(60 * KB);
+    for (const [, , poster] of videos) expect(statSync(pub(poster)).size, poster).toBeLessThanOrEqual(60 * KB);
     expect(src).toContain('preload="none"');
     expect(src).toContain('prefers-reduced-motion');
+  });
+
+  it('the AI buttons open ChatGPT and Claude with the prompt filled in', () => {
+    const src = read('src/components/LandingPage.jsx');
+    expect(src).toContain('https://chatgpt.com/?q=${q}');
+    expect(src).toContain('https://claude.ai/new?q=${q}');
+    expect(src).toMatch(/const q = encodeURIComponent\(AI_PROMPT\)/);
   });
 
   it('every image on the teams page exists, has alt text and reserved dimensions', () => {

@@ -21,26 +21,29 @@ async function checkImages(page, selector, { lazy = true } = {}) {
   }
 }
 
-test('homepage: the new figures load, with alt text, dimensions and lazy loading', async ({ page }) => {
-  const statuses = new Map();
-  page.on('response', (r) => { if (/\/gallery\/(3d-|studio-)/.test(r.url())) statuses.set(r.url().split('/').pop(), r.status()); });
+test('homepage: the map types, 3D, companies and AI figures load, with alt text, dimensions and lazy loading', async ({ page }) => {
+  const bad = [];
+  page.on('response', (r) => { if (/\/(gallery|landing|3d)\/.*\.(webp|jpg|png)$/.test(r.url()) && r.status() !== 200) bad.push(`${r.url()} ${r.status()}`); });
   await page.route('**/api/track', (r) => r.fulfill({ status: 204 }));
   await page.goto('/');
-  const section = page.locator('#new');
-  await section.scrollIntoViewIfNeeded();
-  await expect(section.getByRole('heading', { level: 3 })).toHaveText(['3D drilling figures', 'Studio style 2D maps', 'Share live 3D figures', 'Company workspace']);
-  await checkImages(page, '#new img');
-  expect(statuses.size).toBeGreaterThanOrEqual(3);
-  for (const [file, status] of statuses) expect(status, file).toBe(200);
-  // Responsive WebP with a JPG fallback.
-  for (const s of await page.locator('#new source[type="image/webp"]').evaluateAll((els) => els.map((el) => el.getAttribute('srcset')))) expect(s).toMatch(/\.webp \d+w, .*@2x\.webp \d+w$/);
-  await expect(section.getByRole('link', { name: /See the 3D tour/ })).toHaveAttribute('href', '/3d');
-  // The 3D card is a muted looping clip with a poster, fetched only near the screen.
-  const video = section.locator('video');
+  const types = page.locator('#map-types');
+  await types.scrollIntoViewIfNeeded();
+  await expect(types.locator('.lm2-tile b')).toHaveText(['3D drill tour', 'Exploration & drill', 'Property & neighbours', 'Investor map', 'Technical report']);
+  for (const sel of ['#map-types img', '[data-section="before-after"] img', '#three-d img', '#companies img', '#ai img']) await checkImages(page, sel);
+  expect(bad).toEqual([]);
+  // The big tile is the 3D clip: muted, looping, with a poster, fetched only near the screen.
+  const big = types.locator('.lm2-tile-big');
+  await expect(big).toHaveAttribute('href', '/3d?landing=1');
+  const video = big.locator('video');
   await expect(video).toHaveAttribute('poster', '/gallery/3d-live-tour.jpg');
   await expect(video).toHaveAttribute('preload', 'none');
   expect(await video.evaluate((v) => v.muted && v.loop)).toBe(true);
   expect((await page.request.get('/gallery/3d-live-tour.mp4')).status()).toBe(200);
+  expect((await page.request.get('/landing/hero-3d.mp4')).status()).toBe(200);
+  // The AI buttons carry the prompt.
+  const chatgpt = page.locator('#ai').getByRole('link', { name: 'Open in ChatGPT' });
+  const href = await chatgpt.getAttribute('href');
+  expect(decodeURIComponent(href.split('?q=')[1])).toContain('Exploration Maps connector');
 });
 
 test('teams page: workspace and gallery figures load, with alt text and dimensions', async ({ page }) => {

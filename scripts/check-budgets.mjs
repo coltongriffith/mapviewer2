@@ -564,7 +564,9 @@ const BUDGETS = {
   // Both frozen graphs measure177.9KiB; allow0.3KiB for stamps. Codec/UI stay lazy.
   // Native checkpoint/rollback, async-source invalidation and unchanged-buffer
   // caches: measured180.7KiB. Loader coordination itself remains first-use lazy.
-  threeDJsGzipKb: 181.0,
+  // Simpler editor steps 4-6 (Dec 2026): click a callout on the preview to reword it in place (editCalloutAt and
+  // its guards in studio.js) and getState().layout.calloutBoxes; measured 181.6.
+  threeDJsGzipKb: 181.8,
   // /3d's own modules fetched on first use (the geology, geophysics and tag layers, the account
   // client). They never load with the page or the app, so they sit outside the page and app totals.
   // 32 → 34 (Oct 2026, round 4): per-hole tags, grouped pending tags, callouts beside or bracketed on their
@@ -721,7 +723,9 @@ const BUDGETS = {
   // measured157.7KiB; retain0.3KiB. No new parser/vendor or guard removal.
   // Dec 2026, /3d landing (landing-run.js 1.4 + landing-scene.js 5.3), loaded only when the landing shows: measured 165.3.
   // Dec 2026, simple editor runner (simple-run.js, after the page): measured 166.6.
-  threeDLazyJsGzipKb: 167.5,
+  // Dec 2026: the landing's real terrain (setTerrain/loadTerrain and the satellite shader in landing-scene.js) and
+  // the simple editor's plain labels (simple-run.js); measured 167.7.
+  threeDLazyJsGzipKb: 167.9,
   // Self-contained 3D Tour export: separate lazy Three global source plus
   // template/builder/dialog: measured 173.4. Not part of the maker's initial load.
   // Model palette/derived-field handoff, existing envelope geometry and layer toggles: ~176.2 KiB.
@@ -802,7 +806,8 @@ const BUDGETS = {
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 288.2.
   // Place-search and lookup-card wiring in App (#429; the card itself is lazy): measured 288.9.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 289.4.
-  editorJsGzipKb: 289.8,
+  // Gallery demos can name a layer's GeoJSON by url (the homepage's Stewart District demo): CI measured 289.9.
+  editorJsGzipKb: 290.1,
   // 355 to 355.3 (Oct 2026): claims shares the editor API bridge/control names; measured 355.0 in CI.
   // Same shared compression increase as above (274.4 measured).
   // Claims also restores drafts through shared compression (355.3 measured).
@@ -826,17 +831,21 @@ const BUDGETS = {
   // Claims opens the registry search, which now reads place-shaped queries
   // (coordinates, map sheets, cell IDs) before searching (#429): measured 303.5.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 304.0.
-  claimsJsGzipKb: 304.4,
+  // Homepage rebuild (Dec 2026): the shared index.html entry carries the homepage; CI measured 304.41 (cap 304.4).
+  claimsJsGzipKb: 304.6,
   // Live investor web map (/embed/map/<id>): map, legend, layer list, drill-result callouts and the drill plan
   // (its overlay loaded only when published with one), no editor; measured 243.9 configured, 177.5 plain with main.
   // MapCanvas opt-in key/annotation hand-off: measured 244.2 configured;
   // rendering/validation remains in lazy fx modules. Other route caps unchanged.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 246.2.
-  embedAuthJsGzipKb: 246.6,
+  // Homepage rebuild (Dec 2026): the embed counts the shared index.html entry, which carries the homepage
+  // (clips, before/after, AI prompt buttons); measured 247.0 (main 246.4). Total JS fell 2 kB with LandingNew gone.
+  embedAuthJsGzipKb: 247.3,
   // Same opt-in MapCanvas hand-off: hosted plain measured 177.8 at the exact
   // threshold; retain 0.4 KiB stamp/hash allowance as on the configured route.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 179.7.
-  embedJsGzipKb: 180.1,
+  // Homepage rebuild (Dec 2026), as above: measured 180.6.
+  embedJsGzipKb: 180.8,
   // Stylesheet, gzipped. Today ~29 kB.
   maxCssGzipKb: 40,
   // Any single image shipped from public/, including legacy PNG downloads.

@@ -3,7 +3,7 @@
 // (made before the October 2026 design rounds). A later round that changes a default or a drawing rule bumps
 // DESIGN_VERSION, puts the earlier values in a LEGACY_V<n> table and lists its new behaviours in FEATURES.
 
-export const DESIGN_VERSION = 5; // 4: only a drawing rule (cleanSection), so no LEGACY_V3 table; 5: plan views and LEGACY_V4
+export const DESIGN_VERSION = 6; // 4: only a drawing rule (cleanSection), so no LEGACY_V3 table; 5: plan views and LEGACY_V4; 6: three callouts (LEGACY_V5)
 
 // Version 1 settings: what a figure saved before version 2 had when a setting did not exist yet. Applied
 // only to settings the saved figure lacks (nested objects key by key), before today's defaults fill the rest.
@@ -29,6 +29,10 @@ export const LEGACY_V2 = {
 // easting/northing grid in plan view.
 export const LEGACY_V4 = { grid: false };
 
+// Version 5 settings: what a figure saved before version 6 (the simpler editor, Dec 2026) had. Five intercept
+// callouts; new figures show the top three, which fit beside the block without crowding it.
+export const LEGACY_V5 = { coCount: 5 };
+
 // Drawing rules that arrived with a version: on for figures of that version or later, or taken early by a
 // figure (S.designOptIn, an undoable setting, such as the callouts' "Recalculate").
 export const FEATURES = {
@@ -53,7 +57,7 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // Each legacy table older than the figure's version applies, oldest first; settings the figure saved win.
 export function withDefaults(saved, defaults) {
   const v = Number.isInteger(saved.designVersion) && saved.designVersion > 0 ? saved.designVersion : 1, out = { ...defaults, ...saved, designVersion: v }, was = {};
-  [[2, LEGACY_V1], [3, LEGACY_V2], [5, LEGACY_V4]].forEach(([n, T]) => { if (v < n) Object.entries(T).forEach(([k, L]) => { was[k] = isObj(L) ? { ...was[k], ...structuredClone(L) } : L; }); });
+  [[2, LEGACY_V1], [3, LEGACY_V2], [5, LEGACY_V4], [6, LEGACY_V5]].forEach(([n, T]) => { if (v < n) Object.entries(T).forEach(([k, L]) => { was[k] = isObj(L) ? { ...was[k], ...structuredClone(L) } : L; }); });
   Object.entries(was).forEach(([k, L]) => { const s = saved[k]; if (!isObj(L)) { if (s === undefined) out[k] = L; } else if (s === undefined || isObj(s)) out[k] = { ...defaults[k], ...L, ...s }; });
   return out;
 }

@@ -24,6 +24,8 @@ async function startScene() {
   const canvas = $('eml-canvas'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let mod;
   try { mod = await import('./landing-scene.js'); } catch { return; } // the poster stays
+  // Real terrain when it arrives within a few seconds; otherwise the stylised surface (the poster shows meanwhile).
+  await Promise.race([mod.loadTerrain().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
   if (!html.classList.contains('em3d-landing')) return;
   const callouts = $('eml-callouts'), lead = $('eml-lead'), chs = [...document.querySelectorAll('.eml-ch')], pp = $('eml-pp');
   const bounds = [...mod.CHAPTERS, mod.HERO.loop], [c0, c1] = mod.HERO.callouts;

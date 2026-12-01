@@ -39,7 +39,7 @@ async function setup(page, metadata = {}) {
 
 async function openDemo(page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Open this map as a live demo', exact: true }).click();
+  await page.locator('#map-types').getByRole('button', { name: /Exploration & drill/ }).click();
   await expect(page.getByRole('heading', { name: 'Cedar Ridge Project', exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Export', exact: true }).click();
 }

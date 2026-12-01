@@ -23,6 +23,19 @@ const TEXTS = () => [
   [$('pane-export').querySelector('.pane-head p'), 'Pick a size. The preview frame shows exactly what will be exported.', 'Pick what to publish. The preview frame shows exactly what you get.'],
   [document.querySelector('#pane-data [data-goto="brand"]'), 'Next: Brand →', 'Next: Look →'],
   [document.querySelector('#pane-brand [data-goto]'), 'Next: Layout →', 'Next: Publish →'],
+  // Plain words on the first path (step 6), with the technical term kept in brackets for geologists.
+  ...[['collar', 'Collars · required', 'Drill holes (collars) · required'],
+    ['assay', 'Assays · required', 'Assay results · required'],
+    ['survey', 'Surveys · optional', 'Hole directions (surveys) · optional'],
+    ['topo', 'Topography · optional', 'Ground surface (topography) · optional'],
+    ['mesh', 'Model shapes · optional', '3D shapes from your model (OBJ) · optional'],
+    ['litho', 'Lithology or alteration · optional', 'Rock types (lithology or alteration) · optional'],
+  ].map(([r, full, simple]) => [$(`need-${r}`)?.querySelector('span'), full, simple]),
+  [$('shell-on')?.closest('section')?.querySelector('h3'), 'Grade shell from assays', 'Higher-grade zone'],
+  [$('shell-on') && label($('shell-on').closest('label')), 'Show an exploratory grade shell', 'Show the higher-grade zone (exploratory grade shell)'],
+  [$('co-cut')?.previousElementSibling, 'Broad cut-off', 'Lowest grade in a callout'],
+  [$('co-incl')?.previousElementSibling, '"incl." cut-off', 'Lowest grade for the "incl." line'],
+  [$('co-min')?.previousElementSibling, 'Minimum length (m)', 'Shortest interval (m)'],
 ].filter(([el]) => el);
 
 const terrain = document.querySelector('section[aria-labelledby="terrain-choices-title"]');

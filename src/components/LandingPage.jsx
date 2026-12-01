@@ -7,79 +7,44 @@ import AuthModal from './AuthModal';
 import BrandMark from './BrandMark';
 import { lazyGuarded } from '../utils/preloadGuard';
 
-// Guarded like the app's other lazy parts: a chunk gone after a deploy is retried, then recovered, never thrown.
-const LandingNew = lazyGuarded(() => import('./LandingNew'));
-// Claim-guide links in their own chunk too, so the editor and embed bundles
+// Claim-guide links in their own chunk, so the editor and embed bundles
 // (which include this component) do not grow with the list.
 const LandingClaimGuides = lazyGuarded(() => import('./LandingClaimGuides'));
 
-const SHOWCASE = [
-  {
-    id: 'target',
-    label: 'Target map with soil geochemistry',
-    desc: 'Classed soil copper on hillshade with drill traces, intercept callouts, a UTM grid and a grouped legend.',
-    img: '/gallery/target.png',
-    webp: '/gallery/target.webp',
-    webp2x: '/gallery/target@2x.webp',
-    tags: ['Soil Cu ppm', 'Drill traces', 'UTM frame'],
-  },
-  {
-    id: 'geology',
-    label: 'Bedrock geology map',
-    desc: 'One geology file coloured by unit, with the claim boundary, target areas and collars over it.',
-    img: '/gallery/geology.png',
-    webp: '/gallery/geology.webp',
-    webp2x: '/gallery/geology@2x.webp',
-    tags: ['Geology units', 'Target areas', 'Drill collars'],
-  },
-  {
-    id: 'regional',
-    label: 'Regional project location map',
-    desc: 'Property location in district context — district roads, the claim block and a province inset.',
-    img: '/gallery/regional.png',
-    webp: '/gallery/regional.webp',
-    webp2x: '/gallery/regional@2x.webp',
-    tags: ['Project boundary', 'District roads', 'Location inset'],
-  },
-];
-
 // Social proof under the hero. OFF by default: flip to true only once the named
 // companies have agreed to be listed publicly — don't ship customer names to a
-// live marketing page without their sign-off. Both maps below were made in the
-// product (Star Copper published 2; Discovery Energy Metals' Crystal Lake map).
+// live marketing page without their sign-off.
 const SHOW_SOCIAL_PROOF = false;
 const SOCIAL_PROOF_COMPANIES = ['Star Copper', 'Discovery Energy Metals'];
 
-// A handful of recognizable TSXV juniors whose claim-map pages are pre-built
-// (public/companies/*), shown as plain-text lookups. Not logos: a logo row reads
-// as a client list, and these companies are not customers. Full directory lives
-// at /companies/.
+const REGISTRIES = ['British Columbia', 'Ontario', 'Québec', 'Manitoba', 'Saskatchewan', 'Newfoundland & Labrador', 'Yukon'];
+
+// The listed companies on the Stewart District map below (public BC Mineral Titles records). Their claim-map pages are
+// pre-built (public/companies/*). Colours match the map. Not customers: plain lookups, not a logo row.
 const COMPANY_PAGES = [
-  { ticker: 'DV', name: 'Dolly Varden Silver' },
-  { ticker: 'GOT', name: 'Goliath Resources' },
-  { ticker: 'ESK', name: 'Eskay Mining' },
-  { ticker: 'BBB', name: 'Brixton Metals' },
-  { ticker: 'SCOT', name: 'Scottie Resources' },
-  { ticker: 'TUD', name: 'Tudor Gold' },
+  { ticker: 'DV', name: 'Dolly Varden Silver', color: '#d0582a' },
+  { ticker: 'GOT', name: 'Goliath Resources', color: '#1f8a7e' },
+  { ticker: 'SCOT', name: 'Scottie Resources', color: '#5b57b8' },
+  { ticker: 'ESK', name: 'Eskay Mining', color: '#b07d1c' },
+  { ticker: 'TUD', name: 'Tudor Gold', color: '#3d8a3a' },
+  { ticker: 'SKP', name: 'StrikePoint Gold', color: '#a8457a' },
 ];
 
-// What actually goes on these maps. Stated as capabilities with the nouns a
-// geologist would use, not as feature-card headlines.
-const CAPABILITIES = [
-  ['Mineral claims', 'Search the public registries by claim number, property name or owner, and drop the boundaries straight onto the map.'],
-  ['Drill collars and intercepts', <>Import a collar table as CSV and label the holes that matter with their intercepts. For a 3D drill figure and section, try <a href="/3d" data-track="Features: 3D drill figures">Exploration&nbsp;Maps&nbsp;3D</a> (beta).</>],
-  ['Targets and anomalies', 'Draw target outlines, geochemical anomalies and structural trends over the claim block.'],
-  ['Infrastructure and access', 'Roads, rail, transmission corridors, ports and the nearest town — show project access and nearby infrastructure at a glance.'],
-  ['Your own data', 'CSV, KML, KMZ, GeoJSON and multi-file shapefiles, with coordinates in the projection they came in.'],
-  ['Export maps for reports and presentations', 'Export PNG, SVG, Illustrator-ready SVG and PDF from the same editable layout. Technical templates include coordinate frames, scales and title blocks for use in reports.'],
+// Map types. Each tile opens a real, style-matched demo project (src/assets/galleryDemos.js) or the claim search.
+const MAP_TYPES = [
+  { id: 'hero', title: 'Exploration & drill', desc: 'For your news release', img: '/gallery/hero-exploration.webp', w: 870, h: 653,
+    alt: 'Exploration map with bedrock geology, classified soil samples, drill collars and target callouts' },
+  { id: 'district', title: 'Property & neighbours', desc: 'Neighbouring holders, side by side', img: '/gallery/stewart-district-tile.webp', w: 1200, h: 800,
+    alt: 'District map of claim holders around Stewart, British Columbia, each in its own colour' },
+  { id: 'regional', title: 'Investor map', desc: 'For decks and the website', img: '/gallery/dark.webp', w: 640, h: 400,
+    alt: 'Investor overview map with targets, collars and a location map' },
+  { id: 'target', title: 'Technical report', desc: 'UTM ticks, title block, QP sign-off', img: '/gallery/studio-fig2.webp', w: 640, h: 427,
+    alt: 'Technical figure with a title card, UTM ticks, targets and drilling' },
 ];
 
-const AUDIENCES = [
-  ['Investor decks and news releases', 'A property map that matches the deck it sits in, re-exported when the claims change.'],
-  ['Technical reports', 'Figures with a coordinate grid, scale, projection and a title block that names the qualified person.'],
-  ['Website project pages', 'The same map at web resolution, updated without going back to a contractor.'],
-  ['Exploration planning', 'Claims, targets, collars and access in one view while you decide where the next holes go.'],
-];
+// "Try it now": ChatGPT and Claude accept a prompt in the URL; Gemini has no such link, so the prompt is copied.
+// The prompt asks for what the connector's company search returns (all of a holder's claims in one registry).
+const AI_PROMPT = "Using the Exploration Maps connector, make an investor map of Dolly Varden Silver's mineral claims in British Columbia, on satellite, with neighbouring holders.";
 
 function formatRelativeDate(iso) {
   if (!iso) return '';
@@ -92,6 +57,55 @@ function formatRelativeDate(iso) {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+// A muted loop that loads nothing until it is near the screen, plays only while visible, and stays on its poster for
+// reduced motion.
+function LoopVideo({ src, poster, className, label, width, height }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || typeof IntersectionObserver === 'undefined' || reducedMotion()) return undefined;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { threshold: 0.2 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
+  return <video ref={ref} className={className} src={src} poster={poster} width={width} height={height} muted loop playsInline preload="none" aria-label={label} />;
+}
+
+function BeforeAfter() {
+  const [x, setX] = useState(50);
+  return (
+    <div className="lm2-ba" style={{ '--x': `${x}%` }}>
+      <img src="/gallery/ba-before.webp" alt="Before: a raw claims outline exported from a registry on a topographic base" width="1280" height="853" loading="lazy" decoding="async" />
+      <img className="lm2-ba-after" src="/gallery/ba-after.webp" alt="After: the same claims as a finished map on satellite with targets, callouts and a locator" width="1280" height="853" loading="lazy" decoding="async" />
+      <span className="lm2-ba-lab" style={{ left: 12 }}>Registry export</span>
+      <span className="lm2-ba-lab" style={{ right: 12 }}>Exploration Maps</span>
+      <span className="lm2-ba-bar" aria-hidden="true" /><span className="lm2-ba-knob" aria-hidden="true">↔</span>
+      <input type="range" min="0" max="100" value={x} onChange={(e) => setX(+e.target.value)} aria-label="Compare the registry export with the finished map" />
+    </div>
+  );
+}
+
+function TryItNow() {
+  const [copied, setCopied] = useState(false);
+  const q = encodeURIComponent(AI_PROMPT);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(AI_PROMPT); setCopied(true); } catch { setCopied(false); }
+  };
+  return (
+    <div className="lm2-try">
+      <p className="lm2-try-lab">Try it now</p>
+      <p className="lm2-prompt">{AI_PROMPT}</p>
+      <div className="lm2-try-btns">
+        <a className="lm-btn lm2-btn-dark" href={`https://chatgpt.com/?q=${q}`} target="_blank" rel="noopener noreferrer" data-track="AI: Open in ChatGPT">Open in ChatGPT</a>
+        <a className="lm-btn lm2-btn-dark" href={`https://claude.ai/new?q=${q}`} target="_blank" rel="noopener noreferrer" data-track="AI: Open in Claude">Open in Claude</a>
+        <button className="lm-btn lm-btn-ghost" type="button" onClick={copy} data-track="AI: Copy prompt for Gemini">{copied ? 'Copied. Paste it into Gemini' : 'Copy prompt for Gemini'}</button>
+      </div>
+      <p className="lm2-try-note">First time? <a href="/mcp/" data-track="AI: Add the connector">Add the Exploration Maps connector</a> (about a minute), then ask.</p>
+    </div>
+  );
+}
 
 export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleStyle, recentProjects = [], onOpenProject, onShowHelp, onSearchBCClaims, onUploadFile, onOpenAccount, onOpenTenureMonitor }) {
   const { user } = useAuth();
@@ -144,30 +158,32 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
     e.preventDefault();
     onSearchBCClaims?.(lookup);
   };
+  const openType = (t) => (t.search ? onOpenEditor?.() : (onLoadSampleStyle ? onLoadSampleStyle(t.id) : onLoadSample?.()));
 
   const closeMenu = () => { if (menuRef.current) menuRef.current.open = false; };
   const menuAction = (action) => () => { closeMenu(); action?.(); };
   const navigationLinks = <>
-    <button type="button" onClick={menuAction(() => scrollTo('examples'))} data-track="Nav: Examples">Examples</button>
+    <button type="button" onClick={menuAction(() => scrollTo('map-types'))} data-track="Nav: Map types">Map types</button>
     <a href="/3d" onClick={closeMenu} data-track="Nav: 3D">3D</a>
-    <button type="button" onClick={menuAction(() => scrollTo('features'))} data-track="Nav: Features">Features</button>
-    <button type="button" onClick={menuAction(() => scrollTo('pricing'))} data-track="Nav: Pricing">Pricing</button>
+    <button type="button" onClick={menuAction(() => scrollTo('companies'))} data-track="Nav: Companies">Companies</button>
+    <button type="button" onClick={menuAction(() => scrollTo('ai'))} data-track="Nav: AI">Claude &amp; ChatGPT</button>
     <a href="/teams/" onClick={closeMenu} data-track="Nav: Teams">Teams</a>
+    <button type="button" onClick={menuAction(() => scrollTo('pricing'))} data-track="Nav: Pricing">Pricing</button>
     {onOpenTenureMonitor && <button type="button" onClick={menuAction(onOpenTenureMonitor)} data-track="Nav: Tenure Monitor">Tenure Monitor</button>}
     {user
       ? <button type="button" onClick={menuAction(onOpenAccount)} data-track="Nav: Dashboard">Dashboard</button>
-      : <button type="button" onClick={menuAction(() => setShowAuth(true))} data-track="Nav: Sign up free">Sign in / Sign up free</button>}
+      : <button type="button" onClick={menuAction(() => setShowAuth(true))} data-track="Nav: Sign up free">Sign in</button>}
   </>;
 
   return (
-    <div className="lm-shell" ref={rootRef} onClick={handleLandingClick}>
+    <div className="lm-shell lm2" ref={rootRef} onClick={handleLandingClick}>
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
 
-      {/* ── Header ─────────────────────────────────────────────── */}
+      {/* ── Header (sits on the dark hero) ─────────────────────── */}
       <header className="lm-nav">
         <div className="lm-nav-inner">
           <div className="lm-wordmark">
-            <BrandMark size={26} />
+            <BrandMark size={26} reversed />
             <span className="em-wordmark">Exploration&nbsp;<b>Maps</b></span>
           </div>
           <nav className="lm-nav-links" aria-label="Main">
@@ -184,182 +200,67 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
       </header>
 
       <main>
-        {/* ── Hero ───────────────────────────────────────────────── */}
-        <section className="lm-hero" data-section="hero">
-          <picture className="lm-hero-landscape" aria-hidden="true">
-            <source
-              type="image/webp"
-              srcSet="/landing/hero-valley.webp 1280w, /landing/hero-valley@2x.webp 1920w"
-              sizes="(max-width: 1000px) 100vw, 80vw"
-            />
-            <img src="/landing/hero-valley.jpg" width="1920" height="800" alt="" decoding="async" />
+        {/* ── Hero: the claim search visitors come for, beside a live 3D tour blended into the valley ── */}
+        <section className="lm2-hero" data-section="hero">
+          <picture className="lm2-hero-bg" aria-hidden="true">
+            <source type="image/webp" srcSet="/landing/hero-valley.webp 1280w, /landing/hero-valley@2x.webp 1920w" sizes="100vw" />
+            <img src="/landing/hero-valley.jpg" width="1920" height="800" alt="" decoding="async" fetchpriority="high" />
           </picture>
-          <div className="lm-hero-inner">
-          <div className="lm-hero-copy">
-            <p className="lm-eyebrow"><span className="lm-eyebrow-tick" aria-hidden="true" />Mapping for mineral exploration</p>
-            <h1 className="lm-h1">
-              Create professional exploration maps.
-            </h1>
-            <p className="lm-hero-sub">
-              Find mineral claims, add your project data, and export a finished map—without GIS
-              software.
-            </p>
-
-            <div className="lm-hero-ctas">
-              <button className="lm-btn lm-btn-primary" type="button" onClick={onOpenEditor} data-track="Hero: Start Mapping">
-                Start a map <span aria-hidden="true">↗</span>
-              </button>
-              <button className="lm-btn lm-btn-ghost" type="button" onClick={() => scrollTo('examples')} data-track="Hero: View an example">
-                View an example
-              </button>
-            </div>
-
-            {/* Lead with the lookup: the thing most visitors arrive wanting. */}
-            <form className="lm-lookup" onSubmit={submitLookup}>
-              <label className="lm-lookup-label" htmlFor="lm-lookup-input">
-                Search mineral claims
-              </label>
-              <div className="lm-lookup-row">
+          <div className="lm2-hero-inner">
+            <div className="lm2-hero-copy">
+              <h1 className="lm2-h1">Find any claim.<br />Map it in minutes.</h1>
+              <p className="lm2-lede">
+                Search official registries across Canada{US_CLAIMS_ENABLED ? ' and the U.S.' : ''} by company, claim number or place.
+                Get a map for your deck, a figure for your release and a 3D tour for your website.
+              </p>
+              <form className="lm2-search" onSubmit={submitLookup} role="search">
+                <label className="lm2-sr" htmlFor="lm-lookup-input">Search mineral claims</label>
                 <input
                   id="lm-lookup-input"
-                  className="lm-lookup-input"
+                  className="lm2-search-input"
                   type="search"
                   value={lookup}
                   onChange={(e) => setLookup(e.target.value)}
-                  placeholder="Claim number, holder name, map sheet or coordinates"
+                  placeholder="Company, claim number, map sheet or coordinates"
                   autoComplete="off"
                 />
-                <button className="lm-btn lm-btn-primary" type="submit" data-track="Hero: Search BC Claims">
-                  Search
-                </button>
-              </div>
-              {/* One line above the fold; the jurisdiction list is real detail
-                  a few visitors need, so it sits in a disclosure rather than
-                  crowding the hero. */}
-              <details className="lm-coverage">
-                <summary>
-                  Registry search is available across seven Canadian jurisdictions
-                  {US_CLAIMS_ENABLED ? ' and for U.S. federal mining claims in 11 western states' : ''}.
-                  <span className="lm-coverage-more">Available regions</span>
-                </summary>
-                <p>
-                  Canadian coverage includes B.C., Ontario, Saskatchewan, Manitoba, Newfoundland and
-                  Labrador, Yukon and Quebec.
-                  {US_CLAIMS_ENABLED
-                    ? ' U.S. coverage includes federal BLM MLRS claims only. State-managed tenure, including Alaska state claims, is not yet available.'
-                    : ''}
-                </p>
-              </details>
-            </form>
-
-
-          </div>
-
-          <figure className="lm-hero-showcase" data-section="hero-mockup">
-            <button
-              type="button"
-              className="lm-map-preview"
-              onClick={() => (onLoadSampleStyle ? onLoadSampleStyle('hero') : onOpenEditor())}
-              data-track="Hero mockup: open live demo"
-              aria-label="Open this map as a live demo"
-            >
-              <span className="lm-map-preview-bar" aria-hidden="true">
-                <span className="lm-map-preview-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                    <path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
-                  </svg>
-                  Cedar Ridge Project
-                </span>
-                <span className="lm-map-preview-badge">Example map</span>
-              </span>
-              <picture className="lm-map-preview-image">
-                <source
-                  type="image/webp"
-                  srcSet="/gallery/hero-exploration.webp 640w, /gallery/hero-exploration@2x.webp 1336w"
-                  sizes="(max-width: 600px) calc(100vw - 40px), (max-width: 1000px) 560px, 520px"
-                />
-                <img className="lm-mock-img" src="/gallery/hero-exploration.webp" width="870" height="653" fetchpriority="high" decoding="async" alt="Aurora Ridge’s Cedar Ridge map: shaded terrain, bedrock geology, classified copper soil samples, drill results, target areas and a BC location inset" />
-              </picture>
-              <span className="lm-map-preview-footer" aria-hidden="true">
-                <span><span className="lm-map-status" />Made in Exploration Maps</span>
-                <span className="lm-map-open">Explore this map <span className="lm-map-arrow">↗</span></span>
-              </span>
-            </button>
-            <figcaption className="lm-hero-caption">
-              Open the example. Edit the layers. Make it yours.
-            </figcaption>
-          </figure>
-          </div>
-        </section>
-
-        {/* ── Workflow, as a strip under the hero ────────────────── */}
-        <section className="lm-flow lm-reveal" data-section="workflow">
-          <ol className="lm-flow-inner">
-            <li>
-              <span className="lm-flow-n">1</span>
-              <div>
-                <h2>Search or upload</h2>
-                <p>Claims by claim number, property name or owner. CSV, KML, GeoJSON and shapefiles.</p>
-                <button type="button" className="lm-inline-link" onClick={onUploadFile} data-track="Hero: Upload data">Upload a CSV or shapefile →</button>
-              </div>
-            </li>
-            <li>
-              <span className="lm-flow-n">2</span>
-              <div>
-                <h2>Style the map</h2>
-                <p>Layers, labels, legend, locator, scale bar and your project branding.</p>
-              </div>
-            </li>
-            <li>
-              <span className="lm-flow-n">3</span>
-              <div>
-                <h2>Export and share</h2>
-                <p>PNG, SVG, Illustrator-ready SVG and PDF — or a link that opens the same map.</p>
-              </div>
-            </li>
-          </ol>
-        </section>
-
-        {/* ── Company claim lookups, immediately under the hero ─── */}
-        <section className="lm-proof-strip lm-reveal" id="companies" data-section="companies">
-          <div className="lm-section-inner">
-            <div className="lm-company-heading">
-              <div>
-                <h2 className="lm-company-title">Look up any listed company&rsquo;s claims</h2>
-                <p className="lm-proof-lead">
-                  Example maps built automatically from public registry records.
-                  These companies are not affiliated with or endorsed by Exploration Maps.
-                </p>
-              </div>
-              <a className="lm-company-all" href="/companies/" data-track="Company: See all">Browse all companies <span aria-hidden="true">→</span></a>
+                <button className="lm-btn lm-btn-primary" type="submit" data-track="Hero: Search BC Claims">Map it</button>
+              </form>
+              <p className="lm2-alt">
+                Have your own data? <button type="button" className="lm2-link" onClick={onUploadFile} data-track="Hero: Upload data">Upload a CSV, KML or shapefile →</button>
+              </p>
             </div>
-            <ul className="lm-ticker-list">
-              {COMPANY_PAGES.map((c) => (
-                <li key={c.ticker}>
-                  <a href={`/companies/${c.ticker.toLowerCase()}/`} data-track={`Company: ${c.ticker}`}>
-                    <span className="lm-company-name">{c.name}</span>
-                    <span className="lm-company-meta">TSXV: {c.ticker} · claim map</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <div className="lm2-hero-visual">
+              <LoopVideo className="lm2-hero-video" src="/landing/hero-3d.mp4" poster="/landing/hero-3d.webp" width={960} height={666}
+                label="Live 3D tour of an illustrative deposit: the ground turns to glass and drill holes drill down into a glowing grade shell" />
+              <a className="lm2-hero-tag" href="/3d" data-track="Hero: 3D tour"><b>Live 3D tour</b><span>Example Ridge · illustrative data</span></a>
+            </div>
+          </div>
+          <div className="lm2-reg">
+            <div className="lm2-reg-inner">
+              <span>Official registries</span>
+              {REGISTRIES.map((r) => <b key={r}>{r}</b>)}
+              {US_CLAIMS_ENABLED && <b>11 U.S. states (BLM)</b>}
+            </div>
           </div>
         </section>
 
-        {/* ── Claim search guides, one per jurisdiction (shared/claimGuides.json,
-             the same list the blog's guides link to each other with) ─── */}
-        <Suspense fallback={null}>
-          <LandingClaimGuides />
-        </Suspense>
+        {/* ── At a glance ─────────────────────────────────────────── */}
+        <section className="lm2-facts" aria-label="At a glance">
+          <div className="lm2-facts-inner">
+            <div><b>{US_CLAIMS_ENABLED ? 18 : 7}</b><span>official claim registries{US_CLAIMS_ENABLED ? ': 7 in Canada, 11 U.S. states' : ' across Canada'}</span></div>
+            <div><b>5</b><span>ready map types, from investor maps to 43-101 figures</span></div>
+            <div><b>PNG · SVG · PDF</b><span>sized for slides, news releases and print</span></div>
+            <div><b>3D</b><span>live drill tours for your website, from the same data</span></div>
+          </div>
+        </section>
 
         {SHOW_SOCIAL_PROOF && (
           <section className="lm-proof lm-reveal" data-section="social-proof">
             <div className="lm-proof-inner">
               <span className="lm-proof-label">Maps built here have been published in junior-mining investor materials</span>
               <div className="lm-proof-names">
-                {SOCIAL_PROOF_COMPANIES.map((name) => (
-                  <span className="lm-proof-name" key={name}>{name}</span>
-                ))}
+                {SOCIAL_PROOF_COMPANIES.map((name) => <span className="lm-proof-name" key={name}>{name}</span>)}
               </div>
             </div>
           </section>
@@ -383,126 +284,114 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
           </section>
         )}
 
-        {/* ── New: 3D figures, Studio, sharing, workspace ────────── */}
-        <section className="lm-section lm-reveal" id="new" data-section="new">
-          <div className="lm-section-inner">
-            <p className="lm-eyebrow"><span className="lm-eyebrow-tick" aria-hidden="true" />New in Exploration Maps</p>
-            <h2 className="lm-h2">3D figures, Studio maps and a workspace for the whole team.</h2>
-            <p className="lm-section-sub">Each figure here was made in the app from its sample projects, with illustrative data.</p>
-            {/* Figures and blurbs in their own chunk (LandingNew.jsx), so the homepage's first JS stays as it was. */}
-            <Suspense fallback={<div className="lm-new-placeholder" />}>
-              <LandingNew />
-            </Suspense>
-          </div>
-        </section>
-
-        {/* ── Capabilities ───────────────────────────────────────── */}
-        <section className="lm-section lm-reveal" id="features" data-section="features">
-          <div className="lm-section-inner">
-            <p className="lm-eyebrow"><span className="lm-eyebrow-tick" aria-hidden="true" />What you can map</p>
-            <h2 className="lm-h2">Everything you need to make a project map</h2>
-            <p className="lm-section-sub">
-              Search public mineral-claim records, upload your own data, and add roads, power,
-              targets, drill holes and labels. Export the finished map for presentations, news
-              releases and technical reports.
-            </p>
-            <dl className="lm-deflist">
-              {CAPABILITIES.map(([term, desc]) => (
-                <div className="lm-def" key={term}>
-                  <dt>{term}</dt>
-                  <dd>{desc}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-
-        {/* ── Use cases ──────────────────────────────────────────── */}
-        <section className="lm-section lm-section-rule lm-reveal" id="use-cases" data-section="use-cases">
-          <div className="lm-section-inner">
-            <p className="lm-eyebrow"><span className="lm-eyebrow-tick" aria-hidden="true" />Where these maps end up</p>
-            <h2 className="lm-h2">Built for the documents exploration teams actually ship.</h2>
-            <dl className="lm-deflist lm-deflist-2">
-              {AUDIENCES.map(([term, desc]) => (
-                <div className="lm-def" key={term}>
-                  <dt>{term}</dt>
-                  <dd>{desc}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-
-        {/* ── Example showcase ───────────────────────────────────── */}
-        <section className="lm-section lm-section-rule lm-reveal" id="examples" data-section="examples">
-          <div className="lm-section-inner">
-            <p className="lm-eyebrow"><span className="lm-eyebrow-tick" aria-hidden="true" />Examples</p>
-            <h2 className="lm-h2">Three maps, exported from this app.</h2>
-            <p className="lm-section-sub">Open one to load it with sample data and take it apart.</p>
-            <div className="lm-showcase">
-              {SHOWCASE.map((ex) => (
-                <button
-                  key={ex.id}
-                  type="button"
-                  className="lm-show-card"
-                  onClick={() => (onLoadSampleStyle ? onLoadSampleStyle(ex.id) : onLoadSample?.())}
-                  data-track={`Showcase: ${ex.label}`}
-                >
-                  <div className="lm-show-img">
-                    {/* Below the fold, so these stay lazy — but they were still
-                        640 kB–1 MB PNGs each, which is real money on mobile
-                        data whether or not it moves the score. */}
-                    <picture>
-                      <source
-                        type="image/webp"
-                        srcSet={`${ex.webp} 640w, ${ex.webp2x} 1280w`}
-                        sizes="(max-width: 900px) 100vw, 640px"
-                      />
-                      {/* The <h3> below names the map; repeating it here makes
-                          a screen reader announce the same words twice. */}
-                      <img src={ex.img} alt="" loading="lazy" decoding="async" width="640" height="400" />
-                    </picture>
-                  </div>
-                  <div className="lm-show-body">
-                    <h3>{ex.label}</h3>
-                    <p>{ex.desc}</p>
-                    <p className="lm-show-tags">{ex.tags.join(' · ')}</p>
-                    <span className="lm-show-cta">Open this example →</span>
-                  </div>
+        {/* ── Map types: the 3D tour leads; each tile opens a ready layout ── */}
+        <section className="lm2-band lm-reveal" id="map-types" data-section="map-types">
+          <div className="lm2-inner">
+            <div className="lm2-head">
+              <h2 className="lm2-h2">Pick the map you need.<br />We set it up.</h2>
+              <p className="lm2-intro">Every type opens as a ready layout with the right layers, legend and locator. Swap in your claims and export.</p>
+            </div>
+            <div className="lm2-bento">
+              <a className="lm2-tile lm2-tile-big" href="/3d?landing=1" data-track="Map type: 3D drill tour">
+                <LoopVideo src="/gallery/3d-live-tour.mp4" poster="/gallery/3d-live-tour.jpg" width={720} height={480}
+                  label="3D tour clip: holes drill down into the deposit" />
+                <span className="lm2-lbl"><b>3D drill tour</b><small>Holes drill down as the ground turns to glass. Embed it on your project page.</small></span>
+              </a>
+              {MAP_TYPES.map((t) => (
+                <button key={t.id} type="button" className="lm2-tile" onClick={() => openType(t)} data-track={`Map type: ${t.title}`}>
+                  <img src={t.img} alt={t.alt} width={t.w} height={t.h} loading="lazy" decoding="async" />
+                  <span className="lm2-lbl"><b>{t.title}</b><small>{t.desc}</small></span>
                 </button>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ── Comparison ─────────────────────────────────────────── */}
-        <section className="lm-section lm-section-rule lm-reveal" data-section="comparison">
-          <div className="lm-section-inner">
-            <p className="lm-eyebrow"><span className="lm-eyebrow-tick" aria-hidden="true" />Why teams switch</p>
-            <h2 className="lm-h2">Keep map revisions in the same workflow.</h2>
-            <div className="lm-compare">
-              <div className="lm-compare-col">
-                <h3>Traditional workflow</h3>
-                <ol>
-                  <li>Send data to a GIS or design contractor</li>
-                  <li>Wait for a draft</li>
-                  <li>Mark up the draft</li>
-                  <li>Wait again, then re-export static files</li>
-                  <li>Repeat when the claims or the collars change</li>
-                </ol>
-              </div>
-              <div className="lm-compare-col lm-compare-col-new">
-                <h3>In Exploration Maps</h3>
-                <ol>
-                  <li>Search the registry or upload the file</li>
-                  <li>Edit the layers and the layout directly</li>
-                  <li>Export PNG, SVG, Illustrator-ready SVG or PDF</li>
-                  <li>Reopen the same project when the data changes</li>
-                  <li>Share a link instead of emailing an image</li>
-                </ol>
-                <button className="lm-btn lm-btn-primary" type="button" onClick={onOpenEditor} data-track="Comparison: Start Mapping">
-                  Start a map
-                </button>
+        {/* ── Before / after ──────────────────────────────────────── */}
+        <section className="lm2-band lm2-band-tight lm-reveal" data-section="before-after">
+          <div className="lm2-inner lm2-split">
+            <div>
+              <h2 className="lm2-h2">From a registry download to a release figure.</h2>
+              <p className="lm2-intro">Same claims, same afternoon. Drag the handle to compare.</p>
+              <ul className="lm2-ticks">
+                <li>Claims straight from the official registry, with the fetch date on the map</li>
+                <li>Your logo, colours and fonts from a saved brand kit</li>
+                <li>PNG, SVG and PDF sized for slides, releases and print</li>
+              </ul>
+            </div>
+            <BeforeAfter />
+          </div>
+        </section>
+
+        {/* ── 3D ──────────────────────────────────────────────────── */}
+        <section className="lm2-dark lm-reveal" id="three-d" data-section="3d">
+          <div className="lm2-inner lm2-split lm2-split-media">
+            <a className="lm2-3d-media" href="/3d" data-track="3D band: image">
+              <img src="/3d/landing-poster.webp" alt="3D block model with drill holes coloured by grade inside a glowing grade shell" width="1600" height="1000" loading="lazy" decoding="async" />
+            </a>
+            <div>
+              <h2 className="lm2-h2">Put investors inside your drill program.</h2>
+              <p className="lm2-intro">Upload collars, surveys and assays. The holes drill down as the ground turns to glass.</p>
+              <ul className="lm2-ticks lm2-ticks-light">
+                <li>Live tour to embed on your project page</li>
+                <li>Release figures and a cross-section A–A′ from the same data</li>
+                <li>Three steps: add data, pick a look, publish</li>
+              </ul>
+              <a className="lm-btn lm-btn-primary lm2-mt" href="/3d" data-track="3D band: See the 3D tour">See the 3D tour</a>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Companies, anchored by a real district map ──────────── */}
+        <section className="lm2-band lm-reveal" id="companies" data-section="companies">
+          <div className="lm2-inner lm2-split lm2-split-co">
+            <figure className="lm2-district">
+              <img src="/gallery/stewart-district.webp" srcSet="/gallery/stewart-district-600.webp 600w, /gallery/stewart-district.webp 1200w" sizes="(max-width: 900px) 100vw, 520px"
+                alt="Stewart District, British Columbia: claims of Dolly Varden Silver, Goliath Resources, Scottie Resources, Eskay Mining, Tudor Gold and StrikePoint Gold, from BC Mineral Titles"
+                width="1200" height="1789" loading="lazy" decoding="async" />
+            </figure>
+            <div>
+              <h2 className="lm2-h2">Look up any listed company&rsquo;s claims.</h2>
+              <p className="lm2-intro">
+                Claim maps for TSX-V and CSE explorers, built from the official registries. Six of them share the Stewart district.
+                These companies are not affiliated with or endorsed by Exploration Maps.
+              </p>
+              <ul className="lm2-cos">
+                {COMPANY_PAGES.map((c) => (
+                  <li key={c.ticker}>
+                    <a href={`/companies/${c.ticker.toLowerCase()}/`} data-track={`Company: ${c.ticker}`}>
+                      <span className="lm2-sw" style={{ background: c.color }} aria-hidden="true" /><b>{c.ticker}</b><span>{c.name}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <a className="lm2-more" href="/companies/" data-track="Company: See all">Browse all companies →</a>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Claim search guides, one per jurisdiction (shared/claimGuides.json) ─── */}
+        <Suspense fallback={null}>
+          <LandingClaimGuides />
+        </Suspense>
+
+        {/* ── Claude, ChatGPT and Gemini ──────────────────────────── */}
+        <section className="lm2-band lm2-band-soft lm-reveal" id="ai" data-section="ai">
+          <div className="lm2-inner lm2-split">
+            <div>
+              <h2 className="lm2-h2">Ask for a map in Claude or ChatGPT.</h2>
+              <p className="lm2-intro">Connect Exploration Maps once. Ask for a company&rsquo;s claims in plain words and get a saved, editable map back with a share link.</p>
+              <TryItNow />
+            </div>
+            <div className="lm2-win">
+              <div className="lm2-win-bar" aria-hidden="true"><i /><i /><i /><span>Exploration Maps connector</span></div>
+              <div className="lm2-chat">
+                <p className="lm2-msg lm2-msg-u">Show Scottie Resources&rsquo; claims north of Stewart, with roads and who holds the ground around them.</p>
+                <div className="lm2-msg lm2-msg-c">
+                  <span className="lm2-tool">preview_exploration_map · BC Mineral Titles</span>
+                  Here&rsquo;s a location and access map: 13 claims, with roads, settlements and neighbouring holders. It&rsquo;s saved to your account.
+                  <img src="/gallery/connector-access-map.webp" alt="Location and access map of 13 Scottie Resources claims north of Stewart, made by the connector" width="1200" height="726" loading="lazy" decoding="async" />
+                </div>
               </div>
             </div>
           </div>
@@ -545,22 +434,15 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
           </div>
         </section>
 
-        {/* ── Final CTA ──────────────────────────────────────────── */}
-        <section className="lm-cta lm-reveal" data-section="bottom-cta">
-          <div className="lm-section-inner">
-            <h2 className="lm-h2">Put your claims on a map.</h2>
-            <div className="lm-hero-ctas">
-              <button className="lm-btn lm-btn-primary" type="button" onClick={onOpenEditor} data-track="Bottom CTA: Start Mapping">
-                Start a map
-              </button>
-              <button className="lm-btn lm-btn-ghost" type="button" onClick={() => scrollTo('examples')} data-track="Bottom CTA: View Example Maps">
-                View example maps
-              </button>
+        {/* ── Closing call to action, back on the valley ─────────── */}
+        <section className="lm2-closer" data-section="bottom-cta">
+          <div className="lm2-inner">
+            <h2 className="lm2-closer-h">Your claims on a map,<br />this afternoon.</h2>
+            <p>Free to start. Search a registry or upload your own data.</p>
+            <div className="lm2-closer-btns">
+              <button className="lm-btn lm-btn-primary" type="button" onClick={onOpenEditor} data-track="Bottom CTA: Start Mapping">Start a map</button>
+              <button className="lm-btn lm2-btn-ghost-light" type="button" onClick={() => scrollTo('pricing')} data-track="Bottom CTA: See pricing">See pricing</button>
             </div>
-            <p className="lm-cta-pricing">
-              A free account saves your projects and your brand kit. Pro removes the watermark and
-              unlocks HD, SVG and PDF export.
-            </p>
           </div>
         </section>
       </main>
@@ -577,8 +459,8 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
           </div>
           <div className="lm-footer-col">
             <h3>Product</h3>
-            <button type="button" onClick={() => scrollTo('features')}>Features</button>
-            <button type="button" onClick={() => scrollTo('examples')}>Examples</button>
+            <button type="button" onClick={() => scrollTo('map-types')}>Map types</button>
+            <a href="/3d">3D drill tours</a>
             <button type="button" onClick={() => scrollTo('pricing')}>Pricing</button>
             {onShowHelp && <button type="button" onClick={onShowHelp}>How to use</button>}
           </div>
@@ -589,7 +471,6 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
             <a href="/mining-claim-search-by-company-name/">Claim search by company</a>
             <a href="/drill-results-map/">Drill results map</a>
             <a href="/companies/">Claim maps by company</a>
-            <a href="/3d">3D drill figures (beta)</a>
           </div>
           <div className="lm-footer-col">
             <h3>Company</h3>
@@ -597,7 +478,7 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
             <a href="/about/">About</a>
             <a href="/blog/">Guides</a>
             <a href="/contact/">Contact</a>
-            <a href="/mcp/">Claude connector</a>
+            <a href="/mcp/">Claude, ChatGPT &amp; Gemini connector</a>
             {onOpenTenureMonitor && (
               <button type="button" onClick={onOpenTenureMonitor}>Tenure Monitor</button>
             )}

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { buildLegendItems, technicalResultsTemplate } from '../src/templates/technicalResultsTemplate.js';
 import { layerGeometryKind } from '../src/utils/featureIdentity.js';
@@ -29,6 +31,12 @@ describe('legend rows for gallery-style layers', () => {
   it('every gallery recipe layer keeps a role the legend and importer know', () => {
     for (const recipe of Object.values(GALLERY_DEMOS)) {
       for (const layer of recipe.layers) {
+        // A layer named by url (a public file fetched when the demo opens) is checked against that file.
+        if (layer.url) {
+          const data = JSON.parse(readFileSync(join(process.cwd(), 'public', layer.url), 'utf8'));
+          expect(data.features.length, layer.url).toBeGreaterThan(0);
+          continue;
+        }
         expect(layer.data?.features?.length, layer.name).toBeGreaterThan(0);
         if (layer.classification) {
           const field = layer.classification.field;

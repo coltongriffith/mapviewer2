@@ -201,6 +201,10 @@ ul.checks { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 3px; font-s
 .hist .btn { padding: 3px 9px; font-size: 13px; }
 .btn[aria-pressed="true"] { background: var(--slate-950); border-color: var(--slate-950); color: #fff; }
 .frame-label { font-family: var(--mono); font-size: 12px; color: var(--slate-600); background: rgba(255,255,255,0.8); padding: 3px 8px; border-radius: 4px; }
+/* Inline callout editor: opens where a callout was clicked on the preview. */
+.co-inline { position: absolute; z-index: 6; width: 290px; display: grid; gap: 6px; padding: 10px; background: #fff; border: 1px solid var(--slate-200, #d7dde0); border-radius: 8px; box-shadow: 0 10px 30px rgba(20,33,38,0.22); }
+.co-inline input { font-size: 13px; padding: 5px 7px; }
+.co-inline .row { display: flex; gap: 6px; flex-wrap: wrap; }
 .frame { position: absolute; background: #fff; box-shadow: 0 1px 2px rgba(20,33,38,0.08), 0 8px 24px rgba(20,33,38,0.12); overflow: hidden; }
 #gl, #ov, #section { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #ov { pointer-events: none; }
@@ -782,7 +786,7 @@ html.em3d-landing .app { visibility: hidden; }
           <label class="field" style="grid-column:1/-1" data-co-calc><span>Also show in callouts</span><select id="value-col2"></select></label>
           <label class="field" style="grid-column:1/-1"><span>Callouts go</span><select id="co-place"><option value="column">In a column at the left</option><option value="beside">Beside each hole</option><option value="bracket">As a bracket on the hole</option></select></label>
         </div>
-        <p class="muted" style="margin-top:6px">Drag a callout on the preview to move it; its leader follows.</p>
+        <p class="muted" style="margin-top:6px">Drag a callout on the preview to move it; its leader follows. Click one to reword it.</p>
         <details style="margin-top:10px"><summary>Edit individual callouts</summary><div id="callout-editor" style="display:grid;gap:8px;margin-top:10px"></div></details>
       </section>
 <section>
@@ -1106,7 +1110,9 @@ JavaScript API (run in the page console or via your agent's evaluate tool):
   EM3D.setCallout(holeId, {show, line1, line2, incl: false, placement: "column" | "beside" | "bracket",
                   x, y, heading})   null resets a field; x, y place the box (0-1 of the frame), its leader follows;
                                   heading: a domain heading over a block section's bracket callout ("Upper domain").
-                                  getState().layout.callouts lists any shown callout left off the last drawing, and why
+                                  getState().layout.callouts lists any shown callout left off the last drawing, and why;
+                                  layout.calloutBoxes gives each drawn callout's box in preview pixels ({key, box}).
+                                  Clicking a callout on the preview opens the same line1/line2 wording in place.
                                   (layout: what the last drawing placed; not saved, and not unsaved work).
                                   In published mode the id is a result ID; line1 (and line2, the callout's second
                                   line, its "incl." results unless reworded) rewords that result only, and
