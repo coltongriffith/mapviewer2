@@ -42,6 +42,7 @@ export interface TourInput {
   envelopes?:Envelope[];
   includeEnvelopes?:boolean;
   appearance?:{traceColor?:string;primary?:string;accent?:string};
+  look?:{theme?:'light'|'night';drillReveal?:boolean};
   footprintThreshold?: number;         // default = bins[1]
   footprintEnabled?: boolean;          // explicit opt-in; generalized illustration only
   mainTarget?: string;                 // default = target with most holes, else densest cluster
@@ -74,6 +75,8 @@ export interface TourPackage {
     labels: { t: string; x?: number; z?: number; fp?: boolean; views: number[]; below?: boolean }[];
     imagery?: string;
     traceColor?:string;primary?:string;accent?:string;claimColors?:string[];
+    theme?:'light'|'night';            // viewer look; light when absent
+    drillReveal?:boolean;              // holes drill down during the tour; on when absent
   };
   meta: { origin: [number, number, number]; crs: string; holes: number; built: string; warnings: string[] };
 }

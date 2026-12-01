@@ -302,14 +302,172 @@ html.em3d-version .panel { opacity: 0.45; }
 html.em3d-version .toolbar .acct, html.em3d-version .frame-label { display: none; }
 html.em3d-version .share-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 html.em3d-version .share-bar .btn { padding: 6px 11px; }
+
+/* Simple editor (html.em3d-simple, set by public/3d/mode.js; src/three-d/simple-run.js). Three steps, Fine-tune for
+   the rest. Nothing is removed: "All settings" shows the full editor again. */
+.simple-toggle { margin-left: auto; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--slate-600); background: none; border: 1px solid var(--slate-200); border-radius: 999px; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+.simple-toggle:hover { color: var(--slate-950); border-color: var(--slate-500); }
+.simple-toggle + .acct-dash { margin-left: 10px; }
+/* Narrow screens: the header wraps rather than widening the page (signed in, the dashboard link and email share it). */
+.brandbar { flex-wrap: wrap; row-gap: 6px; }
+.publish-cards, .fine-tune, .back-look { display: none; }
+html.em3d-simple .steps { grid-template-columns: repeat(3, 1fr); }
+html.em3d-simple #step-layout { display: none; }
+html.em3d-simple .publish-cards { display: grid; gap: 10px; }
+html.em3d-simple .pub { border: 1px solid var(--slate-200); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; }
+html.em3d-simple .pub h3 { margin: 0; font-size: 16px; letter-spacing: -0.01em; text-transform: none; color: var(--slate-950); }
+html.em3d-simple .pub p { color: var(--slate-600); font-size: 14px; }
+html.em3d-simple .pub .row { margin-top: 2px; }
+html.em3d-simple .em-adv { display: none !important; }
+html.em3d-simple .fine-tune { display: flex; }
+html.em3d-simple .back-look { display: inline-flex; align-self: flex-start; }
+.fine-tune { align-items: center; justify-content: space-between; gap: 10px; border: 1px dashed var(--slate-300); border-radius: 8px; padding: 10px 12px; font-size: 14px; color: var(--slate-600); }
+/* Landing for first-time visitors (public/3d/mode.js adds html.em3d-landing before paint; src/three-d/landing.js runs
+   it). A full-screen layer over the editor, which loads underneath and is revealed by "Create your 3D map". */
+.eml { display: none; }
+html.em3d-landing .eml { display: block; position: fixed; inset: 0; z-index: 60; overflow-y: auto; overflow-x: clip; background: #070d0f; color: #f4f1ea; font-family: var(--font); color-scheme: dark; }
+html.em3d-landing .app { visibility: hidden; }
+.eml a { color: inherit; }
+.eml-hero { position: relative; height: 100vh; height: 100svh; min-height: 600px; max-height: 1100px; overflow: hidden; background: url("/3d/landing-poster.webp") 62% 45% / cover no-repeat, radial-gradient(120% 90% at 62% 38%, #13262b 0%, #0a1315 55%, #070d0f 100%); }
+.eml-stage { position: absolute; inset: 0; }
+.eml-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; opacity: 0; transition: opacity .8s; }
+.eml-stage canvas.on { opacity: 1; }
+.eml-stage canvas:active { cursor: grabbing; }
+.eml-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(7,13,15,.75) 0%, rgba(7,13,15,0) 16%), linear-gradient(0deg, rgba(7,13,15,.92) 0%, rgba(7,13,15,.35) 34%, rgba(7,13,15,0) 55%), radial-gradient(140% 100% at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%); }
+.eml-nav { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 22px; padding: calc(18px + env(safe-area-inset-top, 0px)) max(4vw, 16px) 0; }
+.eml-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; text-decoration: none; letter-spacing: -0.01em; }
+.eml-brand svg { width: 28px; height: 28px; }
+.eml-tag { font: 600 11px var(--mono); border: 1px solid rgba(198,83,34,.7); color: #f0a07a; border-radius: 4px; padding: 1px 6px; }
+.eml-links { margin-left: auto; display: flex; gap: 22px; font-size: 15px; color: #9aa7a9; }
+.eml-links a { text-decoration: none; }
+.eml-links a:hover { color: #f4f1ea; }
+.eml-copy { position: absolute; left: max(4vw, 16px); bottom: max(6vh, 40px); z-index: 3; max-width: 620px; }
+.eml-copy h2 { font-weight: 800; font-size: clamp(40px, 5.6vw, 76px); line-height: 1.02; letter-spacing: -0.03em; margin: 0 0 18px; text-wrap: balance; color: #f4f1ea; }
+.eml-lede { font-size: clamp(17px, 1.4vw, 20px); color: #c9d1d1; margin: 0 0 28px; max-width: 31em; }
+.eml-cta { display: inline-flex; align-items: center; gap: 12px; background: var(--copper); color: #fff !important; text-decoration: none; font-weight: 700; font-size: 18px; padding: 17px 26px 17px 28px; border-radius: 999px; transition: background .2s, transform .2s, box-shadow .3s; }
+.eml-cta:hover { background: #e0662f; transform: translateY(-1px); box-shadow: 0 10px 40px -8px rgba(224,102,47,.65); }
+.eml-cta:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.eml-cta svg { width: 18px; height: 18px; transition: transform .2s; }
+.eml-cta:hover svg { transform: translateX(3px); }
+.eml-fine { margin: 16px 0 0; font-size: 14px; color: #9aa7a9; }
+.eml-rail { position: absolute; right: max(4vw, 16px); bottom: max(6vh, 40px); z-index: 3; width: min(360px, 34vw); display: grid; gap: 12px; }
+.eml-chapters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.eml-ch { border: 0; background: none; color: #9aa7a9; font: 600 14px var(--font); text-align: left; padding: 10px 0 0; cursor: pointer; position: relative; }
+.eml-ch::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: rgba(244,241,234,.14); }
+.eml-ch i { position: absolute; top: 0; left: 0; height: 2px; width: 0; background: #f4f1ea; }
+.eml-ch[aria-current="true"] { color: #f4f1ea; }
+.eml-ch:focus-visible, .eml-meta button:focus-visible { outline: 2px solid var(--copper); outline-offset: 4px; }
+.eml-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #9aa7a9; }
+.eml-meta button { background: none; border: 1px solid rgba(244,241,234,.14); color: #f4f1ea; border-radius: 999px; font: 600 13px var(--font); padding: 4px 12px; cursor: pointer; }
+.eml-legend { display: flex; align-items: center; gap: 10px; font: 500 12px var(--mono); }
+.eml-ramp { display: grid; grid-template-columns: repeat(5, 22px); gap: 2px; }
+.eml-ramp span { height: 5px; border-radius: 1px; }
+.eml-lead { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.eml-callouts { position: absolute; left: max(4vw, 16px); top: 110px; z-index: 3; display: grid; gap: 12px; pointer-events: none; }
+.eml-co { background: rgba(10,20,23,.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(244,241,234,.14); border-left: 3px solid var(--copper); border-radius: 6px; padding: 9px 14px 10px; width: 270px; opacity: 0; transform: translateX(-8px); transition: opacity .7s, transform .7s; }
+.eml-co.on { opacity: 1; transform: none; }
+.eml-co b { display: block; font: 600 17px var(--font); letter-spacing: -0.01em; }
+.eml-co small { display: flex; justify-content: space-between; font: 500 12px var(--mono); color: #9aa7a9; margin-top: 2px; }
+.eml-hint { position: absolute; left: 50%; top: calc(74px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 3; font-size: 13px; color: #9aa7a9; background: rgba(10,20,23,.55); border: 1px solid rgba(244,241,234,.14); border-radius: 999px; padding: 4px 12px; transition: opacity .6s; pointer-events: none; }
+.eml-band { padding: clamp(56px, 7vw, 110px) max(4vw, 16px); }
+.eml-wrap { max-width: 1240px; margin: 0 auto; }
+.eml-band h3 { font-weight: 800; font-size: clamp(30px, 3.4vw, 46px); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 12px; max-width: 18em; color: #f4f1ea; text-transform: none; }
+.eml-band .eml-wrap > p { color: #c9d1d1; font-size: 18px; max-width: 38em; margin: 0 0 44px; }
+.eml-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: rgba(244,241,234,.14); border: 1px solid rgba(244,241,234,.14); border-radius: 10px; overflow: hidden; }
+.eml-trio article { background: #0b1517; padding: 28px 26px 30px; }
+.eml-media, .eml-trio svg { display: block; width: 100%; aspect-ratio: 3 / 2; height: auto; margin-bottom: 22px; border-radius: 6px; background: #081114; }
+.eml-media { overflow: hidden; }
+.eml-media video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.eml-trio h4 { margin: 0 0 6px; font-size: 21px; letter-spacing: -0.01em; color: #f4f1ea; }
+.eml-trio p { margin: 0; color: #9aa7a9; font-size: 16px; }
+.eml-close { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; margin-top: 56px; padding-top: 40px; border-top: 1px solid rgba(244,241,234,.14); }
+.eml-close h3 { margin: 0; }
+.eml-foot { padding: 28px max(4vw, 16px) calc(28px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(244,241,234,.14); display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; color: #9aa7a9; font-size: 14px; }
+/* Once the live scene has faded in, the poster behind it goes (it would double the block). */
+.eml.live .eml-hero, .eml.live .eml-stage { background: radial-gradient(120% 90% at 62% 38%, #13262b 0%, #0a1315 55%, #070d0f 100%); }
+@media (max-width: 1000px), (max-height: 760px) { .eml-callouts { display: none; } }
+@media (max-width: 1000px) { .eml-rail { display: none; } }
+@media (max-width: 760px) {
+  .eml-links a:not(:last-child) { display: none; }
+  .eml-hero { height: auto; min-height: 0; max-height: none; display: grid; grid-template-rows: 62svh auto; background: #070d0f; }
+  .eml-stage { position: relative; grid-row: 1; background: url("/3d/landing-poster.webp") 50% 45% / cover no-repeat, radial-gradient(120% 90% at 50% 40%, #13262b 0%, #0a1315 60%, #070d0f 100%); }
+  .eml-copy { position: relative; grid-row: 2; left: auto; bottom: auto; padding: 4px 16px 40px; max-width: none; }
+  .eml-cta { width: 100%; justify-content: center; }
+  .eml-trio { grid-template-columns: minmax(0, 1fr); }
+  .eml-hint { top: auto; bottom: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .eml-co, .eml-cta, .eml-cta svg, .eml-stage canvas { transition: none; } }
 </style>
 </head>
 <body>
+<!-- Landing for first-time visitors: see the .eml styles and src/three-d/landing.js. Example Ridge is fictional. -->
+<div class="eml" id="em-landing" aria-label="Exploration Maps 3D">
+  <section class="eml-hero">
+    <div class="eml-stage">
+      <canvas id="eml-canvas" role="img" aria-label="Animated 3D block model of the fictional Example Ridge copper project: terrain, claims, drill holes coloured by grade and a grade shell. Drag to look around."></canvas>
+      <div class="eml-scrim"></div>
+      <svg class="eml-lead" id="eml-lead" aria-hidden="true"></svg>
+      <div class="eml-callouts" id="eml-callouts" aria-hidden="true"></div>
+      <div class="eml-hint" id="eml-hint" hidden>Drag to look around</div>
+      <div class="eml-rail">
+        <div class="eml-chapters" role="group" aria-label="Tour chapters">
+          <button class="eml-ch" type="button" data-ch="0">District<i></i></button>
+          <button class="eml-ch" type="button" data-ch="1">Drilling<i></i></button>
+          <button class="eml-ch" type="button" data-ch="2">Below surface<i></i></button>
+        </div>
+        <div class="eml-meta">
+          <div class="eml-legend"><span>Cu %</span><div class="eml-ramp"><span style="background:#56656a"></span><span style="background:#d9cf4a"></span><span style="background:#f0962e"></span><span style="background:#e2452f"></span><span style="background:#e24bd0"></span></div></div>
+          <button id="eml-pp" type="button" aria-pressed="false">Pause</button>
+        </div>
+        <div class="eml-meta"><span>Example Ridge · fictional project, illustrative data</span></div>
+      </div>
+    </div>
+    <nav class="eml-nav" aria-label="Exploration Maps">
+      <a class="eml-brand" href="/"><svg viewBox="0 0 480 480" aria-hidden="true"><rect width="480" height="480" rx="77" fill="#fcfbf7"/><svg x="52.8" y="52.8" width="374.4" height="374.4" viewBox="18 40 427 450"><path fill="#142126" d="M60 40H180V85H410V250H445V480H30V385H60Z"/><path fill="none" stroke="#fff" stroke-width="22" d="M18 180H132L205 250H240V325L320 400V490"/><path fill="none" stroke="#fff" stroke-width="22" d="M205 250L260 195"/><rect x="250" y="145" width="90" height="90" fill="#fff"/><rect x="273" y="168" width="44" height="44" fill="#c65322"/></svg></svg>Exploration Maps <span class="eml-tag">3D</span></a>
+      <div class="eml-links"><a href="/blog/how-to-make-a-3d-drill-hole-figure/">How it works</a><a href="/#pricing">Pricing</a><a href="/">2D maps</a><a href="#start" data-landing-start="signin">Sign in</a></div>
+    </nav>
+    <div class="eml-copy">
+      <h2>Put investors inside your drill program.</h2>
+      <p class="eml-lede">Upload collars, surveys and assays. Get a 3D tour you can embed on your site, plus figures sized for your news release and deck.</p>
+      <a class="eml-cta" href="#start" data-landing-start="cta">Create your 3D map <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"/></svg></a>
+      <p class="eml-fine">Free to build and export. Runs in your browser, no install.</p>
+    </div>
+  </section>
+  <section class="eml-band">
+    <div class="eml-wrap">
+      <h3>One upload, three things to publish.</h3>
+      <p>The tour above is the same kind of model you get. Everything comes from the same drill data, so the figure in your release matches the tour on your website.</p>
+      <div class="eml-trio">
+        <article>
+          <div class="eml-media"><video src="/gallery/3d-live-tour.mp4" poster="/gallery/3d-live-tour.jpg" width="720" height="480" muted loop playsinline preload="none" aria-label="Sped-up tour clip: the camera starts above the claims, dives in and the drill holes drill down into the deposit"></video></div>
+          <h4>Live 3D tour</h4>
+          <p>A looping tour where the holes drill down as the ground turns to glass. Share a link or paste one embed code.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 300 200" aria-hidden="true"><rect x="30" y="34" width="240" height="132" rx="4" fill="#f4f1ea"/><rect x="42" y="46" width="70" height="8" fill="#142126"/><rect x="42" y="58" width="46" height="5" fill="#9aa7a9"/><rect x="42" y="78" width="64" height="18" fill="#fff" stroke="#c65322"/><rect x="42" y="104" width="64" height="18" fill="#fff" stroke="#c65322"/><path d="M130 80 190 62 250 80 190 98Z" fill="#7c8a6b"/><path d="M130 80v48l60 18V98Z" fill="#c6cecf"/><path d="M250 80v48l-60 18V98Z" fill="#dde3e3"/><path d="M175 90l6 40M195 86l-3 42" stroke="#e2452f" stroke-width="3"/><path d="M106 87l70 12M106 113l88-4" stroke="#142126" stroke-width="1"/></svg>
+          <h4>Release-ready figures</h4>
+          <p>PNG exports at news release, slide, square and A4 sizes, with intercept callouts and your logo.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 300 200" aria-hidden="true"><rect x="30" y="40" width="240" height="120" fill="#0e1b1e" stroke="#3b4d50"/><path d="M30 64c40-10 70 6 110-4s80 2 130-6" stroke="#9aa7a9" fill="none"/><ellipse cx="160" cy="112" rx="62" ry="26" fill="rgba(240,150,46,.18)" stroke="#f0962e" stroke-dasharray="4 3"/><path d="M110 60l26 90M160 58l-6 94M205 56l-22 88" stroke="#56656a" stroke-width="3"/><path d="M124 92l11 36M157 90l-2 40M197 90l-9 32" stroke="#e2452f" stroke-width="3"/><text x="38" y="58" fill="#f4f1ea" font-family="IBM Plex Mono,monospace" font-size="11">A</text><text x="254" y="58" fill="#f4f1ea" font-family="IBM Plex Mono,monospace" font-size="11">A′</text></svg>
+          <h4>Cross-section A–A′</h4>
+          <p>A section through the same holes with a stated projection width, ready for the technical slide.</p>
+        </article>
+      </div>
+      <div class="eml-close">
+        <h3>Your project, in 3D, this afternoon.</h3>
+        <a class="eml-cta" href="#start" data-landing-start="cta-bottom">Create your 3D map <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"/></svg></a>
+      </div>
+    </div>
+  </section>
+  <footer class="eml-foot"><span>Exploration Maps · explorationmaps.com</span><span>Example Ridge is a fictional project; grades and intercepts are illustrative.</span></footer>
+</div>
 <div class="app">
   <aside class="panel" aria-label="Exploration Maps 3D builder">
     <div class="brandbar">
       <svg viewBox="0 0 480 480" aria-hidden="true"><rect width="480" height="480" rx="77" fill="#fcfbf7"/><svg x="52.8" y="52.8" width="374.4" height="374.4" viewBox="18 40 427 450"><path fill="#142126" d="M60 40H180V85H410V250H445V480H30V385H60Z"/><path fill="none" stroke="#fff" stroke-width="22" d="M18 180H132L205 250H240V325L320 400V490"/><path fill="none" stroke="#fff" stroke-width="22" d="M205 250L260 195"/><rect x="250" y="145" width="90" height="90" fill="#fff"/><rect x="273" y="168" width="44" height="44" fill="#c65322"/></svg></svg>
       <a class="name" href="/">Exploration Maps</a><span class="badge cu">3D</span><span class="badge">Beta</span>
+      <button class="simple-toggle" type="button" id="simple-toggle" aria-pressed="false">All settings</button>
       <a class="acct-dash" id="acct-dash" href="/dashboard" hidden><span>← Dashboard</span><small id="acct-who-top"></small></a>
     </div>
     <div class="steps" role="tablist" aria-label="Steps">
@@ -720,6 +878,12 @@ html.em3d-version .share-bar .btn { padding: 6px 11px; }
     <div class="pane" id="pane-export" role="tabpanel" aria-labelledby="step-export" hidden>
       <div class="pane-head"><div class="kicker">Step 4 of 4</div><h2>Export</h2>
         <p>Pick a size. The preview frame shows exactly what will be exported.</p></div>
+      <!-- Simple editor: the three things to publish, each driving the controls below (src/three-d/simple-run.js). -->
+      <div class="publish-cards" id="publish-cards">
+        <article class="pub"><h3>Live 3D tour</h3><p>A looping tour where the holes drill down. Download it or share a link.</p><div class="row"><button class="btn primary" type="button" data-pub="tour">Make the tour</button><button class="btn" type="button" data-pub="share">Share a link</button></div></article>
+        <article class="pub"><h3>Release figure</h3><p>A PNG at the size picked below, with your callouts and logo.</p><div class="row"><button class="btn primary" type="button" data-pub="png">Download PNG</button></div></article>
+        <article class="pub"><h3>Cross-section A–A′</h3><p>The section through the same holes, for the technical slide.</p><div class="row"><button class="btn" type="button" data-pub="section">Download section PNG</button></div></article>
+      </div>
       <section>
         <h3>Figure size</h3>
         <div class="sizes" id="sizes" role="radiogroup" aria-label="Figure size"></div>
@@ -1236,6 +1400,8 @@ The Save button (or Ctrl/Cmd+S) does the same for a person, and asks them to sig
 </script>
 <!-- Current figure state as JSON, for AI assistants and browser agents (see the Export step). -->
 <script type="application/json" id="em3d-state">{}</script>
+<script type="module" src="/src/three-d/landing.js"></script>
+<script type="module" src="/src/three-d/simple.js"></script>
 <script type="module" src="/src/three-d/local-backup-entry.js"></script>
 <script type="module" src="/src/three-d/studio.js"></script>
 <script type="module" src="/src/three-d/account.js"></script>

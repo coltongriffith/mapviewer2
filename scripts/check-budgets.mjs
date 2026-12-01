@@ -334,7 +334,9 @@ const BUDGETS = {
   // SEO: same lazy claim-guide chunk: measured 1208.0.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 1209.0.
   // Optional "Map: ExplorationMaps" export/embed credit, as totalJsGzipKb: measured 1209.6.
-  totalAuthJsGzipKb: 1210.0,
+  // /3d landing lazy chunks (landing-run.js + landing-scene.js, loaded only when the landing shows): CI measured 1210.3.
+  // Simple editor runner (simple-run.js, 1.3 kB lazy): 1210.3 + 1.3.
+  totalAuthJsGzipKb: 1212.5,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -434,7 +436,8 @@ const BUDGETS = {
   // SEO: homepage claim-guide links as their own lazy chunk (LandingClaimGuides): measured 1137.6.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 1138.5.
   // Optional "Map: ExplorationMaps" export/embed credit (export/creditLink.js and its toggles): measured 1139.2.
-  totalJsGzipKb: 1139.6,
+  // Dec 2026, /3d landing lazy chunks: measured 1139.8.
+  totalJsGzipKb: 1140.5,
 
   // 940.9 → 957.8 (measured 957.5): Excel import, as totalAuthJsGzipKb above.
   // 940.9 → 944.8 (P2-8, measured 944.6): the same lazy property recipe path
@@ -716,7 +719,9 @@ const BUDGETS = {
   // No new dependency, total/other-route allowance or validation guard removal.
   // Guarded account/library/version operations and lazy transaction coordinator:
   // measured157.7KiB; retain0.3KiB. No new parser/vendor or guard removal.
-  threeDLazyJsGzipKb: 158.0,
+  // Dec 2026, /3d landing (landing-run.js 1.4 + landing-scene.js 5.3), loaded only when the landing shows: measured 165.3.
+  // Dec 2026, simple editor runner (simple-run.js, after the page): measured 166.6.
+  threeDLazyJsGzipKb: 167.5,
   // Self-contained 3D Tour export: separate lazy Three global source plus
   // template/builder/dialog: measured 173.4. Not part of the maker's initial load.
   // Model palette/derived-field handoff, existing envelope geometry and layer toggles: ~176.2 KiB.
@@ -727,7 +732,8 @@ const BUDGETS = {
   // Shared account restore-context guards:202.2plain/202.6configured;0.3KiB margin.
   // Shared account safety hooks also reach the lazy Tour graph (205.8KiB).
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 206.1+.
-  threeDTourJsGzipKb: 206.5,
+  // Dec 2026, tour drill-down reveal + night look (tour-template.html, export-only chunk): CI measured 208.3.
+  threeDTourJsGzipKb: 209.0,
   // 161.2 → 162.7 (P2-8, measured 162.2 plain / 162.4 configured): explicit
   // recipe selection, snapshot ownership, collision/edited-wording guards and
   // recipe-only update notices in property-data. No eager 3D page growth.

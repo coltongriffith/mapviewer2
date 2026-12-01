@@ -34,7 +34,13 @@ test('homepage: the new figures load, with alt text, dimensions and lazy loading
   for (const [file, status] of statuses) expect(status, file).toBe(200);
   // Responsive WebP with a JPG fallback.
   for (const s of await page.locator('#new source[type="image/webp"]').evaluateAll((els) => els.map((el) => el.getAttribute('srcset')))) expect(s).toMatch(/\.webp \d+w, .*@2x\.webp \d+w$/);
-  await expect(section.getByRole('link', { name: /Open the 3D maker/ })).toHaveAttribute('href', '/3d');
+  await expect(section.getByRole('link', { name: /See the 3D tour/ })).toHaveAttribute('href', '/3d');
+  // The 3D card is a muted looping clip with a poster, fetched only near the screen.
+  const video = section.locator('video');
+  await expect(video).toHaveAttribute('poster', '/gallery/3d-live-tour.jpg');
+  await expect(video).toHaveAttribute('preload', 'none');
+  expect(await video.evaluate((v) => v.muted && v.loop)).toBe(true);
+  expect((await page.request.get('/gallery/3d-live-tour.mp4')).status()).toBe(200);
 });
 
 test('teams page: workspace and gallery figures load, with alt text and dimensions', async ({ page }) => {

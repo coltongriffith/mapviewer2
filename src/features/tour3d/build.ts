@@ -195,6 +195,7 @@ export function buildTourPackage(inp: TourInput): TourPackage {
       legend: { claims: inp.claimsLegend || 'Claims', holes: 'Drill traces', grade: `${inp.grade.field} ${inp.grade.unit}` },
       bins: [...(below?[[`<${fmt(bins[0])}`,colors[0]] as [string,string]]:[]),...bins.map((b, i) => [i < bins.length - 1 ? `${fmt(b)}–${fmt(bins[i + 1])}` : `≥${fmt(b)}`, colors[i+(below?1:0)] || DEFAULT_COLORS[Math.min(i,3)]] as [string, string])],
       labels, imagery: inp.imageryUrl,claimColors,traceColor:inp.appearance?.traceColor,primary:inp.appearance?.primary,accent:inp.appearance?.accent,
+      ...(inp.look?.theme==='night'?{theme:'night' as const}:{}),...(inp.look?.drillReveal===false?{drillReveal:false}:{}),
     },
     meta: { origin: [OX, OY, OZ], crs: W, holes: holes.length, built: new Date().toISOString(), warnings },
   };

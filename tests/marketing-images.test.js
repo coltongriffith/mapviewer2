@@ -24,6 +24,16 @@ describe('marketing images', () => {
     expect(src).toContain('loading="lazy"');
   });
 
+  it('the homepage 3D card clip exists, is small, and loads nothing until it is near the screen', () => {
+    const src = read('src/components/LandingNew.jsx');
+    const videos = [...src.matchAll(/video: '([\w-]+)'/g)].map((m) => m[1]);
+    expect(videos).toEqual(['3d-live-tour']);
+    expect(statSync(pub('/gallery/3d-live-tour.mp4')).size).toBeLessThanOrEqual(400 * KB);
+    expect(statSync(pub('/gallery/3d-live-tour.jpg')).size).toBeLessThanOrEqual(60 * KB);
+    expect(src).toContain('preload="none"');
+    expect(src).toContain('prefers-reduced-motion');
+  });
+
   it('every image on the teams page exists, has alt text and reserved dimensions', () => {
     const html = read('teams/index.html');
     const tags = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);

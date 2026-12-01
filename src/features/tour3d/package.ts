@@ -41,7 +41,9 @@ export function parseTourPackage(json: string): TourPackage {
     if (h.yr != null) integer(h.yr,0,9999,'year');
     bool(h.pv,'provisional');bool(h.sm,'target');coordinates(h.p,3,2,'hole path');
   });
-  const config = object(d.config,['title','tag','tabs','legend','bins','labels','imagery','traceColor','primary','accent','claimColors'],'config');
+  const config = object(d.config,['title','tag','tabs','legend','bins','labels','imagery','traceColor','primary','accent','claimColors','theme','drillReveal'],'config');
+  if(config.theme!=null&&config.theme!=='light'&&config.theme!=='night')fail('theme');
+  if(config.drillReveal!=null)bool(config.drillReveal,'drill reveal');
   for(const k of ['traceColor','primary','accent'])if(config[k]!=null)colour(config[k],k);
   text(config.title,500,'title');text(config.tag,500,'tag');
   array(config.tabs,3,3,'tabs').forEach(t=>array(t,2,2,'tab').forEach(s=>text(s,500,'tab text')));
