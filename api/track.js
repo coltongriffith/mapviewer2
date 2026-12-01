@@ -38,6 +38,9 @@ const EVENT_ALLOWLIST = new Set([
   'onboarding_step',
   'search_recovery_clicked',
   'content_cta_clicked',
+  // A static page (blog, company page) the visitor actually used: the first scroll, pointer move, key or touch.
+  // Crawlers that run JavaScript load pages but never interact, so "engaged" sessions are the real readers.
+  'page_engaged',
   // A claim search that named a place (coordinates, map sheet, cell ID) and
   // was offered as a Nearby Claims search; accepted = the visitor took it.
   'search_place_offered',
