@@ -101,35 +101,18 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--mute);fon
 .hx .search input:focus{outline:2px solid var(--copper);outline-offset:1px}
 .caret{display:inline-block;width:2px;height:1.1em;background:var(--copper);vertical-align:-3px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-.stack{position:relative;height:min(56vw,560px);perspective:1600px}
-.card{position:absolute;margin:0;border-radius:12px;overflow:hidden;background:#111c1f;border:1px solid rgba(255,255,255,.14);box-shadow:0 40px 80px -30px rgba(0,0,0,.85),0 0 0 1px rgba(0,0,0,.2);transform-style:preserve-3d;transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .9s}
-.card img,.card video{display:block;width:100%;height:100%;object-fit:cover}
-.card figcaption{position:absolute;left:12px;bottom:12px;background:rgba(10,20,23,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;border-radius:8px;padding:7px 11px;font-size:13px;font-weight:600;display:grid;gap:1px}
-.card figcaption span{font-weight:400;color:#c9d1d1}
-.block{position:absolute;left:6%;top:6%;width:80%;height:auto;z-index:3;filter:drop-shadow(0 30px 40px rgba(0,0,0,.45));transition:transform 1s cubic-bezier(.2,.8,.2,1),opacity 1s;animation:float 7s ease-in-out infinite}
-@keyframes float{50%{translate:0 -10px}}
-.hero-card{position:absolute;left:62%;top:58%;z-index:5;background:#fff;color:var(--ink);border-radius:10px;padding:12px 16px 12px 18px;border-left:5px solid var(--copper);box-shadow:0 20px 40px -18px rgba(0,0,0,.7);display:grid;gap:1px;transition:opacity .6s .9s,transform .6s .9s}
-.hero-card b{font-size:18px}.hero-card span{font-size:15px;color:#3b4a4e}.hero-card small{font-size:12px;color:var(--mute)}
-.cdist{left:-4%;bottom:-2%;width:34%;aspect-ratio:3/2;transform:rotateY(-6deg) rotateX(4deg) translateZ(-60px);z-index:2}
-.cmain figcaption b{font-size:15px}
-.c3d figcaption{left:auto;right:12px;top:12px;bottom:auto}
-.c3d{right:-4%;top:-4%;width:40%;aspect-ratio:3/2;transform:rotateY(-14deg) rotateX(4deg) translateZ(-120px);z-index:1}
-.crel{left:-2%;bottom:0;width:40%;aspect-ratio:3/2;transform:rotateY(-6deg) rotateX(4deg) translateZ(-60px);z-index:4}
-.nothing::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 38%);pointer-events:none}
-.pin{position:absolute;left:58%;top:4%;z-index:5;background:var(--copper);color:#fff;font-weight:700;font-size:14px;border-radius:999px;padding:6px 13px;box-shadow:0 10px 24px -8px rgba(198,83,34,.8);transition:opacity .5s,transform .5s}
-.stack.wait .block{opacity:0;transform:translateY(40px) scale(.94)}
-.stack.wait .hero-card{opacity:0;transform:translateY(10px)}
-.stack.wait .cdist{opacity:0;transform:rotateY(-6deg) rotateX(4deg) translate(-30px,30px)}
-.stack.wait .c3d{opacity:0;transform:rotateY(-14deg) rotateX(4deg) translate(30px,-20px)}
-.stack.wait .pin{opacity:0;transform:translateY(8px)}
-.stack .cdist{transition-delay:.25s}.stack .c3d{transition-delay:.45s}.stack .pin{transition-delay:.7s}
+.stack{position:relative;height:min(46vw,600px)}
+.hv{position:absolute;left:-8%;top:-6%;width:116%;height:auto;display:block;mix-blend-mode:screen;-webkit-mask-image:radial-gradient(closest-side at 52% 46%,#000 62%,transparent 100%);mask-image:radial-gradient(closest-side at 52% 46%,#000 62%,transparent 100%);animation:hvIn 1.4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes hvIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.hv-tag{position:absolute;right:6%;bottom:6%;display:grid;gap:1px;padding-left:12px;border-left:2px solid var(--copper);font-size:13px;color:#c9d1d1}
+.hv-tag b{color:#fff;font-size:15px}
+
 .reg{border-top:1px solid rgba(255,255,255,.1);background:rgba(8,17,19,.7);padding-block:14px}
 .reg .wrap{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;font-size:14px;color:#c9d1d1}
 .reg span{color:#8b9a9c;font-size:13px;margin-right:4px}
 .reg b{font-weight:600}
-@media(max-width:980px){.hx-grid{grid-template-columns:minmax(0,1fr);min-height:0}.stack{height:76vw;max-height:560px}}
-@media(max-width:560px){.block{left:0;width:100%;top:8%}.c3d{width:48%;right:-6%}.cdist{width:46%}.hero-card{left:auto;right:0;top:auto;bottom:4%}}
-@media(prefers-reduced-motion:reduce){.block{animation:none}}
+@media(max-width:980px){.hx-grid{grid-template-columns:minmax(0,1fr);min-height:0}.stack{height:66vw;max-height:520px}}
+@media(prefers-reduced-motion:reduce){.hv{animation:none}}
 @media(prefers-reduced-motion:reduce){.card,.pin{transition:none}.caret{animation:none}}
 
 /* below the hero */
@@ -224,11 +207,9 @@ body.notes .note{display:block}
       <p class="note"><b>Fix behind this:</b> about 35% of company-name searches come back empty (BC 26 of 47, Ontario 25 of 51). Holder suggestions as you type would turn most of those into maps.</p>
       <p class="alt">Have your own data? <a href="#">Upload a CSV, KML or shapefile →</a></p>
     </div>
-    <div class="stack" id="stack" aria-label="What one search makes">
-      <figure class="card c3d"><video src="3d-live-tour.mp4" poster="3d-live-tour.jpg" muted loop playsinline autoplay aria-label="Live 3D tour: holes drill down into the deposit"></video><figcaption>Live 3D tour</figcaption></figure>
-      <img class="block" src="kitsault-block.webp" alt="Dolly Varden Silver's Kitsault Valley claims cut from satellite imagery, floating with a warm rim" width="1200" height="1094">
-      <div class="hero-card"><b>Dolly Varden Silver</b><span>Kitsault Valley · 80 claims</span><small>BC Mineral Titles · Dec 2026</small></div>
-      <span class="pin" aria-hidden="true">80 claims found</span>
+    <div class="stack" id="stack" aria-label="Live 3D tour">
+      <video class="hv" src="hero-3d.mp4" poster="hero-3d.jpg" width="1440" height="1000" muted loop playsinline autoplay aria-label="Live 3D tour of an illustrative deposit: the ground turns to glass and drill holes drill down into a glowing grade shell"></video>
+      <div class="hv-tag"><b>Live 3D tour</b><span>Example Ridge · illustrative data</span></div>
     </div>
   </div></div>
   <div class="reg pad"><div class="wrap"><span>Official registries</span><b>British Columbia</b><b>Ontario</b><b>Québec</b><b>Manitoba</b><b>Saskatchewan</b><b>Newfoundland &amp; Labrador</b><b>Yukon</b><b>11 U.S. states (BLM)</b></div></div>
@@ -248,7 +229,7 @@ body.notes .note{display:block}
   <div class="bento">
     <a class="tile big" href="#"><video src="3d-live-tour.mp4" poster="3d-live-tour.jpg" muted loop playsinline autoplay aria-label="3D tour clip: holes drill down into the deposit"></video><span class="lbl"><b>3D drill tour</b><small>Holes drill down as the ground turns to glass. Embed it on your project page.</small></span></a>
     <a class="tile" href="#"><img src="hero-exploration.webp" alt="Exploration map with geology, soil geochemistry, drill collars and target callouts"><span class="lbl"><b>Exploration &amp; drill</b><small>For your news release</small></span></a>
-    <a class="tile" href="#"><img src="district-tile.webp" alt="District map of claim holders around Stewart, BC"><span class="lbl"><b>Property &amp; neighbours</b><small>Who holds the ground around you</small></span></a>
+    <a class="tile" href="#"><img src="district-tile.webp" alt="District map of claim holders around Stewart, BC"><span class="lbl"><b>Property &amp; neighbours</b><small>Neighbouring holders, side by side</small></span></a>
     <a class="tile" href="#"><img src="dark.webp" alt="Investor overview map with targets and a locator"><span class="lbl"><b>Investor map</b><small>For decks and the website</small></span></a>
     <a class="tile" href="#"><img src="studio-fig2.webp" alt="Technical report figure with title card and UTM ticks"><span class="lbl"><b>Technical report</b><small>UTM ticks, title block, QP sign-off</small></span></a>
   </div>
@@ -305,13 +286,13 @@ body.notes .note{display:block}
     <p class="intro">Connect Exploration Maps once. Ask for a company's claims in plain words and get a saved, editable map back with a share link.</p>
     <div class="try">
       <p class="tlab">Try it now</p>
-      <div class="prompt" id="prompt">Using the Exploration Maps connector, make an investor map of Dolly Varden Silver's Kitsault Valley claims in British Columbia, on satellite, with neighbouring holders.</div>
+      <div class="prompt" id="prompt">Using the Exploration Maps connector, make an investor map of Dolly Varden Silver's mineral claims in British Columbia, on satellite, with neighbouring holders.</div>
       <div class="tbtns">
         <a class="btn dark" id="o-chatgpt" href="#" target="_blank" rel="noopener">Open in ChatGPT</a>
         <a class="btn dark" id="o-claude" href="#" target="_blank" rel="noopener">Open in Claude</a>
         <button class="btn" id="o-copy" type="button">Copy prompt for Gemini</button>
       </div>
-      <p class="tnote">First time? <a href="#">Add the Exploration Maps connector</a> (about a minute), then ask.</p>
+      <p class="tnote">First time? <a href="https://www.explorationmaps.com/mcp/" target="_blank" rel="noopener">Add the Exploration Maps connector</a> (about a minute), then ask.</p>
     </div>
   </div>
   <div class="win">
