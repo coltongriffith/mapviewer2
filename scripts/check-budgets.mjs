@@ -434,7 +434,8 @@ const BUDGETS = {
   // SEO: homepage claim-guide links as their own lazy chunk (LandingClaimGuides): measured 1137.6.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 1138.5.
   // Optional "Map: ExplorationMaps" export/embed credit (export/creditLink.js and its toggles): measured 1139.2.
-  totalJsGzipKb: 1139.6,
+  // Dec 2026, /3d landing lazy chunks: measured 1139.8.
+  totalJsGzipKb: 1140.5,
 
   // 940.9 → 957.8 (measured 957.5): Excel import, as totalAuthJsGzipKb above.
   // 940.9 → 944.8 (P2-8, measured 944.6): the same lazy property recipe path
@@ -716,7 +717,8 @@ const BUDGETS = {
   // No new dependency, total/other-route allowance or validation guard removal.
   // Guarded account/library/version operations and lazy transaction coordinator:
   // measured157.7KiB; retain0.3KiB. No new parser/vendor or guard removal.
-  threeDLazyJsGzipKb: 158.0,
+  // Dec 2026, /3d landing (landing-run.js 1.4 + landing-scene.js 5.3), loaded only when the landing shows: measured 165.3.
+  threeDLazyJsGzipKb: 166.0,
   // Self-contained 3D Tour export: separate lazy Three global source plus
   // template/builder/dialog: measured 173.4. Not part of the maker's initial load.
   // Model palette/derived-field handoff, existing envelope geometry and layer toggles: ~176.2 KiB.

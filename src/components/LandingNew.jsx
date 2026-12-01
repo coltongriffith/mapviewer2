@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 // The homepage's "New in Exploration Maps" figures and blurbs. A chunk of its own, loaded as the landing page
 // renders (the section sits below the fold), so the homepage's first JS does not grow with the copy.
@@ -10,8 +10,11 @@ const NEW_FEATURES = [
     title: '3D drilling figures',
     desc: 'Block sections with geology on the faces, grade bars along the holes, intercept callouts and a claim-map inset. Export the full figure, or the block alone on a transparent background.',
     img: '3d-block-section', w: 640, h: 427, w2: 1280,
-    alt: 'Example Ridge sample as a 3D block section: a cut-away block with geology units on its faces, four drill holes with copper grade bars and intercept brackets, and the legend on the side face',
-    href: '/3d', cta: 'Open the 3D maker',
+    alt: 'Sped-up 3D tour of the fictional Example Ridge project: the camera starts above the claims, dives in and the drill holes drill down into the deposit',
+    // A 6 s loop from the /3d landing scene (scripts/render-3d-landing-clip.mjs): the holes are drilling within 1 to 3 s.
+    // The block-section images stay as its no-video fallback and on the teams page.
+    video: '3d-live-tour',
+    href: '/3d', cta: 'See the 3D tour',
   },
   {
     title: 'Studio style 2D maps',
@@ -27,6 +30,20 @@ const NEW_FEATURES = [
   },
 ];
 
+// Muted loop that loads nothing until the card is near the screen, plays only while visible, and stays on its
+// poster for reduced motion.
+function CardVideo({ name, alt }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { threshold: 0.3 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
+  return <video ref={ref} src={`/gallery/${name}.mp4`} poster={`/gallery/${name}.jpg`} width={720} height={480} muted loop playsInline preload="none" aria-label={alt} />;
+}
+
 export default function LandingNew() {
   return (
     <>
@@ -34,10 +51,12 @@ export default function LandingNew() {
         {NEW_FEATURES.map((f) => (
           <figure className="lm-new-card" key={f.img}>
             <div className="lm-show-img">
-              <picture>
-                <source type="image/webp" srcSet={`/gallery/${f.img}.webp ${f.w}w, /gallery/${f.img}@2x.webp ${f.w2}w`} sizes="(max-width: 720px) 100vw, (max-width: 1000px) 50vw, 400px" />
-                <img src={`/gallery/${f.img}.jpg`} alt={f.alt} width={f.w} height={f.h} loading="lazy" decoding="async" />
-              </picture>
+              {f.video ? <CardVideo name={f.video} alt={f.alt} /> : (
+                <picture>
+                  <source type="image/webp" srcSet={`/gallery/${f.img}.webp ${f.w}w, /gallery/${f.img}@2x.webp ${f.w2}w`} sizes="(max-width: 720px) 100vw, (max-width: 1000px) 50vw, 400px" />
+                  <img src={`/gallery/${f.img}.jpg`} alt={f.alt} width={f.w} height={f.h} loading="lazy" decoding="async" />
+                </picture>
+              )}
             </div>
             <figcaption className="lm-show-body">
               <h3>{f.title}</h3>

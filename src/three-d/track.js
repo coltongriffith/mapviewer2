@@ -7,7 +7,7 @@ import { postTrack } from '../utils/trackCore.js';
 // Mirrors the 3D block of EVENT_ALLOWLIST in api/track.js: anything else would be refused there.
 export const EVENTS = new Set([
   'three_d_opened', 'three_d_data_added', 'three_d_export_completed', 'three_d_share_created',
-  'three_d_share_viewed', 'three_d_share_forked', 'three_d_project_saved', 'three_d_version_published',
+  'three_d_share_viewed', 'three_d_share_forked', 'three_d_project_saved', 'three_d_version_published', 'three_d_landing',
 ]);
 
 // The access token supabase-js keeps in localStorage (sb-<ref>-auth-token), so a signed-in visitor's events carry

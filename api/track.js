@@ -97,6 +97,8 @@ const EVENT_ALLOWLIST = new Set([
   'three_d_share_forked',
   'three_d_project_saved',
   'three_d_version_published',
+  // /3d landing for first-time visitors (props.action = viewed|cta|chapter|drag).
+  'three_d_landing',
 ]);
 
 const MAX_BODY_BYTES = 8 * 1024;

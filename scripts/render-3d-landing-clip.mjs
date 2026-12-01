@@ -1,0 +1,62 @@
+// Renders the /3d landing poster and the homepage "Live 3D tour" card clip from the landing scene
+// (src/three-d/landing-scene.js, the fictional Example Ridge), frame by frame so the result does not depend on
+// the machine's frame rate. Needs the Vite dev server (it imports the scene module directly) and ffmpeg.
+//
+//   npx vite --port 5179 &
+//   BASE=http://127.0.0.1:5179 node scripts/render-3d-landing-clip.mjs
+//
+// Writes public/3d/landing-poster.webp (hero frame, 1600x1000), public/gallery/3d-live-tour.mp4 (6 s, 720x480,
+// holes drilling by 1 s and down by 2.6 s) and its poster public/gallery/3d-live-tour.jpg.
+import { chromium } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const BASE = process.env.BASE || 'http://127.0.0.1:5179';
+const REPO = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'landing-clip-'));
+const FPS = 25, SECONDS = 6;
+
+const browser = await chromium.launch({
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'],
+  ...(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {}),
+});
+
+async function stage(width, height, mode) {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  page.on('pageerror', (e) => console.log('pageerror', e.message));
+  await page.route('**/api/track', (r) => r.fulfill({ status: 204 }));
+  await page.goto(`${BASE}/3d?landing=0`);
+  await page.evaluate(async ({ mode }) => {
+    document.body.innerHTML = '<canvas id="c" style="position:fixed;inset:0;width:100vw;height:100vh;background:radial-gradient(120% 90% at 55% 40%,#13262b 0%,#0a1315 55%,#070d0f 100%)"></canvas>';
+    const m = await import('/src/three-d/landing-scene.js');
+    window.__scene = m.createLandingScene(document.getElementById('c'), { mode, reduce: true });
+  }, { mode });
+  return page;
+}
+
+// Poster: the "below the surface" moment of the landing loop.
+{
+  const page = await stage(1600, 1000, 'hero');
+  await page.evaluate(() => window.__scene.seek(26));
+  const png = path.join(TMP, 'poster.png');
+  await page.screenshot({ path: png });
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', png, '-c:v', 'libwebp', '-quality', '72', path.join(REPO, 'public/3d/landing-poster.webp')]);
+  await page.close();
+}
+
+// Card clip.
+{
+  const page = await stage(720, 480, 'clip');
+  for (let i = 0; i < FPS * SECONDS; i++) {
+    await page.evaluate((x) => window.__scene.seek(x), i / FPS);
+    await page.screenshot({ path: path.join(TMP, `f${String(i).padStart(4, '0')}.png`) });
+  }
+  await page.close();
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(TMP, 'f%04d.png'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '30', '-preset', 'slow', '-movflags', '+faststart', '-an', path.join(REPO, 'public/gallery/3d-live-tour.mp4')]);
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(TMP, 'f0025.png'), '-q:v', '5', path.join(REPO, 'public/gallery/3d-live-tour.jpg')]);
+}
+await browser.close();
+console.log('wrote public/3d/landing-poster.webp, public/gallery/3d-live-tour.mp4, public/gallery/3d-live-tour.jpg');

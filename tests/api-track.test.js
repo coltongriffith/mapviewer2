@@ -90,7 +90,7 @@ describe('api/track validation', () => {
 
   it('accepts every event the /3d page sends (src/three-d/track.js)', async () => {
     const { EVENTS } = await import('../src/three-d/track.js');
-    expect(EVENTS.size).toBe(8);
+    expect(EVENTS.size).toBe(9); // eight editor events + three_d_landing
     for (const event of EVENTS) {
       const res = mockRes();
       await handler(req({ kind: 'event', session_id: SID, event, props: { kind: 'png' } }, { ip: uniqueIp() }), res);

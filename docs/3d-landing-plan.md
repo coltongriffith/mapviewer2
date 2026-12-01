@@ -80,9 +80,9 @@ Test with 3 people who haven't used it: time to first tour link, and where they 
 ## 5. Build order
 
 1. ✅ Drill-down reveal + night look in the tour engine.
-2. Hero mode for the tour + render script for poster and clips (`scripts/render-3d-shots.mjs`).
-3. /3d landing layer, routing rules, lazy load, analytics (`3d_hero_cta`, chapter, drag; funnel to first upload and first export).
-4. Homepage card clip.
+2. ✅ /3d landing layer (`src/three-d/landing*.js`, decision in `public/3d/mode.js`), lazy scene, poster, analytics (`three_d_landing` with action viewed / cta / chapter / drag).
+3. ✅ Homepage card clip, 6 s, holes drilling from 0.8 s and all down by 2.6 s (`scripts/render-3d-landing-clip.mjs`).
+4. Swap the landing's procedural Example Ridge for the real tour engine in hero mode.
 5. Tour: cover screen (Play / Explore), intercept callouts, captions per chapter, north-up reset.
 6. Editor simplification (steps 1–6 above), behind a flag, then usability test.
 7. Section chapter, scene photos, movie export.

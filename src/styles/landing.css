@@ -495,6 +495,7 @@
 .lm-new-card { margin: 0; display: flex; flex-direction: column; }
 .lm-new-card .lm-show-img { aspect-ratio: 3 / 2; }
 .lm-new-card .lm-show-img img { height: 100%; object-fit: cover; }
+.lm-new-card .lm-show-img video { display: block; width: 100%; height: 100%; object-fit: cover; background: #070d0f; }
 .lm-new-card a.lm-show-cta { text-decoration: none; }
 .lm-new-card a.lm-show-cta:hover { text-decoration: underline; text-underline-offset: 3px; }
 .lm-new-ws { margin-top: var(--sp-4); }
