@@ -92,9 +92,17 @@ def load_names():
         m = re.search(r'<h1>(.*?)\s+\([A-Za-z]+:\s*[A-Za-z0-9]+\)', s)
         if m:
             names[t] = html.unescape(m.group(1))
-        d = re.search(r'Claims updated (\d{4}-\d{2}-\d{2})', s)
+        d = re.search(r'Claims updated\s*(?:<time[^>]*>)?\s*(\d{4}-\d{2}-\d{2})', s)
         if d:
             dates[t] = d.group(1)
+    # The claims file's own snapshot date (05 writes data_date) wins over the page's.
+    for f in glob.glob(os.path.join(ASSETS, '*.geojson')):
+        try:
+            d = json.load(open(f, encoding='utf8')).get('data_date')
+        except Exception:
+            d = None
+        if d:
+            dates[os.path.basename(f)[:-8]] = d
     return names, dates
 
 # ---------------------------------------------------------------- terrain
@@ -318,17 +326,22 @@ KEEP_OUT = [(28, 28, 372, 372, 1.0), (28, 770, 450, 952, 1.0), (W - 700, 28, W -
 def shift_frame(co, bb, fx, fy, fw0, fh0, n):
     """Return a (fx, fy) near the given one where own claims overlap the fixed furniture least and stay inside the frame."""
     s = W / (fw0 * n)
-    rings = []
+    # rings: the framed claims (they must stay inside the frame); near: the company's other claims that the frame
+    # may still show (an outlying group) - they must not sit under the title, legend or locator either.
+    rings, near = [], []
     sel = box(*bb).buffer(0.001)
     for g in co.geoms:
-        if not g.intersects(sel):
-            continue
+        inside = g.intersects(sel)
         for p in polys(g):
             a = np.array(p.exterior.coords)
             x = ((a[:, 0] + 180) / 360 * 256 * n - fx * n) * s
             r = np.radians(a[:, 1])
             y = ((1 - np.log(np.tan(r) + 1 / np.cos(r)) / math.pi) / 2 * 256 * n - fy * n) * s
-            rings.append(np.stack([x, y], 1))
+            ring = np.stack([x, y], 1)
+            if inside:
+                rings.append(ring)
+            elif x.max() > -0.4 * W and x.min() < 1.4 * W and y.max() > -0.4 * H and y.min() < 1.4 * H:
+                near.append(ring)
     allp = np.concatenate(rings)
     best = (1e9, 0, 0)
     steps = np.linspace(-0.26, 0.26, 14)
@@ -339,7 +352,7 @@ def shift_frame(co, bb, fx, fy, fw0, fh0, n):
             bx1, by1 = allp[:, 0].max() + ox, allp[:, 1].max() + oy
             m = Image.new('L', (W // 8, H // 8), 0)
             d = ImageDraw.Draw(m)
-            for r in rings:
+            for r in rings + near:
                 if len(r) > 2:
                     d.polygon([((x + ox) / 8, (y + oy) / 8) for x, y in r], fill=255)
             arr = np.asarray(m) > 0
