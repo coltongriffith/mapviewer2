@@ -272,7 +272,9 @@
 .lm2-alt { margin: 14px 0 0; font-size: 15px; color: #9aa7a9; }
 .lm2-link { background: none; border: 0; padding: 0; font: inherit; color: #fff; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .lm2-hero-visual { position: relative; height: min(46vw, 560px); }
-.lm2-hero-video { position: absolute; left: -8%; top: -6%; width: 116%; height: auto; display: block; mix-blend-mode: screen; -webkit-mask-image: radial-gradient(closest-side at 52% 46%, #000 62%, transparent 100%); mask-image: radial-gradient(closest-side at 52% 46%, #000 62%, transparent 100%); }
+/* A dark pool behind the clip: screen blending only shows the tour's lines where the photo underneath is dark. */
+.lm2-hero-visual::before { content: ""; position: absolute; left: -4%; top: -4%; width: 108%; height: 104%; background: radial-gradient(closest-side at 52% 46%, rgba(6, 13, 15, 0.9) 0%, rgba(6, 13, 15, 0.78) 55%, rgba(6, 13, 15, 0) 100%); pointer-events: none; }
+.lm2-hero-video { position: absolute; left: -8%; top: -6%; width: 116%; height: auto; display: block; mix-blend-mode: screen; filter: brightness(1.45) contrast(1.15) saturate(1.25); -webkit-mask-image: radial-gradient(closest-side at 52% 46%, #000 72%, transparent 100%); mask-image: radial-gradient(closest-side at 52% 46%, #000 72%, transparent 100%); }
 .lm2-hero-tag { position: absolute; right: 6%; bottom: 4%; display: grid; gap: 1px; padding-left: 12px; border-left: 2px solid var(--copper); font-size: 13px; color: var(--mist); text-decoration: none; }
 .lm2-hero-tag b { color: #fff; font-size: 15px; }
 .lm2-reg { border-top: 1px solid rgba(255, 255, 255, 0.1); background: rgba(8, 17, 19, 0.7); }
@@ -384,6 +386,7 @@
 }
 @media (max-width: 720px) {
   .lm-pricing-grid { grid-template-columns: minmax(0, 1fr); }
+  .lm2-hero-tag { right: auto; left: 0; bottom: -2%; }
   .lm2-search { grid-template-columns: minmax(0, 1fr); }
   .lm2-bento { grid-template-columns: minmax(0, 1fr); }
   .lm2-tile-big { grid-column: auto; }
