@@ -564,7 +564,9 @@ const BUDGETS = {
   // Both frozen graphs measure177.9KiB; allow0.3KiB for stamps. Codec/UI stay lazy.
   // Native checkpoint/rollback, async-source invalidation and unchanged-buffer
   // caches: measured180.7KiB. Loader coordination itself remains first-use lazy.
-  threeDJsGzipKb: 181.0,
+  // Simpler editor steps 4-6 (Dec 2026): click a callout on the preview to reword it in place (editCalloutAt and
+  // its guards in studio.js) and getState().layout.calloutBoxes; measured 181.6.
+  threeDJsGzipKb: 181.8,
   // /3d's own modules fetched on first use (the geology, geophysics and tag layers, the account
   // client). They never load with the page or the app, so they sit outside the page and app totals.
   // 32 → 34 (Oct 2026, round 4): per-hole tags, grouped pending tags, callouts beside or bracketed on their
@@ -721,7 +723,9 @@ const BUDGETS = {
   // measured157.7KiB; retain0.3KiB. No new parser/vendor or guard removal.
   // Dec 2026, /3d landing (landing-run.js 1.4 + landing-scene.js 5.3), loaded only when the landing shows: measured 165.3.
   // Dec 2026, simple editor runner (simple-run.js, after the page): measured 166.6.
-  threeDLazyJsGzipKb: 167.5,
+  // Dec 2026: the landing's real terrain (setTerrain/loadTerrain and the satellite shader in landing-scene.js) and
+  // the simple editor's plain labels (simple-run.js); measured 167.7.
+  threeDLazyJsGzipKb: 167.9,
   // Self-contained 3D Tour export: separate lazy Three global source plus
   // template/builder/dialog: measured 173.4. Not part of the maker's initial load.
   // Model palette/derived-field handoff, existing envelope geometry and layer toggles: ~176.2 KiB.

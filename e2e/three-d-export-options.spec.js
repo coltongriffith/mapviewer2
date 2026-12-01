@@ -242,7 +242,7 @@ test('standalone map: its details and notes in the legend, not the footer; prese
   expect(texts.filter((t) => t.startsWith('Intervals are core')).length).toBe(1);
   expect(texts).toContain('Made with Exploration Maps'); // the credit line stays in the footer
   // The details sit atop the legend card, which grows in its place: every callout of the presentation figure stays.
-  expect(callouts(plainTexts).length).toBeGreaterThan(3);
+  expect(callouts(plainTexts).length).toBe(3); // the sample's three callouts (design version 6), none dropped
   expect(callouts(texts)).toEqual(callouts(plainTexts));
   const at = (t) => texts.indexOf(t);
   expect(at('PROJECT')).toBeLessThan(at('Drill hole collar')); // one card: the details, then the legend's entries

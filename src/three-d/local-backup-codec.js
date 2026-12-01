@@ -2,6 +2,7 @@ import { STYLE_FONTS, validateFigureStyle } from '../../shared/figureStyle.js';
 import { matchCols, roleOf, refineRole, isXYZ, parseXYZ } from './roles.js';
 import { pubCols } from './published-results.js';
 import { eqFactors } from '../../shared/metalEq.js';
+import { DESIGN_VERSION } from './design-version.js';
 export const MAX_BACKUP_BYTES = 8 * 1024 * 1024;
 const BACKUP_LIMITS = {
   depth: 16,
@@ -314,7 +315,7 @@ function validateSettings(s) {
     validateKeys(s.blockExtent, fieldNames('x0 x1 y0 y1 z0'));
     Object.values(s.blockExtent).forEach(validateFiniteNumber);
   }
-  if (s.designVersion !== undefined && (!Number.isInteger(s.designVersion) || s.designVersion < 1 || s.designVersion > 5)) rejectBackup('design-version');
+  if (s.designVersion !== undefined && (!Number.isInteger(s.designVersion) || s.designVersion < 1 || s.designVersion > DESIGN_VERSION)) rejectBackup('design-version');
   for (const k of ['bins', 'designOptIn']) if (s[k] !== undefined) validateArray(s[k], k === 'bins' ? validateFiniteNumber : validateString);
   for (const k of ['overlays', 'shapes']) if (s[k] !== undefined && s[k].length) rejectBackup('unsupported-geometry-settings');
   for (const k of ['meshes', 'provisional', 'pubOverrides', 'coOverrides', 'libRefs']) if (s[k] !== undefined && !isPlainObject(s[k])) rejectBackup('setting-object');

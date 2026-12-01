@@ -17,7 +17,7 @@ describe('export options and design versions', () => {
     for (const v of [2, 3, 4]) expect(withDefaults({ ...legacy.settings, designVersion: v }, NOW).mapInfo.use).toBe('presentation');
   });
   it('adds no new defaults through the legacy tables or a design version', () => {
-    expect(DESIGN_VERSION).toBe(5);
+    expect(DESIGN_VERSION).toBe(6);
     for (const T of [LEGACY_V1, LEGACY_V2, LEGACY_V4]) { expect(T).not.toHaveProperty('dropShadow'); expect(T).not.toHaveProperty('mapInfo'); }
     // The page's defaults are today's look: the shadow on, a presentation figure.
     expect(studio).toMatch(/dropShadow: true, mapInfo: \{ use: 'presentation', what: '', project: '', date: '', sources: '' \}/);

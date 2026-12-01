@@ -148,7 +148,7 @@ const projectBusy = () => Object.assign(new Error('Wait for the figure to finish
 let usingSample = true;
 const S = {              // style
   title: 'EXAMPLE RIDGE · MAIN ZONE', subtitle: '3D drilling model, looking northeast',
-  valueCol: null, valueLabel: '', bins: [0.1, 0.2, 0.3, 0.5], coCount: 5, coMin: 20, coCut: 0.2, coIncl: 0.5,
+  valueCol: null, valueLabel: '', bins: [0.1, 0.2, 0.3, 0.5], coCount: 3, coMin: 20, coCut: 0.2, coIncl: 0.5,
   secAz: 135, secW: 75, section: null, sections: null, secActive: null, surf: 1, walls: true, ids: true, inset: true, logo: null, meshes: {}, // section: { holes: chosen IDs, a, b: the line's ends } (section.js); sections: named ones, the active one mirrored here (sections.js)
   ribbons: true, traceWidth: 1.4, pendingLabels: true, pendingNoAssays: false, valueCol2: null, elevTicks: true, grid: true, // grid: eastings and northings in a plan view (plan.js)
   terrain: 'natural', terrainSource: 'auto', vex: 1, crs: null, labels: [],
@@ -2421,6 +2421,31 @@ function faceUV(face, P) {
   return [u, (z - G.B.z0) / ((top - G.B.z0) || 1)];
 }
 
+// Click a callout on the preview to reword it in place (Enter or Save keeps it, Escape cancels, "Automatic"
+// goes back to the calculated wording). Same storage as the callout list in Fine-tune: setCallout line1/line2.
+function editCalloutAt(id, box) {
+  document.getElementById('co-inline')?.remove();
+  const c = shownCallouts().concat(callouts).find((x) => x.key === id); if (!c) return;
+  const auto = c.pub ? PR.pubLines(c, {}) : calloutText(c.ic, {}, (x) => icText(x, c.h)), ov = coMap()[id] || {};
+  const f = document.createElement('form');
+  f.id = 'co-inline'; f.className = 'co-inline'; f.setAttribute('aria-label', `Edit the callout for ${c.h?.id || id}`);
+  f.style.left = `${Math.max(4, Math.min(box[0], W - 300))}px`; f.style.top = `${Math.max(4, Math.min(box[1], H - 130))}px`;
+  f.innerHTML = `<input name="l1" type="text" aria-label="First line" placeholder="${esc(auto.l1 + auto.l1b)}" value="${esc(ov.line1 || '')}">`
+    + `<input name="l2" type="text" aria-label="Second line" placeholder="${esc(auto.l2 || '(no second line)')}" value="${esc(ov.line2 || '')}">`
+    + '<div class="row"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" data-auto>Automatic</button><button class="btn" type="button" data-cancel>Cancel</button></div>';
+  const close = () => { f.remove(); glCanvas.focus?.(); };
+  f.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const v = (n) => f.elements[n].value.trim() || null;
+    setCallout(id, { line1: v('l1'), line2: v('l2') }); close(); status(`Callout for ${c.h?.id || id} updated.`);
+  });
+  f.querySelector('[data-auto]').addEventListener('click', () => { setCallout(id, { line1: null, line2: null }); close(); status('Callout back to the calculated wording.'); });
+  f.querySelector('[data-cancel]').addEventListener('click', close);
+  f.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); close(); } });
+  ['pointerdown', 'pointermove', 'wheel'].forEach((t) => f.addEventListener(t, (ev) => ev.stopPropagation()));
+  frameEl.appendChild(f); f.elements.l1.focus(); f.elements.l1.select();
+}
+
 // Dragging: caught on the frame in the capture phase, before OrbitControls on the canvas sees it, and only
 // when the pointer is on a label or an arrow tip; anywhere else the camera orbits as usual.
 let labelDrag = null;
@@ -2429,7 +2454,10 @@ function labelAt(e) {
   for (let i = labelHits.length - 1; i >= 0; i--) { const h = labelHits[i]; if (h.kind === 'tip' ? Math.hypot(x - h.x, y - h.y) <= h.r : x >= h.box[0] && x <= h.box[2] && y >= h.box[1] && y <= h.box[3]) return { h, x, y }; }
   return null;
 }
+const inInline = (e) => !!e.target?.closest?.('#co-inline');
 frameEl.addEventListener('pointerdown', (e) => {
+  if (inInline(e)) return;
+  document.getElementById('co-inline')?.remove(); // a press elsewhere on the preview closes an open callout editor
   if (S.view !== '3d' || e.button > 0) return; previewRevision++; const hit = labelAt(e);
   if (pickingFocus) {
     e.preventDefault(); e.stopImmediatePropagation();
@@ -2458,7 +2486,7 @@ frameEl.addEventListener('pointerdown', (e) => {
   if (hit.h.kind === 'legend' || hit.h.kind === 'callout') {
     // A legend card or a callout: dragged by its top-left corner, kept (x, y) from the first move on.
     const { kind, id, box } = hit.h; e.stopPropagation(); e.preventDefault();
-    labelDrag = { kind, dx: hit.x - box[0], dy: hit.y - box[1], make: () => (kind === 'legend' ? (S.legend.pos[id] = {}) : (coMap()[id] ||= {})) };
+    labelDrag = { kind, id, box, sx: e.clientX, sy: e.clientY, dx: hit.x - box[0], dy: hit.y - box[1], make: () => (kind === 'legend' ? (S.legend.pos[id] = {}) : (coMap()[id] ||= {})) };
     try { frameEl.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
     return;
   }
@@ -2469,6 +2497,7 @@ frameEl.addEventListener('pointerdown', (e) => {
   try { frameEl.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
 }, true);
 frameEl.addEventListener('pointermove', (e) => {
+  if (inInline(e)) return;
   if (!labelDrag) { glCanvas.style.cursor = pickingFocus ? 'crosshair' : S.view === '3d' && (labelAt(e) || wallLabelAt(e)) ? 'move' : S.lockView ? 'default' : ''; return; }
   previewRevision++;
   if (labelDrag.wall) {
@@ -2476,17 +2505,23 @@ frameEl.addEventListener('pointermove', (e) => {
     const P = rayAt(e).intersectPlane(labelDrag.plane, new THREE.Vector3()); if (!P) return;
     const L = labelDrag.wall.userData.L, [u, v] = faceUV(L.face, P); L.u = clamp01(u - labelDrag.du, L.u); L.v = clamp01(v - labelDrag.dv, L.v); placeWallLabel(labelDrag.wall); return;
   }
-  if (labelDrag.make) { labelDrag.L = labelDrag.make(); labelDrag.make = null; extScene(); }
+  if (labelDrag.make) {
+    if (Math.hypot(e.clientX - labelDrag.sx, e.clientY - labelDrag.sy) < 4) return; // still a click, not a drag
+    labelDrag.L = labelDrag.make(); labelDrag.make = null; extScene();
+  }
   const r = frameEl.getBoundingClientRect(), x = clamp01((e.clientX - r.left - labelDrag.dx) / W, 0.5), y = clamp01((e.clientY - r.top - labelDrag.dy) / H, 0.5);
   if (labelDrag.tip) { labelDrag.L.ax = x; labelDrag.L.ay = y; } else { labelDrag.L.x = x; labelDrag.L.y = y; labelDrag.moved = true; }
 }, true);
-const endDrag = () => { press = null; if (labelDrag) { if (labelDrag.tip) anchorTip(labelDrag.L); else if (labelDrag.moved && labelDrag.pid !== undefined) labelDrag.L.pinned = true; if (labelDrag.wall) renderWallLabelList(); if (labelDrag.kind) renderLegendUI(); labelDrag = null; schedulePublish(); } };
+const endDrag = (e) => {
+  // A callout pressed and released without moving: edit its wording right there.
+  if (labelDrag?.kind === 'callout' && labelDrag.make && e?.type === 'pointerup') { const { id, box } = labelDrag; labelDrag = null; press = null; editCalloutAt(id, box); return; }
+  press = null; if (labelDrag) { if (labelDrag.tip) anchorTip(labelDrag.L); else if (labelDrag.moved && labelDrag.pid !== undefined) labelDrag.L.pinned = true; if (labelDrag.wall) renderWallLabelList(); if (labelDrag.kind) renderLegendUI(); labelDrag = null; schedulePublish(); } };
 frameEl.addEventListener('pointerup', endDrag, true); frameEl.addEventListener('pointercancel', endDrag, true);
 // A click on or near the preview never moves the camera: the orbit controls on the canvas see no movement
 // until the press has gone 4 px and lasted 150 ms (isClick). The wheel zooms only when it starts over the
 // canvas (not momentum carried over from the panel), and Lock view turns orbit, zoom and pan off.
 let press = null, wheelOut = 0;
-frameEl.addEventListener('pointerdown', (e) => { press = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+frameEl.addEventListener('pointerdown', (e) => { if (!inInline(e)) press = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
 frameEl.addEventListener('pointermove', (e) => {
   if (!press || press.drag || labelDrag) return;
   if (isClick(e.clientX - press.x, e.clientY - press.y, performance.now() - press.t)) e.stopPropagation(); else press.drag = true;
@@ -2710,7 +2745,7 @@ function getState() {
     mapInfo: { ...S.mapInfo }, footnoteAuto: G ? autoNotes(S.view) : [], checks: getChecks(),
     ...extState(), // EXT hook: geology, geophys, tags
     // What the last drawing placed or left off: not settings, so neither saved nor compared for unsaved changes.
-    layout: { callouts: coHidden.map(([c, why]) => ({ key: c.key, holeId: c.h.id, why })), wallLabels: EXT.block?.placements() || {}, imageFits: EXT.geology?.imageFits() || {}, block: EXT.block?.layout() },
+    layout: { callouts: coHidden.map(([c, why]) => ({ key: c.key, holeId: c.h.id, why })), calloutBoxes: labelHits.filter((h) => h.kind === 'callout').map((h) => ({ key: h.id, box: h.box.map((v) => Math.round(v)) })), wallLabels: EXT.block?.placements() || {}, imageFits: EXT.geology?.imageFits() || {}, block: EXT.block?.layout() },
     overlays: S.overlays.map((o) => ({ ...o, data: undefined, ...EXT.overlays?.info(o) })), shapes: structuredClone(S.shapes), sections: EXT.sections?.state() || null,
     figureSize: { key: S.format, width: f.w, height: f.h, label: f.label }, figureSizes: Object.fromEntries(Object.entries(FORMATS).map(([k, v]) => [k, `${v.label}, ${v.w}×${v.h}`])),
   };

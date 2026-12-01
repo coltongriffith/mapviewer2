@@ -138,7 +138,7 @@ describe('version check', () => {
 
 describe('design version 5', () => {
   it('keeps an earlier figure without the plan grid and the newer drawing rules', () => {
-    expect(DESIGN_VERSION).toBe(5);
+    expect(DESIGN_VERSION).toBe(6);
     const old = withDefaults({ designVersion: 4 }, { grid: true, title: 'x' });
     expect(old.grid).toBe(false);
     expect(LEGACY_V4).toEqual({ grid: false });
@@ -174,5 +174,14 @@ describe('published callouts: the second line', () => {
     const o2 = { line2: 'old second', at2: [0, 100] }; tie(o2, { line1: 'new first' }, 'published', [10, 110]); o2.line1 = 'new first';
     expect(pubLines(c, { R1: o2 })).toEqual({ l1: 'new first', l1b: '', l2: 'incl. 20 m @ 0.5% Cu from 40 m' });
     expect(staleNotes([top], { R1: o2 })[0]).toMatch(/^R1: your second line was written for 0–100 m; the result is now 10–110 m/);
+  });
+});
+
+describe('design version 6', () => {
+  it('new figures show the top three callouts; an earlier figure without a count keeps five', () => {
+    expect(withDefaults({ designVersion: 5 }, { coCount: 3 }).coCount).toBe(5);
+    expect(withDefaults({}, { coCount: 3 }).coCount).toBe(5);
+    expect(withDefaults({ designVersion: 6 }, { coCount: 3 }).coCount).toBe(3);
+    expect(withDefaults({ designVersion: 5, coCount: 2 }, { coCount: 3 }).coCount).toBe(2); // a saved count wins
   });
 });
