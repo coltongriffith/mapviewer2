@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSites, stats } from './build.mjs';
 import { STAGES, iconSvg } from './icons.mjs';
+import { seriesHtml } from '../lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const OUT = path.join(ROOT, 'public', 'nuclear-fuel-cycle');
@@ -366,15 +367,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
   </ul>
 </div></section>
 
-<section><div class="wrap">
-  <h2>More world maps in this series</h2>
-  <div class="series">
-    <div>Gold mines<small>Coming soon</small></div>
-    <div>Copper mines<small>Coming soon</small></div>
-    <div>Volcanoes<small>Coming soon</small></div>
-    <div>Earthquakes<small>Coming soon</small></div>
-  </div>
-</div></section>
+${seriesHtml('nuclear-fuel-cycle')}
 </main>
 
 <footer>Compiled from public sources, December 2026. Made with <a href="/?utm_source=nuclear-fuel-cycle&amp;utm_medium=footer">Exploration Maps</a>.</footer>

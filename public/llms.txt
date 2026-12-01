@@ -64,6 +64,8 @@
 ## World maps
 
 - [Every uranium mine, nuclear reactor and waste site in the world](https://www.explorationmaps.com/nuclear-fuel-cycle/): the nuclear fuel cycle on one map, 1,029 sites in 49 countries (170 uranium mines, 76 enrichment, conversion and mill sites, 739 power reactors at 309 plants, 44 waste sites), with a country-by-country interactive map, FAQ and glossary. Reactor counts from IAEA PRIS (440 operating, 76 under construction, 223 shut down, Dec 2026).
+- [Every big earthquake since 1900](https://www.explorationmaps.com/earthquakes/): all 14,494 magnitude 6+ earthquakes from 1900 to Nov 2026 (USGS ComCat), with plate boundaries and a year-by-year replay. 1,621 were magnitude 7+, 100 magnitude 8+, 5 magnitude 9+; largest M9.5 Chile 1960.
+- [Every volcano on Earth](https://www.explorationmaps.com/volcanoes/): the 1,209 Holocene volcanoes in the Smithsonian Global Volcanism Program's Volcanoes of the World, coloured by last eruption; 439 erupted since 1900, 234 since 2000, 36 reported erupting in Nov 2026.
 
 ## Blog Posts
 

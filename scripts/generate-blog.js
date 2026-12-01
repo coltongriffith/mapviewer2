@@ -1152,6 +1152,8 @@ function buildSitemap(allUrls, landingUrls = []) {
     [`${SITE}/3d`, '2026-10-20'],
     // World map series (static pages built by scripts/viral/*).
     [`${SITE}/nuclear-fuel-cycle/`, '2026-12-01'],
+    [`${SITE}/earthquakes/`, '2026-12-01'],
+    [`${SITE}/volcanoes/`, '2026-12-01'],
   ]);
   const entry = url => `  <url><loc>${esc(url)}</loc>${revisions.get(url) ? `<lastmod>${revisions.get(url)}</lastmod>` : ''}</url>`;
   const homepage = entry(`${SITE}/`);
@@ -1168,6 +1170,8 @@ function buildSitemap(allUrls, landingUrls = []) {
     // trailing slash, matching the /3d rewrite in vercel.json.
     entry(`${SITE}/3d`),
     entry(`${SITE}/nuclear-fuel-cycle/`),
+    entry(`${SITE}/earthquakes/`),
+    entry(`${SITE}/volcanoes/`),
   ].join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${homepage}\n${landingEntries}\n${blogEntries}\n${staticEntries}\n</urlset>`;
 }
