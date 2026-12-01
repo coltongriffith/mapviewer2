@@ -33,3 +33,17 @@
   }
   document.documentElement.classList.add('em3d-landing');
 })();
+
+// Simple editor (src/three-d/simple-run.js): three steps (Add data, Look, Publish) with every other setting behind
+// "Fine-tune". On for people unless they chose "All settings" (remembered); off in automated browsers, whose specs
+// drive the full editor. ?simple=1 / ?simple=0 override. Decided before paint so the steps never flash.
+(function () {
+  if (!/^\/3d\/?$/i.test(location.pathname)) return;
+  var q = location.search, on;
+  if (/[?&]simple=1(?:&|$)/.test(q)) on = true;
+  else if (/[?&]simple=0(?:&|$)/.test(q)) on = false;
+  else {
+    try { var v = localStorage.getItem('em3d.simple'); on = v ? v === '1' : !navigator.webdriver; } catch (e) { on = !navigator.webdriver; }
+  }
+  if (on) document.documentElement.classList.add('em3d-simple');
+})();

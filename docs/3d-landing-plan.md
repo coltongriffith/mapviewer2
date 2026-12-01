@@ -63,6 +63,8 @@ Their weak spots to avoid: many small edit pencils and controls on the public vi
 
 ## 4. Simpler editor (same feel as the landing)
 
+**Phase 1 shipped:** Simple mode (`src/three-d/simple-run.js`), on by default for people. Three steps (Add data, Look, Publish); Look is the Brand step with the terrain palette on top and a Fine-tune link to the full Layout step; Publish opens with Live tour / Release figure / Cross-section cards that press the editor's own export buttons. "All settings" in the header restores the four-step editor and is remembered. Points 4–6 below are next.
+
 Today: 4 tabs (Data, Brand, Layout, Export), 112 inputs, 15 collapsible sections. Plan:
 
 1. **Big preview, small panel.** The 3D view takes the screen; the panel is a slim column with one primary button at a time.

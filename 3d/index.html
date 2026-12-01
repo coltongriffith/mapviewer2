@@ -302,6 +302,24 @@ html.em3d-version .panel { opacity: 0.45; }
 html.em3d-version .toolbar .acct, html.em3d-version .frame-label { display: none; }
 html.em3d-version .share-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 html.em3d-version .share-bar .btn { padding: 6px 11px; }
+
+/* Simple editor (html.em3d-simple, set by public/3d/mode.js; src/three-d/simple-run.js). Three steps, Fine-tune for
+   the rest. Nothing is removed: "All settings" shows the full editor again. */
+.simple-toggle { margin-left: auto; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--slate-600); background: none; border: 1px solid var(--slate-200); border-radius: 999px; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+.simple-toggle:hover { color: var(--slate-950); border-color: var(--slate-500); }
+.simple-toggle + .acct-dash { margin-left: 10px; }
+.publish-cards, .fine-tune, .back-look { display: none; }
+html.em3d-simple .steps { grid-template-columns: repeat(3, 1fr); }
+html.em3d-simple #step-layout { display: none; }
+html.em3d-simple .publish-cards { display: grid; gap: 10px; }
+html.em3d-simple .pub { border: 1px solid var(--slate-200); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; }
+html.em3d-simple .pub h3 { margin: 0; font-size: 16px; letter-spacing: -0.01em; text-transform: none; color: var(--slate-950); }
+html.em3d-simple .pub p { color: var(--slate-600); font-size: 14px; }
+html.em3d-simple .pub .row { margin-top: 2px; }
+html.em3d-simple .em-adv { display: none !important; }
+html.em3d-simple .fine-tune { display: flex; }
+html.em3d-simple .back-look { display: inline-flex; align-self: flex-start; }
+.fine-tune { align-items: center; justify-content: space-between; gap: 10px; border: 1px dashed var(--slate-300); border-radius: 8px; padding: 10px 12px; font-size: 14px; color: var(--slate-600); }
 /* Landing for first-time visitors (public/3d/mode.js adds html.em3d-landing before paint; src/three-d/landing.js runs
    it). A full-screen layer over the editor, which loads underneath and is revealed by "Create your 3D map". */
 .eml { display: none; }
@@ -447,6 +465,7 @@ html.em3d-landing .app { visibility: hidden; }
     <div class="brandbar">
       <svg viewBox="0 0 480 480" aria-hidden="true"><rect width="480" height="480" rx="77" fill="#fcfbf7"/><svg x="52.8" y="52.8" width="374.4" height="374.4" viewBox="18 40 427 450"><path fill="#142126" d="M60 40H180V85H410V250H445V480H30V385H60Z"/><path fill="none" stroke="#fff" stroke-width="22" d="M18 180H132L205 250H240V325L320 400V490"/><path fill="none" stroke="#fff" stroke-width="22" d="M205 250L260 195"/><rect x="250" y="145" width="90" height="90" fill="#fff"/><rect x="273" y="168" width="44" height="44" fill="#c65322"/></svg></svg>
       <a class="name" href="/">Exploration Maps</a><span class="badge cu">3D</span><span class="badge">Beta</span>
+      <button class="simple-toggle" type="button" id="simple-toggle" aria-pressed="false">All settings</button>
       <a class="acct-dash" id="acct-dash" href="/dashboard" hidden><span>← Dashboard</span><small id="acct-who-top"></small></a>
     </div>
     <div class="steps" role="tablist" aria-label="Steps">
@@ -857,6 +876,12 @@ html.em3d-landing .app { visibility: hidden; }
     <div class="pane" id="pane-export" role="tabpanel" aria-labelledby="step-export" hidden>
       <div class="pane-head"><div class="kicker">Step 4 of 4</div><h2>Export</h2>
         <p>Pick a size. The preview frame shows exactly what will be exported.</p></div>
+      <!-- Simple editor: the three things to publish, each driving the controls below (src/three-d/simple-run.js). -->
+      <div class="publish-cards" id="publish-cards">
+        <article class="pub"><h3>Live 3D tour</h3><p>A looping tour where the holes drill down. Download it or share a link.</p><div class="row"><button class="btn primary" type="button" data-pub="tour">Make the tour</button><button class="btn" type="button" data-pub="share">Share a link</button></div></article>
+        <article class="pub"><h3>Release figure</h3><p>A PNG at the size picked below, with your callouts and logo.</p><div class="row"><button class="btn primary" type="button" data-pub="png">Download PNG</button></div></article>
+        <article class="pub"><h3>Cross-section A–A′</h3><p>The section through the same holes, for the technical slide.</p><div class="row"><button class="btn" type="button" data-pub="section">Download section PNG</button></div></article>
+      </div>
       <section>
         <h3>Figure size</h3>
         <div class="sizes" id="sizes" role="radiogroup" aria-label="Figure size"></div>
@@ -1374,6 +1399,7 @@ The Save button (or Ctrl/Cmd+S) does the same for a person, and asks them to sig
 <!-- Current figure state as JSON, for AI assistants and browser agents (see the Export step). -->
 <script type="application/json" id="em3d-state">{}</script>
 <script type="module" src="/src/three-d/landing.js"></script>
+<script type="module" src="/src/three-d/simple.js"></script>
 <script type="module" src="/src/three-d/local-backup-entry.js"></script>
 <script type="module" src="/src/three-d/studio.js"></script>
 <script type="module" src="/src/three-d/account.js"></script>
