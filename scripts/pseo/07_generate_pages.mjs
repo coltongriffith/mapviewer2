@@ -337,11 +337,21 @@ const hubList = (entries) => `<ul class="hub-list">
     ${entries.map((e) => `<li><a href="/companies/${e.ticker.toLowerCase()}/">${esc(e.company)}</a> <span style="color:#5f6e72;font-size:12px">(${esc(e.exchange)}: ${esc(e.ticker)})</span></li>`).join('\n    ')}
   </ul>`;
 
+// The snapshot dates behind a list of companies: one date, or the oldest and newest. The daily job refreshes only
+// the companies it adds, so a hub mixes snapshots and must not present older holdings as freshly checked.
+function snapshotSpan(list, fallback) {
+  const dates = [...new Set(list.map((p) => p.dataDate).filter(Boolean))].sort();
+  if (!dates.length) return { one: fallback };
+  return dates.length === 1 ? { one: dates[0] } : { from: dates[0], to: dates[dates.length - 1] };
+}
+
 function directoryBody(published, updated) {
   const by = (f) => published.filter(f);
   const tsxv = by((p) => p.exchange === 'TSXV'), cse = by((p) => p.exchange === 'CSE');
   const on = by((p) => p.stats.provinces.includes('ON')), bc = by((p) => p.stats.provinces.includes('BC'));
-  return `  <p class="glance">Each company page maps that company's claims from the ${esc(updated)} registry snapshot, lists every claim with its area and good-to date, and links the nearest other claim holders. Registry records change daily, so check the registry before relying on a claim.</p>
+  const span = snapshotSpan(published, updated);
+  const when = span.one ? `the ${esc(span.one)} registry snapshot` : `its own registry snapshot (taken between ${esc(span.from)} and ${esc(span.to)}; each page shows its date)`;
+  return `  <p class="glance">Each company page maps that company's claims from ${when}, lists every claim with its area and good-to date, and links the nearest other claim holders. Registry records change daily, so check the registry before relying on a claim.</p>
   <p class="sub" style="font-size:13px">Jump to: <a href="#tsxv">TSXV</a> · <a href="#cse">CSE</a> · <a href="/companies/bc/">British Columbia</a> · <a href="#ontario">Ontario</a></p>
 
   <h2>All companies (${published.length})</h2>
@@ -368,7 +378,9 @@ function bcBody(published, updated) {
     .sort((a, b) => b.stats.hectares - a.stats.hectares || a.company.localeCompare(b.company));
   const claims = rows.reduce((a, r) => a + r.stats.claims, 0);
   const ha = rows.reduce((a, r) => a + r.stats.hectares, 0);
-  return `  <p class="glance">In the ${esc(updated)} snapshot of BC Mineral Titles Online, these ${rows.length} companies hold ${claims.toLocaleString('en-CA')} mineral claims covering ${fmtHa(ha)} ha in British Columbia. The table ranks them by BC area; each name opens the company's claim map and full claim list.</p>
+  const span = snapshotSpan(rows, updated);
+  const when = span.one ? `In the ${esc(span.one)} snapshot of BC Mineral Titles Online` : `In BC Mineral Titles Online snapshots taken between ${esc(span.from)} and ${esc(span.to)} (each company page shows its own date)`;
+  return `  <p class="glance">${when}, these ${rows.length} companies hold ${claims.toLocaleString('en-CA')} mineral claims covering ${fmtHa(ha)} ha in British Columbia. The table ranks them by BC area; each name opens the company's claim map and full claim list.</p>
 
   ${hubTable(rows)}
 
@@ -542,7 +554,7 @@ function main() {
 
   // Hubs
   const byName = [...published].sort((a, b) => a.company.localeCompare(b.company));
-  // Hub pages describe the newest snapshot among the companies they list.
+  // The newest snapshot among the listed companies: the hubs' sitemap and dateModified. Their text names the range.
   const hubDate = published.map((p) => p.dataDate).sort().pop() || updated;
   const hubs = [
     { slug: '', title: 'Mineral Claim Maps by Company', description: `Mineral claim maps for ${published.length} TSXV and CSE mining companies, built from BC and Ontario public registry data: claim lists, hectares and good-to dates.`, body: directoryBody(byName, hubDate) },
