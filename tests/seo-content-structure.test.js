@@ -671,7 +671,7 @@ describe('Exploration Maps 3D (/3d) is indexable and described', () => {
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
   });
 
-  it('describes itself as a free beta service, without an invalid SoftwareApplication', () => {
+  it('describes itself as a free service (no longer beta), without an invalid SoftwareApplication', () => {
     const nodes = ld().flatMap(b => b['@graph'] || [b]);
     // Google's Software App rich result requires ratings or reviews the site
     // does not have, so a SoftwareApplication node is a rich-result error.
@@ -680,7 +680,7 @@ describe('Exploration Maps 3D (/3d) is indexable and described', () => {
     expect(app).toBeTruthy();
     expect(app.url).toBe(`${SITE}/3d`);
     expect(app.offers).toMatchObject({ '@type': 'Offer', price: '0', priceCurrency: 'USD' });
-    expect(app.description).toMatch(/beta/i);
+    expect(app.description).not.toMatch(/beta/i);
     expect(app.serviceType.length).toBeGreaterThan(5);
   });
 
