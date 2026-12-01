@@ -106,26 +106,89 @@ footer{border-top:1px solid var(--line);padding-block:26px;color:var(--mute);fon
 .card img,.card video{display:block;width:100%;height:100%;object-fit:cover}
 .card figcaption{position:absolute;left:12px;bottom:12px;background:rgba(10,20,23,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;border-radius:8px;padding:7px 11px;font-size:13px;font-weight:600;display:grid;gap:1px}
 .card figcaption span{font-weight:400;color:#c9d1d1}
-.cmain{left:8%;top:20%;width:80%;aspect-ratio:1200/726;transform:rotateY(-9deg) rotateX(4deg);z-index:3}
-.cmain figcaption{left:auto;right:12px;bottom:12px}
+.block{position:absolute;left:6%;top:6%;width:80%;height:auto;z-index:3;filter:drop-shadow(0 30px 40px rgba(0,0,0,.45));transition:transform 1s cubic-bezier(.2,.8,.2,1),opacity 1s;animation:float 7s ease-in-out infinite}
+@keyframes float{50%{translate:0 -10px}}
+.hero-card{position:absolute;left:62%;top:58%;z-index:5;background:#fff;color:var(--ink);border-radius:10px;padding:12px 16px 12px 18px;border-left:5px solid var(--copper);box-shadow:0 20px 40px -18px rgba(0,0,0,.7);display:grid;gap:1px;transition:opacity .6s .9s,transform .6s .9s}
+.hero-card b{font-size:18px}.hero-card span{font-size:15px;color:#3b4a4e}.hero-card small{font-size:12px;color:var(--mute)}
+.cdist{left:-4%;bottom:-2%;width:34%;aspect-ratio:3/2;transform:rotateY(-6deg) rotateX(4deg) translateZ(-60px);z-index:2}
 .cmain figcaption b{font-size:15px}
 .c3d figcaption{left:auto;right:12px;top:12px;bottom:auto}
-.c3d{right:-3%;top:-2%;width:50%;aspect-ratio:3/2;transform:rotateY(-14deg) rotateX(4deg) translateZ(-120px);z-index:1}
+.c3d{right:-4%;top:-4%;width:40%;aspect-ratio:3/2;transform:rotateY(-14deg) rotateX(4deg) translateZ(-120px);z-index:1}
 .crel{left:-2%;bottom:0;width:40%;aspect-ratio:3/2;transform:rotateY(-6deg) rotateX(4deg) translateZ(-60px);z-index:4}
-.cmain::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 38%);pointer-events:none}
-.pin{position:absolute;left:40%;top:15%;z-index:5;background:var(--copper);color:#fff;font-weight:700;font-size:14px;border-radius:999px;padding:6px 13px;box-shadow:0 10px 24px -8px rgba(198,83,34,.8);transition:opacity .5s,transform .5s}
-.stack.wait .cmain{opacity:0;transform:rotateY(-9deg) rotateX(4deg) translateY(30px) scale(.96)}
-.stack.wait .crel{opacity:0;transform:rotateY(-6deg) rotateX(4deg) translate(-30px,30px)}
+.nothing::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 38%);pointer-events:none}
+.pin{position:absolute;left:58%;top:4%;z-index:5;background:var(--copper);color:#fff;font-weight:700;font-size:14px;border-radius:999px;padding:6px 13px;box-shadow:0 10px 24px -8px rgba(198,83,34,.8);transition:opacity .5s,transform .5s}
+.stack.wait .block{opacity:0;transform:translateY(40px) scale(.94)}
+.stack.wait .hero-card{opacity:0;transform:translateY(10px)}
+.stack.wait .cdist{opacity:0;transform:rotateY(-6deg) rotateX(4deg) translate(-30px,30px)}
 .stack.wait .c3d{opacity:0;transform:rotateY(-14deg) rotateX(4deg) translate(30px,-20px)}
 .stack.wait .pin{opacity:0;transform:translateY(8px)}
-.stack .crel{transition-delay:.25s}.stack .c3d{transition-delay:.45s}.stack .pin{transition-delay:.7s}
+.stack .cdist{transition-delay:.25s}.stack .c3d{transition-delay:.45s}.stack .pin{transition-delay:.7s}
 .reg{border-top:1px solid rgba(255,255,255,.1);background:rgba(8,17,19,.7);padding-block:14px}
 .reg .wrap{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;font-size:14px;color:#c9d1d1}
 .reg span{color:#8b9a9c;font-size:13px;margin-right:4px}
 .reg b{font-weight:600}
 @media(max-width:980px){.hx-grid{grid-template-columns:minmax(0,1fr);min-height:0}.stack{height:76vw;max-height:560px}}
-@media(max-width:560px){.cmain{left:0;width:100%;top:10%}.c3d{width:54%;right:-6%}.crel{width:52%}}
+@media(max-width:560px){.block{left:0;width:100%;top:8%}.c3d{width:48%;right:-6%}.cdist{width:46%}.hero-card{left:auto;right:0;top:auto;bottom:4%}}
+@media(prefers-reduced-motion:reduce){.block{animation:none}}
 @media(prefers-reduced-motion:reduce){.card,.pin{transition:none}.caret{animation:none}}
+
+/* below the hero */
+.facts{background:#fff;border-bottom:1px solid var(--line)}
+.facts .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;padding-block:28px}
+.facts div{display:grid;gap:2px;padding-left:24px;border-left:1px solid var(--line)}
+.facts div:first-child{padding-left:0;border-left:0}
+.facts b{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.facts span{color:var(--mute);font-size:15px}
+.head2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:end;margin-bottom:28px}
+.head2 .intro{margin:0}
+.bento{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:repeat(2,minmax(220px,1fr));gap:14px}
+.tile{position:relative;border-radius:14px;overflow:hidden;background:#0b1517;display:block;text-decoration:none;color:#fff;box-shadow:0 20px 40px -28px rgba(20,33,38,.6)}
+.tile.big{grid-row:span 2}
+.tile img,.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.tile:hover img,.tile:hover video{transform:scale(1.04)}
+.tile::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,17,19,.88) 0%,rgba(8,17,19,.2) 42%,rgba(8,17,19,0) 60%)}
+.lbl{position:absolute;left:18px;right:18px;bottom:16px;z-index:1;display:grid;gap:2px}
+.lbl b{font-size:20px;letter-spacing:-.01em}
+.big .lbl b{font-size:28px}
+.lbl small{font-size:14px;color:#d5dddd}
+.lbl b::after{content:" →";color:#f0a07a}
+.dark3{background:radial-gradient(90% 120% at 20% 40%,#173036 0%,#0b1517 60%);color:#f4f1ea}
+.dark3 .intro{color:#b9c4c4}
+.dark3 h2{font-size:clamp(34px,3.8vw,52px)}
+.vid{border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 90px -30px rgba(224,102,47,.35)}
+.vid img{display:block;width:100%;height:auto}
+.ticks.lite li{color:#e3e8e8}
+.codist{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-items:center}
+.dmap{margin:0;border-radius:14px;overflow:hidden;box-shadow:0 30px 60px -36px rgba(20,33,38,.6);border:1px solid var(--line);}
+.dmap img{display:block;width:100%;height:auto}
+.cos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+
+.co{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--mute);font-size:15px;transition:border-color .2s,transform .2s}
+.co:hover{border-color:var(--ink);transform:translateY(-1px)}
+.co b{color:var(--ink);font-size:16px}
+.co .sw{width:14px;height:14px;border-radius:3px}
+.more{margin:18px 0 0;font-weight:700}
+.more a{color:var(--copper);text-decoration:none}
+.win{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 30px 60px -36px rgba(20,33,38,.5)}
+.bar3{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:#f7f7f5;font-size:13px;color:var(--mute)}
+.bar3 i{width:10px;height:10px;border-radius:50%;background:#dcdfdc}
+.bar3 span{margin-left:8px}
+.win .chat{border:0;border-radius:0}
+.tool{display:block;font:500 12px "IBM Plex Mono",monospace;color:var(--copper);margin-bottom:6px}
+.closer{position:relative;color:#fff;text-align:center;background:linear-gradient(180deg,rgba(8,17,19,.72),rgba(8,17,19,.9)),url("hero-valley.webp") 50% 80%/cover no-repeat;padding-block:clamp(72px,9vw,130px)}
+.closer h2{font-size:clamp(36px,4.6vw,64px);line-height:1.02;letter-spacing:-.03em;margin:0 0 12px;font-weight:800}
+.closer p{color:#c9d1d1;font-size:19px;margin:0 0 26px}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+@media(max-width:980px){.codist{grid-template-columns:minmax(0,1fr)}.facts .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}.head2{grid-template-columns:minmax(0,1fr);gap:8px}.bento{grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:220px}.tile.big{grid-column:span 2;grid-row:auto;height:320px}.cos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.bento{grid-template-columns:minmax(0,1fr)}.tile.big{grid-column:auto}.facts .wrap{grid-template-columns:minmax(0,1fr)}}
+
+.try{margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.tlab{margin:0 0 8px;font-weight:700;font-size:15px}
+.prompt{font-size:15px;background:var(--soft);border-radius:8px;padding:10px 12px;color:#26363a}
+.tbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tbtns .btn{font-size:15px;padding:9px 14px}
+.tnote{margin:10px 0 0;font-size:14px;color:var(--mute)}
+.tnote a{color:var(--copper);font-weight:600}
 /* audit notes, toggled by the bar */
 .note{display:none;background:var(--note);color:#3d3410;border:1px solid #e9cf72;border-radius:8px;padding:8px 12px;font-size:14px;margin:0 0 14px;max-width:46em}
 .note b{color:#2b240a}
@@ -163,28 +226,35 @@ body.notes .note{display:block}
     </div>
     <div class="stack" id="stack" aria-label="What one search makes">
       <figure class="card c3d"><video src="3d-live-tour.mp4" poster="3d-live-tour.jpg" muted loop playsinline autoplay aria-label="Live 3D tour: holes drill down into the deposit"></video><figcaption>Live 3D tour</figcaption></figure>
-      <figure class="card crel"><img src="ba-after.webp" alt="Release figure: claims on satellite with targets, intercept callouts and a locator"><figcaption>Release figure · PNG, SVG, PDF</figcaption></figure>
-      <figure class="card cmain"><img src="investor.webp" alt="Investor map of Dolly Varden Silver's Kitsault Valley claims on satellite imagery, with neighbouring holders, a project callout and a BC locator" width="1200" height="726"><figcaption><b>Dolly Varden Silver · Kitsault Valley</b><span>29 claims · BC Mineral Titles · 1 search</span></figcaption></figure>
-      <span class="pin" aria-hidden="true">29 claims found</span>
+      <img class="block" src="kitsault-block.webp" alt="Dolly Varden Silver's Kitsault Valley claims cut from satellite imagery, floating with a warm rim" width="1200" height="1094">
+      <div class="hero-card"><b>Dolly Varden Silver</b><span>Kitsault Valley · 80 claims</span><small>BC Mineral Titles · Dec 2026</small></div>
+      <span class="pin" aria-hidden="true">80 claims found</span>
     </div>
   </div></div>
   <div class="reg pad"><div class="wrap"><span>Official registries</span><b>British Columbia</b><b>Ontario</b><b>Québec</b><b>Manitoba</b><b>Saskatchewan</b><b>Newfoundland &amp; Labrador</b><b>Yukon</b><b>11 U.S. states (BLM)</b></div></div>
 </section>
 
 <main>
-<section class="band pad" id="types" style="background:#f4f5f2"><div class="wrap">
+<section class="facts pad" aria-label="At a glance"><div class="wrap">
+  <div><b>18</b><span>official claim registries: 7 in Canada, 11 U.S. states</span></div>
+  <div><b>5</b><span>ready map types, from investor maps to 43-101 figures</span></div>
+  <div><b>PNG · SVG · PDF</b><span>sized for slides, news releases and print</span></div>
+  <div><b>3D</b><span>live drill tours for your website, from the same data</span></div>
+</div></section>
+
+<section class="band pad" id="types"><div class="wrap">
   <p class="note"><b>Why:</b> 478 editor opens but only 11 exports in 60 days. Most visitors add a layer and stop. Showing finished map types, each opening as a ready preset, gets people to a figure worth exporting.</p>
-  <h2>Pick the map you need. We set it up.</h2>
-  <p class="intro">Every type opens as a ready layout with the right layers, legend and locator. Swap in your claims and export.</p>
-  <div class="types">
-    <article class="type"><div class="m"><img src="investor.webp" alt="Investor map on satellite"></div><div class="t"><h3>Investor map</h3><p>Satellite, your claims, neighbours and a locator. For decks and the website.</p><a href="#">Make this map →</a></div></article>
-    <article class="type"><div class="m"><img src="hero-exploration.webp" alt="Exploration map with geology, soil geochemistry and targets"></div><div class="t"><h3>Exploration &amp; drill</h3><p>Geology, geochem and collars with intercept callouts. For news releases.</p><a href="#">Make this map →</a></div></article>
-    <article class="type"><div class="m"><img src="studio-fig2.webp" alt="Studio style map with title card and UTM ticks"></div><div class="t"><h3>Technical report</h3><p>UTM ticks, title block and QP sign-off, ready for a 43-101 figure.</p><a href="#">Make this map →</a></div></article>
-    <article class="type"><div class="m"><video src="3d-live-tour.mp4" poster="3d-live-tour.jpg" muted loop playsinline autoplay aria-label="3D tour clip: holes drill down into the deposit"></video></div><div class="t"><h3>3D drill tour</h3><p>Holes drill down as the ground turns to glass. Embed it or export PNGs.</p><a href="#">See the 3D tour →</a></div></article>
+  <div class="head2"><h2>Pick the map you need.<br>We set it up.</h2><p class="intro">Every type opens as a ready layout with the right layers, legend and locator. Swap in your claims and export.</p></div>
+  <div class="bento">
+    <a class="tile big" href="#"><video src="3d-live-tour.mp4" poster="3d-live-tour.jpg" muted loop playsinline autoplay aria-label="3D tour clip: holes drill down into the deposit"></video><span class="lbl"><b>3D drill tour</b><small>Holes drill down as the ground turns to glass. Embed it on your project page.</small></span></a>
+    <a class="tile" href="#"><img src="hero-exploration.webp" alt="Exploration map with geology, soil geochemistry, drill collars and target callouts"><span class="lbl"><b>Exploration &amp; drill</b><small>For your news release</small></span></a>
+    <a class="tile" href="#"><img src="district-tile.webp" alt="District map of claim holders around Stewart, BC"><span class="lbl"><b>Property &amp; neighbours</b><small>Who holds the ground around you</small></span></a>
+    <a class="tile" href="#"><img src="dark.webp" alt="Investor overview map with targets and a locator"><span class="lbl"><b>Investor map</b><small>For decks and the website</small></span></a>
+    <a class="tile" href="#"><img src="studio-fig2.webp" alt="Technical report figure with title card and UTM ticks"><span class="lbl"><b>Technical report</b><small>UTM ticks, title block, QP sign-off</small></span></a>
   </div>
 </div></section>
 
-<section class="band pad"><div class="wrap ba">
+<section class="band pad" style="padding-top:0"><div class="wrap ba">
   <div>
     <h2>From a registry download to a release figure.</h2>
     <p class="intro" style="margin-bottom:0">Same claims, same afternoon. Drag the handle to compare.</p>
@@ -199,42 +269,65 @@ body.notes .note{display:block}
   </div>
 </div></section>
 
-<section class="band pad dark" id="three"><div class="wrap three">
-  <video src="3d-live-tour.mp4" poster="3d-live-tour.jpg" muted loop playsinline autoplay aria-label="3D tour clip"></video>
+<section class="band pad dark3" id="three"><div class="wrap three">
+  <div class="vid"><img src="3d-shell.webp" alt="3D block model with drill holes coloured by grade inside a glowing grade shell" width="1600" height="1000"></div>
   <div>
     <p class="note"><b>Why:</b> /3d is opened in about 61 sessions per 60 days, but the homepage only mentions it in one card marked "beta". The new landing tour and simple three-step editor are ready to lead with.</p>
     <h2>Put investors inside your drill program.</h2>
-    <p class="intro">Upload collars, surveys and assays. Get a live 3D tour for your website and figures for your release, in three steps.</p>
-    <a class="btn pri" href="#">See the 3D tour</a>
+    <p class="intro">Upload collars, surveys and assays. The holes drill down as the ground turns to glass.</p>
+    <ul class="ticks lite"><li>Live tour to embed on your project page</li><li>Release figures and a cross-section A–A′ from the same data</li><li>Three steps: add data, pick a look, publish</li></ul>
+    <a class="btn pri" href="#" style="margin-top:22px">See the 3D tour</a>
   </div>
 </div></section>
 
-<section class="band pad" id="companies"><div class="wrap">
-  <p class="note"><b>Why:</b> company pages are the third-biggest way in (215 sessions), and visitors from the homepage often go there next.</p>
-  <h2>Look up any listed company's claims.</h2>
-  <p class="intro">Public registry maps for TSX-V and CSE explorers, refreshed from the official records.</p>
-  <div class="cos">
-    <a class="co" href="#"><b>DV</b><small>Dolly Varden Silver</small></a><a class="co" href="#"><b>GOT</b><small>Goliath Resources</small></a><a class="co" href="#"><b>SCOT</b><small>Scottie Resources</small></a><a class="co" href="#"><b>ESK</b><small>Eskay Mining</small></a><a class="co" href="#"><b>TUD</b><small>Tudor Gold</small></a><a class="co" href="#"><b>All companies →</b><small>Browse the directory</small></a>
-  </div>
-</div></section>
-
-<section class="band pad" id="ai" style="background:#f4f5f2"><div class="wrap ai">
+<section class="band pad" id="companies"><div class="wrap codist">
+  <figure class="dmap"><img src="district.webp" alt="Stewart District: claim holders around Stewart, British Columbia, from BC Mineral Titles" width="1200" height="1790"></figure>
   <div>
-    <p class="note"><b>Why:</b> visitors already arrive from claude.ai and gemini.google.com, yet the connector is only a footer link called "Claude connector". The Dolly Varden map in the hero was made this way.</p>
-    <h2>Ask for a map in Claude or ChatGPT.</h2>
-    <p class="intro">Connect Exploration Maps once. Ask for a company's claims in plain words, and get a saved, editable map back with a share link.</p>
-    <div class="logos"><span>Claude</span><span>ChatGPT</span><span>Gemini</span></div>
-  </div>
-  <div class="chat">
-    <div class="msg u">Map Dolly Varden's Kitsault Valley claims on satellite for our investor deck.</div>
-    <div class="msg c">Here's the map: 29 claims from BC Mineral Titles, with neighbouring holders and a locator. It's saved to your account.<img src="investor.webp" alt="The generated investor map"></div>
+    <p class="note"><b>Why:</b> company pages are the third-biggest way in (215 sessions), and visitors from the homepage often go there next.</p>
+    <h2>Look up any listed company's claims.</h2>
+    <p class="intro">Claim maps for TSX-V and CSE explorers, built from the official registries. Five of them share the Stewart district.</p>
+    <div class="cos">
+      <a class="co" href="#"><span class="sw" style="background:#d0582a"></span><b>DV</b><span>Dolly Varden Silver</span></a>
+      <a class="co" href="#"><span class="sw" style="background:#1f8a7e"></span><b>GOT</b><span>Goliath Resources</span></a>
+      <a class="co" href="#"><span class="sw" style="background:#5b57b8"></span><b>SCOT</b><span>Scottie Resources</span></a>
+      <a class="co" href="#"><span class="sw" style="background:#b07d1c"></span><b>ESK</b><span>Eskay Mining</span></a>
+      <a class="co" href="#"><span class="sw" style="background:#3d8a3a"></span><b>TUD</b><span>Tudor Gold</span></a>
+      <a class="co" href="#"><span class="sw" style="background:#a8457a"></span><b>SKP</b><span>StrikePoint Gold</span></a>
+    </div>
+    <p class="more"><a href="#">Browse all companies →</a></p>
   </div>
 </div></section>
 
-<section class="band pad"><div class="wrap close">
-  <h2 style="margin:0">Your claims on a map, this afternoon.</h2>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="#">Start a map</a><a class="btn" href="#">See pricing</a></div>
+<section class="band pad" id="ai" style="background:#f1f3f1"><div class="wrap ai">
+  <div>
+    <p class="note"><b>Why:</b> visitors already arrive from claude.ai and gemini.google.com, yet the connector is only a footer link called "Claude connector". The access map in this example was made this way, in one request.</p>
+    <h2>Ask for a map in Claude or ChatGPT.</h2>
+    <p class="intro">Connect Exploration Maps once. Ask for a company's claims in plain words and get a saved, editable map back with a share link.</p>
+    <div class="try">
+      <p class="tlab">Try it now</p>
+      <div class="prompt" id="prompt">Using the Exploration Maps connector, make an investor map of Dolly Varden Silver's Kitsault Valley claims in British Columbia, on satellite, with neighbouring holders.</div>
+      <div class="tbtns">
+        <a class="btn dark" id="o-chatgpt" href="#" target="_blank" rel="noopener">Open in ChatGPT</a>
+        <a class="btn dark" id="o-claude" href="#" target="_blank" rel="noopener">Open in Claude</a>
+        <button class="btn" id="o-copy" type="button">Copy prompt for Gemini</button>
+      </div>
+      <p class="tnote">First time? <a href="#">Add the Exploration Maps connector</a> (about a minute), then ask.</p>
+    </div>
+  </div>
+  <div class="win">
+    <div class="bar3"><i></i><i></i><i></i><span>Exploration Maps connector</span></div>
+    <div class="chat">
+      <div class="msg u">Show Scottie Resources' claims north of Stewart, with roads and who holds the ground around them.</div>
+      <div class="msg c"><span class="tool">preview_exploration_map · BC Mineral Titles</span>Here's a location and access map: 13 claims, with roads, settlements and neighbouring holders. It's saved to your account.<img src="access.webp" alt="The generated location and access map"></div>
+    </div>
+  </div>
 </div></section>
+
+<section class="closer" aria-label="Start"><div class="pad"><div class="wrap">
+  <h2>Your claims on a map,<br>this afternoon.</h2>
+  <p>Free to start. Search a registry or upload your own data.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="btn pri" href="#">Start a map</a><a class="btn ghost" href="#">See pricing</a></div>
+</div></div></section>
 </main>
 <footer class="pad"><span>Exploration Maps · mock-up</span><span>Claim maps use public BC Mineral Titles records accessed 2026-12-01; informational, not a title opinion.</span></footer>
 
@@ -268,6 +361,12 @@ async function run() {
 }
 run();
 document.getElementById('sf').addEventListener('submit', (e) => e.preventDefault());
+// AI buttons: ChatGPT and Claude accept a prefilled prompt in the URL; Gemini has no such link, so copy it.
+const P = document.getElementById('prompt').textContent.trim();
+document.getElementById('o-chatgpt').href = 'https://chatgpt.com/?q=' + encodeURIComponent(P);
+document.getElementById('o-claude').href = 'https://claude.ai/new?q=' + encodeURIComponent(P);
+const cp = document.getElementById('o-copy');
+cp.onclick = async () => { try { await navigator.clipboard.writeText(P); cp.textContent = 'Copied. Paste it into Gemini'; } catch { cp.textContent = 'Select the prompt above to copy'; } };
 const ba = document.getElementById('ba'), r = ba.querySelector('input');
 r.addEventListener('input', () => ba.style.setProperty('--x', r.value + '%'));
 const nt = document.getElementById('nt');
