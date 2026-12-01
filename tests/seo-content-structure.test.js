@@ -476,7 +476,9 @@ describe('structured data', () => {
       // /companies/<ticker>/ pages carry a four-question FAQ generated from registry fields; their
       // markup-vs-visible copy is pinned in tests/pseo-company-seo.test.js.
       const companyFaq = /^\/companies\/[^/]+\/$/.test(path) && html.includes('<div class="faq">');
-      expect(html.includes('"FAQPage"'), `${path} FAQPage markup`).toBe(optedIn.has(path) || companyFaq);
+      // /nuclear-fuel-cycle/ opts in at the owner's request (page brief); its copy is pinned in tests/nuclear-fuel-cycle.test.js.
+      const worldMapFaq = path === '/nuclear-fuel-cycle/';
+      expect(html.includes('"FAQPage"'), `${path} FAQPage markup`).toBe(optedIn.has(path) || companyFaq || worldMapFaq);
       if (!optedIn.has(path)) continue;
       const graph = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)[1])['@graph'];
       const faq = graph.find(x => x['@type'] === 'FAQPage');

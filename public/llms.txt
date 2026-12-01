@@ -61,6 +61,10 @@
 - Each page also has a direct-answer paragraph under the heading, a claim list sorted by good-to date, and an FAQ (how many claims, how much area, when they expire, where they are) with FAQPage and Dataset structured data. The pages hold registry facts only: no minerals, grades, project descriptions or investment views.
 - Corrections: hello@explorationmaps.com
 
+## World maps
+
+- [Every uranium mine, nuclear reactor and waste site in the world](https://www.explorationmaps.com/nuclear-fuel-cycle/): the nuclear fuel cycle on one map, 1,029 sites in 49 countries (170 uranium mines, 76 enrichment, conversion and mill sites, 739 power reactors at 309 plants, 44 waste sites), with a country-by-country interactive map, FAQ and glossary. Reactor counts from IAEA PRIS (440 operating, 76 under construction, 223 shut down, Dec 2026).
+
 ## Blog Posts
 
 ### How to Search & Map BC Mineral Claims by Company Name — Free Tool
