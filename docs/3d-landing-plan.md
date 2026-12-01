@@ -24,7 +24,7 @@ So yes, the mock-up is buildable: the same Three version, the same techniques, n
 - Button: **Create your 3D map →** (the only filled button)
 - Under it: "Free to build and export. Runs in your browser, no install."
 
-Loop (40 s): District (claims glow) → Drilling (holes drill down) → Below surface (shell, three intercept callouts) → back. Drag to look around; chapter labels jump.
+Loop (23 s): District (claims glow, 0–2.5 s) → Drilling (holes drill down, done by 5.5 s) → Below surface (shell, three intercept callouts) → back. Drag to look around; chapter labels jump.
 
 Below the fold: "One upload, three things to publish": live tour (looping clip), release figures, cross-section A–A′. Then the button again.
 

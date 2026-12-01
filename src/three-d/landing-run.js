@@ -26,15 +26,15 @@ async function startScene() {
   try { mod = await import('./landing-scene.js'); } catch { return; } // the poster stays
   if (!html.classList.contains('em3d-landing')) return;
   const callouts = $('eml-callouts'), lead = $('eml-lead'), chs = [...document.querySelectorAll('.eml-ch')], pp = $('eml-pp');
-  const bounds = [...mod.CHAPTERS, 40];
+  const bounds = [...mod.CHAPTERS, mod.HERO.loop], [c0, c1] = mod.HERO.callouts;
   let coEls = [];
   const onFrame = ({ t, chapter, project, size }) => {
     chs.forEach((b, i) => { b.setAttribute('aria-current', String(i === chapter)); b.querySelector('i').style.width = (i < chapter ? 100 : i > chapter ? 0 : 100 * (t - bounds[i]) / (bounds[i + 1] - bounds[i])) + '%'; });
-    const show = t > 21.5 && t < 34.5 && callouts.offsetParent !== null;
+    const show = t > c0 && t < c1 && callouts.offsetParent !== null;
     let svg = '';
     const cr = canvas.getBoundingClientRect();
     coEls.forEach((el, i) => {
-      const on = show && t > 21.5 + i * 0.8; el.classList.toggle('on', on);
+      const on = show && t > c0 + i * 0.8; el.classList.toggle('on', on);
       if (!on) return;
       const v = project(scene.anchors[i]), ax = (v.x + 1) / 2 * size[0], ay = (1 - v.y) / 2 * size[1], r = el.getBoundingClientRect();
       const bx = r.right - cr.left, by = r.top - cr.top + r.height / 2;

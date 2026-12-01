@@ -3,7 +3,7 @@
 // exploratory grade shell and three intercept callouts. Built procedurally, so it needs no network and no data
 // files. Loaded by landing.js after the headline paints.
 //
-// mode 'hero': the 40 s landing loop (district > drilling > below surface), drag to look around.
+// mode 'hero': the 23 s landing loop (district > drilling > below surface), drag to look around.
 // mode 'clip': the 6 s homepage card clip, rendered frame by frame with seek() (scripts/render-3d-landing-clip.mjs).
 import * as THREE from 'three';
 
@@ -12,15 +12,16 @@ const C = new THREE.Vector3(40, -290, -10), R = [270, 150, 190], TH = 0.5, PH = 
 const BINS = [[0.5, 0xe24bd0], [0.2, 0xe2452f], [0.1, 0xf0962e], [0.05, 0xd9cf4a], [-1, 0x56656a]];
 
 // Keyframes: [t, pitch°, distance, target y, surface alpha, shell, holes drilled 0..1, claim glow]
-const HERO = { loop: 40, keys: [
-  [0, 34, 3300, -180, 1, 0, 0, 1], [9, 30, 2900, -180, 1, 0, 0, 1], [13, 27, 2600, -200, 1, 0, 0.05, 0.6],
-  [17.5, 20, 2250, -240, 0.45, 0.25, 1, 0.2], [21, 15, 2550, -260, 0.12, 0.8, 1, 0.15], [33, 17, 2450, -260, 0.12, 0.8, 1, 0.15],
-  [37.5, 30, 3000, -190, 1, 0, 1, 1], [40, 34, 3300, -180, 1, 0, 0, 1]] };
+// The drilling starts 2.5 s in and is done by 5.5 s, so visitors see it before they read the headline.
+export const HERO = { loop: 23, callouts: [7.5, 18.5], keys: [
+  [0, 34, 3300, -180, 1, 0, 0, 1], [2, 30, 3000, -185, 1, 0, 0, 0.8], [2.5, 28, 2850, -195, 0.9, 0, 0.02, 0.6],
+  [5.5, 18, 2350, -245, 0.25, 0.5, 1, 0.2], [7, 15, 2550, -260, 0.12, 0.8, 1, 0.15], [18, 17, 2450, -260, 0.12, 0.8, 1, 0.15],
+  [21, 30, 3000, -190, 1, 0, 1, 1], [23, 34, 3300, -180, 1, 0, 0, 1]] };
 // The card clip gets to the drilling fast: holes start at 0.8 s and are all down by 2.6 s.
 const CLIP = { loop: 6, keys: [
   [0, 80, 3700, -130, 1, 0, 0, 1], [0.8, 52, 3100, -160, 0.7, 0, 0.02, 0.7], [2.6, 24, 2450, -240, 0.18, 0.45, 1, 0.2],
   [4.2, 16, 2300, -260, 0.12, 0.85, 1, 0.15], [6, 15, 2250, -260, 0.12, 0.85, 1, 0.15]] };
-export const CHAPTERS = [0, 13, 19.5];
+export const CHAPTERS = [0, 2.5, 6];
 
 const ease = (x) => x * x * (3 - 2 * x);
 export function pose(keys, t) {
@@ -184,7 +185,7 @@ export function createLandingScene(canvas, { mode = 'hero', reduce = false, onFr
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 10, 20000);
   const W0 = buildWorld(scene), plan = mode === 'clip' ? CLIP : HERO;
-  let t = reduce ? 24 : 0, yaw = 0.7, offYaw = 0, offPitch = 0, lastInput = -1e9, last = performance.now(), W = 1, H = 1, raf = 0, playing = !reduce && mode === 'hero', visible = true;
+  let t = reduce ? 12 : 0, yaw = 0.7, offYaw = 0, offPitch = 0, lastInput = -1e9, last = performance.now(), W = 1, H = 1, raf = 0, playing = !reduce && mode === 'hero', visible = true;
 
   function resize() {
     const r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height);
@@ -200,7 +201,7 @@ export function createLandingScene(canvas, { mode = 'hero', reduce = false, onFr
     W0.smat.uniforms.uO.value = sh * (0.85 + 0.15 * Math.sin(now / 900));
     const n = Math.floor(SEG * 6 * 6 * rev) || 1; // 6 sides x 6 indices per segment
     for (const o of W0.holes) { o.mesh.geometry.setDrawRange(0, n); o.glow.geometry.setDrawRange(0, n); o.mesh.visible = o.glow.visible = rev > 0.001; }
-    const pulse = mode === 'hero' && t > 11 && t < 19 ? 1 + 0.35 * Math.sin(now / 160) ** 2 : 1; W0.collars.children.forEach((c) => c.scale.setScalar(pulse));
+    const pulse = mode === 'hero' && t > 1.5 && t < 6 ? 1 + 0.35 * Math.sin(now / 160) ** 2 : 1; W0.collars.children.forEach((c) => c.scale.setScalar(pulse));
     renderer.render(scene, camera);
     onFrame?.({ t, chapter: t < CHAPTERS[1] ? 0 : t < CHAPTERS[2] ? 1 : 2, project: (v) => v.clone().project(camera), size: [W, H] });
   }

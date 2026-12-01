@@ -40,7 +40,7 @@ async function stage(width, height, mode) {
 // Poster: the "below the surface" moment of the landing loop.
 {
   const page = await stage(1600, 1000, 'hero');
-  await page.evaluate(() => window.__scene.seek(26));
+  await page.evaluate(() => window.__scene.seek(12));
   const png = path.join(TMP, 'poster.png');
   await page.screenshot({ path: png });
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', png, '-c:v', 'libwebp', '-quality', '72', path.join(REPO, 'public/3d/landing-poster.webp')]);
