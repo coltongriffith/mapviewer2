@@ -155,6 +155,15 @@ function companyPage({ iss, claims, neighbours, updated }) {
   const registries = provs.map((p) => REGISTRY_BY_PROV[p]).filter(Boolean);
   const url = `${SITE}/companies/${iss.ticker.toLowerCase()}/`;
   const mapSvg = `/companies-assets/${iss.ticker}.svg`;
+  // The relief map from 06b_render_company_maps.py when it exists (1600x1000 + an 800 px srcset), else the plain SVG from 06.
+  const hasReliefMap = fs.existsSync(path.join(PATHS.assetsOut, `${iss.ticker}-map.webp`))
+    && fs.existsSync(path.join(PATHS.assetsOut, `${iss.ticker}-map-800.webp`));
+  const mapAlt = hasReliefMap
+    ? `${iss.company} mineral claims on a relief map with neighbouring holders, ${provNames}`
+    : `Map of ${iss.company} mineral claims`;
+  const mapImg = hasReliefMap
+    ? `<img src="/companies-assets/${iss.ticker}-map.webp" srcset="/companies-assets/${iss.ticker}-map-800.webp 800w, /companies-assets/${iss.ticker}-map.webp 1600w" sizes="(max-width: 1100px) 100vw, 1100px" width="1600" height="1000" alt="${esc(mapAlt)}" loading="eager" fetchpriority="high">`
+    : `<img src="${mapSvg}" alt="${esc(mapAlt)}" loading="eager">`;
   // OG-image rendering (06 --skip-og) is optional — fall back to the site
   // default so pages never link a 404'd image when Playwright isn't set up.
   const ogPngPath = path.join(PATHS.assetsOut, `${iss.ticker}-og.png`);
@@ -213,7 +222,7 @@ function companyPage({ iss, claims, neighbours, updated }) {
   <p class="sub">${esc(iss.company)} holds <strong>${claims.length} mineral claims</strong>${haPhraseHtml} in ${esc(provNames)}. Data from ${registries.map((r) => `<a href="${esc(r.url)}" rel="nofollow noopener">${esc(r.name)}</a>`).join(' and ')} public records.</p>
   <p class="updated">Claims updated ${esc(updated)}</p>
 
-  <div class="map-card"><img src="${mapSvg}" alt="Map of ${esc(iss.company)} mineral claims" loading="eager"></div>
+  <div class="map-card">${mapImg}</div>
   <div class="map-actions">
     <a class="btn btn-primary" href="/?claims=${encodeURIComponent(iss.ticker)}&amp;company=${encodeURIComponent(iss.company)}&amp;region=${encodeURIComponent((provs[0] || '').toLowerCase())}&amp;utm_source=companies&amp;utm_campaign=${encodeURIComponent(iss.ticker)}">Open this company's claims map →</a>
     <a class="btn btn-ghost" href="/?claims=${encodeURIComponent(iss.ticker)}&amp;company=${encodeURIComponent(iss.company)}&amp;region=${encodeURIComponent((provs[0] || '').toLowerCase())}&amp;utm_source=companies&amp;utm_campaign=${encodeURIComponent(iss.ticker)}-export">${esc(exportCopy)}</a>
@@ -488,7 +497,7 @@ function main() {
   if (fs.existsSync(PATHS.assetsOut)) {
     const keep = new Set(published.map((p) => p.ticker));
     for (const f of fs.readdirSync(PATHS.assetsOut)) {
-      const ticker = f.replace(/-og\.png$|\.svg$|\.png$|\.geojson$/, '');
+      const ticker = f.replace(/-map-800\.webp$|-map\.webp$|-og\.png$|\.svg$|\.png$|\.geojson$/, '');
       if (!keep.has(ticker)) {
         fs.rmSync(path.join(PATHS.assetsOut, f), { force: true });
         console.log(`  ✂ pruned orphaned asset ${f}`);

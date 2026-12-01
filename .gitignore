@@ -52,3 +52,4 @@ public/.pseo-fixture-demo/
 supabase/.temp/
 .drafts-preview/
 .tmp-render/
+__pycache__/
