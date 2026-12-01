@@ -802,7 +802,8 @@ const BUDGETS = {
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 288.2.
   // Place-search and lookup-card wiring in App (#429; the card itself is lazy): measured 288.9.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 289.4.
-  editorJsGzipKb: 289.8,
+  // Gallery demos can name a layer's GeoJSON by url (the homepage's Stewart District demo): CI measured 289.9.
+  editorJsGzipKb: 290.1,
   // 355 to 355.3 (Oct 2026): claims shares the editor API bridge/control names; measured 355.0 in CI.
   // Same shared compression increase as above (274.4 measured).
   // Claims also restores drafts through shared compression (355.3 measured).
