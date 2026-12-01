@@ -1,0 +1,218 @@
+<title>Homepage Redesign Mock-up</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* VOICE work-meets-launch: a product homepage for junior miners, confident and plain
+   IDEA the page behaves like the app: the hero IS the claim search people already come for, answered with a real map
+   PICTURE a real registry-built investor map as the search result, then a before/after slider and the 3D clip
+   COLOUR map-white #fcfbf7 ground, slate #142126 ink and bands, copper #c65322 accent (the brand)
+   TYPE Source Sans 3 800 display + Source Sans 3 text (the app's own)
+   LAYOUT laptop: search left / result map right; then full-width bands. phone: search, map, then cards stacked */
+:root{--bg:#fcfbf7;--ink:#142126;--mute:#5f6e72;--line:#dde3e3;--soft:#f1f3f1;--copper:#c65322;--copper2:#e0662f;--slate:#142126;--note:#fff3c4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:17px/1.5 "Source Sans 3","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.notebar{position:sticky;top:0;z-index:20;background:var(--slate);color:#e9eeee;font-size:14px;display:flex;gap:14px;align-items:center;justify-content:space-between;padding-block:8px}
+.notebar button{font:inherit;font-weight:700;background:#f6c94c;color:#142126;border:0;border-radius:999px;padding:5px 14px;cursor:pointer}
+nav{display:flex;align-items:center;gap:22px;padding-block:18px;font-size:15px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;text-decoration:none}
+.brand svg{width:30px;height:30px}
+nav .links{display:flex;gap:20px;margin-left:auto;color:var(--mute)}
+nav .links a{text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;border-radius:8px;padding:11px 18px;text-decoration:none;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--copper);border-color:var(--copper);color:#fff}
+.btn.pri:hover{background:var(--copper2)}
+.btn.dark{background:var(--slate);border-color:var(--slate);color:#fff}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:center;padding-block:28px 64px}
+h1{font-size:clamp(40px,5vw,64px);line-height:1.02;letter-spacing:-.03em;margin:0 0 16px;font-weight:800}
+.lede{font-size:20px;color:var(--mute);margin:0 0 26px;max-width:30em}
+.search{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 18px 40px -26px rgba(20,33,38,.45)}
+.srow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+.search select,.search input{font:inherit;font-size:17px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff;color:var(--ink)}
+.sugg{margin:8px 0 0;padding:0;list-style:none;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sugg li{display:flex;justify-content:space-between;padding:8px 12px;font-size:15px;border-top:1px solid var(--soft);cursor:pointer}
+.sugg li:first-child{border-top:0}
+.sugg li:hover,.sugg li.on{background:var(--soft)}
+.sugg small{color:var(--mute);font-family:"IBM Plex Mono",monospace;font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:14px;color:var(--mute)}
+.chips a{border:1px solid var(--line);border-radius:999px;padding:3px 10px;text-decoration:none;background:#fff;color:var(--ink)}
+.alt{margin-top:16px;font-size:15px;color:var(--mute)}
+.result{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#e9ece9;box-shadow:0 30px 60px -32px rgba(20,33,38,.55)}
+.result img{display:block;width:100%;height:auto}
+.result .tag{position:absolute;left:14px;bottom:14px;background:rgba(20,33,38,.88);color:#fff;border-radius:8px;padding:8px 12px;font-size:14px;display:grid;gap:2px}
+.result .tag b{font-size:15px}
+.band{padding-block:clamp(56px,7vw,96px)}
+.band h2{font-size:clamp(30px,3.4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
+.band .intro{color:var(--mute);font-size:19px;margin:0 0 32px;max-width:40em}
+.types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.type{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.type .m{aspect-ratio:4/3;background:#e9ece9;overflow:hidden}
+.type .m img,.type .m video{width:100%;height:100%;object-fit:cover;display:block}
+.type div.t{padding:14px 16px 16px;display:grid;gap:4px;flex:1}
+.type h3{margin:0;font-size:19px}
+.type p{margin:0;color:var(--mute);font-size:15px;flex:1}
+.type a{font-weight:700;color:var(--copper);text-decoration:none;font-size:15px;margin-top:6px}
+.ba{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:44px;align-items:center}
+.slider{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);aspect-ratio:3/2;background:#e9ece9;user-select:none}
+.slider img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slider .after{clip-path:inset(0 0 0 var(--x,50%))}
+.slider .bar{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.15);transform:translateX(-1.5px)}
+.slider .knob{position:absolute;top:50%;left:var(--x,50%);transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:#fff;border:2px solid var(--slate);display:grid;place-items:center;font-weight:800}
+.slider input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+.slider .lab{position:absolute;top:12px;font:600 12px "IBM Plex Mono",monospace;background:rgba(255,255,255,.9);border-radius:4px;padding:3px 8px}
+.ticks{display:grid;gap:10px;margin:22px 0 0;padding:0;list-style:none}
+.ticks li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px}
+.ticks li::before{content:"";width:12px;height:12px;margin-top:7px;border-radius:3px;background:var(--copper)}
+.dark{background:var(--slate);color:#f4f1ea}
+.dark .intro{color:#b9c4c4}
+.three{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:44px;align-items:center}
+.three video{width:100%;border-radius:12px;display:block;background:#070d0f}
+.cos{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px}
+.co{border:1px solid var(--line);background:#fff;border-radius:10px;padding:12px 14px;text-decoration:none}
+.co b{display:block;font-size:17px}
+.co small{color:var(--mute)}
+.ai{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:44px;align-items:center}
+.chat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+.msg{max-width:85%;padding:10px 14px;border-radius:12px;font-size:16px}
+.msg.u{justify-self:end;background:var(--soft)}
+.msg.c{background:#fff;border:1px solid var(--line)}
+.msg.c img{display:block;width:100%;border-radius:8px;margin-top:8px}
+.logos{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.logos span{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:600;font-size:15px;background:#fff}
+.close{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
+footer{border-top:1px solid var(--line);padding-block:26px;color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between}
+/* audit notes, toggled by the bar */
+.note{display:none;background:var(--note);color:#3d3410;border:1px solid #e9cf72;border-radius:8px;padding:8px 12px;font-size:14px;margin:0 0 14px;max-width:46em}
+.note b{color:#2b240a}
+body.notes .note{display:block}
+@media(max-width:980px){.types{grid-template-columns:repeat(2,minmax(0,1fr))}.hero,.ba,.three,.ai{grid-template-columns:minmax(0,1fr);gap:28px}nav .links{display:none}}
+@media(max-width:560px){.types{grid-template-columns:minmax(0,1fr)}.srow{grid-template-columns:minmax(0,1fr)}.notebar span{display:none}}
+</style>
+
+<div class="notebar pad"><span>Homepage redesign mock-up · yellow notes show the usage data behind each section</span><button id="nt" type="button" aria-pressed="true">Hide notes</button></div>
+
+<header class="pad"><div class="wrap">
+  <nav>
+    <a class="brand" href="#"><svg viewBox="0 0 480 480" aria-hidden="true"><rect width="480" height="480" rx="77" fill="#142126"/><svg x="52.8" y="52.8" width="374.4" height="374.4" viewBox="18 40 427 450"><path fill="#fcfbf7" d="M60 40H180V85H410V250H445V480H30V385H60Z"/><path fill="none" stroke="#142126" stroke-width="22" d="M18 180H132L205 250H240V325L320 400V490"/><path fill="none" stroke="#142126" stroke-width="22" d="M205 250L260 195"/><rect x="250" y="145" width="90" height="90" fill="#142126"/><rect x="273" y="168" width="44" height="44" fill="#c65322"/></svg></svg>Exploration Maps</a>
+    <div class="links"><a href="#types">Map types</a><a href="#three">3D</a><a href="#companies">Companies</a><a href="#ai">Claude &amp; ChatGPT</a><a href="#">Teams</a><a href="#">Pricing</a><a href="#">Sign in</a></div>
+    <a class="btn pri" href="#">Start a map</a>
+  </nav>
+</div></header>
+
+<main>
+<section class="pad"><div class="wrap hero">
+  <div>
+    <p class="note"><b>Why the hero is a search:</b> claim search is the most-used action on the site (about 390 searches in 60 days). Homepage visitors who open the editor mostly start from a search.</p>
+    <h1>Find any claim. Map it in minutes.</h1>
+    <p class="lede">Search public registries across Canada and the U.S. by company, claim number or place, and get a map ready for your deck, release or website.</p>
+    <form class="search" id="sf">
+      <div class="srow">
+        <select aria-label="Jurisdiction"><option>British Columbia</option><option>Ontario</option><option>Québec</option><option>Manitoba</option><option>Yukon</option><option>Nevada (BLM)</option></select>
+        <input id="q" value="Dolly" autocomplete="off" aria-label="Company, claim number or place">
+        <button class="btn pri" type="submit">Map it</button>
+      </div>
+      <ul class="sugg" id="sugg" aria-label="Matching claim holders"></ul>
+      <div class="chips">Try: <a href="#">Goliath Resources</a><a href="#">Scottie Resources</a><a href="#">Claim 1046028</a><a href="#">Near Stewart, BC</a></div>
+    </form>
+    <p class="note"><b>Fix behind this:</b> about 35% of company-name searches come back empty (BC 26 of 47, Ontario 25 of 51). Holder suggestions as you type, from the registry's real holder names, would turn most of those into maps.</p>
+    <p class="alt">Have your own data? <a href="#">Upload a CSV, KML or shapefile →</a></p>
+  </div>
+  <figure class="result" style="margin:0">
+    <img src="investor.webp" alt="Investor map of Dolly Varden Silver's Kitsault Valley claims on satellite imagery, with neighbouring holders, a project callout and a BC locator" width="1200" height="726">
+    <figcaption class="tag"><b>Dolly Varden Silver · Kitsault Valley</b><span>29 claims from BC Mineral Titles · made in one step</span></figcaption>
+  </figure>
+</div></section>
+
+<section class="band pad" id="types" style="background:#f4f5f2"><div class="wrap">
+  <p class="note"><b>Why:</b> 478 editor opens but only 11 exports in 60 days. Most visitors add a layer and stop. Showing finished map types, each opening as a ready preset, gets people to a figure worth exporting.</p>
+  <h2>Pick the map you need. We set it up.</h2>
+  <p class="intro">Every type opens as a ready layout with the right layers, legend and locator. Swap in your claims and export.</p>
+  <div class="types">
+    <article class="type"><div class="m"><img src="investor.webp" alt="Investor map on satellite"></div><div class="t"><h3>Investor map</h3><p>Satellite, your claims, neighbours and a locator. For decks and the website.</p><a href="#">Make this map →</a></div></article>
+    <article class="type"><div class="m"><img src="hero-exploration.webp" alt="Exploration map with geology, soil geochemistry and targets"></div><div class="t"><h3>Exploration &amp; drill</h3><p>Geology, geochem and collars with intercept callouts. For news releases.</p><a href="#">Make this map →</a></div></article>
+    <article class="type"><div class="m"><img src="studio-fig2.webp" alt="Studio style map with title card and UTM ticks"></div><div class="t"><h3>Technical report</h3><p>UTM ticks, title block and QP sign-off, ready for a 43-101 figure.</p><a href="#">Make this map →</a></div></article>
+    <article class="type"><div class="m"><video src="3d-live-tour.mp4" poster="3d-live-tour.jpg" muted loop playsinline autoplay aria-label="3D tour clip: holes drill down into the deposit"></video></div><div class="t"><h3>3D drill tour</h3><p>Holes drill down as the ground turns to glass. Embed it or export PNGs.</p><a href="#">See the 3D tour →</a></div></article>
+  </div>
+</div></section>
+
+<section class="band pad"><div class="wrap ba">
+  <div>
+    <h2>From a registry download to a release figure.</h2>
+    <p class="intro" style="margin-bottom:0">Same claims, same afternoon. Drag the handle to compare.</p>
+    <ul class="ticks"><li>Claims straight from the official registry, with the fetch date on the map</li><li>Your logo, colours and fonts from a saved brand kit</li><li>PNG, SVG and PDF sized for slides, releases and print</li></ul>
+  </div>
+  <div class="slider" id="ba" style="--x:50%">
+    <img src="ba-before.webp" alt="Before: a raw claims outline exported from a registry on a topo base">
+    <img class="after" src="ba-after.webp" alt="After: the same claims as a finished map on satellite with targets, callouts and a locator">
+    <span class="lab" style="left:12px">Registry export</span><span class="lab" style="right:12px">Exploration Maps</span>
+    <div class="bar"></div><div class="knob" aria-hidden="true">↔</div>
+    <input type="range" min="0" max="100" value="50" aria-label="Compare before and after">
+  </div>
+</div></section>
+
+<section class="band pad dark" id="three"><div class="wrap three">
+  <video src="3d-live-tour.mp4" poster="3d-live-tour.jpg" muted loop playsinline autoplay aria-label="3D tour clip"></video>
+  <div>
+    <p class="note"><b>Why:</b> /3d is opened in about 61 sessions per 60 days, but the homepage only mentions it in one card marked "beta". The new landing tour and simple three-step editor are ready to lead with.</p>
+    <h2>Put investors inside your drill program.</h2>
+    <p class="intro">Upload collars, surveys and assays. Get a live 3D tour for your website and figures for your release, in three steps.</p>
+    <a class="btn pri" href="#">See the 3D tour</a>
+  </div>
+</div></section>
+
+<section class="band pad" id="companies"><div class="wrap">
+  <p class="note"><b>Why:</b> company pages are the third-biggest way in (215 sessions), and visitors from the homepage often go there next.</p>
+  <h2>Look up any listed company's claims.</h2>
+  <p class="intro">Public registry maps for TSX-V and CSE explorers, refreshed from the official records.</p>
+  <div class="cos">
+    <a class="co" href="#"><b>DV</b><small>Dolly Varden Silver</small></a><a class="co" href="#"><b>GOT</b><small>Goliath Resources</small></a><a class="co" href="#"><b>SCOT</b><small>Scottie Resources</small></a><a class="co" href="#"><b>ESK</b><small>Eskay Mining</small></a><a class="co" href="#"><b>TUD</b><small>Tudor Gold</small></a><a class="co" href="#"><b>All companies →</b><small>Browse the directory</small></a>
+  </div>
+</div></section>
+
+<section class="band pad" id="ai" style="background:#f4f5f2"><div class="wrap ai">
+  <div>
+    <p class="note"><b>Why:</b> visitors already arrive from claude.ai and gemini.google.com, yet the connector is only a footer link called "Claude connector". The Dolly Varden map in the hero was made this way.</p>
+    <h2>Ask for a map in Claude or ChatGPT.</h2>
+    <p class="intro">Connect Exploration Maps once. Ask for a company's claims in plain words, and get a saved, editable map back with a share link.</p>
+    <div class="logos"><span>Claude</span><span>ChatGPT</span><span>Gemini</span></div>
+  </div>
+  <div class="chat">
+    <div class="msg u">Map Dolly Varden's Kitsault Valley claims on satellite for our investor deck.</div>
+    <div class="msg c">Here's the map: 29 claims from BC Mineral Titles, with neighbouring holders and a locator. It's saved to your account.<img src="investor.webp" alt="The generated investor map"></div>
+  </div>
+</div></section>
+
+<section class="band pad"><div class="wrap close">
+  <h2 style="margin:0">Your claims on a map, this afternoon.</h2>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="#">Start a map</a><a class="btn" href="#">See pricing</a></div>
+</div></section>
+</main>
+<footer class="pad"><span>Exploration Maps · mock-up</span><span>Claim maps use public BC Mineral Titles records accessed 2026-12-01; informational, not a title opinion.</span></footer>
+
+<script>
+{
+// Real holder names from BC Mineral Titles (searched 2026-12-01); a live version would query the registry index.
+const HOLDERS = [['DOLLY VARDEN SILVER CORP', '275 claims · BC'], ['GOLIATH RESOURCES LTD', '92 claims · BC'], ['SCOTTIE RESOURCES CORP.', '196 claims · BC']];
+const q = document.getElementById('q'), list = document.getElementById('sugg');
+const draw = () => {
+  const v = q.value.trim().toUpperCase();
+  const rows = v.length < 2 ? [] : HOLDERS.filter(([n]) => n.includes(v)).slice(0, 4);
+  list.innerHTML = '';
+  rows.forEach(([n, s], i) => { const li = document.createElement('li'); if (!i) li.className = 'on'; const a = document.createElement('span'); a.textContent = n; const b = document.createElement('small'); b.textContent = s; li.append(a, b); li.onclick = () => { q.value = n; draw(); }; list.append(li); });
+  list.hidden = !rows.length;
+};
+q.addEventListener('input', draw); draw();
+document.getElementById('sf').addEventListener('submit', (e) => e.preventDefault());
+const ba = document.getElementById('ba'), r = ba.querySelector('input');
+r.addEventListener('input', () => ba.style.setProperty('--x', r.value + '%'));
+const nt = document.getElementById('nt');
+document.body.classList.add('notes');
+nt.onclick = () => { const on = document.body.classList.toggle('notes'); nt.textContent = on ? 'Hide notes' : 'Show notes'; nt.setAttribute('aria-pressed', String(on)); };
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('video').forEach((v) => { v.removeAttribute('autoplay'); v.pause(); });
+}
+</script>
