@@ -550,7 +550,7 @@
       {
         "h2": "Use the map to explain the program",
         "body": "Keep the collar pattern visible, use a small number of readable labels, and include the program date and source. An imported boundary provides spatial context; it does not certify title ownership. The issuer and its reviewers remain responsible for the information published.",
-        "html": "For the conventions behind each label (drilled width versus true width, g/t and %, metal equivalents) see the <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">CuEq formula and calculator</a> and <a href=\"/blog/how-to-show-assays-pending-drill-holes/\">how to show assays-pending holes</a>."
+        "html": "For the conventions behind each label (drilled width versus true width, g/t and %, metal equivalents) see the <a href=\"/cueq-calculator/\">CuEq calculator</a>, the <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">CuEq formula guide</a> and <a href=\"/blog/how-to-show-assays-pending-drill-holes/\">how to show assays-pending holes</a>."
       },
       {
         "h2": "Return for the next update",
@@ -856,5 +856,52 @@
       "shapefile-to-map",
       "drill-results-map"
     ]
+  },
+  {
+    "slug": "cueq-calculator",
+    "fullTitle": "CuEq Calculator: Copper Equivalent Grade (Free)",
+    "h1": "CuEq Calculator",
+    "label": "Free tool",
+    "metaDescription": "Free copper equivalent (CuEq) and gold equivalent (AuEq) calculator. Enter grades, prices and recoveries, then copy the formula and assumptions.",
+    "intro": "Enter the grades in your interval, the metal prices and the recoveries. The calculator gives the copper equivalent grade (or gold equivalent), the factor for each metal, and a line you can paste into a news release with the formula, prices and recoveries stated.",
+    "calculator": true,
+    "reference": true,
+    "sections": [
+      {
+        "h2": "How the calculation works",
+        "body": "Each metal's grade is turned into US dollars per tonne at its price, multiplied by its recovery, and divided by the same figure for 1% copper (or 1 g/t gold for AuEq). That ratio is the metal's factor. The equivalent grade is the base metal's grade plus each other metal's grade times its factor. Prices per pound apply to copper, molybdenum and zinc; prices per troy ounce apply to gold and silver.",
+        "html": "The full method, unit conversions and three worked examples are in the <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">CuEq formula guide</a>."
+      },
+      {
+        "h2": "What to state next to a CuEq number",
+        "body": "Readers expect the formula, the metal prices and the recoveries next to any equivalent grade, or a note that it is in situ with no recoveries applied. The \"Copy for a news release\" button gives you exactly that line. An interval missing any metal in the formula gets no equivalent rather than treating the missing grade as zero."
+      },
+      {
+        "h2": "Use it on a whole drill program",
+        "body": "The same calculation runs in Exploration Maps 3D. Load your collars, surveys and assays, open Metal equivalent, and the tool adds a CuEq column for every interval, colours the holes by it and writes the formula, prices and recoveries into the figure's footnote.",
+        "html": "<a href=\"/3d?utm_source=cueq-calculator&amp;utm_medium=cta\">Open Exploration Maps 3D</a> · <a href=\"/drill-results-map/\">Make a drill results map</a>"
+      }
+    ],
+    "faqs": [
+      {
+        "q": "What prices should I use for CuEq?",
+        "a": "Use the prices your company states for the release, often a recent average or the prices used in the latest resource estimate, and say which. The defaults here (Cu US$4.50/lb, Au US$3,000/oz, Ag US$35/oz, Mo US$20/lb, Zn US$1.30/lb) are illustrative only."
+      },
+      {
+        "q": "Should recoveries be included?",
+        "a": "Either is acceptable as long as it is stated. Recoveries from metallurgical test work give an equivalent closer to what could be produced; an in-situ equivalent with no recoveries is simpler but overstates metals that recover poorly."
+      },
+      {
+        "q": "Is CuEq the same as a net smelter return?",
+        "a": "No. CuEq uses prices and recoveries only. Payabilities, treatment and refining charges and costs are not included; a net smelter return is a different calculation."
+      }
+    ],
+    "related": [
+      "drill-results-map",
+      "mining-map-software"
+    ],
+    "updatedDate": "2026-12-02",
+    "ogImage": "/og/3d.png",
+    "ctaSummary": "Load your drill data and colour every interval by CuEq."
   }
 ]

@@ -893,7 +893,7 @@
       {
         "h2": "Metal equivalents: CuEq and AuEq",
         "body": "Polymetallic results are often reported as one equivalent grade, such as copper equivalent (CuEq) or gold equivalent (AuEq). The equivalent converts the other metals to the grade of the main metal that would have the same value, using metal prices and, usually, recoveries. Two releases with different price or recovery assumptions can report different equivalents from the same assays, so read the footnote that states them, and compare the underlying metal grades where you can.",
-        "html": "The formula, unit conversions and worked examples are in <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">the CuEq formula and calculator</a>."
+        "html": "The formula, unit conversions and worked examples are in <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">the CuEq formula guide</a>, and the <a href=\"/cueq-calculator/\">CuEq calculator</a> works out an equivalent grade from your own prices and recoveries."
       },
       {
         "h2": "Assays pending, cut-offs and other qualifiers",
@@ -3381,7 +3381,7 @@
       {
         "h2": "Step 5: Colour the holes and choose the callouts",
         "body": "In step 3, pick the grade column the holes are coloured by. Four lower limits define the colour classes; Suggest from data proposes limits from your assays. The \"Show intervals ≥\" control is a display cut-off: intervals below it draw as the plain trace so the eye goes to the grade, while the callouts are calculated from the full data. If you need a metal equivalent, the calculator in the same step adds one from your prices and recoveries; see the CuEq formula guide.",
-        "html": "Intercept callouts are chosen from your assays using the number shown, a minimum length, a broad cut-off and an \"incl.\" cut-off, and you can add a second grade (for example Au g/t beside Cu %). Every callout can be edited or hidden per hole. Check each against the release table: the callout should say exactly what the release says. For the arithmetic behind an equivalent grade, read <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">the CuEq formula and calculator guide</a>."
+        "html": "Intercept callouts are chosen from your assays using the number shown, a minimum length, a broad cut-off and an \"incl.\" cut-off, and you can add a second grade (for example Au g/t beside Cu %). Every callout can be edited or hidden per hole. Check each against the release table: the callout should say exactly what the release says. For the arithmetic behind an equivalent grade, read <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">the CuEq formula guide</a> or try the <a href=\"/cueq-calculator/\">CuEq calculator</a>."
       },
       {
         "h2": "Step 6: Pick the camera and the section line",
@@ -3498,7 +3498,7 @@
     "cardSummary": "How a copper equivalent grade is calculated, with unit conversions, recoveries, worked examples and AuEq.",
     "directAnswer": "CuEq (%) = Cu (%) + the sum of factor × grade for each other metal. Each factor is that metal's recovered value per unit of grade divided by the recovered value of 1% copper. At US$4.50/lb copper and US$3,000/oz gold, with 90% copper and 80% gold recovery, the gold factor is 0.864, so 0.45% Cu with 0.30 g/t Au is 0.71% CuEq. Wherever a CuEq number appears, state the prices, recoveries and formula behind it.",
     "publishedDate": "2026-10-20",
-    "updatedDate": "2026-11-30",
+    "updatedDate": "2026-12-02",
     "ctaTop": {
       "text": "Calculate CuEq from your own assays.",
       "sub": "The 3D maker adds a CuEq column from your prices and recoveries and writes the formula into the footnote."
@@ -3678,8 +3678,8 @@
     },
     "jumpLinks": [
       {
-        "href": "#cueq-calculator",
-        "label": "Jump to the CuEq calculator"
+        "href": "#calculator",
+        "label": "Jump to the calculator"
       },
       {
         "href": "#the-formula",
@@ -3689,7 +3689,8 @@
         "href": "#worked-examples",
         "label": "worked examples"
       }
-    ]
+    ],
+    "calculator": true
   },
   {
     "slug": "grade-shells-from-drill-assays",
@@ -4038,7 +4039,7 @@
           "The same rounding as the release table, so the figure and text cannot disagree",
           "A metal equivalent only with its formula, prices and recoveries stated"
         ],
-        "html": "For equivalents, the arithmetic and what to state are in <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">the CuEq formula guide</a>."
+        "html": "For equivalents, the arithmetic and what to state are in <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">the CuEq formula guide</a>, and the <a href=\"/cueq-calculator/\">CuEq calculator</a> does the sum for you."
       },
       {
         "h2": "Step 1: Add a Status column to the collar file",

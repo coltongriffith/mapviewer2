@@ -967,13 +967,14 @@ for (const [name, entry, limit] of STANDALONE) {
 
 // World map series pages (scripts/viral): static pages that self-host Leaflet, topojson-client and
 // the explorer, loaded only when the map section scrolls into view. Their own budget; not app JS.
-for (const slug of ['nuclear-fuel-cycle', 'earthquakes', 'volcanoes', 'copper-deposits']) {
+// Also /cueq-calculator/: its calculator script and the copied metal-equivalent maths.
+for (const slug of ['nuclear-fuel-cycle', 'earthquakes', 'volcanoes', 'copper-deposits', 'cueq-calculator']) {
   const pageFiles = distFiles.filter((f) => f.startsWith(join(DIST, slug) + '/') && extname(f) === '.js');
   if (!pageFiles.length) continue;
   let kb = 0;
   for (const f of pageFiles) { kb += await gzipKb(f); standaloneOnly.add(f); }
-  report.push(`/${slug}/ map JS: ${kb.toFixed(1)} kB gzip across ${pageFiles.length} files (lazy, after the hero image)`);
-  if (kb > BUDGETS.worldMapPageJsGzipKb) failures.push(`/${slug}/ map JS ${kb.toFixed(1)} kB exceeds ${BUDGETS.worldMapPageJsGzipKb} kB`);
+  report.push(`/${slug}/ page JS: ${kb.toFixed(1)} kB gzip across ${pageFiles.length} files (static page script, own budget)`);
+  if (kb > BUDGETS.worldMapPageJsGzipKb) failures.push(`/${slug}/ page JS ${kb.toFixed(1)} kB exceeds ${BUDGETS.worldMapPageJsGzipKb} kB`);
 }
 
 // The app's totals leave out chunks only a standalone page loads.

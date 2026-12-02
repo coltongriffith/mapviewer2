@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="What Is CuEq? Copper Equivalent Formula &amp; Calculator">
 <meta name="twitter:description" content="What CuEq means and how to calculate it: the copper equivalent formula with unit conversions, prices and recoveries, worked examples and a free calculator.">
 <meta name="twitter:image" content="https://www.explorationmaps.com/og/3d.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Copper Equivalent (CuEq) Formula and Calculator for Drill Results","description":"What CuEq means and how to calculate it: the copper equivalent formula with unit conversions, prices and recoveries, worked examples and a free calculator.","url":"https://www.explorationmaps.com/blog/copper-equivalent-cueq-formula-calculator/","image":"https://www.explorationmaps.com/og/3d.png","datePublished":"2026-10-20","dateModified":"2026-11-30","author":{"@type":"Organization","name":"Exploration Maps","url":"https://www.explorationmaps.com"},"publisher":{"@type":"Organization","name":"Exploration Maps","url":"https://www.explorationmaps.com","logo":{"@type":"ImageObject","url":"https://www.explorationmaps.com/og-image.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.explorationmaps.com"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://www.explorationmaps.com/blog/"},{"@type":"ListItem","position":3,"name":"Copper Equivalent (CuEq) Formula and Calculator for Drill Results","item":"https://www.explorationmaps.com/blog/copper-equivalent-cueq-formula-calculator/"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Copper Equivalent (CuEq) Formula and Calculator for Drill Results","description":"What CuEq means and how to calculate it: the copper equivalent formula with unit conversions, prices and recoveries, worked examples and a free calculator.","url":"https://www.explorationmaps.com/blog/copper-equivalent-cueq-formula-calculator/","image":"https://www.explorationmaps.com/og/3d.png","datePublished":"2026-10-20","dateModified":"2026-12-02","author":{"@type":"Organization","name":"Exploration Maps","url":"https://www.explorationmaps.com"},"publisher":{"@type":"Organization","name":"Exploration Maps","url":"https://www.explorationmaps.com","logo":{"@type":"ImageObject","url":"https://www.explorationmaps.com/og-image.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.explorationmaps.com"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://www.explorationmaps.com/blog/"},{"@type":"ListItem","position":3,"name":"Copper Equivalent (CuEq) Formula and Calculator for Drill Results","item":"https://www.explorationmaps.com/blog/copper-equivalent-cueq-formula-calculator/"}]}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -201,6 +201,31 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .site-footer-links{margin-bottom:8px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
 .site-footer a{color:#5f6e72}
 .site-footer-sep{color:#c6cecf}
+
+.cq{background:#fff;border:1px solid #dde3e3;border-radius:14px;padding:18px 18px 14px;margin:0 0 26px;box-shadow:0 10px 28px -18px rgba(20,33,38,.25)}
+.cq h2{font-size:1.15rem;margin:0 0 12px}
+.cq-top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px;font-size:14px;font-weight:600}
+.cq-top select,.cq-row input,.cq-row select{font:inherit;font-size:14px;padding:7px 8px;border:1.5px solid #cfd8d9;border-radius:8px;background:#fff;color:#142126;width:100%;min-width:0}
+.cq-top select{width:auto}
+.cq-check{display:flex;gap:6px;align-items:center;font-weight:500}
+.cq-table{display:grid;gap:6px}
+.cq-row{display:grid;grid-template-columns:1.3fr 1fr .8fr 1.1fr .9fr;gap:8px;align-items:center}
+.cq-head{font-size:12px;font-weight:700;color:#5f6e72;text-transform:uppercase;letter-spacing:.04em}
+.cq-row.off input:not([data-f=on]),.cq-row.off select{opacity:.45}
+.cq-metal{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600}
+.cq-metal small{font-size:11px;font-weight:700;color:#c65322;text-transform:uppercase}
+.cq-metal input{width:auto}
+.cq-price{display:flex;align-items:center;gap:4px}.cq-price small{color:#5f6e72;font-size:12px}
+.cq-out{margin-top:14px;border-top:1px solid #e6ebeb;padding-top:12px}
+.cq-result{font-size:1.05rem;margin:0}.cq-result b{font-size:2rem;letter-spacing:-.02em;margin-right:4px}
+.cq-formula{font-family:'IBM Plex Mono',monospace;font-size:13.5px;margin:6px 0 2px}
+.cq-factors,.cq-note{font-size:13px;color:#5f6e72;margin:2px 0}
+.cq-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.cq-actions button{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:8px;border:1.5px solid #142126;background:#142126;color:#fff;cursor:pointer}
+.cq-actions button.ghost{background:#fff;color:#142126}
+.cq-done{font-size:13px;color:#2f7a4e;font-weight:600;word-break:break-all}
+.cq-err{color:#b42318;font-weight:600;margin:0}
+@media(max-width:600px){.cq-row{grid-template-columns:1fr 1fr;row-gap:6px;padding:8px 0;border-bottom:1px solid #eef2f2}.cq-head{display:none}.cq-metal{grid-column:1/-1}}
 </style>
 <!-- Google tag (gtag.js) — the config lives in /gtag-init.js rather than inline
      because our CSP is script-src 'self' with no 'unsafe-inline'. -->
@@ -221,11 +246,16 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 <div class="page-wrap">
   <div class="blog-layout">
     <article>
-      <p class="breadcrumb"><a href="/">Home</a><span>›</span><a href="/blog/">Blog</a><span>›</span><a href="/blog/how-to/">How-to Guides</a><span>›</span>Copper Equivalent (CuEq) Formula and Calculator for Drill Results <span class="post-date">· Published <time datetime="2026-10-20">October 20, 2026</time></span> <span class="post-date">· Updated <time datetime="2026-11-30">November 30, 2026</time></span></p>
+      <p class="breadcrumb"><a href="/">Home</a><span>›</span><a href="/blog/">Blog</a><span>›</span><a href="/blog/how-to/">How-to Guides</a><span>›</span>Copper Equivalent (CuEq) Formula and Calculator for Drill Results <span class="post-date">· Published <time datetime="2026-10-20">October 20, 2026</time></span> <span class="post-date">· Updated <time datetime="2026-12-02">December 2, 2026</time></span></p>
       <h1>Copper Equivalent (CuEq) Formula and Calculator for Drill Results</h1>
       <section class="definition-box" aria-labelledby="definition-title"><h2 id="definition-title">What is CuEq (copper equivalent)?</h2><p>CuEq (copper equivalent) is a single grade, in percent copper, that expresses the value of every payable metal in a drill intercept or deposit. Gold, silver, molybdenum and other metals are converted to the copper grade of equal value, using stated metal prices and usually metallurgical recoveries.</p></section>
-      <p class="jump-links"><a href="#cueq-calculator" class="jump-primary">Jump to the CuEq calculator ↓</a><span aria-hidden="true"> · </span><a href="#the-formula">the formula</a><span aria-hidden="true"> · </span><a href="#worked-examples">worked examples</a></p>
+      <p class="jump-links"><a href="#calculator" class="jump-primary">Jump to the calculator ↓</a><span aria-hidden="true"> · </span><a href="#the-formula">the formula</a><span aria-hidden="true"> · </span><a href="#worked-examples">worked examples</a></p>
       <p class="direct-answer">CuEq (%) = Cu (%) + the sum of factor × grade for each other metal. Each factor is that metal's recovered value per unit of grade divided by the recovered value of 1% copper. At US$4.50/lb copper and US$3,000/oz gold, with 90% copper and 80% gold recovery, the gold factor is 0.864, so 0.45% Cu with 0.30 g/t Au is 0.71% CuEq. Wherever a CuEq number appears, state the prices, recoveries and formula behind it.</p>
+      <section class="cq" id="calculator" aria-labelledby="cq-title">
+  <h2 id="cq-title">CuEq calculator</h2>
+  <div data-cueq><noscript><p>The calculator needs JavaScript. The formula is below: CuEq = Cu + the sum of factor × grade for each other metal.</p></noscript></div>
+</section>
+<script type="module" src="/cueq-calculator/cueq.js"></script>
       
       <div class="inline-cta">
   <div class="inline-cta-copy">

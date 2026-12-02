@@ -724,6 +724,43 @@ const SEARCH_BOX_CSS = `
 
 const SEARCH_BOX_MODES = ['company', 'number', 'area'];
 
+// CuEq / AuEq calculator (public/cueq-calculator/cueq.js; its arithmetic is shared/metalEq.js,
+// copied next to it by main()). Used by /cueq-calculator/ and the CuEq guide.
+const CALC_CSS = `
+.cq{background:#fff;border:1px solid #dde3e3;border-radius:14px;padding:18px 18px 14px;margin:0 0 26px;box-shadow:0 10px 28px -18px rgba(20,33,38,.25)}
+.cq h2{font-size:1.15rem;margin:0 0 12px}
+.cq-top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px;font-size:14px;font-weight:600}
+.cq-top select,.cq-row input,.cq-row select{font:inherit;font-size:14px;padding:7px 8px;border:1.5px solid #cfd8d9;border-radius:8px;background:#fff;color:#142126;width:100%;min-width:0}
+.cq-top select{width:auto}
+.cq-check{display:flex;gap:6px;align-items:center;font-weight:500}
+.cq-table{display:grid;gap:6px}
+.cq-row{display:grid;grid-template-columns:1.3fr 1fr .8fr 1.1fr .9fr;gap:8px;align-items:center}
+.cq-head{font-size:12px;font-weight:700;color:#5f6e72;text-transform:uppercase;letter-spacing:.04em}
+.cq-row.off input:not([data-f=on]),.cq-row.off select{opacity:.45}
+.cq-metal{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600}
+.cq-metal small{font-size:11px;font-weight:700;color:#c65322;text-transform:uppercase}
+.cq-metal input{width:auto}
+.cq-price{display:flex;align-items:center;gap:4px}.cq-price small{color:#5f6e72;font-size:12px}
+.cq-out{margin-top:14px;border-top:1px solid #e6ebeb;padding-top:12px}
+.cq-result{font-size:1.05rem;margin:0}.cq-result b{font-size:2rem;letter-spacing:-.02em;margin-right:4px}
+.cq-formula{font-family:'IBM Plex Mono',monospace;font-size:13.5px;margin:6px 0 2px}
+.cq-factors,.cq-note{font-size:13px;color:#5f6e72;margin:2px 0}
+.cq-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.cq-actions button{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:8px;border:1.5px solid #142126;background:#142126;color:#fff;cursor:pointer}
+.cq-actions button.ghost{background:#fff;color:#142126}
+.cq-done{font-size:13px;color:#2f7a4e;font-weight:600;word-break:break-all}
+.cq-err{color:#b42318;font-weight:600;margin:0}
+@media(max-width:600px){.cq-row{grid-template-columns:1fr 1fr;row-gap:6px;padding:8px 0;border-bottom:1px solid #eef2f2}.cq-head{display:none}.cq-metal{grid-column:1/-1}}
+`;
+
+function cueqBlock() {
+  return `<section class="cq" id="calculator" aria-labelledby="cq-title">
+  <h2 id="cq-title">CuEq calculator</h2>
+  <div data-cueq><noscript><p>The calculator needs JavaScript. The formula is below: CuEq = Cu + the sum of factor × grade for each other metal.</p></noscript></div>
+</section>
+<script type="module" src="/cueq-calculator/cueq.js"></script>`;
+}
+
 function searchBoxBlock(post) {
   const b = post.searchBox;
   if (!b) return '';
@@ -822,7 +859,7 @@ function buildHowToPage(post, allPosts) {
       <h1>${esc(post.title)}</h1>${post.definition ? `
       <section class="definition-box" aria-labelledby="definition-title"><h2 id="definition-title">${esc(post.definition.h2)}</h2><p>${esc(post.definition.text)}</p></section>` : ''}${post.jumpLinks?.length ? `
       <p class="jump-links">${post.jumpLinks.map((j, i) => `<a href="${esc(j.href)}"${i === 0 ? ' class="jump-primary"' : ''}>${esc(j.label)}${i === 0 ? ' ↓' : ''}</a>`).join('<span aria-hidden="true"> · </span>')}</p>` : ''}
-      <p class="direct-answer">${esc(post.directAnswer)}</p>${post.searchBox ? `\n      ${searchBoxBlock(post)}` : ''}
+      <p class="direct-answer">${esc(post.directAnswer)}</p>${post.searchBox ? `\n      ${searchBoxBlock(post)}` : ''}${post.calculator ? `\n      ${cueqBlock()}` : ''}
       ${heroFigureForPost(post)}
       ${topCta}
       ${makeThisMapBlock(post)}
@@ -839,7 +876,7 @@ function buildHowToPage(post, allPosts) {
   return pageShell({
     title: post.title, fullTitle: post.fullTitle, seoTitle: post.seoTitle, description: post.metaDescription,
     canonical: url, schema, body, action, ...(post.ogImage ? { ogImage: `${SITE}${post.ogImage}` } : {}),
-    ...(post.searchBox ? { extraCss: SEARCH_BOX_CSS } : {}),
+    ...(post.searchBox ? { extraCss: SEARCH_BOX_CSS } : post.calculator ? { extraCss: CALC_CSS } : {}),
   });
 }
 
@@ -1096,7 +1133,7 @@ function buildSeoLandingPage(page, allLandingPages) {
   </div>
   <article>
     <p class="lp-intro">${esc(page.intro)}</p>
-    ${page.searchBox ? searchBoxBlock(page) : page.reference ? '' : start}
+    ${page.calculator ? cueqBlock() : page.searchBox ? searchBoxBlock(page) : page.reference ? '' : start}
     ${page.reference ? '' : `<p class="lp-plan-note">${esc(planNote)}</p>`}
     ${renderSections(page.sections || [], action)}
     ${disclaimerHtml}
@@ -1121,7 +1158,7 @@ function buildSeoLandingPage(page, allLandingPages) {
     ogType: 'website',
     ogImage: page.ogImage ? `${SITE}${page.ogImage}` : page.reference ? OG_IMAGE : `${SITE}/og/${page.slug}.png`,
     action,
-    ...(page.searchBox ? { extraCss: SEARCH_BOX_CSS } : {}),
+    ...(page.searchBox ? { extraCss: SEARCH_BOX_CSS } : page.calculator ? { extraCss: CALC_CSS } : {}),
   });
 }
 
@@ -1255,6 +1292,8 @@ async function main() {
   const allPosts = [...howToPosts, ...compPosts];
 
   console.log('🗺  Generating blog...');
+  // The CuEq calculator runs the 3D app's own metal-equivalent arithmetic.
+  writeFile(join(ROOT, 'public', 'cueq-calculator', 'metal-eq.js'), `// Copied from shared/metalEq.js by scripts/generate-blog.js. Edit that file, not this one.\n${readFileSync(join(ROOT, 'shared', 'metalEq.js'), 'utf8')}`);
 
   // How-to posts
   for (const post of howToPosts) {
