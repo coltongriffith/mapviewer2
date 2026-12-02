@@ -573,5 +573,67 @@
     ],
     "source_url": "https://cascadecopper.com/",
     "checked": "2026-12-02"
+  },
+  "CASA": {
+    "website": "https://casaminerals.com/",
+    "bc_projects": [
+      "Arsenault",
+      "Pitman"
+    ],
+    "commodities": [
+      "copper",
+      "gold",
+      "molybdenum"
+    ],
+    "source_url": "https://casaminerals.com/",
+    "checked": "2026-12-02"
+  },
+  "XTM": {
+    "website": "https://transitionmetalscorp.com/",
+    "bc_projects": [
+      "Homathko"
+    ],
+    "commodities": [
+      "gold"
+    ],
+    "source_url": "https://transitionmetalscorp.com/projects/",
+    "checked": "2026-12-02"
+  },
+  "GMR": {
+    "website": "https://gelumresources.com/",
+    "bc_projects": [],
+    "commodities": [
+      "gold",
+      "copper"
+    ],
+    "source_url": "https://gelumresources.com/",
+    "checked": "2026-12-02"
+  },
+  "GFG": {
+    "website": "https://gfgresources.com/",
+    "bc_projects": [],
+    "commodities": [
+      "gold"
+    ],
+    "source_url": "https://gfgresources.com/",
+    "checked": "2026-12-02"
+  },
+  "CNC": {
+    "website": "https://canadanickel.com/",
+    "bc_projects": [],
+    "commodities": [
+      "nickel"
+    ],
+    "source_url": "https://canadanickel.com/",
+    "checked": "2026-12-02"
+  },
+  "DRY": {
+    "website": "https://drydengold.com/",
+    "bc_projects": [],
+    "commodities": [
+      "gold"
+    ],
+    "source_url": "https://drydengold.com/",
+    "checked": "2026-12-02"
   }
 }

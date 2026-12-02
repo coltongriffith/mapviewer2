@@ -12,20 +12,20 @@ CONE,BC,"BC backlog by area: 13,191 ha, 48 claims; owner score 100, not yet hand
 FEX,BC,"BC backlog by area: 9,505 ha, 13 claims; owner score 100, not yet hand-verified",queued
 AFF,BC,"BC backlog by area: 8,908 ha, 43 claims; owner score 100, not yet hand-verified",queued
 DCOP,BC,"BC backlog by area: 6,158 ha, 22 claims; owner score 100, not yet hand-verified",queued
-CASA,BC,"BC backlog by area: 3,546 ha, 4 claims; owner score 100, not yet hand-verified",queued
+CASA,BC,"BC backlog by area: 3,546 ha, 4 claims; owner score 100, not yet hand-verified; hold 2026-12-02: company website shows unrelated casino spam links (possibly compromised); recheck before publishing",hold
 CASC,BC/ON,"10 claims, 5,753 ha across BC and ON; both owner rows must land on one page (merge check)",queued
 LBC,BC,"27,098 ha, 21 claims; pulled from batch for JV/alias review",hold
 AMK,BC,"386 ha, 7 claims; pulled from batch for JV/alias review",hold
 JUGR,BC,"Search demand (misspelt query returned 0 results); no registry match yet, add an alias first",hold
 XTM,ON/BC,"1,460 claims mostly Ontario (area unknown) plus 9,909 ha in BC; mixed province, check after Ontario area is computed",later
-FG,ON/BC,"34 claims, 414 ha across ON and BC; mixed province, thin",later
+FG,ON/BC,"34 claims, 414 ha across ON and BC; mixed province, thin; 2026-12-02: company website not confirmed (falcongold.ca unverified); verify before adding facts",later
 ADZ,BC,"1 claim (16,116 ha): below the 3-claim indexing rule, would be noindex",later
 GMR,BC,"2 claims (1,364 ha): below the 3-claim indexing rule, would be noindex",later
 BMV,BC,"1 claim, 82 ha: fails the 5-claim/1,000 ha gate",skip
 GFG,ON,"4,269 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
 CNC,ON,"3,410 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
 DRY,ON,"2,511 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
-PPP,ON,"1,910 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
+PPP,ON,"1,910 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog; 2026-12-02: company domain is parked for sale; confirm the company is still active before publishing",later
 AMX,ON,"1,417 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
 DLTA,ON,"1,187 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
 NBRK,ON,"1,134 Ontario claims; area is 0 in matches.csv until computed from geometry; Ontario holders after the BC backlog",later
