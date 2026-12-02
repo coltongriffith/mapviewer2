@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="CuEq Calculator: Copper Equivalent Grade (Free)">
 <meta name="twitter:description" content="Free copper equivalent (CuEq) and gold equivalent (AuEq) calculator. Enter grades, prices and recoveries, then copy the formula and assumptions.">
 <meta name="twitter:image" content="https://www.explorationmaps.com/og/3d.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.explorationmaps.com"},{"@type":"ListItem","position":2,"name":"CuEq Calculator","item":"https://www.explorationmaps.com/cueq-calculator/"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"CuEq Calculator","url":"https://www.explorationmaps.com/cueq-calculator/","description":"Free copper equivalent (CuEq) and gold equivalent (AuEq) calculator. Enter grades, prices and recoveries, then copy the formula and assumptions.","applicationCategory":"BusinessApplication","operatingSystem":"Any, in a web browser","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What prices should I use for CuEq?","acceptedAnswer":{"@type":"Answer","text":"Use the prices your company states for the release, often a recent average or the prices used in the latest resource estimate, and say which. The defaults here (Cu US$4.50/lb, Au US$3,000/oz, Ag US$35/oz, Mo US$20/lb, Zn US$1.30/lb) are illustrative only."}},{"@type":"Question","name":"Should recoveries be included?","acceptedAnswer":{"@type":"Answer","text":"Either is acceptable as long as it is stated. Recoveries from metallurgical test work give an equivalent closer to what could be produced; an in-situ equivalent with no recoveries is simpler but overstates metals that recover poorly."}},{"@type":"Question","name":"Is CuEq the same as a net smelter return?","acceptedAnswer":{"@type":"Answer","text":"No. CuEq uses prices and recoveries only. Payabilities, treatment and refining charges and costs are not included; a net smelter return is a different calculation."}},{"@type":"Question","name":"Can I calculate CuEq for a whole drill hole table?","acceptedAnswer":{"@type":"Answer","text":"Yes. Open \"Calculate a whole table of intervals\", paste your rows from Excel or a CSV with a header naming the metal columns (for example Cu_pct and Au_gpt), and the calculator adds a CuEq value to each row. Copy the new column, or the whole table with the formula and assumptions underneath."}}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.explorationmaps.com"},{"@type":"ListItem","position":2,"name":"CuEq Calculator","item":"https://www.explorationmaps.com/cueq-calculator/"}]}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -225,6 +225,16 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 .cq-actions button.ghost{background:#fff;color:#142126}
 .cq-done{font-size:13px;color:#2f7a4e;font-weight:600;word-break:break-all}
 .cq-err{color:#b42318;font-weight:600;margin:0}
+.cq-presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.cq-presets button{font:inherit;font-size:13px;font-weight:600;padding:6px 11px;border-radius:999px;border:1.5px solid #cfd8d9;background:#fff;color:#142126;cursor:pointer}
+.cq-presets button:hover{border-color:#142126}
+.cq-batch{margin-top:14px;border-top:1px solid #e6ebeb;padding-top:10px}
+.cq-batch summary{cursor:pointer;font-weight:700;font-size:14.5px}
+.cq-batch textarea{width:100%;font-family:'IBM Plex Mono',monospace;font-size:13px;padding:8px;border:1.5px solid #cfd8d9;border-radius:8px;margin-top:6px;resize:vertical}
+.cq-batch-table{max-height:320px;overflow:auto;border:1px solid #e6ebeb;border-radius:8px;margin-top:6px}
+.cq-batch-table table{border-collapse:collapse;width:100%;font-size:13px}
+.cq-batch-table th,.cq-batch-table td{padding:5px 8px;border-bottom:1px solid #eef2f2;text-align:left;white-space:nowrap}
+.cq-batch-table th{position:sticky;top:0;background:#f6f8f8}
 @media(max-width:600px){.cq-row{grid-template-columns:1fr 1fr;row-gap:6px;padding:8px 0;border-bottom:1px solid #eef2f2}.cq-head{display:none}.cq-metal{grid-column:1/-1}}
 </style>
 <!-- Google tag (gtag.js) — the config lives in /gtag-init.js rather than inline
@@ -249,7 +259,7 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
     <h1>CuEq Calculator</h1>
   </div>
   <article>
-    <p class="lp-intro">Enter the grades in your interval, the metal prices and the recoveries. The calculator gives the copper equivalent grade (or gold equivalent), the factor for each metal, and a line you can paste into a news release with the formula, prices and recoveries stated.</p>
+    <p class="lp-intro">Enter the grades in your interval, the metal prices and the recoveries, or pick a deposit type to start. The calculator gives the copper equivalent grade (or gold equivalent), the factor for each metal, and a line you can paste into a news release with the formula, prices and recoveries stated. It can also add a CuEq column to a whole table of drill intervals pasted from Excel.</p>
     <section class="cq" id="calculator" aria-labelledby="cq-title">
   <h2 id="cq-title">CuEq calculator</h2>
   <div data-cueq><noscript><p>The calculator needs JavaScript. The formula is below: CuEq = Cu + the sum of factor × grade for each other metal.</p></noscript></div>
@@ -275,6 +285,10 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
 <div class="faq-item">
     <div class="faq-q">Is CuEq the same as a net smelter return?</div>
     <div class="faq-a">No. CuEq uses prices and recoveries only. Payabilities, treatment and refining charges and costs are not included; a net smelter return is a different calculation.</div>
+  </div>
+<div class="faq-item">
+    <div class="faq-q">Can I calculate CuEq for a whole drill hole table?</div>
+    <div class="faq-a">Yes. Open &quot;Calculate a whole table of intervals&quot;, paste your rows from Excel or a CSV with a header naming the metal columns (for example Cu_pct and Au_gpt), and the calculator adds a CuEq value to each row. Copy the new column, or the whole table with the formula and assumptions underneath.</div>
   </div>
 </section>
     <section class="lp-related"><h2>Related tools and guides</h2><div class="lp-related-grid"><a class="lp-related-card" href="/drill-results-map/"><strong>Drill Results Map Tool for Exploration Updates</strong><span>Make a drill results map from a collar CSV: plot holes, label selected intercepts, add the claim boundary and export a figure for news releases and decks.</span></a>

@@ -41,6 +41,9 @@ const EVENT_ALLOWLIST = new Set([
   // A static page (blog, company page) the visitor actually used: the first scroll, pointer move, key or touch.
   // Crawlers that run JavaScript load pages but never interact, so "engaged" sessions are the real readers.
   'page_engaged',
+  // The CuEq calculator (/cueq-calculator/ and the CuEq guide): action = calc (first edit in a tab) | preset |
+  // batch | copy | link | batch_copy, plus base metal and which metals; never grades or prices.
+  'cueq_used',
   // A claim search that named a place (coordinates, map sheet, cell ID) and
   // was offered as a Nearby Claims search; accepted = the visitor took it.
   'search_place_offered',

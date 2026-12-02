@@ -750,6 +750,16 @@ const CALC_CSS = `
 .cq-actions button.ghost{background:#fff;color:#142126}
 .cq-done{font-size:13px;color:#2f7a4e;font-weight:600;word-break:break-all}
 .cq-err{color:#b42318;font-weight:600;margin:0}
+.cq-presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.cq-presets button{font:inherit;font-size:13px;font-weight:600;padding:6px 11px;border-radius:999px;border:1.5px solid #cfd8d9;background:#fff;color:#142126;cursor:pointer}
+.cq-presets button:hover{border-color:#142126}
+.cq-batch{margin-top:14px;border-top:1px solid #e6ebeb;padding-top:10px}
+.cq-batch summary{cursor:pointer;font-weight:700;font-size:14.5px}
+.cq-batch textarea{width:100%;font-family:'IBM Plex Mono',monospace;font-size:13px;padding:8px;border:1.5px solid #cfd8d9;border-radius:8px;margin-top:6px;resize:vertical}
+.cq-batch-table{max-height:320px;overflow:auto;border:1px solid #e6ebeb;border-radius:8px;margin-top:6px}
+.cq-batch-table table{border-collapse:collapse;width:100%;font-size:13px}
+.cq-batch-table th,.cq-batch-table td{padding:5px 8px;border-bottom:1px solid #eef2f2;text-align:left;white-space:nowrap}
+.cq-batch-table th{position:sticky;top:0;background:#f6f8f8}
 @media(max-width:600px){.cq-row{grid-template-columns:1fr 1fr;row-gap:6px;padding:8px 0;border-bottom:1px solid #eef2f2}.cq-head{display:none}.cq-metal{grid-column:1/-1}}
 `;
 
@@ -1099,6 +1109,13 @@ function buildSeoLandingPage(page, allLandingPages) {
   const graph = [];
   if (page.softwareApp) {
     graph.push(serviceSchema(page.h1, page.metaDescription, url));
+  }
+  if (page.calculator) {
+    graph.push({
+      '@type': 'WebApplication', name: page.h1, url, description: page.metaDescription,
+      applicationCategory: 'BusinessApplication', operatingSystem: 'Any, in a web browser',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    });
   }
   // FAQPage markup from the same array the visible FAQ block renders.
   if (page.faqSchema && page.faqs?.length) graph.push(faqSchema(page.faqs));

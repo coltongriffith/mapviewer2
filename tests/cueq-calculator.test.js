@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { calculate, encodeState, decodeState } from '../public/cueq-calculator/cueq.js';
+import { calculate, encodeState, decodeState, applyPreset, parseTable, metalColumns, batchCalc } from '../public/cueq-calculator/cueq.js';
 
 const ROOT = process.cwd();
 const base = () => decodeState('');
@@ -45,6 +45,28 @@ describe('CuEq calculator', () => {
   it('restores a shared calculation from its link', () => {
     const s = base(); s.rows.Ag.on = true; s.rows.Au.price = 2800;
     expect(decodeState(encodeState(s))).toEqual(s);
+  });
+
+  it('presets switch metals and base, keeping prices', () => {
+    const s = base(); s.rows.Au.price = 2500;
+    applyPreset(s, 'cu-mo');
+    expect([s.base, s.rows.Cu.on, s.rows.Au.on, s.rows.Mo.on]).toEqual(['Cu', true, false, true]);
+    applyPreset(s, 'au');
+    expect(s.base).toBe('Au');
+    expect(s.rows.Au.price).toBe(2500);
+    expect(calculate(s).formula).toMatch(/^AuEq = Au \+ /);
+  });
+
+  it('adds a CuEq column to a pasted table, by header or by column order', () => {
+    const pasted = 'Hole\tFrom\tTo\tCu_pct\tAu_gpt\nDDH-01\t12\t48\t0.45\t0.30\nDDH-02\t0\t9\t0.2\t\n';
+    const r = batchCalc(base(), pasted);
+    expect(r.errors).toEqual([]);
+    expect(r.eqName).toBe('CuEq_pct');
+    expect(r.values).toEqual([0.709, null]); // a missing Au gives no value, never Au = 0
+    expect(batchCalc(base(), '0.45,0.30\n1,0').values).toEqual([0.709, 1]);
+    expect(metalColumns(['hole', 'Au (g/t)', 'CU%'], ['Cu', 'Au'])).toEqual({ Au: 1, Cu: 2 });
+    expect(parseTable('a;b\n1;2').rows).toEqual([['1', '2']]);
+    expect(batchCalc(base(), 'Hole\tZn_pct\nA\t1').errors[0]).toMatch(/No Cu, Au column/);
   });
 
   it('is on the tool page and the CuEq guide', () => {

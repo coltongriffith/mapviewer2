@@ -863,7 +863,7 @@
     "h1": "CuEq Calculator",
     "label": "Free tool",
     "metaDescription": "Free copper equivalent (CuEq) and gold equivalent (AuEq) calculator. Enter grades, prices and recoveries, then copy the formula and assumptions.",
-    "intro": "Enter the grades in your interval, the metal prices and the recoveries. The calculator gives the copper equivalent grade (or gold equivalent), the factor for each metal, and a line you can paste into a news release with the formula, prices and recoveries stated.",
+    "intro": "Enter the grades in your interval, the metal prices and the recoveries, or pick a deposit type to start. The calculator gives the copper equivalent grade (or gold equivalent), the factor for each metal, and a line you can paste into a news release with the formula, prices and recoveries stated. It can also add a CuEq column to a whole table of drill intervals pasted from Excel.",
     "calculator": true,
     "reference": true,
     "sections": [
@@ -894,6 +894,10 @@
       {
         "q": "Is CuEq the same as a net smelter return?",
         "a": "No. CuEq uses prices and recoveries only. Payabilities, treatment and refining charges and costs are not included; a net smelter return is a different calculation."
+      },
+      {
+        "q": "Can I calculate CuEq for a whole drill hole table?",
+        "a": "Yes. Open \"Calculate a whole table of intervals\", paste your rows from Excel or a CSV with a header naming the metal columns (for example Cu_pct and Au_gpt), and the calculator adds a CuEq value to each row. Copy the new column, or the whole table with the formula and assumptions underneath."
       }
     ],
     "related": [
@@ -902,6 +906,7 @@
     ],
     "updatedDate": "2026-12-02",
     "ogImage": "/og/3d.png",
-    "ctaSummary": "Load your drill data and colour every interval by CuEq."
+    "ctaSummary": "Load your drill data and colour every interval by CuEq.",
+    "faqSchema": true
   }
 ]
