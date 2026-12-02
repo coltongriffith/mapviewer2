@@ -361,7 +361,7 @@ describe('/api/claims US read path: mirror first, live fallback', () => {
         res.headers.set('content-range', `${range}/${count && !rpcNoTotal ? result.length : '*'}`);
         return res;
       }
-      if (u.includes('/rest/v1/us_claims?')) {
+      if (u.includes('/rest/v1/us_claims_v?')) {
         mirrorUrls.push(u);
         if (mirrorDown) return json({ message: 'boom' }, 500);
         const off = Number(u.match(/offset=(\d+)/)?.[1] || 0);
@@ -584,5 +584,21 @@ describe('/api/claims US read path: mirror first, live fallback', () => {
     } finally {
       delete process.env.US_CLAIMS_MIRROR;
     }
+  });
+});
+
+// 20261202200000: the shape is stored once (PostGIS geom); GeoJSON is produced on read.
+describe('us_claims slimming migration', () => {
+  const sql = readFileSync('supabase/migrations/20261202200000_us_claims_drop_geojson_copy.sql', 'utf8');
+  it('keeps geom, drops the jsonb copy, and computes GeoJSON for every reader', () => {
+    expect(sql).toMatch(/alter column geom drop expression/);
+    expect(sql).toMatch(/drop column geometry;/);
+    expect(sql).toMatch(/create or replace view public\.us_claims_v with \(security_invoker = true\)/);
+    expect(sql).toMatch(/st_asgeojson\(geom, 6\)::jsonb as geometry/);
+    expect(sql).toMatch(/st_asgeojson\(c\.geom, 6\)::jsonb, c\.source_updated_at/);
+    expect(sql).toMatch(/public\.us_geom_from_geojson\(r\.geometry\), r\.source_updated_at/);
+    // geom is still validated on publish, and the API reads the view.
+    expect(sql).toMatch(/where geom is null or not st_coveredby/);
+    expect(readFileSync('api/claims.js', 'utf8')).toContain('/rest/v1/us_claims_v?select=');
   });
 });
