@@ -96,12 +96,14 @@ describe('/volcanoes/', () => {
     expect(st.hot + st.y2k + st.c20 + st.old + st.unk).toBe(st.total);
   });
 
-  it('animates the most active volcanoes, and makes no dated "erupting now" claim', () => {
+  it('loads erupting-now pins live, and makes no dated "erupting now" claim', () => {
     const html = checkPage('volcanoes', { title: "Every Volcano on Earth: Map of the World's Active Volcanoes", key: 'world-volcano-map' });
-    const pins = html.match(/class="live-pin"/g) || [];
-    expect(pins.length).toBeGreaterThan(30);
-    expect(pins.length).toBeLessThanOrEqual(st.hot);
-    expect(html).not.toMatch(/erupting now|right now|November 2026/i);
+    // Erupting-now pins come from live.json (refreshed weekly) at view time, never baked into the HTML.
+    expect(html.replace(/<script[\s\S]*?<\/script>/g, '')).not.toMatch(/class="live-pin"/);
+    expect(html).toContain("fetch('live.json')");
+    expect(html).toMatch(/class="live-layer" aria-hidden="true" data-proj='\{"k":/);
+    // Static text only: the live line is written by the script from the API's own dates.
+    expect(html.replace(/<script[\s\S]*?<\/script>/g, '')).not.toMatch(/erupting now|right now|November 2026/i);
     expect(html).toContain('prefers-reduced-motion');
   });
 });

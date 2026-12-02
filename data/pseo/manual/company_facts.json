@@ -573,5 +573,213 @@
     ],
     "source_url": "https://cascadecopper.com/",
     "checked": "2026-12-02"
+  },
+  "CASA": {
+    "website": "https://casaminerals.com/",
+    "bc_projects": [
+      "Arsenault",
+      "Pitman"
+    ],
+    "commodities": [
+      "copper",
+      "gold",
+      "molybdenum"
+    ],
+    "source_url": "https://casaminerals.com/",
+    "checked": "2026-12-02"
+  },
+  "XTM": {
+    "website": "https://transitionmetalscorp.com/",
+    "bc_projects": [
+      "Homathko"
+    ],
+    "on_projects": [
+      "Saturday Night",
+      "Gowganda",
+      "Bancroft"
+    ],
+    "commodities": [
+      "nickel",
+      "copper",
+      "gold",
+      "platinum group elements"
+    ],
+    "source_url": "https://transitionmetalscorp.com/projects/",
+    "checked": "2026-12-02"
+  },
+  "GMR": {
+    "website": "https://gelumresources.com/",
+    "bc_projects": [],
+    "commodities": [
+      "gold",
+      "copper"
+    ],
+    "source_url": "https://gelumresources.com/",
+    "checked": "2026-12-02"
+  },
+  "GFG": {
+    "website": "https://gfgresources.com/",
+    "bc_projects": [],
+    "on_projects": [
+      "Goldarm",
+      "Pen",
+      "Doré"
+    ],
+    "commodities": [
+      "gold"
+    ],
+    "source_url": "https://www.gfgresources.com/projects/ontario/default.aspx",
+    "checked": "2026-12-02"
+  },
+  "CNC": {
+    "website": "https://canadanickel.com/",
+    "bc_projects": [],
+    "on_projects": [
+      "Crawford",
+      "Reid",
+      "Mann West"
+    ],
+    "commodities": [
+      "nickel",
+      "cobalt",
+      "platinum group metals",
+      "chromium"
+    ],
+    "source_url": "https://canadanickel.com/project/mann-west/",
+    "checked": "2026-12-02"
+  },
+  "DRY": {
+    "website": "https://drydengold.com/",
+    "bc_projects": [],
+    "on_projects": [
+      "Dryden Gold District",
+      "Gold Rock Camp"
+    ],
+    "commodities": [
+      "gold"
+    ],
+    "source_url": "https://drydengold.com/project/gold-rock-camp/",
+    "checked": "2026-12-02"
+  },
+  "NBRK": {
+    "website": "https://www.newbreakresources.ca/",
+    "bc_projects": [],
+    "on_projects": [
+      "Moray"
+    ],
+    "commodities": [
+      "gold"
+    ],
+    "source_url": "https://www.newbreakresources.ca/",
+    "checked": "2026-12-02"
+  },
+  "EVNI": {
+    "website": "https://evnickel.com/",
+    "bc_projects": [],
+    "on_projects": [
+      "Shaw Dome"
+    ],
+    "commodities": [
+      "nickel"
+    ],
+    "source_url": "https://evnickel.com/projects/the-shaw-dome-project/",
+    "checked": "2026-12-02"
+  },
+  "MLM": {
+    "website": "https://mcfarlanelakemining.com/",
+    "bc_projects": [],
+    "on_projects": [
+      "McMillan",
+      "Mongowin"
+    ],
+    "commodities": [
+      "gold"
+    ],
+    "source_url": "https://mcfarlanelakemining.com/properties/",
+    "checked": "2026-12-02"
+  },
+  "LME": {
+    "website": "https://www.laurion.ca/",
+    "bc_projects": [],
+    "on_projects": [
+      "Ishkōday"
+    ],
+    "commodities": [
+      "gold",
+      "silver",
+      "zinc",
+      "copper"
+    ],
+    "source_url": "https://www.laurion.ca/ishkoday-project/overview/",
+    "checked": "2026-12-02"
+  },
+  "MEK": {
+    "website": "https://www.metalscreek.com/",
+    "bc_projects": [],
+    "on_projects": [
+      "Ogden",
+      "Tillex"
+    ],
+    "commodities": [
+      "gold",
+      "copper",
+      "nickel"
+    ],
+    "source_url": "https://www.metalscreek.com/ogden-au---on",
+    "checked": "2026-12-02"
+  },
+  "WRLG": {
+    "website": "https://westredlakegold.com/",
+    "bc_projects": [],
+    "on_projects": [
+      "Madsen",
+      "Rowan"
+    ],
+    "commodities": [
+      "gold"
+    ],
+    "source_url": "https://westredlakegold.com/rowan-project/",
+    "checked": "2026-12-02"
+  },
+  "PX": {
+    "website": "https://pelangio.com/",
+    "bc_projects": [],
+    "on_projects": [
+      "Kenogaming",
+      "Grenfell",
+      "Birch Lake"
+    ],
+    "commodities": [
+      "gold"
+    ],
+    "source_url": "https://pelangio.com/projects/canada/grenfell/",
+    "checked": "2026-12-02"
+  },
+  "NOB": {
+    "website": "https://noblemineralexploration.com/",
+    "bc_projects": [],
+    "on_projects": [
+      "Project 81"
+    ],
+    "commodities": [
+      "gold",
+      "nickel",
+      "cobalt",
+      "rare earths"
+    ],
+    "source_url": "https://noblemineralexploration.com/projects/ontario/project-81/",
+    "checked": "2026-12-02"
+  },
+  "GRDM": {
+    "website": "https://www.gridmetalscorp.com/",
+    "bc_projects": [],
+    "on_projects": [
+      "East Bull Lake"
+    ],
+    "commodities": [
+      "palladium"
+    ],
+    "source_url": "https://www.gridmetalscorp.com/properties/other/east-bull-lake-palladium-project/",
+    "checked": "2026-12-02"
   }
 }
