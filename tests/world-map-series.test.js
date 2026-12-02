@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as eq from '../scripts/viral/earthquakes/build.mjs';
 import * as vol from '../scripts/viral/volcanoes/build.mjs';
+import * as cu from '../scripts/viral/copper/build.mjs';
 import { SERIES } from '../scripts/viral/lib.mjs';
 
 const ROOT = process.cwd();
@@ -79,6 +80,24 @@ describe('/volcanoes/', () => {
     expect(pins.length).toBeGreaterThan(30);
     expect(pins.length).toBeLessThanOrEqual(st.now);
     expect(html).toContain('prefers-reduced-motion');
+  });
+});
+
+describe('/copper-deposits/', () => {
+  const d = cu.load();
+  const st = cu.stats(d);
+
+  it('counts the USGS deposit databases as the data says', () => {
+    expect(st).toMatchObject({ total: 3179, por: 2394, sed: 785, giants: 54, chileTop5: true });
+    expect(st.top[0].n).toBe('Los Bronces-Rio Blanco');
+    expect(d.items.filter((i) => i.rank).map((i) => i.rank).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it('builds the page with its tour and sources', () => {
+    const html = checkPage('copper-deposits', { title: "Where the World's Copper Comes From: Map of Every Major Copper Deposit" });
+    expect(html).toContain('data-tour');
+    expect(html).toContain('doi:10.5066/P14CCESQ');
+    expect(JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'copper-deposits', 'copper.json'), 'utf8')).items).toHaveLength(3179);
   });
 });
 
