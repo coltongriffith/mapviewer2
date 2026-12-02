@@ -1703,7 +1703,8 @@ async function usMirrorRows(cfg, filter, { maxTotal } = {}) {
     ...(maxTotal ? { maxTotal } : {}),
     idField: 'OBJECTID',
     fetchPage: async (offset, count) => {
-      const url = `${base}/rest/v1/us_claims?select=${US_MIRROR_SELECT}&states=cs.${st}&${filter}&order=id&limit=${count}&offset=${offset}`;
+      // us_claims_v: the table with its GeoJSON produced from the PostGIS shape (20261202200000).
+      const url = `${base}/rest/v1/us_claims_v?select=${US_MIRROR_SELECT}&states=cs.${st}&${filter}&order=id&limit=${count}&offset=${offset}`;
       const r = await fetch(url, {
         headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' },
         signal: AbortSignal.timeout(20000),
