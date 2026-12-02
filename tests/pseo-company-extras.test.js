@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { loadCompanyFacts, aboutLine, recordSnapshot, changeLine } from '../scripts/pseo/companyExtras.mjs';
+import { loadCompanyFacts, aboutLine, projectsFor, recordSnapshot, changeLine } from '../scripts/pseo/companyExtras.mjs';
 
 const ROOT = process.cwd();
 const page = (t) => readFileSync(join(ROOT, 'public', 'companies', t, 'index.html'), 'utf8');
@@ -42,14 +42,23 @@ describe('loadCompanyFacts', () => {
 });
 
 describe('aboutLine', () => {
-  const f = { projects: ['Golddigger'], commodities: ['gold'] };
+  const f = { byProvince: { BC: ['Golddigger'] }, commodities: ['gold'] };
   it('names the projects without tying them to the claims', () => {
     expect(aboutLine('Goliath Resources', f)).toBe('On its website, Goliath Resources lists the Golddigger project in British Columbia, exploring for gold.');
-    expect(aboutLine('X', { projects: ['A', 'B', 'C'], commodities: [] })).toBe('On its website, X lists the A, B and C projects in British Columbia.');
+    expect(aboutLine('X', { byProvince: { BC: ['A', 'B', 'C'] }, commodities: [] })).toBe('On its website, X lists the A, B and C projects in British Columbia.');
+  });
+  it('names Ontario projects, and only for provinces the page shows', () => {
+    const m = loadCompanyFacts(factsFile({ OOO: { website: 'https://o.example/', bc_projects: ['Homathko'], on_projects: ['Reid', 'Crawford'], commodities: ['nickel'], source_url: 'https://o.example/p', checked: '2026-12-02' } }));
+    const o = m.get('OOO');
+    expect(o.byProvince).toEqual({ BC: ['Homathko'], ON: ['Reid', 'Crawford'] });
+    expect(aboutLine('Nickel Co', o, ['ON'])).toBe('On its website, Nickel Co lists the Reid and Crawford projects in Ontario, exploring for nickel.');
+    expect(aboutLine('Nickel Co', o, ['BC', 'ON'])).toBe('On its website, Nickel Co lists the Homathko project in British Columbia and the Reid and Crawford projects in Ontario, exploring for nickel.');
+    expect(projectsFor(o, ['BC'])).toEqual({ BC: ['Homathko'] });
+    expect(aboutLine('Nickel Co', { ...o, byProvince: { ON: ['Reid'] } }, ['BC'])).toBeNull();
   });
   it('says nothing without projects', () => {
     expect(aboutLine('X', null)).toBeNull();
-    expect(aboutLine('X', { projects: [], commodities: ['gold'] })).toBeNull();
+    expect(aboutLine('X', { byProvince: {}, commodities: ['gold'] })).toBeNull();
   });
 });
 

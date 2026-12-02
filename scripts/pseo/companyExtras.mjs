@@ -14,6 +14,10 @@ const HTTPS = /^https:\/\/[^\s"'<>]+$/;
 // Only entries a person checked: an https website or at least one project, a
 // source URL and a checked date. Anything else is ignored, so a half-filled
 // research file never reaches a page.
+// Which facts key holds the company-reported projects for each province.
+export const PROJECT_KEYS = { BC: 'bc_projects', ON: 'on_projects' };
+const PROVINCE_NAME = { BC: 'British Columbia', ON: 'Ontario' };
+
 export function loadCompanyFacts(file) {
   if (!fs.existsSync(file)) return new Map();
   const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -21,7 +25,10 @@ export function loadCompanyFacts(file) {
   for (const [ticker, f] of Object.entries(raw)) {
     if (!f || ticker.startsWith('_')) continue;
     const website = HTTPS.test(f.website || '') ? f.website : null;
-    const projects = (Array.isArray(f.bc_projects) ? f.bc_projects : []).map((p) => String(p).trim()).filter(Boolean).slice(0, 3);
+    // Company-reported projects by province: bc_projects, on_projects (up to 3 each).
+    const names = (xs) => (Array.isArray(xs) ? xs : []).map((p) => String(p).trim()).filter(Boolean).slice(0, 3);
+    const byProvince = Object.fromEntries(Object.entries(PROJECT_KEYS).map(([prov, key]) => [prov, names(f[key])]).filter(([, v]) => v.length));
+    const projects = Object.values(byProvince).flat();
     const commodities = (Array.isArray(f.commodities) ? f.commodities : []).map((c) => String(c).trim().toLowerCase()).filter(Boolean).slice(0, 4);
     const sourceUrl = HTTPS.test(f.source_url || '') ? f.source_url : null;
     const statusNote = typeof f.status_note === 'string' && f.status_note.trim() ? f.status_note.trim() : null;
@@ -33,7 +40,7 @@ export function loadCompanyFacts(file) {
     if (projects.length && !sourceUrl) continue;
     if (statusNote && !statusSource) continue;
     out.set(ticker.toUpperCase(), {
-      website, projects, commodities, sourceUrl, checked: f.checked,
+      website, projects, byProvince, commodities, sourceUrl, checked: f.checked,
       // The website belongs to a successor company (after a merger), so it is not the same entity for sameAs.
       websiteIsSuccessor: f.website_is_successor === true,
       statusNote, statusSource, logo,
@@ -44,15 +51,22 @@ export function loadCompanyFacts(file) {
 
 const list = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
-// "Golden Sky Minerals lists Hank and Rayfield as its British Columbia projects, exploring for gold and copper."
-// Returns null when there is nothing checked to say. The claims on the page are
-// not attributed to any project: the registry does not record project names.
-export function aboutLine(short, facts) {
-  if (!facts || !facts.projects.length) return null;
-  const p = facts.projects;
-  const what = p.length === 1 ? `the ${p[0]} project` : `the ${list(p)} projects`;
+// Projects listed for the provinces a page shows claims in, e.g. { BC: ['Hank'], ON: ['Reid'] }.
+// A company's projects elsewhere are left out: the page is about its claims in these provinces.
+export function projectsFor(facts, provinces = Object.keys(PROJECT_KEYS)) {
+  if (!facts?.byProvince) return {};
+  return Object.fromEntries(provinces.filter((p) => facts.byProvince[p]?.length).map((p) => [p, facts.byProvince[p]]));
+}
+
+// "On its website, Golden Sky Minerals lists the Hank and Rayfield projects in British Columbia,
+// exploring for gold and copper." Returns null when there is nothing checked to say. The claims
+// on the page are not attributed to any project: the registry does not record project names.
+export function aboutLine(short, facts, provinces) {
+  const by = projectsFor(facts, provinces);
+  const parts = Object.entries(by).map(([prov, p]) => `${p.length === 1 ? `the ${p[0]} project` : `the ${list(p)} projects`} in ${PROVINCE_NAME[prov]}`);
+  if (!parts.length) return null;
   const commod = facts.commodities.length ? `, exploring for ${list(facts.commodities)}` : '';
-  return `On its website, ${short} lists ${what} in British Columbia${commod}.`;
+  return `On its website, ${short} lists ${parts.join(' and ')}${commod}.`;
 }
 
 export function loadSnapshots(file) {

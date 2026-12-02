@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { resolvePaths, SITE, SITE_NAME, PAGES } from './config.mjs';
 import { readCsv, esc, fmtHa, centroidOf, haversineKm, todayIso, isExpired, geojsonBounds } from './lib.mjs';
-import { loadCompanyFacts, aboutLine, loadSnapshots, recordSnapshot, changeLine } from './companyExtras.mjs';
+import { loadCompanyFacts, aboutLine, projectsFor, loadSnapshots, recordSnapshot, changeLine } from './companyExtras.mjs';
 import { claimsAtAGlance, checkLinks, companyStats, hubTable, REGISTRY_GUIDE, companyFacts, buildTitle, buildDescription, directAnswer, buildFaq, shortName } from './companyCopy.mjs';
 
 const args = process.argv.slice(2);
@@ -198,7 +198,7 @@ function companyPage({ iss, claims, neighbours, updated, owners = [], bounds = n
     ['Latest good-to date', esc(f.latest || '—')],
     nearest ? ['Nearest other company in this directory', `<a href="/companies/${nearest.ticker.toLowerCase()}/">${esc(nearest.company)}</a> (${esc(nearest.exchange)}: ${esc(nearest.ticker)}), about ${Math.round(nearest.km)} km away`] : null,
     facts?.website ? [facts.websiteIsSuccessor ? 'Successor company website' : 'Company website', `<a href="${esc(facts.website)}" rel="noopener">${esc(facts.website.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`] : null,
-    facts?.projects.length ? ['BC projects (company-reported)', `${esc(facts.projects.join(', '))} (<a href="${esc(facts.sourceUrl)}" rel="noopener">company website</a>, checked ${esc(facts.checked)})`] : null,
+    ...Object.entries(projectsFor(facts, provs)).map(([prov, p]) => [`${prov} projects (company-reported)`, `${esc(p.join(', '))} (<a href="${esc(facts.sourceUrl)}" rel="noopener">company website</a>, checked ${esc(facts.checked)})`]),
     ['Data date', esc(updated)],
     ['Source', sourceLinks],
   ].filter(Boolean);
@@ -206,7 +206,7 @@ function companyPage({ iss, claims, neighbours, updated, owners = [], bounds = n
 ${keyFacts.map(([k, v]) => `      <tr><th scope="row">${esc(k)}</th><td>${v}</td></tr>`).join('\n')}
   </tbody></table></div>`;
 
-  const about = aboutLine(short, facts);
+  const about = aboutLine(short, facts, provs);
   const aboutHtml = about ? `  <p class="about">${facts.logo ? `<img class="co-logo" src="${esc(facts.logo)}" alt="${esc(short)} logo" width="120" height="40" loading="lazy">` : ''}${esc(about)} <span class="src">Source: <a href="${esc(facts.sourceUrl)}" rel="noopener">company website</a>, ${esc(facts.checked)}.</span></p>\n` : '';
   const statusHtml = facts?.statusNote ? `  <div class="co-update" role="note"><b>Company update</b> ${esc(facts.statusNote)} <a href="${esc(facts.statusSource)}" rel="noopener">Source</a>.</div>\n` : '';
   const exportCopy = PAGES.showPricing ? PAGES.pricedExportCopy : PAGES.freeExportCopy;
