@@ -192,7 +192,8 @@ ${drawMap(proj, world, items)}
 // ---------- page ----------
 // Live "erupting now" pins over the static hero. Which volcanoes are erupting comes from
 // live.json, refreshed weekly from the Smithsonian GVP by .github/workflows/volcanoes-live.yml;
-// the page ignores a file over 45 days old, so it never states a stale "now".
+// the page ignores a file over 45 days old, so it never states a stale "now". LIVE_JS is written to
+// live.js next to the page: the site's CSP allows no inline scripts.
 // The browser places each pin with the hero's Natural Earth projection: scale, translate and
 // the cut-off line are written here; LIVE_JS holds the projection formula (same as d3-geo).
 export function heroProjectionParams() {
@@ -293,7 +294,7 @@ function pageHtml(st, items, parts) {
       <img src="${SLUG}-map.png" width="2400" height="1350" fetchpriority="high" decoding="async" alt="World map of ${fmt(st.total)} volcanoes coloured by when they last erupted: the ${st.hot} most active ringed in red, ${st.y2k} more erupted since 2000, ${st.c20} between 1900 and 1999, ${st.old} before 1900 and ${st.unk} with no known date. Most line the edge of the Pacific Ocean.">
     </picture><div class="live-layer" aria-hidden="true" data-proj='${JSON.stringify(heroProjectionParams())}'></div></figure>
     <p class="live-note" hidden></p>
-    <script>${LIVE_JS}</script>
+    <script src="live.js" defer></script>
     <div class="fig-actions"><a class="btn btn-primary" href="#explore" data-fly="hot">Take me to a very active volcano</a><a class="btn btn-ghost" href="#explore">Explore by country</a><a class="btn btn-ghost" href="#quiz">Take the quiz</a><a class="btn btn-ghost" href="#download">Download the map</a></div>
   </header>
 </div>
@@ -364,6 +365,7 @@ async function main() {
   fs.writeFileSync(path.join(OUT, 'volcanoes.json'), JSON.stringify({ generated: PUBLISHED, items }));
   const parts = mapParts(d.items, st);
   if (process.argv.includes('--variants')) await renderVariants(parts, OUT);
+  fs.writeFileSync(path.join(OUT, 'live.js'), `// Written by scripts/viral/volcanoes/build.mjs (LIVE_JS).\n${LIVE_JS}\n`);
   fs.writeFileSync(path.join(OUT, 'index.html'), pageHtml(st, d.items, parts).html);
   if (process.argv.includes('--render')) {
     const png = path.join(OUT, `${SLUG}-map.png`);

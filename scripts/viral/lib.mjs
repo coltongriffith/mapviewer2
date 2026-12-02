@@ -56,6 +56,7 @@ export function copyMapAssets(outDir) {
     [nm('leaflet', 'dist', 'leaflet.css'), 'leaflet.css'],
     [nm('topojson-client', 'dist', 'topojson-client.min.js'), 'topojson-client.min.js'],
     [path.join(ROOT, 'scripts', 'viral', 'explorer.js'), 'explorer.js'],
+    [path.join(ROOT, 'scripts', 'viral', 'quiz.js'), 'quiz.js'],
   ];
   fs.mkdirSync(outDir, { recursive: true });
   for (const [from, to] of copies) fs.copyFileSync(from, path.join(outDir, to));
@@ -303,7 +304,7 @@ export function explorerHtml(config, intro) {
 
 // "Test yourself" quiz. questions: [{ q, options: [..], answer: index, why }], every answer
 // computed from the page's data. The question text is in the HTML (readable without JS);
-// a small inline script scores the clicks.
+// quiz.js (copied next to the page; the CSP allows no inline scripts) scores the clicks.
 export function quizHtml(questions, { title = 'Test yourself', intro = '' } = {}) {
   const cards = questions.map((x, n) => `<div class="qz-q" data-answer="${x.answer}">
       <p class="qz-n">Question ${n + 1} of ${questions.length}</p>
@@ -318,10 +319,7 @@ export function quizHtml(questions, { title = 'Test yourself', intro = '' } = {}
     ${cards}
     <div class="qz-score" aria-live="polite" hidden><b></b><span></span><button type="button" class="btn btn-primary" data-again>Play again</button></div>
   </div>
-  <script>(()=>{const z=document.currentScript.previousElementSibling,qs=[...z.querySelectorAll('.qz-q')],sc=z.querySelector('.qz-score');let right=0,done=0;
-const verdict=(r,n)=>r===n?'Perfect score.':r>=n-1?'Nearly perfect.':r>=n/2?'Not bad.':'Now you know.';
-qs.forEach(q=>{const a=+q.dataset.answer;q.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(q.classList.contains('done'))return;q.classList.add('done');const ok=+b.dataset.i===a;if(ok)right++;done++;b.classList.add(ok?'ok':'no');q.querySelectorAll('button')[a].classList.add('ok');q.querySelector('.qz-why').hidden=false;if(done===qs.length){sc.hidden=false;sc.querySelector('b').textContent=right+' / '+qs.length;sc.querySelector('span').textContent=verdict(right,qs.length);}}))});
-sc.querySelector('[data-again]').addEventListener('click',()=>{right=done=0;sc.hidden=true;qs.forEach(q=>{q.classList.remove('done');q.querySelector('.qz-why').hidden=true;q.querySelectorAll('button').forEach(b=>b.classList.remove('ok','no'))});qs[0].scrollIntoView({behavior:'smooth',block:'center'})});})();</script>
+  <script src="quiz.js" defer></script>
 </div></section>`;
 }
 

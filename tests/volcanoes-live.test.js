@@ -67,8 +67,10 @@ describe('weekly live.json refresh', () => {
     const live = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', 'volcanoes', 'live.json'), 'utf8'));
     expect(live.volcanoes.length).toBeGreaterThan(0);
     const html = fs.readFileSync(path.join(process.cwd(), 'public', 'volcanoes', 'index.html'), 'utf8');
-    expect(html).toContain("fetch('live.json')");
-    expect(html).toContain('Date.now()-Date.parse(d.fetched)<45*864e5');
+    const js = fs.readFileSync(path.join(process.cwd(), 'public', 'volcanoes', 'live.js'), 'utf8');
+    expect(html).toContain('<script src="live.js" defer></script>');
+    expect(js).toContain("fetch('live.json')");
+    expect(js).toContain('Date.now()-Date.parse(d.fetched)<45*864e5');
     expect(fs.existsSync(path.join(process.cwd(), 'api', 'volcanoes-live.js'))).toBe(false); // Hobby plan: 12 functions max
   });
 });
@@ -84,7 +86,7 @@ describe('live pins on the hero', () => {
       return [p.tx + p.k * l * (0.8707 - 0.131979 * f2 + f4 * (-0.013791 + f4 * (0.003971 * f2 - 0.001529 * f4))),
         p.ty - p.k * f * (1.007226 + f2 * (0.015085 + f4 * (-0.044475 + 0.028874 * f2 - 0.005916 * f4)))];
     };
-    expect(html).toContain('0.8707-0.131979*f2+f4*(-0.013791+f4*(0.003971*f2-0.001529*f4))');
+    expect(fs.readFileSync(path.join(process.cwd(), 'public', 'volcanoes', 'live.js'), 'utf8')).toContain('0.8707-0.131979*f2+f4*(-0.013791+f4*(0.003971*f2-0.001529*f4))');
     for (const [lo, la] of [[-155.3, 19.4], [15, 37.7], [-71.5, -36.9], [158.8, 53.3]]) {
       const [x, y] = ne(lo, la), [dx, dy] = d3([lo, la]);
       expect(Math.abs(x - dx)).toBeLessThan(0.01);
