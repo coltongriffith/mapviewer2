@@ -469,7 +469,6 @@ describe('structured data', () => {
       '/blog/how-to-search-manitoba-mining-claims/',
       '/blog/how-to-search-ontario-mining-claims/',
       '/blog/how-to-search-quebec-mining-claims/',
-      '/cueq-calculator/',
       '/drill-results-map/',
       '/mining-map-software/',
     ]);

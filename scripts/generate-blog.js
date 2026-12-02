@@ -405,7 +405,7 @@ ${body}
     <span class="site-footer-sep">·</span>
     <a href="/3d">3D Drill Figures</a>
     <span class="site-footer-sep">·</span>
-    <a href="/cueq-calculator/">CuEq Calculator</a>
+    <a href="/blog/copper-equivalent-cueq-formula-calculator/">CuEq Calculator</a>
     <span class="site-footer-sep">·</span>
     <a href="/teams/">For Teams</a>
   </div>
@@ -737,7 +737,7 @@ const SEARCH_BOX_CSS = `
 const SEARCH_BOX_MODES = ['company', 'number', 'area'];
 
 // CuEq / AuEq calculator (public/cueq-calculator/cueq.js; its arithmetic is shared/metalEq.js,
-// copied next to it by main()). Used by /cueq-calculator/ and the CuEq guide.
+// copied next to it by main()). Used by the CuEq guide; /cueq-calculator/ redirects there.
 const CALC_CSS = `
 .cq{background:#fff;border:1px solid #dde3e3;border-radius:14px;padding:18px 18px 14px;margin:0 0 26px;box-shadow:0 10px 28px -18px rgba(20,33,38,.25)}
 .cq h2{font-size:1.15rem;margin:0 0 12px}
@@ -839,6 +839,12 @@ function buildHowToPage(post, allPosts) {
       // Explainers (a formula, a method) are not procedures; they set howTo:false
       // so they carry Article markup only rather than a HowTo of their headings.
       post.faqSchema && post.faqs?.length && faqSchema(post.faqs),
+      // A guide with the working calculator on it is also the calculator's page.
+      post.calculator && {
+        '@type': 'WebApplication', name: 'CuEq Calculator', url: `${url}#calculator`, description: post.metaDescription || post.directAnswer,
+        applicationCategory: 'BusinessApplication', operatingSystem: 'Any, in a web browser',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      },
       post.howTo !== false && {
         '@type': 'HowTo',
         name: post.title,

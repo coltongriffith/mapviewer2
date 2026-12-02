@@ -1,4 +1,4 @@
-// /cueq-calculator/: the page calculator uses the 3D app's metal-equivalent arithmetic and
+// The CuEq guide's calculator (script in public/cueq-calculator/) uses the 3D app's metal-equivalent arithmetic and
 // reproduces the worked examples in the CuEq guide; a shared link restores the calculation.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
@@ -69,12 +69,15 @@ describe('CuEq calculator', () => {
     expect(batchCalc(base(), 'Hole\tZn_pct\nA\t1').errors[0]).toMatch(/No Cu, Au column/);
   });
 
-  it('is on the tool page and the CuEq guide', () => {
-    for (const p of ['cueq-calculator/index.html', 'blog/copper-equivalent-cueq-formula-calculator/index.html']) {
-      const html = fs.readFileSync(path.join(ROOT, 'public', p), 'utf8');
-      expect(html).toContain('data-cueq');
-      expect(html).toContain('<script type="module" src="/cueq-calculator/cueq.js"></script>');
-    }
-    expect(fs.readFileSync(path.join(ROOT, 'public', 'drill-results-map', 'index.html'), 'utf8')).toContain('href="/cueq-calculator/"');
+  it('lives on one page, the CuEq guide, and the old URL redirects there', () => {
+    const GUIDE = '/blog/copper-equivalent-cueq-formula-calculator/';
+    const html = fs.readFileSync(path.join(ROOT, 'public', GUIDE, 'index.html'), 'utf8');
+    expect(html).toContain('data-cueq');
+    expect(html).toContain('<script type="module" src="/cueq-calculator/cueq.js"></script>');
+    expect(html).toContain('"@type":"WebApplication"');
+    expect(fs.existsSync(path.join(ROOT, 'public', 'cueq-calculator', 'index.html'))).toBe(false);
+    const redirects = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).redirects;
+    expect(redirects.find((r) => r.source === '/cueq-calculator{/}?')).toMatchObject({ destination: GUIDE, permanent: true });
+    expect(fs.readFileSync(path.join(ROOT, 'public', 'drill-results-map', 'index.html'), 'utf8')).toContain(`href="${GUIDE}"`);
   });
 });
