@@ -46,6 +46,10 @@ async function start() {
     loadScript('leaflet.js'), loadScript('topojson-client.min.js'),
     fetch(cfg.data).then((r) => r.json()), fetch('countries-110m.json').then((r) => r.json()),
   ]);
+  // Live items (e.g. volcanoes erupting now) come from an API; the page may have started the
+  // request already (window.wmLive). Without it the map simply shows no live markers.
+  const live = cfg.liveUrl ? await (window.wmLive || fetch(cfg.liveUrl).then((r) => (r.ok ? r.json() : null))).catch(() => null) : null;
+  liveIds = live && !live.stale && live.volcanoes?.length ? new Set(live.volcanoes.map((v) => v.id)) : null;
   const extra = cfg.overlay ? await fetch(cfg.overlay.file).then((r) => r.json()).catch(() => null) : null;
   build(data.items, topo, extra);
 }
@@ -90,7 +94,7 @@ function build(items, topo, overlay) {
   const liveIcon = cfg.live ? L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 14], popupAnchor: [0, -12], html: '<div class="wm-live"><b></b><i></i><i></i><i></i></div>' }) : null;
   const markers = sorted.map((it) => {
     // "Live" items (e.g. volcanoes erupting now) get an animated DOM marker on top of the canvas dots.
-    const m = cfg.live && it.k === cfg.live.k
+    const m = isLive(it)
       ? L.marker([it.la, it.lo], { icon: liveIcon, title: `${it.n}: ${cfg.live.label}`, zIndexOffset: 1000, keyboard: false })
       : L.circleMarker([it.la, it.lo], { renderer, radius: rad(it), color: '#fff', weight: 1, fillColor: color[it.k], fillOpacity: 0.9 });
     m.bindPopup(() => popupHtml(it), { maxWidth: 300, autoPanPadding: [16, 16] });
@@ -203,7 +207,7 @@ function build(items, topo, overlay) {
 
   // "Take me to …" buttons: fly to a random live item and open it.
   flyTo = (k) => {
-    const pool = markers.filter(([it]) => it.k === k && shown[it.k]);
+    const pool = markers.filter(([it]) => (k === 'live' ? isLive(it) : it.k === k) && shown[it.k]);
     if (!pool.length) return;
     const [it, m] = pool[Math.floor(Math.random() * pool.length)];
     map.once('moveend', () => m.openPopup());
@@ -246,6 +250,9 @@ document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('clic
   if (built) setTimeout(() => root.querySelector('.tl-play')?.click(), 600); else pendingPlay = true;
 }));
 let flyTo = null;
+let liveIds = null;
+// An item is live if the live API lists it, or (without an API) if it is in cfg.live.k.
+const isLive = (it) => (liveIds ? liveIds.has(it.id) : Boolean(cfg.live?.k) && it.k === cfg.live.k);
 let pendingFly = null;
 document.querySelectorAll('[data-fly]').forEach((b) => b.addEventListener('click', () => {
   const k = b.dataset.fly;

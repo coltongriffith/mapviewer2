@@ -49,7 +49,7 @@ export function load() {
     if (Number(r.eruptions_since_1900) > 0) d.push(`Eruptions since 1900: ${r.eruptions_since_1900}`);
     if (r.elevation_m !== '') d.push(`Height: ${fmt(Number(r.elevation_m))} m${Number(r.elevation_m) < 0 ? ' (under the sea)' : ''}`);
     return {
-      k, n: r.name, la: Number(r.latitude), lo: Number(r.longitude),
+      id: Number(r.gvp_number), k, n: r.name, la: Number(r.latitude), lo: Number(r.longitude),
       l0: region(r.region), l1: r.country,
       t: tidyType(r.primary_type), s: CLASSES.find((c) => c.k === k).short, d, u: r.source_url,
       v: Number(r.eruptions_since_1900) || 0, last: y,
@@ -190,13 +190,24 @@ ${drawMap(proj, world, items)}
 }
 
 // ---------- page ----------
-// Animated pins on the most active volcanoes, laid over the static hero, at the same projected spots.
-function liveOverlay(items) {
+// Live "erupting now" pins over the static hero. Which volcanoes are erupting comes from
+// /api/volcanoes-live (Smithsonian GVP, cached 6 h), so the page never states a stale "now".
+// The browser places each pin with the hero's Natural Earth projection: scale, translate and
+// the cut-off line are written here; LIVE_JS holds the projection formula (same as d3-geo).
+export function heroProjectionParams() {
   const proj = heroProjection();
-  return items.filter((i) => i.k === 'hot').map((i) => [i, proj([i.lo, i.la])]).filter(([, p]) => p && p[1] < BAND - 40).map(([i, [x, y]]) => {
-    return `<span class="live-pin" style="left:${((x / W) * 100).toFixed(2)}%;top:${((y / H) * 100).toFixed(2)}%" title="${esc(i.n)}: ${i.v} eruptions since 1900"><i></i><i></i><i></i></span>`;
-  }).join('');
+  const [tx, ty] = proj.translate();
+  return { k: proj.scale(), tx, ty, w: W, h: H, yMax: BAND - 40 };
 }
+const LIVE_JS = `(()=>{const L=document.querySelector('.live-layer'),p=JSON.parse(L.dataset.proj),note=document.querySelector('.live-note');
+const ne=(lo,la)=>{const l=lo*Math.PI/180,f=la*Math.PI/180,f2=f*f,f4=f2*f2;return[p.tx+p.k*l*(0.8707-0.131979*f2+f4*(-0.013791+f4*(0.003971*f2-0.001529*f4))),p.ty-p.k*f*(1.007226+f2*(0.015085+f4*(-0.044475+0.028874*f2-0.005916*f4)))]};
+const esc=(t)=>String(t).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const day=(d)=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+window.wmLive=fetch('/api/volcanoes-live').then((r)=>r.ok?r.json():null).catch(()=>null);
+window.wmLive.then((d)=>{if(!d||d.stale||!d.volcanoes||!d.volcanoes.length)return;
+L.innerHTML=d.volcanoes.map((v)=>{const[x,y]=ne(v.lo,v.la);return y>p.yMax?'':'<span class="live-pin" style="left:'+(x/p.w*100).toFixed(2)+'%;top:'+(y/p.h*100).toFixed(2)+'%" title="'+esc(v.n)+': erupting"><i></i><i></i><i></i></span>'}).join('');
+note.innerHTML='<i></i><b>Erupting now: '+d.volcanoes.length+' volcanoes</b> in the latest Smithsonian reports (to '+day(d.through)+')';note.hidden=false;
+const fly=document.querySelector('[data-fly]');if(fly){fly.dataset.fly='live';fly.textContent='Take me to an erupting volcano';}});})();`;
 
 function pageHtml(st, items, parts) {
   const pct = (n) => Math.round((n / st.total) * 100);
@@ -263,7 +274,7 @@ function pageHtml(st, items, parts) {
     listPrompt: 'Pick a region to list its volcanoes', listSort: 'n',
     radius: { min: 5 }, sourceLabel: 'Smithsonian volcano page',
     credit: 'Volcanoes: Smithsonian GVP · Borders: Natural Earth',
-    live: { k: 'hot', label: 'One of the most active volcanoes' },
+    live: { label: 'Erupting now (latest Smithsonian reports)' }, liveUrl: '/api/volcanoes-live',
   };
   const cards = [
     { c: '#C81E1E', h: 'Where plates sink', n: sub, p: 'When one plate slides under another, rock melts and rises. This builds chains of tall, explosive volcanoes, like the Andes and Japan.' },
@@ -279,12 +290,14 @@ function pageHtml(st, items, parts) {
     <figure class="map live-hero"><picture>
       <source type="image/webp" srcset="${SLUG}-map-1200.webp 1200w, ${SLUG}-map.webp 2400w" sizes="(max-width: 1240px) 100vw, 1200px">
       <img src="${SLUG}-map.png" width="2400" height="1350" fetchpriority="high" decoding="async" alt="World map of ${fmt(st.total)} volcanoes coloured by when they last erupted: the ${st.hot} most active ringed in red, ${st.y2k} more erupted since 2000, ${st.c20} between 1900 and 1999, ${st.old} before 1900 and ${st.unk} with no known date. Most line the edge of the Pacific Ocean.">
-    </picture><div class="live-layer" aria-hidden="true">${liveOverlay(items)}</div></figure>
+    </picture><div class="live-layer" aria-hidden="true" data-proj='${JSON.stringify(heroProjectionParams())}'></div></figure>
+    <p class="live-note" hidden></p>
+    <script>${LIVE_JS}</script>
     <div class="fig-actions"><a class="btn btn-primary" href="#explore" data-fly="hot">Take me to a very active volcano</a><a class="btn btn-ghost" href="#explore">Explore by country</a><a class="btn btn-ghost" href="#quiz">Take the quiz</a><a class="btn btn-ghost" href="#download">Download the map</a></div>
   </header>
 </div>
 <section class="intro"><div class="wrap narrow">
-  <p>A volcano is an opening in the ground where melted rock, gas and ash come out. This map shows every volcano known to have erupted in the last 12,000 years, coloured by when it last erupted. Most of them line the edges of the Earth's tectonic plates.</p>
+  <p>A volcano is an opening in the ground where melted rock, gas and ash come out. This map shows every volcano known to have erupted in the last 12,000 years, coloured by when it last erupted. Most of them line the edges of the Earth's tectonic plates. The glowing pins update on their own from the Smithsonian's eruption reports, so they always show the volcanoes erupting in the latest reports.</p>
 </div></section>
 <section><div class="wrap">
   <h2>Why volcanoes are where they are</h2>
@@ -322,6 +335,9 @@ ${sourcesHtml(SOURCES)}`;
   const extraCss = DOWNLOAD_CSS + QUIZ_CSS + `
 .live-hero{position:relative}
 .live-layer{position:absolute;inset:0;pointer-events:none}
+.live-note{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 0;font-size:15px;color:var(--ink2)}
+.live-note i{width:10px;height:10px;border-radius:50%;background:#C81E1E;box-shadow:0 0 0 0 rgba(200,30,30,.5);animation:pulse 1.8s ease-out infinite}
+.live-note b{color:var(--navy)}
 .live-pin{position:absolute;width:0;height:0}
 .live-pin i{position:absolute;left:-7px;top:-14px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#ffd7a8 0,#f2711c 55%,rgba(242,113,28,0) 72%);opacity:0;animation:puff 2.4s ease-out infinite}
 .live-pin i:nth-child(2){animation-delay:.8s}.live-pin i:nth-child(3){animation-delay:1.6s}
