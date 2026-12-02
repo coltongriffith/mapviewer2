@@ -145,6 +145,7 @@ jobs:
             public/sitemap-companies.xml
             data/pseo/queue.csv
             data/pseo/publish_batch.txt
+            data/pseo/snapshots.json
           labels: |
             pseo
             pseo-daily

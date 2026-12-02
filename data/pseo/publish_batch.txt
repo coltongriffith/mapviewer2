@@ -1,3 +1,5 @@
+# Tickers with a live /companies/ page. The monthly refresh (pseo-generate.yml) rebuilds exactly these;
+# new companies join through the daily queue (data/pseo/queue.csv -> 09_daily_queue.mjs batch-add), never here by hand.
 # Batch 1 — first 40 strongest BC-cluster candidates from the top-100 list
 # (see data/pseo/manual/company_notes.md). AMK, CUU, LBC pulled pending
 # ownership review — their own notes flag JV/alias uncertainty.
@@ -8,21 +10,17 @@ GOT.V
 TUD.V
 ESK.V
 DV.V
-KFR.V
 BBB.V
 GSTM.V
 TUO.V
-SVG.V
 DEC.V
 SCOT.V
-JUGR.V
 MTS.V
 SKP.V
 ENDR.CN
 COCO.V
 AHR.V
 KDK.V
-NCX.V
 SURG.V
 PEX.V
 AWX.V
@@ -31,8 +29,6 @@ EPL.V
 TRO.V
 GLDC.V
 PEMC.V
-GIT.V
-SPMT.CN
 AUEN.V
 TBK.V
 FYL.V
@@ -45,39 +41,7 @@ GSPR.V
 # at auto-accept score (>=92) in the last run. Excludes AMK/CUU/LBC
 # (JV/alias review pending). Scan for recent M&A before trusting — the
 # pipeline can't detect acquisitions (cf. MTB).
-AFF.V
-AMX.V
-BEX.V
-BMV.V
-CASA.V
-CASC.CN
-CNC.V
-CONE.V
-DCOP.V
-DLP.V
-DLTA.V
-DRY.V
 EGM.V
-EVNI.V
-FEX.V
-FG.V
-GFG.V
-GMR.CN
-GRDM.V
-GSH.V
-IZN.V
-LME.V
-MEK.V
-MLM.CN
-NBRK.CN
-NIM.V
-NOB.V
 OMM.V
-PPP.V
-PX.V
-QZM.V
-RKR.V
 TWR.V
-WRLG.V
 XIM.V
-XTM.V
