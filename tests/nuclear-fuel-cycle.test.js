@@ -74,12 +74,12 @@ describe('nuclear fuel cycle page', () => {
     for (const n of ['1,029', '594', '440', '78', '170', '739', '76', '44']) expect(html).toContain(`<b>${n}</b>`);
   });
 
-  it('carries Article and FAQPage schema with six questions', () => {
+  it('carries Article and FAQPage schema with seven questions (the last is about downloads)', () => {
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     const types = ld['@graph'].map((n) => n['@type']);
     expect(types).toEqual(expect.arrayContaining(['Article', 'FAQPage']));
     const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
-    expect(faq).toHaveLength(6);
+    expect(faq).toHaveLength(7);
     // The markup is a copy of the visible FAQ, word for word.
     const unesc = (t) => t.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
     const section = html.slice(html.indexOf('<section class="faq">'), html.indexOf('</section>', html.indexOf('<section class="faq">')));

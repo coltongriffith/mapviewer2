@@ -228,7 +228,7 @@ ${seriesHtml(slug)}
 }
 
 // Article + FAQPage + BreadcrumbList for a series page.
-export function seriesSchema({ slug, title, description, faq, about, published, crumb }) {
+export function seriesSchema({ slug, title, description, faq, about, published, crumb, images = [] }) {
   const url = `${SITE}/${slug}/`;
   return {
     '@context': 'https://schema.org',
@@ -246,6 +246,7 @@ export function seriesSchema({ slug, title, description, faq, about, published, 
         { '@type': 'ListItem', position: 1, name: 'Home', item: SITE },
         { '@type': 'ListItem', position: 2, name: crumb, item: url },
       ] },
+      ...images,
     ],
   };
 }
@@ -295,3 +296,44 @@ export function explorerHtml(config, intro) {
   <script type="application/json" id="wm-config">${JSON.stringify(config)}</script>
 </div></section>`;
 }
+
+// "Test yourself" quiz. questions: [{ q, options: [..], answer: index, why }], every answer
+// computed from the page's data. The question text is in the HTML (readable without JS);
+// a small inline script scores the clicks.
+export function quizHtml(questions, { title = 'Test yourself', intro = '' } = {}) {
+  const cards = questions.map((x, n) => `<div class="qz-q" data-answer="${x.answer}">
+      <p class="qz-n">Question ${n + 1} of ${questions.length}</p>
+      <h3>${esc(x.q)}</h3>
+      <div class="qz-opts">${x.options.map((o, i) => `<button type="button" data-i="${i}">${esc(o)}</button>`).join('')}</div>
+      <p class="qz-why" hidden>${esc(x.why)}</p>
+    </div>`).join('\n    ');
+  return `<section id="quiz"><div class="wrap narrow">
+  <h2>${esc(title)}</h2>
+  ${intro ? `<p class="qz-intro">${esc(intro)}</p>` : ''}
+  <div class="qz" data-quiz>
+    ${cards}
+    <div class="qz-score" aria-live="polite" hidden><b></b><span></span><button type="button" class="btn btn-primary" data-again>Play again</button></div>
+  </div>
+  <script>(()=>{const z=document.currentScript.previousElementSibling,qs=[...z.querySelectorAll('.qz-q')],sc=z.querySelector('.qz-score');let right=0,done=0;
+const verdict=(r,n)=>r===n?'Perfect score.':r>=n-1?'Nearly perfect.':r>=n/2?'Not bad.':'Now you know.';
+qs.forEach(q=>{const a=+q.dataset.answer;q.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(q.classList.contains('done'))return;q.classList.add('done');const ok=+b.dataset.i===a;if(ok)right++;done++;b.classList.add(ok?'ok':'no');q.querySelectorAll('button')[a].classList.add('ok');q.querySelector('.qz-why').hidden=false;if(done===qs.length){sc.hidden=false;sc.querySelector('b').textContent=right+' / '+qs.length;sc.querySelector('span').textContent=verdict(right,qs.length);}}))});
+sc.querySelector('[data-again]').addEventListener('click',()=>{right=done=0;sc.hidden=true;qs.forEach(q=>{q.classList.remove('done');q.querySelector('.qz-why').hidden=true;q.querySelectorAll('button').forEach(b=>b.classList.remove('ok','no'))});qs[0].scrollIntoView({behavior:'smooth',block:'center'})});})();</script>
+</div></section>`;
+}
+
+export const QUIZ_CSS = `.qz-intro{color:var(--ink2);margin-bottom:18px}
+.qz{display:grid;gap:14px}
+.qz-q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.qz-n{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.qz-q h3{font-size:19px;line-height:1.35;margin-bottom:12px}
+.qz-opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.qz-opts button{font:600 15px Inter,system-ui,sans-serif;text-align:left;padding:11px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--navy);cursor:pointer;transition:border-color .15s,background .15s}
+.qz-opts button:hover{border-color:var(--navy)}
+.qz-q.done button{cursor:default}
+.qz-opts button.ok{background:#E6F6EC;border-color:#2F9E44}
+.qz-opts button.no{background:#FDECEC;border-color:#E03131}
+.qz-why{margin-top:12px;color:var(--ink2);font-size:15px}
+.qz-score{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--navy);color:#fff;border-radius:14px;padding:18px 22px}
+.qz-score b{font-size:30px}.qz-score span{flex:1}
+.qz-score .btn{background:#fff;color:var(--navy);border-color:#fff}
+@media(max-width:560px){.qz-opts{grid-template-columns:1fr}}`;

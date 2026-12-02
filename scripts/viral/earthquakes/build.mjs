@@ -4,6 +4,7 @@
 //
 //   node scripts/viral/earthquakes/build.mjs            # data + page
 //   node scripts/viral/earthquakes/build.mjs --render   # also the 2400x1350 hero image
+//   node scripts/viral/earthquakes/build.mjs --variants # also the download versions (variants.mjs)
 //
 // Every number on the page is computed here from data/earthquakes/*.
 
@@ -12,8 +13,9 @@ import path from 'node:path';
 import { geoNaturalEarth1, geoPath, geoGraticule10, geoContains, geoBounds } from 'd3-geo';
 import {
   ROOT, parseCsv, esc, fmt, worldGeo, copyMapAssets, renderPng, pageShell, seriesSchema,
-  faqHtml, glossaryHtml, sourcesHtml, explorerHtml,
+  faqHtml, glossaryHtml, sourcesHtml, explorerHtml, quizHtml, QUIZ_CSS,
 } from '../lib.mjs';
+import { renderVariants, downloadsHtml, downloadFaq, downloadSchema, DOWNLOAD_CSS } from '../variants.mjs';
 
 const SLUG = 'earthquakes';
 const OUT = path.join(ROOT, 'public', SLUG);
@@ -102,9 +104,9 @@ function heroProjection(world) {
   return proj;
 }
 
-function heroHtml(items, st, plates) {
-  const world = worldGeo({ keepAntarctica: true });
-  const proj = heroProjection(world);
+// The map itself (graticule, land, plate edges, quakes, labels for the four biggest),
+// shared by the hero and the download versions.
+function drawMap(proj, world, items, st, plates) {
   const gp = geoPath(proj);
   const land = world.features.map((f) => `<path d="${gp(f)}"/>`).join('');
   const plateD = plates.features.map((f) => gp(f)).join('');
@@ -121,7 +123,44 @@ function heroHtml(items, st, plates) {
   };
   const [chile, alaska, sumatra, tohoku] = [st.biggest[0], st.biggest[1], st.biggest[2], st.biggest[3]];
   const tags = [tag(chile, -30, 8, 'end'), tag(alaska, -30, -18, 'end'), tag(sumatra, -30, 34, 'end'), tag(tohoku, 30, 10)].join('');
-  const legend = CLASSES.map((c) => `<div class="row"><svg width="40" height="34" viewBox="-20 -17 40 34"><circle r="${c.k === 'm8' ? 15 : c.k === 'm7' ? 9 : 5}" fill="${c.color}" fill-opacity="${c.k === 'm6' ? 0.6 : 0.85}" stroke="#fff" stroke-width="1.4"/></svg><span>${esc(c.label)}</span><b>${fmt(c.k === 'm8' ? st.m8 : c.k === 'm7' ? st.m7only : st.m6only)}</b></div>`).join('')
+  return `<path class="grat" d="${gp(geoGraticule10())}"/>
+<g class="land">${land}</g>
+<path class="plates" d="${plateD}"/>
+${dots}
+${tags}`;
+}
+
+const legendIcon = (c) => `<svg width="40" height="34" viewBox="-20 -17 40 34"><circle r="${c.k === 'm8' ? 15 : c.k === 'm7' ? 9 : 5}" fill="${c.color}" fill-opacity="${c.k === 'm6' ? 0.6 : 0.85}" stroke="#fff" stroke-width="1.4"/></svg>`;
+const PLATE_ICON = '<svg width="40" height="34" viewBox="0 0 40 34"><path d="M2 17H38" stroke="#7A4E9E" stroke-width="3" stroke-dasharray="7 5"/></svg>';
+const CREDIT = 'Sources: USGS ComCat earthquake catalog (to 30 Nov 2026). Plate boundaries: Bird (2003), via Ahlenius/Nordpil, ODC-By. Borders: Natural Earth.';
+
+// Everything the download versions need (scripts/viral/variants.mjs).
+export function mapParts(items, st, plates) {
+  const world = worldGeo({ keepAntarctica: true });
+  const proj = geoNaturalEarth1().fitWidth(2060, world);
+  const [, yTop] = proj([0, 84]);
+  const [tx, ty] = proj.translate();
+  proj.translate([tx, ty - yTop + 30]);
+  const h = Math.round(proj([0, -72])[1]);
+  proj.clipExtent([[0, 0], [2060, h]]);
+  return {
+    slug: SLUG, key: 'world-earthquake-map', subject: 'world earthquake map', accent: ACCENT,
+    title: 'Every Big Earthquake Since 1900', sub: `${fmt(st.total)} earthquakes of magnitude 6 or more, 1900 to 2026`,
+    map: { markup: drawMap(proj, world, items, st, plates), w: 2060, h },
+    mapCss: `.land path{fill:var(--land);stroke:var(--land-line);stroke-width:1}
+.grat{fill:none;stroke:var(--grat);stroke-width:1}
+.plates{fill:none;stroke:#7A4E9E;stroke-width:2.2;stroke-dasharray:9 6;opacity:.6}
+.tag{font:800 24px Inter;fill:var(--text);paint-order:stroke;stroke:var(--halo);stroke-width:7px}`,
+    legend: [...CLASSES.map((c) => ({ icon: legendIcon(c), label: c.label })), { icon: PLATE_ICON, label: 'Edge of a tectonic plate' }],
+    credit: CREDIT,
+  };
+}
+
+function heroHtml(items, st, plates) {
+  const world = worldGeo({ keepAntarctica: true });
+  const proj = heroProjection(world);
+  const [chile] = st.biggest;
+  const legend = CLASSES.map((c) => `<div class="row">${legendIcon(c)}<span>${esc(c.label)}</span><b>${fmt(c.k === 'm8' ? st.m8 : c.k === 'm7' ? st.m7only : st.m6only)}</b></div>`).join('')
     + '<div class="row"><svg width="40" height="34" viewBox="0 0 40 34"><path d="M2 17H38" stroke="#7A4E9E" stroke-width="3" stroke-dasharray="7 5"/></svg><span>Edge of a tectonic plate</span><b></b></div>';
   return `<!doctype html><html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -150,11 +189,7 @@ h1{font:800 54px/1.02 Inter;white-space:nowrap;letter-spacing:-.025em;margin-bot
 .src{position:absolute;left:56px;bottom:12px;font:500 14px Inter;color:#7D8AA0}
 </style></head><body>
 <svg class="map" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-<path class="grat" d="${gp(geoGraticule10())}"/>
-<g class="land">${land}</g>
-<path class="plates" d="${plateD}"/>
-${dots}
-${tags}
+${drawMap(proj, world, items, st, plates)}
 </svg>
 <div class="band">
   <div>
@@ -167,12 +202,12 @@ ${tags}
   <div class="fact"><div class="k">The biggest</div><p>Chile, 1960: magnitude ${chile.v.toFixed(1)}, the largest earthquake ever recorded</p><small>Almost every big earthquake happens along the edge of a tectonic plate.</small></div>
 </div>
 <div class="brand"><i></i>EXPLORATIONMAPS<span>explorationmaps.com</span></div>
-<div class="src">Sources: USGS ComCat earthquake catalog (to 30 Nov 2026). Plate boundaries: Bird (2003), via Ahlenius/Nordpil, ODC-By. Borders: Natural Earth.</div>
+<div class="src">${CREDIT}</div>
 </body></html>`;
 }
 
 // ---------- page ----------
-function pageHtml(st) {
+function pageHtml(st, parts) {
   const [a1, a2, a3] = st.areas;
   const top = st.biggest[0];
   const dl = st.deadliest[0];
@@ -192,6 +227,7 @@ function pageHtml(st) {
       `In NOAA's records of the earthquakes on this map, the deadliest was in ${dl.place.replace(/^\d{4}\s+/, '').replace(/ Earthquake.*$/, '')} in ${year(dl)}, with about ${fmt(dl.deaths)} deaths.`],
     ['Can scientists predict earthquakes?',
       'No. Scientists can say which places are likely to have big earthquakes over many years, but nobody can predict the exact day, place and size of one. That is why buildings in earthquake zones are made to bend and not break.'],
+    downloadFaq(parts),
   ];
   const GLOSSARY = [
     ['Earthquake', 'Shaking of the ground when rocks under the surface suddenly slip past each other.'],
@@ -210,6 +246,22 @@ function pageHtml(st) {
     ['Bird, P. (2003), An updated digital model of plate boundaries, G3 4(3)', 'https://doi.org/10.1029/2001GC000252'],
     ['Plate boundaries GeoJSON by Hugo Ahlenius, Nordpil (ODC-By 1.0)', 'https://github.com/fraxen/tectonicplates'],
     ['Natural Earth (country borders)', 'https://www.naturalearthdata.com/'],
+  ];
+  // Quiz: every answer comes from the data above (or the energy rule in the glossary).
+  // put() places the right answer at a fixed slot so the order is stable between builds.
+  const put = (right, wrong, slot) => { const o = [...wrong]; o.splice(slot, 0, right); return { options: o, answer: slot }; };
+  const place = (i) => i.place.replace(/^(The )?\d{4}\s+/, '').replace(/ Earthquake.*$/, '').replace(/^\d+ km \w+ of /, '');
+  const QUIZ = [
+    { q: 'Which was the biggest earthquake ever recorded?', ...put(`Chile, ${year(top)}`, [`Japan, ${year(st.biggest[3])}`, `Alaska, ${year(st.biggest[1])}`, `Sumatra, ${year(st.biggest[2])}`], 2),
+      why: `Chile, ${year(top)}, at magnitude ${top.v.toFixed(1)}. Alaska ${year(st.biggest[1])} was ${st.biggest[1].v.toFixed(1)}, Sumatra ${year(st.biggest[2])} ${st.biggest[2].v.toFixed(1)} and Japan ${year(st.biggest[3])} ${st.biggest[3].v.toFixed(1)}.` },
+    { q: 'About how many magnitude 6+ earthquakes happen in a year?', ...put(`About ${st.perYear}`, ['About 15', `About ${fmt(st.perYear * 10)}`, `About ${fmt(st.perYear * 4)}`], 1),
+      why: `About ${st.perYear} a year since 1990, and about ${st.perYearM7} of them are magnitude 7 or more.` },
+    { q: 'Which country has had the most magnitude 6+ earthquakes since 1900?', ...put(a1[0], [a3[0], st.areas[3][0], a2[0]], 0),
+      why: `${a1[0]} with ${fmt(a1[1])}, then ${a2[0]} (${fmt(a2[1])}) and ${a3[0]} (${fmt(a3[1])}). Offshore quakes count for the nearest country.` },
+    { q: 'How much more energy does a magnitude 7 release than a magnitude 6?', ...put('About 32 times', ['Twice as much', 'About 10 times', 'About 100 times'], 3),
+      why: 'Each whole step up the scale is about 32 times more energy, so two steps is about 1,000 times.' },
+    { q: 'How many earthquakes of magnitude 9 or more have there been since 1900?', ...put(String(st.m9), [String(st.m9 + 12), String(st.m9 * 6), '1'], 0),
+      why: `${st.m9}: ${st.m9list.map((i) => `${place(i)} ${year(i)}`).join(', ')}. All happened where one plate slides under another.` },
   ];
   const config = {
     data: 'earthquakes.json', antarctica: true, world: [[-60, -170], [72, 180]],
@@ -238,7 +290,7 @@ function pageHtml(st) {
       <source type="image/webp" srcset="${SLUG}-map-1200.webp 1200w, ${SLUG}-map.webp 2400w" sizes="(max-width: 1240px) 100vw, 1200px">
       <img src="${SLUG}-map.png" width="2400" height="1350" fetchpriority="high" decoding="async" alt="World map of ${fmt(st.total)} earthquakes of magnitude 6 or more since 1900, sized by magnitude, with tectonic plate edges. They line the plate edges, especially around the Pacific.">
     </picture></figure>
-    <div class="fig-actions"><a class="btn btn-primary" href="#explore" data-play>▶ Watch 1900 to 2026</a><a class="btn btn-ghost" href="#explore">Explore by country</a></div>
+    <div class="fig-actions"><a class="btn btn-primary" href="#explore" data-play>▶ Watch 1900 to 2026</a><a class="btn btn-ghost" href="#explore">Explore by country</a><a class="btn btn-ghost" href="#quiz">Take the quiz</a><a class="btn btn-ghost" href="#download">Download the map</a></div>
   </header>
 </div>
 <section class="intro"><div class="wrap narrow">
@@ -271,11 +323,13 @@ ${explorerHtml(config, 'Press play to watch a century of big earthquakes appear,
     <small>${esc(st.m9list.map((i) => `${i.place.replace(/^(The )?\d{4}\s+/, '').replace(/ Earthquake.*$/, '').replace(/^\d+ km \w+ of /, '')} ${year(i)}`).join(' · '))}</small>
   </aside>
 </div></section>
+${quizHtml(QUIZ, { title: 'Earthquake quiz: test yourself', intro: 'Five questions, all answered by the map. Tap an answer to see if you are right.' })}
+${downloadsHtml(parts, OUT)}
 ${faqHtml(FAQ)}
 ${glossaryHtml(GLOSSARY)}
 ${sourcesHtml(SOURCES)}`;
-  const extraCss = '';
-  const schema = seriesSchema({ slug: SLUG, title, description, faq: FAQ, about: ['Earthquakes', 'Seismology', 'Plate tectonics', 'Ring of Fire'], published: PUBLISHED, crumb: 'Earthquake map' });
+  const extraCss = DOWNLOAD_CSS + QUIZ_CSS;
+  const schema = seriesSchema({ slug: SLUG, title, description, faq: FAQ, about: ['Earthquakes', 'Seismology', 'Plate tectonics', 'Ring of Fire'], published: PUBLISHED, crumb: 'Earthquake map', images: downloadSchema(parts, OUT) });
   return { html: pageShell({ slug: SLUG, title, description, accent: ACCENT, ogAlt: 'World map of every magnitude 6+ earthquake since 1900', schema, body, extraCss, published: 'December 2026' }), FAQ };
 }
 
@@ -288,9 +342,11 @@ async function main() {
   // Compact for the browser: the event URL is rebuilt from cfg.urlPrefix, the type from the class.
   const items = d.items.map(({ deaths, place, time, t, s: _s, u, ...i }) => ({ ...i, u: u.replace('https://earthquake.usgs.gov/earthquakes/eventpage/', ''), la: Math.round(i.la * 100) / 100, lo: Math.round(i.lo * 100) / 100 }));
   fs.writeFileSync(path.join(OUT, 'earthquakes.json'), JSON.stringify({ generated: PUBLISHED, items }));
-  fs.writeFileSync(path.join(OUT, 'index.html'), pageHtml(st).html);
+  const plates = JSON.parse(fs.readFileSync(path.join(DATA, 'plate-boundaries.geojson'), 'utf8'));
+  const parts = mapParts(d.items, st, plates);
+  if (process.argv.includes('--variants')) await renderVariants(parts, OUT);
+  fs.writeFileSync(path.join(OUT, 'index.html'), pageHtml(st, parts).html);
   if (process.argv.includes('--render')) {
-    const plates = JSON.parse(fs.readFileSync(path.join(DATA, 'plate-boundaries.geojson'), 'utf8'));
     const png = path.join(OUT, `${SLUG}-map.png`);
     await renderPng(heroHtml(d.items, st, plates), png, W, H);
     console.log('wrote', png);

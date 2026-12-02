@@ -25,6 +25,67 @@ const NAVY = '#0F2040', AMBER = '#D97706', OCEAN = '#DBE6EE', LAND = '#FFFFFF', 
 const fmt = (n) => n.toLocaleString('en');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+const R = 12;
+const color = Object.fromEntries(STAGES.map((s) => [s.k, s.color]));
+const icon = (k, x, y, r) => {
+  const sc = (r * 1.62) / 24;
+  return `<g transform="translate(${(x - 12 * sc).toFixed(1)} ${(y - 12 * sc).toFixed(1)}) scale(${sc.toFixed(3)})" fill="${color[k]}" color="${color[k]}">${ICON_PATHS[k]}</g>`;
+};
+const disc = (k, size) => `<svg width="${size}" height="${size}" viewBox="-14 -14 28 28"><circle r="${R}" fill="#fff" stroke="${color[k]}" stroke-width="2.6"/>${icon(k, 0, 0, R)}</svg>`;
+
+// The map itself (graticule, land, geography labels, stage markers), shared by the hero
+// and the download versions.
+function drawMap(proj, world, b, { pacific = [165, 14], africa = [18, 14] } = {}) {
+  const gp = geoPath(proj);
+  const land = world.features.map((f) => `<path d="${gp(f)}"/>`).join('');
+  const grat = gp(geoGraticule10());
+
+  // Markers: reactors (most) first, then midstream, waste, mines; within each, north to south
+  // so southern discs overlap the ones above them.
+  const order = { r: 0, e: 1, w: 2, m: 3 };
+  const pts = b.sites.map((s) => ({ s, p: proj([s.lo, s.la]) })).filter((x) => x.p)
+    .sort((a, c) => order[a.s.k] - order[c.s.k] || a.p[1] - c.p[1]);
+  const markers = pts.map(({ s, p: [x, y] }) => `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${R}" fill="#fff" stroke="${color[s.k]}" stroke-width="2.6"/>${icon(s.k, x, y, R)}</g>`).join('');
+
+  // Geography labels (tier 3): continents in spaced caps, oceans in italics.
+  const geoLabel = (name, lon, lat, cls) => { const [x, y] = proj([lon, lat]); return `<text class="${cls}" x="${x.toFixed(0)}" y="${y.toFixed(0)}">${esc(name)}</text>`; };
+  const geoLabels = [
+    geoLabel('NORTH AMERICA', -96, 71, 'cont'), geoLabel('SOUTH AMERICA', -60, -8, 'cont'), geoLabel('EUROPE', 8, 66, 'cont'),
+    geoLabel('AFRICA', africa[0], africa[1], 'cont'), geoLabel('ASIA', 100, 62, 'cont'), geoLabel('AUSTRALIA', 128, -20, 'cont'),
+    geoLabel('Atlantic Ocean', -40, 28, 'sea'), geoLabel('Indian Ocean', 78, -26, 'sea'),
+    geoLabel('Arctic Ocean', -20, 80, 'sea'), geoLabel('Pacific Ocean', pacific[0], pacific[1], 'sea'), geoLabel('Pacific Ocean', -105, -22, 'sea'),
+  ].join('');
+  return `<path class="grat" d="${grat}"/>
+<g class="land">${land}</g>
+${geoLabels}
+${markers}`;
+}
+
+const CREDIT = 'Sources: IAEA PRIS, World Nuclear Association, USGS, US EIA, CNSC, national waste agencies, Wikidata, Natural Earth';
+
+// Everything the download versions need (scripts/viral/variants.mjs).
+export function mapParts() {
+  const b = buildSites();
+  const st = stats(b);
+  const world = worldGeo();
+  const proj = geoNaturalEarth1().fitWidth(2060, world);
+  const [, yNorth] = proj([0, 84]);
+  const [tx, ty] = proj.translate();
+  proj.translate([tx, ty - yNorth + 30]);
+  const h = Math.ceil(geoPath(proj).bounds(world)[1][1]) + 16;
+  return {
+    slug: 'nuclear-fuel-cycle', key: 'world-nuclear-fuel-cycle-map', subject: 'nuclear fuel cycle world map', accent: AMBER,
+    title: 'The Nuclear Fuel Cycle', sub: 'Every uranium mine, reactor, enrichment plant and waste site on one map',
+    map: { markup: drawMap(proj, world, b, { pacific: [150, 12], africa: [20, 6] }), w: 2060, h },
+    mapCss: `.land path{fill:var(--land);stroke:var(--land-line);stroke-width:1.1;stroke-linejoin:round}
+.grat{fill:none;stroke:var(--grat);stroke-width:1}
+.cont{font:600 22px Inter;letter-spacing:.32em;fill:var(--ink);fill-opacity:.65;text-anchor:middle}
+.sea{font:italic 400 24px Inter;fill:var(--ink);fill-opacity:.75;text-anchor:middle;letter-spacing:.04em}`,
+    legend: STAGES.map((s) => ({ icon: disc(s.k, 34), label: s.label })),
+    credit: CREDIT,
+  };
+}
+
 export function renderSvg() {
   const b = buildSites();
   const st = stats(b);
@@ -37,31 +98,7 @@ export function renderSvg() {
   const [, yNorth] = proj([0, 84]);
   const [tx, ty] = proj.translate();
   proj.translate([tx + OFF_X, ty - yNorth + TOP]);
-  const gp = geoPath(proj);
-  const land = world.features.map((f) => `<path d="${gp(f)}"/>`).join('');
-  const grat = gp(geoGraticule10());
-
-  // Markers: reactors (most) first, then midstream, waste, mines; within each, north to south
-  // so southern discs overlap the ones above them.
-  const R = 12;
-  const order = { r: 0, e: 1, w: 2, m: 3 };
-  const pts = b.sites.map((s) => ({ s, p: proj([s.lo, s.la]) })).filter((x) => x.p)
-    .sort((a, c) => order[a.s.k] - order[c.s.k] || a.p[1] - c.p[1]);
-  const color = Object.fromEntries(STAGES.map((s) => [s.k, s.color]));
-  const icon = (k, x, y, r) => {
-    const sc = (r * 1.62) / 24;
-    return `<g transform="translate(${(x - 12 * sc).toFixed(1)} ${(y - 12 * sc).toFixed(1)}) scale(${sc.toFixed(3)})" fill="${color[k]}" color="${color[k]}">${ICON_PATHS[k]}</g>`;
-  };
-  const markers = pts.map(({ s, p: [x, y] }) => `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${R}" fill="#fff" stroke="${color[s.k]}" stroke-width="2.6"/>${icon(s.k, x, y, R)}</g>`).join('');
-
-  // Geography labels (tier 3): continents in spaced caps, oceans in italics.
-  const geoLabel = (name, lon, lat, cls) => { const [x, y] = proj([lon, lat]); return `<text class="${cls}" x="${x.toFixed(0)}" y="${y.toFixed(0)}">${esc(name)}</text>`; };
-  const geoLabels = [
-    geoLabel('NORTH AMERICA', -96, 71, 'cont'), geoLabel('SOUTH AMERICA', -60, -8, 'cont'), geoLabel('EUROPE', 8, 66, 'cont'),
-    geoLabel('AFRICA', 18, 14, 'cont'), geoLabel('ASIA', 100, 62, 'cont'), geoLabel('AUSTRALIA', 128, -20, 'cont'),
-    geoLabel('Atlantic Ocean', -40, 28, 'sea'), geoLabel('Indian Ocean', 78, -26, 'sea'),
-    geoLabel('Arctic Ocean', -20, 80, 'sea'), geoLabel('Pacific Ocean', 165, 14, 'sea'), geoLabel('Pacific Ocean', -105, -22, 'sea'),
-  ].join('');
+  const mapMarkup = drawMap(proj, world, b);
 
   // Scale at the equator for this projection.
   const [ex0] = proj([0, 0]); const [ex1] = proj([2000 / 111.32, 0]);
@@ -70,7 +107,6 @@ export function renderSvg() {
   const legendRows = [
     ['m', 'Uranium mines', st.m], ['e', 'Enrichment, conversion and mills', st.e], ['r', 'Nuclear reactors', st.r], ['w', 'Waste sites', st.w],
   ];
-  const disc = (k, size) => `<svg width="${size}" height="${size}" viewBox="-14 -14 28 28"><circle r="${R}" fill="#fff" stroke="${color[k]}" stroke-width="2.6"/>${icon(k, 0, 0, R)}</svg>`;
 
 
   return `<!doctype html><html><head><meta charset="utf-8">
@@ -114,10 +150,7 @@ h1{font:800 58px/1.04 Inter;letter-spacing:-.02em;margin-bottom:16px}
 .src{position:absolute;left:44px;right:44px;bottom:12px;font:500 14px Inter;color:#7D8AA0;text-align:center}
 </style></head><body>
 <svg class="map" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
-<path class="grat" d="${grat}"/>
-<g class="land">${land}</g>
-${geoLabels}
-${markers}
+${mapMarkup}
 </svg>
 <div class="card title">
   <div class="kick">Explorationmaps · World map</div>
@@ -139,7 +172,7 @@ ${markers}
   <div class="sb"><div class="bar"><i></i><i></i><i></i><i></i></div><div class="lbl"><span>0</span><span>1,000</span><span>2,000 km</span></div><div class="datum">At the equator · WGS 84</div></div>
   <div class="north"><svg width="30" height="40" viewBox="0 0 30 40"><path d="M15 2 27 38 15 30 3 38Z" fill="${NAVY}"/></svg>N</div>
 </div>
-<div class="src">Sources: IAEA PRIS, World Nuclear Association, USGS, US EIA, CNSC, national waste agencies, Wikidata, Natural Earth</div>
+<div class="src">${CREDIT}</div>
 </body></html>`;
 }
 

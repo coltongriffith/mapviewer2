@@ -4,6 +4,7 @@
 //
 //   node scripts/viral/copper/build.mjs            # data + page
 //   node scripts/viral/copper/build.mjs --render   # also the 2400x1350 hero image
+//   node scripts/viral/copper/build.mjs --variants # also the download versions (variants.mjs)
 //
 // "Copper in the deposit" is ore tonnage x copper grade from the same database; the
 // basis (resource or reserve, year) varies by deposit, so it is shown per deposit and
@@ -14,8 +15,9 @@ import path from 'node:path';
 import { geoNaturalEarth1, geoPath, geoGraticule10 } from 'd3-geo';
 import {
   ROOT, parseCsv, esc, fmt, worldGeo, copyMapAssets, renderPng, pageShell, seriesSchema,
-  faqHtml, glossaryHtml, sourcesHtml, explorerHtml,
+  faqHtml, glossaryHtml, sourcesHtml, explorerHtml, quizHtml, QUIZ_CSS,
 } from '../lib.mjs';
+import { renderVariants, downloadsHtml, downloadFaq, downloadSchema, DOWNLOAD_CSS } from '../variants.mjs';
 
 const SLUG = 'copper-deposits';
 const OUT = path.join(ROOT, 'public', SLUG);
@@ -74,13 +76,9 @@ export function stats({ items, ranked }) {
 const cuLabel = (cu) => `${fmt(Math.round(cu))} Mt`;
 
 // ---------- static hero ----------
-function heroHtml(items, st) {
-  const world = worldGeo({ keepAntarctica: false });
-  const proj = geoNaturalEarth1().fitWidth(2060, world);
-  const [, yTop] = proj([0, 84]);
-  const [tx, ty] = proj.translate();
-  proj.translate([tx + 170, ty - yTop + 44]);
-  proj.clipExtent([[0, 0], [W, BAND - 8]]);
+// The map itself (graticule, land, deposit markers, labels for the biggest deposits),
+// shared by the hero and the download versions.
+function drawMap(proj, world, items, st) {
   const gp = geoPath(proj);
   const land = world.features.map((f) => `<path d="${gp(f)}"/>`).join('');
   const col = Object.fromEntries(CLASSES.map((c) => [c.k, c.color]));
@@ -100,8 +98,47 @@ function heroHtml(items, st) {
     tag(byName('Lubin'), 26, -14, 'start'), tag(byName('Oyu Tolgoi'), 26, 8, 'start'),
     tag(byName('Pebble'), -26, -6, 'end'), tag(byName('Fungurume'), 26, 10, 'start'),
   ].join('');
-  const legend = CLASSES.map((c) => `<div class="row"><svg width="40" height="34" viewBox="-20 -17 40 34"><circle r="10" fill="${c.color}" fill-opacity=".85" stroke="#fff" stroke-width="1.4"/></svg><span>${esc(c.label)}s</span><b>${fmt(c.k === 'por' ? st.por : st.sed)}</b></div>`).join('')
-    + `<div class="row"><svg width="40" height="34" viewBox="-20 -17 40 34"><circle r="4" fill="#9AA6B8"/><circle cx="12" r="9" fill="none" stroke="#9AA6B8" stroke-width="2"/></svg><span>Bigger circle = more copper</span><b></b></div>`;
+  return `<path class="grat" d="${gp(geoGraticule10())}"/>
+<g class="land">${land}</g>
+${dots}
+${tags}`;
+}
+
+const legendIcon = (c) => `<svg width="40" height="34" viewBox="-20 -17 40 34"><circle r="10" fill="${c.color}" fill-opacity=".85" stroke="#fff" stroke-width="1.4"/></svg>`;
+const SIZE_ICON = '<svg width="40" height="34" viewBox="-20 -17 40 34"><circle r="4" fill="#9AA6B8"/><circle cx="12" r="9" fill="none" stroke="#9AA6B8" stroke-width="2"/></svg>';
+const CREDIT = 'Sources: USGS global porphyry copper database (Magnin et al. 2025, CC0); USGS sediment-hosted copper deposits (OFR 03-107). Borders: Natural Earth.';
+
+// Everything the download versions need (scripts/viral/variants.mjs).
+export function mapParts(items, st) {
+  const world = worldGeo({ keepAntarctica: false });
+  const proj = geoNaturalEarth1().fitWidth(2060, world);
+  const [, yTop] = proj([0, 84]);
+  const [tx, ty] = proj.translate();
+  proj.translate([tx, ty - yTop + 30]);
+  const h = Math.round(proj([0, -58])[1]);
+  proj.clipExtent([[0, 0], [2060, h]]);
+  return {
+    slug: SLUG, key: 'world-copper-deposits-map', subject: 'world copper deposits map', accent: ACCENT,
+    title: "Where the World's Copper Comes From", sub: `${fmt(st.total)} copper deposits in ${st.countryCount} countries`,
+    map: { markup: drawMap(proj, world, items, st), w: 2060, h },
+    mapCss: `.land path{fill:var(--land);stroke:var(--land-line);stroke-width:1}
+.grat{fill:none;stroke:var(--grat);stroke-width:1}
+.tag{font:800 23px Inter;fill:var(--text);paint-order:stroke;stroke:var(--halo);stroke-width:7px}`,
+    legend: [...CLASSES.map((c) => ({ icon: legendIcon(c), label: c.label })), { icon: SIZE_ICON, label: 'Bigger circle = more copper' }],
+    credit: CREDIT,
+  };
+}
+
+function heroHtml(items, st) {
+  const world = worldGeo({ keepAntarctica: false });
+  const proj = geoNaturalEarth1().fitWidth(2060, world);
+  const [, yTop] = proj([0, 84]);
+  const [tx, ty] = proj.translate();
+  proj.translate([tx + 170, ty - yTop + 44]);
+  proj.clipExtent([[0, 0], [W, BAND - 8]]);
+  const t = st.top;
+  const legend = CLASSES.map((c) => `<div class="row">${legendIcon(c)}<span>${esc(c.label)}s</span><b>${fmt(c.k === 'por' ? st.por : st.sed)}</b></div>`).join('')
+    + `<div class="row">${SIZE_ICON}<span>Bigger circle = more copper</span><b></b></div>`;
   return `<!doctype html><html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -128,10 +165,7 @@ h1{font:800 47px/1.05 Inter;letter-spacing:-.025em;margin-bottom:14px;white-spac
 .src{position:absolute;left:56px;bottom:12px;font:500 14px Inter;color:#7D8AA0}
 </style></head><body>
 <svg class="map" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-<path class="grat" d="${gp(geoGraticule10())}"/>
-<g class="land">${land}</g>
-${dots}
-${tags}
+${drawMap(proj, world, items, st)}
 </svg>
 <div class="band">
   <div>
@@ -144,12 +178,12 @@ ${tags}
   <div class="fact"><div class="k">The biggest</div><p>${st.chileTop5 ? 'The five biggest deposits are all in Chile' : esc(t[0].n)}</p><small>Most copper comes from porphyry deposits, formed above magma under volcanoes millions of years ago.</small></div>
 </div>
 <div class="brand"><i></i>EXPLORATIONMAPS<span>explorationmaps.com</span></div>
-<div class="src">Sources: USGS global porphyry copper database (Magnin et al. 2025, CC0); USGS sediment-hosted copper deposits (OFR 03-107). Borders: Natural Earth.</div>
+<div class="src">${CREDIT}</div>
 </body></html>`;
 }
 
 // ---------- page ----------
-function pageHtml(st) {
+function pageHtml(st, parts) {
   const [c1, c2, c3] = st.countries;
   const t = st.top;
   const title = 'Where the World\'s Copper Comes From: Map of Every Major Copper Deposit';
@@ -167,6 +201,7 @@ function pageHtml(st) {
       `They form above subduction zones, where one tectonic plate sinks under another and melts. That is why they line the Andes, the western United States and Canada, and the islands of Southeast Asia. ${fmt(st.arc)} of the porphyry deposits on this map formed in volcanic arcs like these.`],
     ['What is copper used for?',
       'Copper carries electricity better than any other affordable metal, so it is used in wires, motors, power lines, phones and computers. Electric cars, wind turbines and solar farms need even more of it, which is why companies keep looking for new deposits.'],
+    downloadFaq(parts),
   ];
   const GLOSSARY = [
     ['Copper', 'A reddish metal that carries electricity and heat very well.'],
@@ -183,6 +218,24 @@ function pageHtml(st) {
     ['Magnin, Graham, Huston and Eglington (2025), Global database of porphyry copper deposits and prospects, USGS data release, doi:10.5066/P14CCESQ (CC0)', 'https://www.sciencebase.gov/catalog/item/67210ae5d34ed0f827eaa791'],
     ['USGS Sediment-hosted copper deposits of the world (Open-File Report 03-107)', 'https://mrdata.usgs.gov/sedcu/'],
     ['Natural Earth (country borders)', 'https://www.naturalearthdata.com/'],
+  ];
+  // Quiz: every answer is computed from the deposits above. put() places the right answer
+  // at a fixed slot so the order is stable between builds.
+  const put = (right, wrong, slot) => { const o = [...wrong]; o.splice(slot, 0, right); return { options: o, answer: slot }; };
+  const topSed = t.find((i) => i.k === 'sed');
+  const chileIn5 = t.slice(0, 5).filter((i) => i.l0 === 'Chile').length;
+  const porPct = Math.round((st.por / st.total) * 100);
+  const QUIZ = [
+    { q: 'Which is the biggest copper deposit on the map?', ...put(t[0].n, [t[1 + 4].n.split('(')[0].trim(), t[7].n, t[1].n], 2),
+      why: `${t[0].n} in ${t[0].l0}, with about ${cuLabel(t[0].cu)} of copper in the rock. Next are ${t[1].n} (${cuLabel(t[1].cu)}) and ${t[2].n} (${cuLabel(t[2].cu)}).` },
+    { q: 'Which country has the most copper deposits on the map?', ...put(c1[0], [c2[0], c3[0], t[0].l0], 3),
+      why: `${c1[0]} has ${fmt(c1[1])}, then ${c2[0]} (${fmt(c2[1])}) and ${c3[0]} (${fmt(c3[1])}). Chile has the biggest deposits, not the most.` },
+    { q: 'About what share of the deposits are porphyry deposits?', ...put(`About ${porPct}%`, ['About 10%', 'About 25%', 'About 50%'], 1),
+      why: `${fmt(st.por)} of ${fmt(st.total)} are porphyry (about ${porPct}%). The other ${fmt(st.sed)} are sediment-hosted. The biggest sediment-hosted one is ${topSed.n} in ${topSed.l0} (${cuLabel(topSed.cu)}).` },
+    { q: 'How many deposits hold 10 million tonnes of copper or more?', ...put(String(st.giants), [String(Math.round(st.giants / 5)), String(st.giants * 10), String(st.giants * 4)], 0),
+      why: `${st.giants} of ${fmt(st.known)} deposits with a known size are giants. ${fmt(st.big)} hold at least 1 million tonnes.` },
+    { q: 'How many of the five biggest copper deposits are in Chile?', ...put(String(chileIn5), ['1', '2', '3'].filter((x) => x !== String(chileIn5)).concat(chileIn5 === 4 ? [] : ['4']).slice(0, 3), 3),
+      why: `${chileIn5 === 5 ? 'All five' : chileIn5}: ${t.slice(0, 5).map((i) => `${i.n.split('-')[0]} (${i.l0})`).join(', ')}.` },
   ];
   const config = {
     data: 'copper.json', world: [[-50, -165], [75, 175]],
@@ -209,7 +262,7 @@ function pageHtml(st) {
       <source type="image/webp" srcset="${SLUG}-map-1200.webp 1200w, ${SLUG}-map.webp 2400w" sizes="(max-width: 1240px) 100vw, 1200px">
       <img src="${SLUG}-map.png" width="2400" height="1350" fetchpriority="high" decoding="async" alt="World map of ${fmt(st.total)} copper deposits: ${fmt(st.por)} porphyry deposits in orange and ${fmt(st.sed)} sediment-hosted deposits in teal, sized by the copper they hold. The biggest cluster along the Andes in Chile.">
     </picture></figure>
-    <div class="fig-actions"><a class="btn btn-primary" href="#explore" data-tour>▶ Tour the 10 biggest deposits</a><a class="btn btn-ghost" href="#explore">Explore by country</a></div>
+    <div class="fig-actions"><a class="btn btn-primary" href="#explore" data-tour>▶ Tour the 10 biggest deposits</a><a class="btn btn-ghost" href="#explore">Explore by country</a><a class="btn btn-ghost" href="#quiz">Take the quiz</a><a class="btn btn-ghost" href="#download">Download the map</a></div>
   </header>
 </div>
 <section class="intro"><div class="wrap narrow">
@@ -242,11 +295,14 @@ ${explorerHtml(config, 'Take the tour of the 10 biggest deposits, or pick a coun
     <small>${esc(t.slice(0, 5).map((i) => `${i.n} (${cuLabel(i.cu)})`).join(' · '))}</small>
   </aside>
 </div></section>
+${quizHtml(QUIZ, { title: 'Copper quiz: test yourself', intro: 'Five questions, all answered by the map. Tap an answer to see if you are right.' })}
+${downloadsHtml(parts, OUT)}
 ${faqHtml(FAQ)}
 ${glossaryHtml(GLOSSARY)}
 ${sourcesHtml(SOURCES)}`;
-  const schema = seriesSchema({ slug: SLUG, title, description, faq: FAQ, about: ['Copper', 'Copper deposits', 'Porphyry copper', 'Mining geology'], published: PUBLISHED, crumb: 'Copper deposit map' });
-  return { html: pageShell({ slug: SLUG, title, description, accent: ACCENT, ogAlt: 'World map of every major copper deposit, sized by copper content', schema, body, published: 'December 2026' }), FAQ };
+  const schema = seriesSchema({ slug: SLUG, title, description, faq: FAQ, about: ['Copper', 'Copper deposits', 'Porphyry copper', 'Mining geology'], published: PUBLISHED, crumb: 'Copper deposit map', images: downloadSchema(parts, OUT) });
+  const extraCss = DOWNLOAD_CSS + QUIZ_CSS;
+  return { html: pageShell({ slug: SLUG, title, description, accent: ACCENT, ogAlt: 'World map of every major copper deposit, sized by copper content', schema, body, extraCss, published: 'December 2026' }), FAQ };
 }
 
 async function main() {
@@ -256,7 +312,9 @@ async function main() {
   copyMapAssets(OUT);
   const items = d.items.map(({ setting, age, cu, ...i }) => ({ ...i, v: Math.round(i.v * 100) / 100, sz: Math.round(i.sz * 10) / 10, la: Math.round(i.la * 1e3) / 1e3, lo: Math.round(i.lo * 1e3) / 1e3 }));
   fs.writeFileSync(path.join(OUT, 'copper.json'), JSON.stringify({ generated: PUBLISHED, items }));
-  fs.writeFileSync(path.join(OUT, 'index.html'), pageHtml(st).html);
+  const parts = mapParts(d.items, st);
+  if (process.argv.includes('--variants')) await renderVariants(parts, OUT);
+  fs.writeFileSync(path.join(OUT, 'index.html'), pageHtml(st, parts).html);
   if (process.argv.includes('--render')) {
     const png = path.join(OUT, `${SLUG}-map.png`);
     await renderPng(heroHtml(d.items, st), png, W, H);

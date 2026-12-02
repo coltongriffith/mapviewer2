@@ -3,6 +3,7 @@
 //
 //   node scripts/viral/volcanoes/build.mjs            # data + page
 //   node scripts/viral/volcanoes/build.mjs --render   # also the 2400x1350 hero image
+//   node scripts/viral/volcanoes/build.mjs --variants # also the download versions (variants.mjs)
 //
 // Every number on the page is computed here from data/volcanoes/*.csv.
 
@@ -11,8 +12,9 @@ import path from 'node:path';
 import { geoNaturalEarth1, geoPath, geoGraticule10 } from 'd3-geo';
 import {
   ROOT, parseCsv, esc, fmt, worldGeo, copyMapAssets, renderPng, pageShell, seriesSchema,
-  faqHtml, glossaryHtml, sourcesHtml, explorerHtml,
+  faqHtml, glossaryHtml, sourcesHtml, explorerHtml, quizHtml, QUIZ_CSS,
 } from '../lib.mjs';
+import { renderVariants, downloadsHtml, downloadFaq, downloadSchema, DOWNLOAD_CSS } from '../variants.mjs';
 
 const SLUG = 'volcanoes';
 const OUT = path.join(ROOT, 'public', SLUG);
@@ -85,16 +87,20 @@ function heroProjection(world = worldGeo({ keepAntarctica: true })) {
   return proj;
 }
 
-function heroHtml(items, st) {
-  const world = worldGeo({ keepAntarctica: true });
-  const proj = heroProjection(world);
+const tri = (x, y, s, fill, stroke = '#fff', sw = 1.6) => `<path d="M${(x).toFixed(1)} ${(y - s).toFixed(1)}L${(x + s * 0.95).toFixed(1)} ${(y + s * 0.62).toFixed(1)}L${(x - s * 0.95).toFixed(1)} ${(y + s * 0.62).toFixed(1)}Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+const legendIcon = (c) => `<svg width="34" height="30" viewBox="-17 -15 34 30">${c.k === 'now' ? `<circle r="14" fill="none" stroke="${c.color}" stroke-width="2" opacity=".55"/>` : ''}${tri(0, 2, 11, c.color)}</svg>`;
+const CREDIT = 'Source: Smithsonian Institution, Global Volcanism Program, Volcanoes of the World (retrieved 1 Dec 2026). Borders: Natural Earth.';
+
+// The map itself (graticule, land, volcano triangles, region labels), shared by the hero
+// and the download versions. Volcanoes below the projection's clip edge are left out.
+function drawMap(proj, world, items) {
   const gp = geoPath(proj);
   const land = world.features.map((f) => `<path d="${gp(f)}"/>`).join('');
+  const yMax = proj.clipExtent()[1][1];
   const order = CLASSES.map((c) => c.k);
-  const pts = items.map((i) => ({ i, p: proj([i.lo, i.la]) })).filter((x) => x.p && x.p[1] < BAND - 8)
+  const pts = items.map((i) => ({ i, p: proj([i.lo, i.la]) })).filter((x) => x.p && x.p[1] < yMax)
     .sort((a, b) => order.indexOf(b.i.k) - order.indexOf(a.i.k) || a.p[1] - b.p[1]);
   const col = Object.fromEntries(CLASSES.map((c) => [c.k, c.color]));
-  const tri = (x, y, s, fill, stroke = '#fff', sw = 1.6) => `<path d="M${(x).toFixed(1)} ${(y - s).toFixed(1)}L${(x + s * 0.95).toFixed(1)} ${(y + s * 0.62).toFixed(1)}L${(x - s * 0.95).toFixed(1)} ${(y + s * 0.62).toFixed(1)}Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
   const marks = pts.map(({ i, p: [x, y] }) => (i.k === 'now'
     ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="17" fill="none" stroke="${col.now}" stroke-width="2.2" opacity=".55"/>${tri(x, y, 11, col.now)}`
     : tri(x, y, i.k === 'unk' ? 7.5 : 9, col[i.k]))).join('');
@@ -104,7 +110,37 @@ function heroHtml(items, st) {
     label('East African Rift', 47, 2, 0, 0, 'start'), label('Iceland', -19, 66, 26, -10),
     label('Hawaii', -155, 19.5, 26, 8), label('Andes', -76, -28, -28, 0, 'end'),
   ].join('');
-  const legend = CLASSES.map((c) => `<div class="row"><svg width="34" height="30" viewBox="-17 -15 34 30">${c.k === 'now' ? `<circle r="14" fill="none" stroke="${c.color}" stroke-width="2" opacity=".55"/>` : ''}${tri(0, 2, 11, c.color)}</svg><span>${esc(c.label)}</span><b>${fmt(st[c.k])}</b></div>`).join('');
+  return `<path class="grat" d="${gp(geoGraticule10())}"/>
+<g class="land">${land}</g>
+${marks}
+${labels}`;
+}
+
+// Everything the download versions need (scripts/viral/variants.mjs).
+export function mapParts(items, st) {
+  const world = worldGeo({ keepAntarctica: true });
+  const proj = geoNaturalEarth1().fitWidth(2060, world);
+  const [, yTop] = proj([0, 84]);
+  const [tx, ty] = proj.translate();
+  proj.translate([tx, ty - yTop + 30]);
+  const h = Math.round(proj([0, -80])[1]);
+  proj.clipExtent([[0, 0], [2060, h]]);
+  return {
+    slug: SLUG, key: 'world-volcano-map', subject: 'world volcano map', accent: ACCENT,
+    title: 'Every Volcano on Earth', sub: `${fmt(st.total)} volcanoes that have erupted in the last 12,000 years`,
+    map: { markup: drawMap(proj, world, items), w: 2060, h },
+    mapCss: `.land path{fill:var(--land);stroke:var(--land-line);stroke-width:1}
+.grat{fill:none;stroke:var(--grat);stroke-width:1}
+.lab{font:italic 500 25px Inter;fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:6px;letter-spacing:.02em}`,
+    legend: CLASSES.map((c) => ({ icon: legendIcon(c), label: c.label })),
+    credit: CREDIT,
+  };
+}
+
+function heroHtml(items, st) {
+  const world = worldGeo({ keepAntarctica: true });
+  const proj = heroProjection(world);
+  const legend = CLASSES.map((c) => `<div class="row">${legendIcon(c)}<span>${esc(c.label)}</span><b>${fmt(st[c.k])}</b></div>`).join('');
 
   return `<!doctype html><html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
@@ -132,10 +168,7 @@ h1{font:800 64px/1 Inter;letter-spacing:-.025em;margin-bottom:14px}
 .src{position:absolute;left:56px;bottom:12px;font:500 14px Inter;color:#7D8AA0}
 </style></head><body>
 <svg class="map" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-<path class="grat" d="${gp(geoGraticule10())}"/>
-<g class="land">${land}</g>
-${marks}
-${labels}
+${drawMap(proj, world, items)}
 </svg>
 <div class="band">
   <div>
@@ -148,7 +181,7 @@ ${labels}
   <div class="fact"><div class="k">Right now</div><p>${st.now} volcanoes reported erupting in November 2026</p><small>Most volcanoes sit where one tectonic plate slides under another, like the Pacific Ring of Fire.</small></div>
 </div>
 <div class="brand"><i></i>EXPLORATIONMAPS<span>explorationmaps.com</span></div>
-<div class="src">Source: Smithsonian Institution, Global Volcanism Program, Volcanoes of the World (retrieved 1 Dec 2026). Borders: Natural Earth.</div>
+<div class="src">${CREDIT}</div>
 </body></html>`;
 }
 
@@ -161,7 +194,7 @@ function liveOverlay(items) {
   }).join('');
 }
 
-function pageHtml(st, items) {
+function pageHtml(st, items, parts) {
   const pct = (n) => Math.round((n / st.total) * 100);
   const sub = st.setting['Subduction zone'] || 0;
   const rift = st.setting['Rift zone'] || 0;
@@ -183,6 +216,7 @@ function pageHtml(st, items) {
       `In the Smithsonian records since 1900, ${st.most[0].n} has erupted the most times (${st.most[0].v}), followed by ${st.most[1].n} (${st.most[1].v}) and ${st.most[2].n} (${st.most[2].v}).`],
     ['What is the tallest volcano?',
       `The highest volcano on the list is ${st.highest.n} on the border of Chile and Argentina, at ${fmt(st.highest.elev)} metres above sea level.`],
+    downloadFaq(parts),
   ];
   const GLOSSARY = [
     ['Magma', 'Melted rock under the ground. When it comes out of a volcano it is called lava.'],
@@ -199,6 +233,24 @@ function pageHtml(st, items) {
   const SOURCES = [
     ['Global Volcanism Program, Smithsonian Institution: Volcanoes of the World (retrieved 1 Dec 2026)', 'https://volcano.si.edu/'],
     ['Natural Earth (country borders)', 'https://www.naturalearthdata.com/'],
+  ];
+  // Quiz: every answer comes from the data above. put() places the right answer at a
+  // fixed slot so the order is stable between builds.
+  const put = (right, wrong, slot) => { const o = [...wrong]; o.splice(slot, 0, right); return { options: o, answer: slot }; };
+  const nice = (n) => (n.includes(', ') ? n.split(', ').reverse().join(' ') : n);
+  const byEruptions = [...items].sort((a, b) => b.v - a.v);
+  const fourth = byEruptions[3];
+  const QUIZ = [
+    { q: 'Which country has the most volcanoes on this map?', ...put(top3[0][0], [top3[1][0], top3[2][0], st.countries[3][0]], 1),
+      why: `${top3[0][0]} has ${fmt(top3[0][1])}, then ${top3[1][0]} (${top3[1][1]}) and ${top3[2][0]} (${top3[2][1]}). Many of the US volcanoes are in Alaska.` },
+    { q: 'About how many of these volcanoes have erupted since 1900?', ...put(String(st.since1900), [String(st.since2000), String(Math.round(st.since1900 / 2)), String(st.since1900 * 2)], 3),
+      why: `${st.since1900} of the ${fmt(st.total)} have erupted since 1900, and ${st.since2000} of those since 2000.` },
+    { q: 'Which volcano has erupted the most times since 1900?', ...put(nice(st.most[0].n), [nice(st.most[1].n), nice(st.most[2].n), nice(fourth.n)], 2),
+      why: `${nice(st.most[0].n)} with ${st.most[0].v} eruptions, then ${nice(st.most[1].n)} (${st.most[1].v}) and ${nice(st.most[2].n)} (${st.most[2].v}).` },
+    { q: 'Where do most of the volcanoes on this map sit?', ...put('Where one plate sinks under another', ['Where plates pull apart', 'Over hot spots in the middle of a plate', 'Along the equator'], 0),
+      why: `${pct(sub)}% (${fmt(sub)}) sit at subduction zones. Only ${pct(rift)}% are at rifts and ${pct(intra)}% are over hot spots.` },
+    { q: 'How many volcanoes were reported erupting in November 2026?', ...put(String(st.now), [String(st.now * 3), String(Math.round(st.now / 4)), String(st.now * 10)], 1),
+      why: `${st.now} of the ${fmt(st.total)}, shown as ringed red triangles on the map.` },
   ];
   const config = {
     data: 'volcanoes.json', antarctica: true, world: [[-60, -170], [72, 180]],
@@ -224,7 +276,7 @@ function pageHtml(st, items) {
       <source type="image/webp" srcset="${SLUG}-map-1200.webp 1200w, ${SLUG}-map.webp 2400w" sizes="(max-width: 1240px) 100vw, 1200px">
       <img src="${SLUG}-map.png" width="2400" height="1350" fetchpriority="high" decoding="async" alt="World map of ${fmt(st.total)} volcanoes coloured by when they last erupted: ${st.now} reported erupting in November 2026, ${st.y2k} more since 2000, ${st.c20} between 1900 and 1999, ${st.old} before 1900 and ${st.unk} with no known date. Most line the edge of the Pacific Ocean.">
     </picture><div class="live-layer" aria-hidden="true">${liveOverlay(items)}</div></figure>
-    <div class="fig-actions"><a class="btn btn-primary" href="#explore" data-fly="now">Take me to an erupting volcano</a><a class="btn btn-ghost" href="#explore">Explore by country</a><a class="btn btn-ghost" href="${SLUG}-map.png" download>Download the map (PNG)</a></div>
+    <div class="fig-actions"><a class="btn btn-primary" href="#explore" data-fly="now">Take me to an erupting volcano</a><a class="btn btn-ghost" href="#explore">Explore by country</a><a class="btn btn-ghost" href="#quiz">Take the quiz</a><a class="btn btn-ghost" href="#download">Download the map</a></div>
   </header>
 </div>
 <section class="intro"><div class="wrap narrow">
@@ -257,11 +309,13 @@ ${explorerHtml(config, 'Pick a region, then a country, to see every volcano ther
     <small>Some, like Kilauea in Hawaii and Yasur in Vanuatu, erupt for years at a time.</small>
   </aside>
 </div></section>
+${quizHtml(QUIZ, { title: 'Volcano quiz: test yourself', intro: 'Five questions, all answered by the map. Tap an answer to see if you are right.' })}
+${downloadsHtml(parts, OUT)}
 ${faqHtml(FAQ)}
 ${glossaryHtml(GLOSSARY)}
 ${sourcesHtml(SOURCES)}`;
-  const schema = seriesSchema({ slug: SLUG, title, description, faq: FAQ, about: ['Volcanoes', 'Volcanology', 'Plate tectonics', 'Ring of Fire'], published: PUBLISHED, crumb: 'Volcano map' });
-  const extraCss = `
+  const schema = seriesSchema({ slug: SLUG, title, description, faq: FAQ, about: ['Volcanoes', 'Volcanology', 'Plate tectonics', 'Ring of Fire'], published: PUBLISHED, crumb: 'Volcano map', images: downloadSchema(parts, OUT) });
+  const extraCss = DOWNLOAD_CSS + QUIZ_CSS + `
 .live-hero{position:relative}
 .live-layer{position:absolute;inset:0;pointer-events:none}
 .live-pin{position:absolute;width:0;height:0}
@@ -287,7 +341,9 @@ async function main() {
   copyMapAssets(OUT);
   const items = d.items.map(({ setting, elev, ...i }) => ({ ...i, la: Math.round(i.la * 1e4) / 1e4, lo: Math.round(i.lo * 1e4) / 1e4 }));
   fs.writeFileSync(path.join(OUT, 'volcanoes.json'), JSON.stringify({ generated: PUBLISHED, items }));
-  fs.writeFileSync(path.join(OUT, 'index.html'), pageHtml(st, d.items).html);
+  const parts = mapParts(d.items, st);
+  if (process.argv.includes('--variants')) await renderVariants(parts, OUT);
+  fs.writeFileSync(path.join(OUT, 'index.html'), pageHtml(st, d.items, parts).html);
   if (process.argv.includes('--render')) {
     const png = path.join(OUT, `${SLUG}-map.png`);
     await renderPng(heroHtml(d.items, st), png, 2400, 1350);
