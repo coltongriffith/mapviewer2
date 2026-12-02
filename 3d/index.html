@@ -332,7 +332,7 @@ html.em3d-simple .back-look { display: inline-flex; align-self: flex-start; }
 html.em3d-landing .eml { display: block; position: fixed; inset: 0; z-index: 60; overflow-y: auto; overflow-x: clip; background: #070d0f; color: #f4f1ea; font-family: var(--font); color-scheme: dark; }
 html.em3d-landing .app { visibility: hidden; }
 .eml a { color: inherit; }
-.eml-hero { position: relative; height: 100vh; height: 100svh; min-height: 600px; max-height: 1100px; overflow: hidden; background: url("/3d/landing-poster.webp") 62% 45% / cover no-repeat, radial-gradient(120% 90% at 62% 38%, #13262b 0%, #0a1315 55%, #070d0f 100%); }
+.eml-hero { position: relative; height: 100vh; height: 100svh; min-height: 600px; max-height: 1100px; overflow: hidden; background: url("/3d/landing-hero.webp") 50% 50% / cover no-repeat, radial-gradient(120% 90% at 62% 38%, #13262b 0%, #0a1315 55%, #070d0f 100%); }
 .eml-stage { position: absolute; inset: 0; }
 .eml-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; opacity: 0; transition: opacity .8s; }
 .eml-stage canvas.on { opacity: 1; }
@@ -387,14 +387,15 @@ html.em3d-landing .app { visibility: hidden; }
 .eml-close { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; margin-top: 56px; padding-top: 40px; border-top: 1px solid rgba(244,241,234,.14); }
 .eml-close h3 { margin: 0; }
 .eml-foot { padding: 28px max(4vw, 16px) calc(28px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(244,241,234,.14); display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; color: #9aa7a9; font-size: 14px; }
-/* Once the live scene has faded in, the poster behind it goes (it would double the block). */
+/* The posters are the tour's first frame (scripts/render-3d-landing-clip.mjs), so the scene fades in over the same
+   picture and only then starts moving; once it has, the poster behind it goes. */
 .eml.live .eml-hero, .eml.live .eml-stage { background: radial-gradient(120% 90% at 62% 38%, #13262b 0%, #0a1315 55%, #070d0f 100%); }
 @media (max-width: 1000px), (max-height: 760px) { .eml-callouts { display: none; } }
 @media (max-width: 1000px) { .eml-rail { display: none; } }
 @media (max-width: 760px) {
   .eml-links a:not(:last-child) { display: none; }
   .eml-hero { height: auto; min-height: 0; max-height: none; display: grid; grid-template-rows: 62svh auto; background: #070d0f; }
-  .eml-stage { position: relative; grid-row: 1; background: url("/3d/landing-poster.webp") 50% 45% / cover no-repeat, radial-gradient(120% 90% at 50% 40%, #13262b 0%, #0a1315 60%, #070d0f 100%); }
+  .eml-stage { position: relative; grid-row: 1; background: url("/3d/landing-hero-m.webp") 50% 50% / cover no-repeat, radial-gradient(120% 90% at 50% 40%, #13262b 0%, #0a1315 60%, #070d0f 100%); }
   .eml-copy { position: relative; grid-row: 2; left: auto; bottom: auto; padding: 4px 16px 40px; max-width: none; }
   .eml-cta { width: 100%; justify-content: center; }
   .eml-trio { grid-template-columns: minmax(0, 1fr); }

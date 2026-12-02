@@ -185,6 +185,7 @@ function main() {
     [nm('leaflet', 'dist', 'leaflet.js'), 'leaflet.js'],
     [nm('leaflet', 'dist', 'leaflet.css'), 'leaflet.css'],
     [nm('topojson-client', 'dist', 'topojson-client.min.js'), 'topojson-client.min.js'],
+    [path.join(ROOT, 'scripts', 'viral', 'quiz.js'), 'quiz.js'], // the quiz (inline scripts are blocked by the CSP)
   ];
   for (const [from, to] of copies) fs.copyFileSync(from, path.join(OUT, to));
   console.log(`sites.json: ${b.sites.length} markers (${st.reactorSites} reactor sites), ${st.countries} countries`, st);

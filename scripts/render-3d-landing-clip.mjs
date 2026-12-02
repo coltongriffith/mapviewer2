@@ -5,8 +5,11 @@
 //   npx vite --port 5179 &
 //   BASE=http://127.0.0.1:5179 node scripts/render-3d-landing-clip.mjs
 //
-// Writes public/3d/landing-poster.webp (hero frame, 1600x1000), public/gallery/3d-live-tour.mp4 (6 s, 1080x720,
-// holes drilling by 1 s and down by 2.6 s) and its poster public/gallery/3d-live-tour.jpg.
+// Writes public/3d/landing-poster.webp (the 'below the surface' frame, 1600x1000, used on the homepage and a guide),
+// public/3d/landing-hero.webp and landing-hero-m.webp (the hero's FIRST tour frame, desktop and phone: the live
+// scene fades in over exactly this picture, so nothing doubles or jumps), public/gallery/3d-live-tour.mp4 (6 s,
+// 1080x720, holes drilling by 1 s and down by 2.6 s) and its poster public/gallery/3d-live-tour.jpg (frame 0, the
+// frame the clip starts on). ONLY=posters skips re-encoding the clip.
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -48,8 +51,24 @@ async function stage(width, height, mode) {
   await page.close();
 }
 
+// Hero posters: the tour's first frame (t = 0), at the hero's desktop shape and the phone stage's shape.
+for (const [w, h, name] of [[1600, 950, 'landing-hero'], [780, 1046, 'landing-hero-m']]) {
+  const page = await stage(w, h, 'hero');
+  await page.evaluate(() => window.__scene.seek(0));
+  const png = path.join(TMP, `${name}.png`);
+  await page.screenshot({ path: png });
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', png, '-c:v', 'libwebp', '-quality', '72', path.join(REPO, `public/3d/${name}.webp`)]);
+  await page.close();
+}
+
 // Card clip.
-{
+if (process.env.ONLY === 'posters') {
+  const page = await stage(1080, 720, 'clip');
+  await page.evaluate(() => window.__scene.seek(0));
+  await page.screenshot({ path: path.join(TMP, 'f0000.png') });
+  await page.close();
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(TMP, 'f0000.png'), '-vf', 'scale=1080:-2:flags=lanczos', '-q:v', '4', path.join(REPO, 'public/gallery/3d-live-tour.jpg')]);
+} else {
   const page = await stage(1080, 720, 'clip'); // the homepage's big tile is up to ~950px wide
   for (let i = 0; i < FPS * SECONDS; i++) {
     await page.evaluate((x) => window.__scene.seek(x), i / FPS);
@@ -57,7 +76,7 @@ async function stage(width, height, mode) {
   }
   await page.close();
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(TMP, 'f%04d.png'), '-vf', 'scale=1080:-2:flags=lanczos', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', '-tune', 'animation', '-x264-params', 'aq-mode=3', '-preset', 'slow', '-movflags', '+faststart', '-an', path.join(REPO, 'public/gallery/3d-live-tour.mp4')]);
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(TMP, 'f0025.png'), '-vf', 'scale=1080:-2:flags=lanczos', '-q:v', '4', path.join(REPO, 'public/gallery/3d-live-tour.jpg')]);
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(TMP, 'f0000.png'), '-vf', 'scale=1080:-2:flags=lanczos', '-q:v', '4', path.join(REPO, 'public/gallery/3d-live-tour.jpg')]);
 }
 await browser.close();
-console.log('wrote public/3d/landing-poster.webp, public/gallery/3d-live-tour.mp4, public/gallery/3d-live-tour.jpg');
+console.log('wrote public/3d/landing-poster.webp, landing-hero.webp, landing-hero-m.webp, public/gallery/3d-live-tour.mp4, public/gallery/3d-live-tour.jpg');
