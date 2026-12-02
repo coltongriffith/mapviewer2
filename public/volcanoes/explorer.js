@@ -213,11 +213,35 @@ function build(items, topo, overlay) {
   map.fitBounds(WORLD, { animate: false });
   refresh();
   if (pendingFly) { const k = pendingFly; pendingFly = null; setTimeout(() => flyTo(k), 700); }
+
+  // Guided tour: fly through items ranked 1..n (it.rank), opening each one.
+  tourRun = () => {
+    const stops = markers.filter(([it]) => it.rank).sort((a, b) => a[0].rank - b[0].rank);
+    if (!stops.length) return;
+    if (state.path.length) setLevel(0, '');
+    let i = 0;
+    const next = () => {
+      if (i >= stops.length) { map.closePopup(); map.flyToBounds(WORLD, { duration: 1.4 }); return; }
+      const [it, m] = stops[i++];
+      if (!map.hasLayer(m)) m.addTo(map);
+      map.once('moveend', () => { m.openPopup(); tourTimer = setTimeout(next, cfg.tour?.ms || 3800); });
+      map.flyTo([it.la, it.lo], cfg.tour?.zoom || 5, { duration: 1.5 });
+    };
+    clearTimeout(tourTimer);
+    next();
+  };
+  if (pendingTour) { pendingTour = false; setTimeout(() => tourRun(), 700); }
   built = true;
   if (pendingPlay) { pendingPlay = false; setTimeout(() => root.querySelector('.tl-play')?.click(), 700); }
 }
 let built = false;
 let pendingPlay = false;
+let tourRun = null;
+let tourTimer = null;
+let pendingTour = false;
+document.querySelectorAll('[data-tour]').forEach((b) => b.addEventListener('click', () => {
+  if (tourRun) setTimeout(() => tourRun(), 600); else pendingTour = true;
+}));
 document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', () => {
   if (built) setTimeout(() => root.querySelector('.tl-play')?.click(), 600); else pendingPlay = true;
 }));
