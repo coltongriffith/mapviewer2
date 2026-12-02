@@ -28,10 +28,10 @@
   <text x="20" y="34" font-size="21" font-weight="bold" fill="#ffffff">Doubleview Gold Corp. — Mineral Claims</text>
   <text x="980" y="34" font-size="15" fill="#cfe3df" text-anchor="end">DBG</text>
   <!-- scale bar -->
-  <g transform="translate(873.6256091895204, 596)">
-    <rect x="0" y="0" width="43.187195405239805" height="8" fill="#173042" />
-    <rect x="43.187195405239805" y="0" width="43.187195405239805" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
-    <text x="43.187195405239805" y="-6" font-size="12" fill="#173042" text-anchor="middle">50 km</text>
+  <g transform="translate(873.6256091896036, 596)">
+    <rect x="0" y="0" width="43.18719540519823" height="8" fill="#173042" />
+    <rect x="43.18719540519823" y="0" width="43.18719540519823" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
+    <text x="43.18719540519823" y="-6" font-size="12" fill="#173042" text-anchor="middle">50 km</text>
   </g>
   <!-- north arrow -->
   <g transform="translate(956, 92)">

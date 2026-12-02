@@ -43,10 +43,10 @@
   <text x="20" y="34" font-size="21" font-weight="bold" fill="#ffffff">Metallis Resources Inc. — Mineral Claims</text>
   <text x="980" y="34" font-size="15" fill="#cfe3df" text-anchor="end">MTS</text>
   <!-- scale bar -->
-  <g transform="translate(845.6187569915883, 596)">
-    <rect x="0" y="0" width="57.19062150420585" height="8" fill="#173042" />
-    <rect x="57.19062150420585" y="0" width="57.19062150420585" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
-    <text x="57.19062150420585" y="-6" font-size="12" fill="#173042" text-anchor="middle">5 km</text>
+  <g transform="translate(845.6187569915819, 596)">
+    <rect x="0" y="0" width="57.190621504209034" height="8" fill="#173042" />
+    <rect x="57.190621504209034" y="0" width="57.190621504209034" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
+    <text x="57.190621504209034" y="-6" font-size="12" fill="#173042" text-anchor="middle">5 km</text>
   </g>
   <!-- north arrow -->
   <g transform="translate(956, 92)">
