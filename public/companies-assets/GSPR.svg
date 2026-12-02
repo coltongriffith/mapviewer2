@@ -53,10 +53,10 @@
   <text x="20" y="34" font-size="21" font-weight="bold" fill="#ffffff">GSP Resource Corp. — Mineral Claims</text>
   <text x="980" y="34" font-size="15" fill="#cfe3df" text-anchor="end">GSPR</text>
   <!-- scale bar -->
-  <g transform="translate(788.8892082881204, 596)">
-    <rect x="0" y="0" width="85.55539585593984" height="8" fill="#173042" />
-    <rect x="85.55539585593984" y="0" width="85.55539585593984" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
-    <text x="85.55539585593984" y="-6" font-size="12" fill="#173042" text-anchor="middle">50 km</text>
+  <g transform="translate(788.8892082881482, 596)">
+    <rect x="0" y="0" width="85.55539585592591" height="8" fill="#173042" />
+    <rect x="85.55539585592591" y="0" width="85.55539585592591" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
+    <text x="85.55539585592591" y="-6" font-size="12" fill="#173042" text-anchor="middle">50 km</text>
   </g>
   <!-- north arrow -->
   <g transform="translate(956, 92)">

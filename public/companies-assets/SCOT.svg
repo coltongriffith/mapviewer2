@@ -153,7 +153,6 @@
   <path d="M513.5 364.6 L515.6 364.6 L515.6 362.1 L513.5 362.1 L511.4 362.1 L511.4 364.6 L513.5 364.6 Z" fill="#2f8f83" fill-opacity="0.34" stroke="#0e5b52" stroke-width="1.6" />
   <path d="M505.2 349.8 L507.3 349.8 L509.4 349.8 L509.3 347.3 L507.3 347.3 L505.2 347.3 L503.1 347.3 L503.1 349.8 L505.2 349.8 Z" fill="#2f8f83" fill-opacity="0.34" stroke="#0e5b52" stroke-width="1.6" />
   <path d="M513.5 357.2 L513.5 359.7 L515.6 359.7 L515.6 357.2 L517.7 357.2 L517.6 354.7 L519.7 354.7 L519.7 352.3 L519.7 349.8 L517.6 349.8 L517.6 352.3 L515.6 352.3 L513.5 352.3 L513.5 354.7 L513.5 357.2 Z" fill="#2f8f83" fill-opacity="0.34" stroke="#0e5b52" stroke-width="1.6" />
-  <path d="M561.2 258.2 L561.2 255.7 L559.1 255.7 L559.1 258.2 L561.2 258.2 Z" fill="#2f8f83" fill-opacity="0.34" stroke="#0e5b52" stroke-width="1.6" />
   <path d="M517.6 349.8 L517.6 347.3 L515.6 347.3 L515.6 349.8 L517.6 349.8 Z" fill="#2f8f83" fill-opacity="0.34" stroke="#0e5b52" stroke-width="1.6" />
   <path d="M480.3 354.7 L480.3 357.2 L482.4 357.2 L484.5 357.2 L486.6 357.2 L488.6 357.2 L488.6 354.7 L490.7 354.7 L492.8 354.7 L492.8 352.3 L490.7 352.3 L490.7 349.8 L488.6 349.8 L488.6 352.3 L486.5 352.3 L484.5 352.3 L484.5 349.8 L484.5 347.3 L484.5 344.8 L484.5 342.4 L482.4 342.4 L482.4 344.8 L482.4 347.3 L482.4 349.8 L482.4 352.3 L480.3 352.3 L480.3 354.7 Z" fill="#2f8f83" fill-opacity="0.34" stroke="#0e5b52" stroke-width="1.6" />
   <path d="M526.0 372.0 L526.0 374.5 L528.0 374.5 L530.1 374.5 L532.2 374.5 L534.2 374.5 L536.3 374.5 L538.4 374.5 L540.5 374.5 L542.5 374.5 L544.6 374.5 L546.7 374.5 L546.7 372.0 L546.7 369.5 L546.7 367.1 L548.7 367.1 L548.7 364.6 L548.7 362.1 L548.7 359.7 L548.7 357.2 L546.7 357.2 L544.6 357.2 L542.5 357.2 L540.5 357.2 L538.4 357.2 L536.3 357.2 L536.3 359.7 L536.3 362.1 L536.3 364.6 L536.3 367.1 L534.2 367.1 L532.2 367.1 L530.1 367.1 L528.0 367.1 L528.0 369.5 L526.0 369.5 L526.0 372.0 Z" fill="#2f8f83" fill-opacity="0.34" stroke="#0e5b52" stroke-width="1.6" />
@@ -210,10 +209,10 @@
   <text x="20" y="34" font-size="21" font-weight="bold" fill="#ffffff">Scottie Resources Corp. — Mineral Claims</text>
   <text x="980" y="34" font-size="15" fill="#cfe3df" text-anchor="end">SCOT</text>
   <!-- scale bar -->
-  <g transform="translate(853.3467538895078, 596)">
-    <rect x="0" y="0" width="53.32662305524612" height="8" fill="#173042" />
-    <rect x="53.32662305524612" y="0" width="53.32662305524612" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
-    <text x="53.32662305524612" y="-6" font-size="12" fill="#173042" text-anchor="middle">20 km</text>
+  <g transform="translate(853.3467538895204, 596)">
+    <rect x="0" y="0" width="53.32662305523979" height="8" fill="#173042" />
+    <rect x="53.32662305523979" y="0" width="53.32662305523979" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
+    <text x="53.32662305523979" y="-6" font-size="12" fill="#173042" text-anchor="middle">20 km</text>
   </g>
   <!-- north arrow -->
   <g transform="translate(956, 92)">
