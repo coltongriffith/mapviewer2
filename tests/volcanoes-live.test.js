@@ -1,12 +1,12 @@
-// /api/volcanoes-live and the live pins on /volcanoes/: which eruptions count as "now",
-// that a stopped feed reports nothing as current, that the endpoint caches and fails
-// quietly, and that the browser's projection formula puts pins where the hero image does.
+// The live "erupting now" layer on /volcanoes/: which eruptions count as "now", that a
+// stopped feed reports nothing as current, the weekly job that writes live.json, the page's
+// freshness guard, and that the browser's projection puts pins where the hero image does.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { geoNaturalEarth1 } from 'd3-geo';
 import { parseCsv, currentEruptions, displayName, WINDOW_DAYS } from '../shared/volcanoesLive.js';
-import handler from '../api/volcanoes-live.js';
+import { fetchLive } from '../scripts/viral/volcanoes/live.mjs';
 
 const HEAD = 'FID,Volcano_Number,Volcano_Name,Eruption_Number,Activity_Type,StartDateYear,StartDateMonth,StartDateDay,EndDateYear,EndDateMonth,EndDateDay,GeoLocation';
 const row = (id, name, end, type = 'Confirmed Eruption', start = '2025,1,1') => `x,${id},"${name}",1,${type},${start},${end},POINT (10.5 20.25)`;
@@ -42,29 +42,34 @@ describe('which volcanoes are erupting now', () => {
   });
 });
 
-describe('GET /api/volcanoes-live', () => {
+describe('weekly live.json refresh', () => {
   afterEach(() => vi.unstubAllGlobals());
-  const call = async () => {
-    const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(s) { this.code = s; return this; }, json(b) { this.body = b; return this; }, end() { return this; } };
-    await handler({ method: 'GET', headers: {} }, res);
-    return res;
-  };
 
-  it('asks GVP for recent eruptions and caches the answer for 6 hours', async () => {
+  it('asks GVP for recent eruptions and stamps the fetch date', async () => {
     const fetchMock = vi.fn(async () => new Response([HEAD, row(1, 'Etna', '2026,11,30')].join('\n')));
     vi.stubGlobal('fetch', fetchMock);
-    const res = await call();
-    expect(fetchMock.mock.calls[0][0]).toContain('CQL_FILTER=EndDateYear%3E%3D');
-    expect(res.code).toBe(200);
-    expect(res.headers['Cache-Control']).toBe('public, s-maxage=21600, stale-while-revalidate=86400');
-    expect(res.body.volcanoes.map((v) => v.n)).toEqual(['Etna']);
+    const out = await fetchLive(new Date(NOW));
+    expect(fetchMock.mock.calls[0][0]).toContain('CQL_FILTER=EndDateYear%3E%3D2025');
+    expect(out).toMatchObject({ fetched: '2026-12-02', through: '2026-11-30', stale: false });
+    expect(out.volcanoes.map((v) => v.n)).toEqual(['Etna']);
   });
 
-  it('fails quietly with a short cache when GVP is down', async () => {
+  it('fails the job (and keeps the old file) when GVP is down', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('down', { status: 503 })));
-    const res = await call();
-    expect(res.code).toBe(502);
-    expect(res.headers['Cache-Control']).toBe('public, s-maxage=300');
+    await expect(fetchLive(new Date(NOW))).rejects.toThrow(/503/);
+  });
+
+  it('runs weekly, commits only live.json, and the page ignores an old file', () => {
+    const wf = fs.readFileSync(path.join(process.cwd(), '.github', 'workflows', 'volcanoes-live.yml'), 'utf8');
+    expect(wf).toMatch(/cron: '\d+ \d+ \* \* \d'/);
+    expect(wf).toContain('node scripts/viral/volcanoes/live.mjs');
+    expect(wf).toContain('git add public/volcanoes/live.json');
+    const live = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', 'volcanoes', 'live.json'), 'utf8'));
+    expect(live.volcanoes.length).toBeGreaterThan(0);
+    const html = fs.readFileSync(path.join(process.cwd(), 'public', 'volcanoes', 'index.html'), 'utf8');
+    expect(html).toContain("fetch('live.json')");
+    expect(html).toContain('Date.now()-Date.parse(d.fetched)<45*864e5');
+    expect(fs.existsSync(path.join(process.cwd(), 'api', 'volcanoes-live.js'))).toBe(false); // Hobby plan: 12 functions max
   });
 });
 

@@ -191,7 +191,8 @@ ${drawMap(proj, world, items)}
 
 // ---------- page ----------
 // Live "erupting now" pins over the static hero. Which volcanoes are erupting comes from
-// /api/volcanoes-live (Smithsonian GVP, cached 6 h), so the page never states a stale "now".
+// live.json, refreshed weekly from the Smithsonian GVP by .github/workflows/volcanoes-live.yml;
+// the page ignores a file over 45 days old, so it never states a stale "now".
 // The browser places each pin with the hero's Natural Earth projection: scale, translate and
 // the cut-off line are written here; LIVE_JS holds the projection formula (same as d3-geo).
 export function heroProjectionParams() {
@@ -203,8 +204,8 @@ const LIVE_JS = `(()=>{const L=document.querySelector('.live-layer'),p=JSON.pars
 const ne=(lo,la)=>{const l=lo*Math.PI/180,f=la*Math.PI/180,f2=f*f,f4=f2*f2;return[p.tx+p.k*l*(0.8707-0.131979*f2+f4*(-0.013791+f4*(0.003971*f2-0.001529*f4))),p.ty-p.k*f*(1.007226+f2*(0.015085+f4*(-0.044475+0.028874*f2-0.005916*f4)))]};
 const esc=(t)=>String(t).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const day=(d)=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-window.wmLive=fetch('/api/volcanoes-live').then((r)=>r.ok?r.json():null).catch(()=>null);
-window.wmLive.then((d)=>{if(!d||d.stale||!d.volcanoes||!d.volcanoes.length)return;
+window.wmLive=fetch('live.json').then((r)=>r.ok?r.json():null).then((d)=>(d&&!d.stale&&d.volcanoes&&d.volcanoes.length&&Date.now()-Date.parse(d.fetched)<45*864e5?d:null)).catch(()=>null);
+window.wmLive.then((d)=>{if(!d)return;
 L.innerHTML=d.volcanoes.map((v)=>{const[x,y]=ne(v.lo,v.la);return y>p.yMax?'':'<span class="live-pin" style="left:'+(x/p.w*100).toFixed(2)+'%;top:'+(y/p.h*100).toFixed(2)+'%" title="'+esc(v.n)+': erupting"><i></i><i></i><i></i></span>'}).join('');
 note.innerHTML='<i></i><b>Erupting now: '+d.volcanoes.length+' volcanoes</b> in the latest Smithsonian reports (to '+day(d.through)+')';note.hidden=false;
 const fly=document.querySelector('[data-fly]');if(fly){fly.dataset.fly='live';fly.textContent='Take me to an erupting volcano';}});})();`;
@@ -274,7 +275,7 @@ function pageHtml(st, items, parts) {
     listPrompt: 'Pick a region to list its volcanoes', listSort: 'n',
     radius: { min: 5 }, sourceLabel: 'Smithsonian volcano page',
     credit: 'Volcanoes: Smithsonian GVP · Borders: Natural Earth',
-    live: { label: 'Erupting now (latest Smithsonian reports)' }, liveUrl: '/api/volcanoes-live',
+    live: { label: 'Erupting now (latest Smithsonian reports)' }, liveUrl: 'live.json',
   };
   const cards = [
     { c: '#C81E1E', h: 'Where plates sink', n: sub, p: 'When one plate slides under another, rock melts and rises. This builds chains of tall, explosive volcanoes, like the Andes and Japan.' },
@@ -297,7 +298,7 @@ function pageHtml(st, items, parts) {
   </header>
 </div>
 <section class="intro"><div class="wrap narrow">
-  <p>A volcano is an opening in the ground where melted rock, gas and ash come out. This map shows every volcano known to have erupted in the last 12,000 years, coloured by when it last erupted. Most of them line the edges of the Earth's tectonic plates. The glowing pins update on their own from the Smithsonian's eruption reports, so they always show the volcanoes erupting in the latest reports.</p>
+  <p>A volcano is an opening in the ground where melted rock, gas and ash come out. This map shows every volcano known to have erupted in the last 12,000 years, coloured by when it last erupted. Most of them line the edges of the Earth's tectonic plates. The glowing pins are refreshed every week from the Smithsonian's eruption reports and show the volcanoes erupting in the latest ones.</p>
 </div></section>
 <section><div class="wrap">
   <h2>Why volcanoes are where they are</h2>

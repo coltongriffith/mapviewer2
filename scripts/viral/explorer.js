@@ -49,7 +49,8 @@ async function start() {
   // Live items (e.g. volcanoes erupting now) come from an API; the page may have started the
   // request already (window.wmLive). Without it the map simply shows no live markers.
   const live = cfg.liveUrl ? await (window.wmLive || fetch(cfg.liveUrl).then((r) => (r.ok ? r.json() : null))).catch(() => null) : null;
-  liveIds = live && !live.stale && live.volcanoes?.length ? new Set(live.volcanoes.map((v) => v.id)) : null;
+  liveIds = live && !live.stale && live.volcanoes?.length && (!live.fetched || Date.now() - Date.parse(live.fetched) < 45 * 864e5)
+    ? new Set(live.volcanoes.map((v) => v.id)) : null;
   const extra = cfg.overlay ? await fetch(cfg.overlay.file).then((r) => r.json()).catch(() => null) : null;
   build(data.items, topo, extra);
 }

@@ -1,5 +1,5 @@
 // Which volcanoes are erupting now, from the Smithsonian Global Volcanism Program (GVP)
-// eruption records. Used by api/volcanoes-live.js for the /volcanoes/ page.
+// eruption records. scripts/viral/volcanoes/live.mjs writes public/volcanoes/live.json with it.
 //
 // GVP has no "ongoing" flag. For an eruption that is still going, it moves the end date
 // forward to the latest report, so: a confirmed eruption whose end date is within WINDOW_DAYS
