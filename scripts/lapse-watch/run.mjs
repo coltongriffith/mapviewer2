@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Lapse watch: once a day, email the admin a contact list of companies that look like they let
-// BC claims expire by mistake, so they can be told (by hand). Rows come from public.lapse_watch
+// BC claims expire by mistake, so they can be told (by hand). Only lapses worth a message are
+// included (see OPEN_MIN_HA / LOST_MIN_HA). Rows come from public.lapse_watch
 // (supabase/migrations/20261202210000_lapse_watch.sql). Nothing is sent when there is nothing to say.
 //
 //   node scripts/lapse-watch/run.mjs              # yesterday (UTC), send if anything
@@ -44,7 +45,12 @@ export function loadContacts(root = ROOT) {
   return out;
 }
 
-// One entry per company, claims still open first, then by area.
+// Worth a message: ground still open (they can re-stake it) of at least OPEN_MIN_HA, or at least
+// LOST_MIN_HA lapsed in all. Smaller lapses are left out of the email.
+export const OPEN_MIN_HA = 50;
+export const LOST_MIN_HA = 200;
+
+// One entry per company worth a message, claims still open first, then by area.
 export function groupByCompany(rows, contacts = new Map()) {
   const by = new Map();
   for (const r of rows.filter((x) => x.likely_mistake)) {
@@ -59,8 +65,9 @@ export function groupByCompany(rows, contacts = new Map()) {
     c.claims.sort((a, b) => Number(b.open) - Number(a.open) || (b.area_ha || 0) - (a.area_ha || 0));
     c.open = c.claims.some((x) => x.open);
     c.ha = c.claims.reduce((s, x) => s + Number(x.area_ha || 0), 0);
+    c.openHa = c.claims.filter((x) => x.open).reduce((s, x) => s + Number(x.area_ha || 0), 0);
   }
-  return list.sort((a, b) => Number(b.open) - Number(a.open) || b.ha - a.ha);
+  return list.filter((c) => c.openHa >= OPEN_MIN_HA || c.ha >= LOST_MIN_HA).sort((a, b) => Number(b.open) - Number(a.open) || b.ha - a.ha);
 }
 
 function claimLine(x) {

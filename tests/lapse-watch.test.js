@@ -21,6 +21,8 @@ describe('lapse watch', () => {
     const g = groupByCompany([
       row(),
       row({ company: 'GRANBY GOLD INC.', tenure_name: null, tenure_number: '1120649', area_ha: 73, restaked_pct: null, restaked_by: null }),
+      row({ company: 'SCOTTIE RESOURCES CORP.', area_ha: 18, restaked_pct: 100 }), // too small to message about
+      row({ company: 'TINY OPEN LTD', area_ha: 30, restaked_pct: null, restaked_by: null }), // open but too small
       row({ company: 'EAGLE PLAINS RESOURCES LTD.', likely_mistake: false }),
       row({ tenure_number: '1115473', area_ha: 582, restaked_pct: 100 }),
     ]);
