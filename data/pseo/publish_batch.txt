@@ -45,7 +45,6 @@ GSPR.V
 # at auto-accept score (>=92) in the last run. Excludes AMK/CUU/LBC
 # (JV/alias review pending). Scan for recent M&A before trusting — the
 # pipeline can't detect acquisitions (cf. MTB).
-ADZ.V
 AFF.V
 AMX.V
 BEX.V
