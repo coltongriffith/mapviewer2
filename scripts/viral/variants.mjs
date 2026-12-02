@@ -42,7 +42,7 @@ export function downloads({ slug, key }) {
 
 const vars = (t) => `--bg:${t.bg};--land:${t.land};--land-line:${t.line};--grat:${t.grat};--ink:${t.ink};--halo:${t.halo};--text:${t.text};--muted:${t.muted}`;
 
-function legendRow(parts, t) {
+function legendRow(parts) {
   return parts.legend.map((l) => `<span class="lg">${l.icon}<span>${esc(l.label)}</span></span>`).join('');
 }
 
@@ -81,7 +81,7 @@ h1{font:800 58px/1.02 Inter;letter-spacing:-.025em}
 <header style="position:absolute;left:64px;top:48px"><div class="kick">World map</div><h1>${esc(parts.title)}</h1><p class="sub">${esc(parts.sub)}</p></header>
 <div style="position:absolute;left:64px;right:64px;top:210px;bottom:150px">${svg}</div>
 <footer style="position:absolute;left:64px;right:64px;bottom:44px;display:flex;align-items:flex-end;gap:40px">
-  <div style="flex:1"><div class="lgs">${legendRow(parts, t)}</div><p class="src" style="margin-top:14px">${esc(parts.credit)}</p></div>
+  <div style="flex:1"><div class="lgs">${legendRow(parts)}</div><p class="src" style="margin-top:14px">${esc(parts.credit)}</p></div>
   <div class="brand"><i></i>EXPLORATIONMAPS<span>explorationmaps.com</span></div>
 </footer>
 </body></html>`;
@@ -94,7 +94,7 @@ h1{font:800 58px/1.02 Inter;letter-spacing:-.025em}
 </header>
 <div style="position:absolute;left:80px;right:80px;top:250px;bottom:190px">${svg}</div>
 <footer style="position:absolute;left:80px;right:80px;bottom:56px">
-  <div class="lgs">${legendRow(parts, t)}</div><p class="src" style="margin-top:16px">${esc(parts.credit)}</p>
+  <div class="lgs">${legendRow(parts)}</div><p class="src" style="margin-top:16px">${esc(parts.credit)}</p>
 </footer>
 </body></html>`;
 }

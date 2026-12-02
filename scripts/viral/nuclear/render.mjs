@@ -66,7 +66,6 @@ const CREDIT = 'Sources: IAEA PRIS, World Nuclear Association, USGS, US EIA, CNS
 // Everything the download versions need (scripts/viral/variants.mjs).
 export function mapParts() {
   const b = buildSites();
-  const st = stats(b);
   const world = worldGeo();
   const proj = geoNaturalEarth1().fitWidth(2060, world);
   const [, yNorth] = proj([0, 84]);
