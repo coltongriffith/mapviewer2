@@ -1,0 +1,56 @@
+name: Lapse watch — companies that may have let claims expire by mistake
+
+# Emails the admin a contact list of BC claims that ran out yesterday (UTC) while their company
+# still looks active (scripts/lapse-watch/run.mjs, public.lapse_watch). The admin tells the
+# companies by hand. Sends nothing on a day with nothing to report.
+#
+# 14:41 UTC: after the 11:00 tenure sync has recorded the previous day's changes (the 15:00 and
+# 23:00 syncs of that day are in by then too). Recipient: the LAPSE_WATCH_TO secret, else
+# TENURE_ADMIN_EMAIL.
+
+on:
+  schedule:
+    - cron: '41 14 * * *'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'Days to look back (1 = yesterday)'
+        required: false
+        default: '1'
+      dry_run:
+        description: 'Print the email to the log instead of sending it'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: lapse-watch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install (locked)
+        run: npm ci
+      - name: Find likely mistaken lapses and email them
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          LAPSE_WATCH_TO: ${{ secrets.LAPSE_WATCH_TO }}
+          TENURE_ADMIN_EMAIL: ${{ secrets.TENURE_ADMIN_EMAIL }}
+          TENURE_ALERT_FROM: ${{ vars.TENURE_ALERT_FROM }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          DAYS: ${{ inputs.days || '1' }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: node scripts/lapse-watch/run.mjs --days "$DAYS" $DRY_RUN
