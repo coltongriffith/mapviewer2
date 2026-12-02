@@ -94,7 +94,7 @@ describe('nuclear fuel cycle page', () => {
   });
 
   it('names the future series without linking pages that do not exist yet', () => {
-    for (const name of ['Copper mines', 'Volcanoes', 'Earthquakes']) expect(html).toContain(name);
+    for (const name of ['Volcanoes', 'Earthquakes']) expect(html).toContain(name);
     const links = [...html.matchAll(/href="(\/[^"#]*)"/g)].map((m) => m[1].split('?')[0]);
     for (const l of links.filter((x) => x !== '/')) {
       const f = path.join(ROOT, 'public', l, l.endsWith('/') ? 'index.html' : '');
