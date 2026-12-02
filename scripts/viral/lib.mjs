@@ -1,5 +1,9 @@
 // Shared pieces for the world map series (scripts/viral/<topic>/): CSV parsing,
 // Natural Earth outlines, headless rendering, the page shell and the series list.
+//
+// Pages are rebuilt only when their data is refreshed, so never state a "right now" fact
+// (what is erupting this month, reactors operating today): use a lasting record, a rounded
+// figure or a data cut-off. tests/no-dated-snapshots.test.js enforces this.
 
 import fs from 'node:fs';
 import path from 'node:path';

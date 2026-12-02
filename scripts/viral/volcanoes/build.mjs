@@ -25,12 +25,16 @@ const NAVY = '#0F2040';
 
 // Colour classes, most important first (drawn last, on top).
 export const CLASSES = [
-  { k: 'now', label: 'Reported erupting in November 2026', short: 'Erupting now', color: '#C81E1E' },
+  // 'hot' = the most active volcanoes, by eruptions since 1900: a record that stays true,
+  // unlike a snapshot of what is erupting this month (the page is not rebuilt daily).
+  { k: 'hot', label: 'Most active: 30+ eruptions since 1900', short: 'Most active', color: '#C81E1E' },
   { k: 'y2k', label: 'Erupted since 2000', short: 'Since 2000', color: '#F2711C' },
   { k: 'c20', label: 'Erupted 1900 to 1999', short: '1900 to 1999', color: '#F7B32B' },
   { k: 'old', label: 'Erupted before 1900', short: 'Before 1900', color: '#9C6B3C' },
   { k: 'unk', label: 'Eruption date unknown', short: 'Date unknown', color: '#9AA6B8' },
 ];
+
+export const HOT = 30; // eruptions since 1900 that make a volcano 'most active'
 
 const tidyType = (t) => String(t || '').replace(/\((es|s)\)$/, '').replace(/\(s\)/, '').trim();
 const region = (r) => r.replace(/ Volcanic Regions$/, '');
@@ -39,7 +43,7 @@ export function load() {
   const rows = parseCsv(fs.readFileSync(path.join(DATA, 'volcanoes.csv'), 'utf8')).filter((r) => r.epoch === 'Holocene');
   const items = rows.map((r) => {
     const y = r.last_eruption_year === '' ? null : Number(r.last_eruption_year);
-    const k = r.reported_active_nov2026 === '1' ? 'now' : y == null ? 'unk' : y >= 2000 ? 'y2k' : y >= 1900 ? 'c20' : 'old';
+    const k = Number(r.eruptions_since_1900) >= HOT ? 'hot' : y == null ? 'unk' : y >= 2000 ? 'y2k' : y >= 1900 ? 'c20' : 'old';
     const last = y == null ? 'Last eruption: unknown' : `Last eruption: ${y < 0 ? `${fmt(-y)} BCE` : y}`;
     const d = [last];
     if (Number(r.eruptions_since_1900) > 0) d.push(`Eruptions since 1900: ${r.eruptions_since_1900}`);
@@ -48,7 +52,7 @@ export function load() {
       k, n: r.name, la: Number(r.latitude), lo: Number(r.longitude),
       l0: region(r.region), l1: r.country,
       t: tidyType(r.primary_type), s: CLASSES.find((c) => c.k === k).short, d, u: r.source_url,
-      v: Number(r.eruptions_since_1900) || 0,
+      v: Number(r.eruptions_since_1900) || 0, last: y,
       setting: r.tectonic_setting.split(' / ')[0], elev: r.elevation_m === '' ? null : Number(r.elevation_m),
     };
   });
@@ -63,13 +67,13 @@ export function stats({ rows, items }) {
   for (const r of rows) countries[r.country] = (countries[r.country] || 0) + 1;
   const setting = {};
   for (const i of items) setting[i.setting || 'Unknown'] = (setting[i.setting || 'Unknown'] || 0) + 1;
-  const since1900 = items.filter((i) => ['now', 'y2k', 'c20'].includes(i.k)).length;
-  const since2000 = items.filter((i) => ['now', 'y2k'].includes(i.k)).length;
+  const since1900 = items.filter((i) => ['hot', 'y2k', 'c20'].includes(i.k)).length;
+  const since2000 = items.filter((i) => i.k === 'y2k' || (i.k === 'hot' && i.last >= 2000)).length;
   const most = [...items].sort((a, b) => b.v - a.v).slice(0, 3);
   const highest = [...items].filter((i) => i.elev != null).sort((a, b) => b.elev - a.elev)[0];
   const vei6 = rows.filter((r) => r.max_vei_since_1900 === '6').map((r) => r.name);
   return {
-    total: items.length, now: by('now'), since1900, since2000, unk: by('unk'), old: by('old'), c20: by('c20'), y2k: by('y2k'),
+    total: items.length, hot: by('hot'), hotShare: Math.round((100 * items.filter((i) => i.k === 'hot').reduce((a, i) => a + i.v, 0)) / items.reduce((a, i) => a + i.v, 0)), since1900, since2000, unk: by('unk'), old: by('old'), c20: by('c20'), y2k: by('y2k'),
     types: Object.entries(types).sort((a, b) => b[1] - a[1]), countries: Object.entries(countries).sort((a, b) => b[1] - a[1]),
     countryCount: Object.keys(countries).length, setting, most, highest, vei6,
   };
@@ -88,7 +92,7 @@ function heroProjection(world = worldGeo({ keepAntarctica: true })) {
 }
 
 const tri = (x, y, s, fill, stroke = '#fff', sw = 1.6) => `<path d="M${(x).toFixed(1)} ${(y - s).toFixed(1)}L${(x + s * 0.95).toFixed(1)} ${(y + s * 0.62).toFixed(1)}L${(x - s * 0.95).toFixed(1)} ${(y + s * 0.62).toFixed(1)}Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
-const legendIcon = (c) => `<svg width="34" height="30" viewBox="-17 -15 34 30">${c.k === 'now' ? `<circle r="14" fill="none" stroke="${c.color}" stroke-width="2" opacity=".55"/>` : ''}${tri(0, 2, 11, c.color)}</svg>`;
+const legendIcon = (c) => `<svg width="34" height="30" viewBox="-17 -15 34 30">${c.k === 'hot' ? `<circle r="14" fill="none" stroke="${c.color}" stroke-width="2" opacity=".55"/>` : ''}${tri(0, 2, 11, c.color)}</svg>`;
 const CREDIT = 'Source: Smithsonian Institution, Global Volcanism Program, Volcanoes of the World (retrieved 1 Dec 2026). Borders: Natural Earth.';
 
 // The map itself (graticule, land, volcano triangles, region labels), shared by the hero
@@ -101,8 +105,8 @@ function drawMap(proj, world, items) {
   const pts = items.map((i) => ({ i, p: proj([i.lo, i.la]) })).filter((x) => x.p && x.p[1] < yMax)
     .sort((a, b) => order.indexOf(b.i.k) - order.indexOf(a.i.k) || a.p[1] - b.p[1]);
   const col = Object.fromEntries(CLASSES.map((c) => [c.k, c.color]));
-  const marks = pts.map(({ i, p: [x, y] }) => (i.k === 'now'
-    ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="17" fill="none" stroke="${col.now}" stroke-width="2.2" opacity=".55"/>${tri(x, y, 11, col.now)}`
+  const marks = pts.map(({ i, p: [x, y] }) => (i.k === 'hot'
+    ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="17" fill="none" stroke="${col.hot}" stroke-width="2.2" opacity=".55"/>${tri(x, y, 11, col.hot)}`
     : tri(x, y, i.k === 'unk' ? 7.5 : 9, col[i.k]))).join('');
   const label = (n, lo, la, dx = 0, dy = 0, anchor = 'start') => { const [x, y] = proj([lo, la]); return `<text class="lab" x="${(x + dx).toFixed(0)}" y="${(y + dy).toFixed(0)}" text-anchor="${anchor}">${esc(n)}</text>`; };
   const labels = [
@@ -175,10 +179,10 @@ ${drawMap(proj, world, items)}
     <div class="kick">Explorationmaps · World map</div>
     <h1>Every Volcano on Earth</h1>
     <p class="sub">${fmt(st.total)} volcanoes that have erupted in the last 12,000 years</p>
-    <div class="pills"><span><b>${st.since1900}</b> erupted since 1900</span><span><b>${st.since2000}</b> since 2000</span><span><b>${st.now}</b> erupting now</span></div>
+    <div class="pills"><span><b>${st.since1900}</b> erupted since 1900</span><span><b>${st.since2000}</b> since 2000</span><span><b>${st.hot}</b> most active</span></div>
   </div>
   <div class="legend">${legend}</div>
-  <div class="fact"><div class="k">Right now</div><p>${st.now} volcanoes reported erupting in November 2026</p><small>Most volcanoes sit where one tectonic plate slides under another, like the Pacific Ring of Fire.</small></div>
+  <div class="fact"><div class="k">The busiest</div><p>Just ${st.hot} volcanoes made ${st.hotShare}% of all eruptions since 1900</p><small>Most volcanoes sit where one tectonic plate slides under another, like the Pacific Ring of Fire.</small></div>
 </div>
 <div class="brand"><i></i>EXPLORATIONMAPS<span>explorationmaps.com</span></div>
 <div class="src">${CREDIT}</div>
@@ -186,11 +190,11 @@ ${drawMap(proj, world, items)}
 }
 
 // ---------- page ----------
-// Animated "erupting now" pins laid over the static hero, at the same projected spots.
+// Animated pins on the most active volcanoes, laid over the static hero, at the same projected spots.
 function liveOverlay(items) {
   const proj = heroProjection();
-  return items.filter((i) => i.k === 'now').map((i) => [i, proj([i.lo, i.la])]).filter(([, p]) => p && p[1] < BAND - 40).map(([i, [x, y]]) => {
-    return `<span class="live-pin" style="left:${((x / W) * 100).toFixed(2)}%;top:${((y / H) * 100).toFixed(2)}%" title="${esc(i.n)}: erupting"><i></i><i></i><i></i></span>`;
+  return items.filter((i) => i.k === 'hot').map((i) => [i, proj([i.lo, i.la])]).filter(([, p]) => p && p[1] < BAND - 40).map(([i, [x, y]]) => {
+    return `<span class="live-pin" style="left:${((x / W) * 100).toFixed(2)}%;top:${((y / H) * 100).toFixed(2)}%" title="${esc(i.n)}: ${i.v} eruptions since 1900"><i></i><i></i><i></i></span>`;
   }).join('');
 }
 
@@ -249,8 +253,8 @@ function pageHtml(st, items, parts) {
       why: `${nice(st.most[0].n)} with ${st.most[0].v} eruptions, then ${nice(st.most[1].n)} (${st.most[1].v}) and ${nice(st.most[2].n)} (${st.most[2].v}).` },
     { q: 'Where do most of the volcanoes on this map sit?', ...put('Where one plate sinks under another', ['Where plates pull apart', 'Over hot spots in the middle of a plate', 'Along the equator'], 0),
       why: `${pct(sub)}% (${fmt(sub)}) sit at subduction zones. Only ${pct(rift)}% are at rifts and ${pct(intra)}% are over hot spots.` },
-    { q: 'How many volcanoes were reported erupting in November 2026?', ...put(String(st.now), [String(st.now * 3), String(Math.round(st.now / 4)), String(st.now * 10)], 1),
-      why: `${st.now} of the ${fmt(st.total)}, shown as ringed red triangles on the map.` },
+    { q: `Of the ${fmt(st.since1900)} volcanoes that have erupted since 1900, how many made ${st.hotShare}% of all the eruptions?`, ...put(String(st.hot), [String(st.hot * 3), String(Math.round(st.hot / 4)), String(st.hot * 8)], 1),
+      why: `Just ${st.hot}: the ones that erupted 30 times or more, shown as ringed red triangles. Most volcanoes erupt rarely; a few erupt again and again.` },
   ];
   const config = {
     data: 'volcanoes.json', antarctica: true, world: [[-60, -170], [72, 180]],
@@ -259,7 +263,7 @@ function pageHtml(st, items, parts) {
     listPrompt: 'Pick a region to list its volcanoes', listSort: 'n',
     radius: { min: 5 }, sourceLabel: 'Smithsonian volcano page',
     credit: 'Volcanoes: Smithsonian GVP · Borders: Natural Earth',
-    live: { k: 'now', label: 'Erupting now' },
+    live: { k: 'hot', label: 'One of the most active volcanoes' },
   };
   const cards = [
     { c: '#C81E1E', h: 'Where plates sink', n: sub, p: 'When one plate slides under another, rock melts and rises. This builds chains of tall, explosive volcanoes, like the Andes and Japan.' },
@@ -271,12 +275,12 @@ function pageHtml(st, items, parts) {
   <header class="hero">
     <p class="kicker">World map · Volcanoes</p>
     <h1>Every Volcano on Earth</h1>
-    <p class="lede">${fmt(st.total)} volcanoes that have erupted in the last 12,000 years. ${st.since1900} have erupted since 1900, and ${st.now} were erupting in November 2026.</p>
+    <p class="lede">${fmt(st.total)} volcanoes that have erupted in the last 12,000 years. ${st.since1900} have erupted since 1900, and just ${st.hot} of them made ${st.hotShare}% of those eruptions.</p>
     <figure class="map live-hero"><picture>
       <source type="image/webp" srcset="${SLUG}-map-1200.webp 1200w, ${SLUG}-map.webp 2400w" sizes="(max-width: 1240px) 100vw, 1200px">
-      <img src="${SLUG}-map.png" width="2400" height="1350" fetchpriority="high" decoding="async" alt="World map of ${fmt(st.total)} volcanoes coloured by when they last erupted: ${st.now} reported erupting in November 2026, ${st.y2k} more since 2000, ${st.c20} between 1900 and 1999, ${st.old} before 1900 and ${st.unk} with no known date. Most line the edge of the Pacific Ocean.">
+      <img src="${SLUG}-map.png" width="2400" height="1350" fetchpriority="high" decoding="async" alt="World map of ${fmt(st.total)} volcanoes coloured by when they last erupted: the ${st.hot} most active ringed in red, ${st.y2k} more erupted since 2000, ${st.c20} between 1900 and 1999, ${st.old} before 1900 and ${st.unk} with no known date. Most line the edge of the Pacific Ocean.">
     </picture><div class="live-layer" aria-hidden="true">${liveOverlay(items)}</div></figure>
-    <div class="fig-actions"><a class="btn btn-primary" href="#explore" data-fly="now">Take me to an erupting volcano</a><a class="btn btn-ghost" href="#explore">Explore by country</a><a class="btn btn-ghost" href="#quiz">Take the quiz</a><a class="btn btn-ghost" href="#download">Download the map</a></div>
+    <div class="fig-actions"><a class="btn btn-primary" href="#explore" data-fly="hot">Take me to a very active volcano</a><a class="btn btn-ghost" href="#explore">Explore by country</a><a class="btn btn-ghost" href="#quiz">Take the quiz</a><a class="btn btn-ghost" href="#download">Download the map</a></div>
   </header>
 </div>
 <section class="intro"><div class="wrap narrow">
@@ -292,7 +296,7 @@ function pageHtml(st, items, parts) {
   <h2>Key numbers</h2>
   <div class="numbers">
     <div class="num-card hl"><b>${fmt(st.total)}</b><span>volcanoes on the map</span></div>
-    <div class="num-card hl"><b>${st.now}</b><span>reported erupting in Nov 2026</span></div>
+    <div class="num-card hl"><b>${st.hot}</b><span>erupted 30+ times since 1900</span></div>
     <div class="num-card"><b>${st.since2000}</b><span>erupted since 2000</span></div>
     <div class="num-card"><b>${st.since1900}</b><span>erupted since 1900</span></div>
     <div class="num-card"><b>${st.vei6.length}</b><span>VEI 6 eruptions since 1900 (${esc(st.vei6.join(', '))})</span></div>
@@ -305,7 +309,7 @@ ${explorerHtml(config, 'Pick a region, then a country, to see every volcano ther
 <section><div class="wrap">
   <aside class="fact" aria-label="Headline fact">
     <p class="k">The headline fact</p>
-    <p>${st.now} volcanoes were reported erupting in November 2026.</p>
+    <p>Just ${st.hot} volcanoes made ${st.hotShare}% of all eruptions since 1900.</p>
     <small>Some, like Kilauea in Hawaii and Yasur in Vanuatu, erupt for years at a time.</small>
   </aside>
 </div></section>
@@ -349,7 +353,7 @@ async function main() {
     await renderPng(heroHtml(d.items, st), png, 2400, 1350);
     console.log('wrote', png);
   }
-  console.log(`volcanoes: ${st.total}, now ${st.now}, since 2000 ${st.since2000}, since 1900 ${st.since1900}, unknown ${st.unk}`);
+  console.log(`volcanoes: ${st.total}, most active ${st.hot}, since 2000 ${st.since2000}, since 1900 ${st.since1900}, unknown ${st.unk}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });

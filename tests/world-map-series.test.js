@@ -92,15 +92,16 @@ describe('/volcanoes/', () => {
   const st = vol.stats(d);
 
   it('counts the Smithsonian Holocene list as the data says', () => {
-    expect(st).toMatchObject({ total: 1209, now: 36, since2000: 234, since1900: 439, unk: 360 });
-    expect(st.now + st.y2k + st.c20 + st.old + st.unk).toBe(st.total);
+    expect(st).toMatchObject({ total: 1209, hot: 33, hotShare: 37, since2000: 234, since1900: 439, unk: 360 });
+    expect(st.hot + st.y2k + st.c20 + st.old + st.unk).toBe(st.total);
   });
 
-  it('animates exactly the volcanoes reported erupting', () => {
+  it('animates the most active volcanoes, and makes no dated "erupting now" claim', () => {
     const html = checkPage('volcanoes', { title: "Every Volcano on Earth: Map of the World's Active Volcanoes", key: 'world-volcano-map' });
     const pins = html.match(/class="live-pin"/g) || [];
     expect(pins.length).toBeGreaterThan(30);
-    expect(pins.length).toBeLessThanOrEqual(st.now);
+    expect(pins.length).toBeLessThanOrEqual(st.hot);
+    expect(html).not.toMatch(/erupting now|right now|November 2026/i);
     expect(html).toContain('prefers-reduced-motion');
   });
 });

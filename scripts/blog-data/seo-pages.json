@@ -209,7 +209,7 @@
     "sections": [
       {
         "h2": "What the map shows",
-        "body": "The BC search reads the province's public acquired-tenure layer, the Mineral Titles Online data published through DataBC. It holds both mineral tenure and placer tenure, so placer claims and placer leases appear alongside mineral claims. Click any claim to see its owner, claim name, tenure number, type (for example Placer Claim or Placer Lease), area, issue date and good-to date. On 30 November 2026 the layer held 32,607 mineral and 9,012 placer tenures, including 8,295 placer claims and 198 placer leases.",
+        "body": "The BC search reads the province's public acquired-tenure layer, the Mineral Titles Online data published through DataBC. It holds both mineral tenure and placer tenure, so placer claims and placer leases appear alongside mineral claims. Click any claim to see its owner, claim name, tenure number, type (for example Placer Claim or Placer Lease), area, issue date and good-to date. The layer holds more than 30,000 mineral tenures and about 9,000 placer tenures; almost all of the placer tenures are claims, with a couple of hundred leases.",
         "html": "How the underlying registry works is covered in the <a href=\"/blog/bc-mineral-titles-online-guide/\">BC Mineral Titles Online guide</a>."
       },
       {
@@ -263,7 +263,7 @@
     "_sources": [
       "Mineral Tenure Act (RSBC 1996, c. 292) s.1 definitions of 'placer mineral', 'mineral' and 'placer claim'; s.6.7(d)(i) a mineral claim and a placer claim on one cell; s.12 separate titles; s.28(1) rights; s.35(1) forfeiture. https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/96292_01 (read 30 Nov 2026)",
       "gov.bc.ca Claims: Mineral and Placer Titles (updated 26 Jun 2025): mineral claims cannot be used for placer activity and vice versa; forfeited cell-claim cells become available for registration. https://www2.gov.bc.ca/gov/content/industry/mineral-exploration-mining/mineral-titles/mineral-placer-titles/claims-mineral-placer-titles",
-      "Tenure monitoring by tenure number covers BC placer claims and leases: api/tenure-search.js searches the tenures table by number with no type filter, and that table holds 8,695 placer claims and 199 placer leases (checked 30 Nov 2026)."
+      "Tenure monitoring by tenure number covers BC placer claims and leases: api/tenure-search.js searches the tenures table by number with no type filter, and that table holds every BC placer claim and lease, thousands of claims and a couple of hundred leases."
     ]
   },
   {

@@ -49,7 +49,7 @@ if (process.argv.includes('--variants')) await renderVariants(parts, OUT);
 
 const FAQ = [
   ['Where does uranium come from?',
-    `Uranium is a metal found in rocks all over the world. Miners dig it out of the ground or dissolve it out of underground rock with liquid and pump it up. This map shows ${st.m} uranium mines in ${mineCountries} countries, and ${st.opMines} of them are working today. Many are in Kazakhstan and Uzbekistan, the western United States, Saskatchewan in Canada, Namibia and Australia.`],
+    `Uranium is a metal found in rocks all over the world. Miners dig it out of the ground or dissolve it out of underground rock with liquid and pump it up. This map shows ${st.m} uranium mines in ${mineCountries} countries, and ${st.opMines} of them are producing. Many are in Kazakhstan and Uzbekistan, the western United States, Saskatchewan in Canada, Namibia and Australia.`],
   ['How does a nuclear reactor make electricity?',
     'Inside a reactor, uranium atoms split apart. This is called fission, and it makes a lot of heat. The heat boils water into steam, the steam spins a turbine, and the turbine turns a generator that makes electricity. The big cooling towers you see at some power plants are only letting out steam from the cooling water.'],
   ['How many nuclear reactors are there in the world?',
@@ -102,7 +102,7 @@ const badge = (k, size = 56) => `<span class="badge" style="--c:${color[k]};widt
 
 const STEPS = [
   { k: 'm', h: 'Step 1: Mine the uranium', n: st.m, unit: 'uranium mines', p: [
-    `Uranium is dug out of open pits and underground mines, or dissolved out of rock deep underground and pumped to the surface. The map shows ${st.m} mines in ${mineCountries} countries. ${st.opMines} are working today; the rest are closed, paused or still being developed.`,
+    `Uranium is dug out of open pits and underground mines, or dissolved out of rock deep underground and pumped to the surface. The map shows ${st.m} mines in ${mineCountries} countries. ${st.opMines} are producing; the rest are closed, paused or still being developed.`,
   ] },
   { k: 'e', h: 'Step 2: Enrich it', n: st.e, unit: 'mills, conversion and enrichment plants', p: [
     `Mills crush the rock and make yellowcake. Conversion plants turn it into a gas, and enrichment plants raise the share of the uranium that splits easily. Very few countries do this step: the map has ${enrich} enrichment plants, ${conv} conversion plants and ${mills} mills.`,
@@ -123,7 +123,7 @@ const mineTally = tally(b.mines, (r) => r.country);
 const enrichTally = tally(b.mid.filter((r) => r.facility_type === 'enrichment'), (r) => r.country);
 const topMines = b.mines.filter((r) => r.production_tU_per_year).sort((a, c) => c.production_tU_per_year - a.production_tU_per_year);
 const QUIZ = [
-  { q: 'Which country has the most nuclear reactors running today?', ...put(topReactors[0][0], [topReactors[1][0], topReactors[2][0], 'Russia'], 2),
+  { q: 'Which country has the most operating nuclear reactors?', ...put(topReactors[0][0], [topReactors[1][0], topReactors[2][0], 'Russia'], 2),
     why: `${topReactors[0][0]} has ${topReactors[0][1]} operating reactors, then ${topReactors[1][0]} (${topReactors[1][1]}) and ${topReactors[2][0]} (${topReactors[2][1]}).` },
   { q: 'About how many nuclear reactors are operating in the world?', ...put(String(st.opReactors), [String(Math.round(st.opReactors / 2 / 10) * 10), String(Math.round(st.opReactors * 2 / 10) * 10), fmt(st.total)], 1),
     why: `${st.opReactors} reactors are operating in ${reactorCountries} countries. The map lists ${fmt(st.r)} reactors in all, counting those under construction or permanently shut down.` },
@@ -333,7 +333,7 @@ ${QUIZ_CSS}
   <h2>Key numbers</h2>
   <div class="numbers">
     <div class="num-card hl"><b>${fmt(st.total)}</b><span>sites on the map</span></div>
-    <div class="num-card hl"><b>${st.operating}</b><span>operating today</span></div>
+    <div class="num-card hl"><b>${st.operating}</b><span>operating reactors (IAEA PRIS)</span></div>
     <div class="num-card"><b>${st.opReactors}</b><span>reactors operating</span></div>
     <div class="num-card"><b>${st.opMines}</b><span>mines operating</span></div>
     <div class="num-card"><b>${st.m}</b><span>uranium mines</span></div>
