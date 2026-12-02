@@ -8,7 +8,15 @@
 -- here or as re-stakers). A company looks STILL ACTIVE when it holds active claims and either has
 -- active claims within 2 km of the lapsed one or extended good-to dates in the last 60 days.
 --
--- Rollback: drop function if exists public.lapse_watch(timestamptz, timestamptz);
+-- Also: public.lapse_watch_expiring(p_days), company claims about to run out (the useful warning: re-stakers
+-- usually take lapsed ground within a day), and public.lapse_watch_sent, which records what was emailed so
+-- the job can run after every tenure sync without repeating itself.
+--
+-- Rollback:
+--   drop function if exists public.lapse_watch(timestamptz, timestamptz);
+--   drop function if exists public.lapse_watch_expiring(integer);
+--   drop function if exists public.lapse_watch_is_company(text);
+--   drop table if exists public.lapse_watch_sent;
 
 -- Company holders only: corporate words, numbered companies ("1163915 B.C. LTD."), or partnerships.
 create or replace function public.lapse_watch_is_company(p_name text) returns boolean
@@ -19,6 +27,7 @@ $$;
 create or replace function public.lapse_watch(p_from timestamptz, p_to timestamptz)
 returns table (
   company            text,
+  tenure_id          uuid,
   tenure_number      text,
   tenure_name        text,
   tenure_type        text,
@@ -84,13 +93,64 @@ as $$
         and st_intersects(n.geom, l.geom)
     ) r on true
   )
-  select owner_name, tenure_number, tenure_name, tenure_type, round(area_hectares, 1), good_to_date, detected_at::date,
+  select owner_name, id, tenure_number, tenure_name, tenure_type, round(area_hectares, 1), good_to_date, detected_at::date,
          active_claims, round(active_ha), own_claims_2km, renewals_60d, restaked_pct, restaked_by, restaked_on,
          active_claims > 0 and (own_claims_2km > 0 or renewals_60d > 0)
            and coalesce(restaked_by, '') not like '%the same company%'
   from scored
   order by (active_claims > 0 and (own_claims_2km > 0 or renewals_60d > 0)) desc, area_hectares desc nulls last;
 $$;
+
+-- Company claims that run out within p_days, with signs the company is still active.
+create or replace function public.lapse_watch_expiring(p_days integer default 14)
+returns table (
+  company        text,
+  tenure_id      uuid,
+  tenure_number  text,
+  tenure_name    text,
+  tenure_type    text,
+  area_ha        numeric,
+  good_to_date   date,
+  days_left      integer,
+  active_claims  integer,
+  active_ha      numeric,
+  renewals_60d   integer
+)
+language sql
+stable
+security invoker
+set search_path = public, pg_temp
+as $$
+  select o.owner_name, t.id, t.tenure_number, t.tenure_name, t.tenure_type, round(t.area_hectares, 1), t.good_to_date,
+         (t.good_to_date - current_date)::int,
+         (select count(*) from public.tenures a join public.tenure_owners ao on ao.tenure_id = a.id
+           where ao.normalized_owner_name = o.normalized_owner_name and a.last_observed_at > now() - interval '5 days')::int,
+         (select round(sum(a.area_hectares)) from public.tenures a join public.tenure_owners ao on ao.tenure_id = a.id
+           where ao.normalized_owner_name = o.normalized_owner_name and a.last_observed_at > now() - interval '5 days'),
+         (select count(*) from public.tenure_change_events e join public.tenure_owners eo on eo.tenure_id = e.tenure_id
+           where eo.normalized_owner_name = o.normalized_owner_name and e.event_type = 'GOOD_TO_DATE_CHANGED'
+             and e.detected_at > now() - interval '60 days')::int
+  from public.tenures t
+  join public.tenure_owners o on o.tenure_id = t.id
+  where t.last_observed_at > now() - interval '2 days'
+    and t.good_to_date between current_date and current_date + greatest(coalesce(p_days, 14), 0)
+    and public.lapse_watch_is_company(o.owner_name)
+  order by t.good_to_date, t.area_hectares desc;
+$$;
+
+-- What has been emailed, once per claim per stage: 14 days out, 3 days out, on the good-to date, lapsed.
+create table if not exists public.lapse_watch_sent (
+  tenure_id uuid not null,
+  kind      text not null check (kind in ('lapsed', 'expiring_14', 'expiring_3', 'expiring_0')),
+  sent_at   timestamptz not null default now(),
+  primary key (tenure_id, kind)
+);
+alter table public.lapse_watch_sent enable row level security;   -- no policies: service role only
+revoke all on table public.lapse_watch_sent from public, anon, authenticated;
+grant all on table public.lapse_watch_sent to service_role;
+
+revoke all on function public.lapse_watch_expiring(integer) from public, anon, authenticated;
+grant execute on function public.lapse_watch_expiring(integer) to service_role;
 
 revoke all on function public.lapse_watch(timestamptz, timestamptz) from public, anon, authenticated;
 grant execute on function public.lapse_watch(timestamptz, timestamptz) to service_role;

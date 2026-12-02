@@ -1,22 +1,25 @@
-name: Lapse watch — companies that may have let claims expire by mistake
+name: Lapse watch — company claims about to expire, or just lapsed
 
-# Emails the admin a contact list of BC claims that ran out yesterday (UTC) while their company
-# still looks active (scripts/lapse-watch/run.mjs, public.lapse_watch). The admin tells the
-# companies by hand. Sends nothing on a day with nothing to report.
+# Emails the admin BC company claims worth a heads-up (scripts/lapse-watch/run.mjs): 14 days and 3 days
+# before they run out, on the good-to date itself (the 11:00 UTC sync's run lands early morning Pacific),
+# and once they are gone. The admin tells the companies by hand.
 #
-# 14:41 UTC: after the 11:00 tenure sync has recorded the previous day's changes (the 15:00 and
-# 23:00 syncs of that day are in by then too). Recipient: the LAPSE_WATCH_TO secret, else
-# TENURE_ADMIN_EMAIL.
+# Runs right after every tenure sync finishes, so a renewal or a lapse is seen as soon as we have it, plus
+# a backup schedule in case a sync is skipped. public.lapse_watch_sent keeps each claim to one email per
+# stage however often this runs. Recipient: LAPSE_WATCH_TO secret, else TENURE_ADMIN_EMAIL.
 
 on:
+  workflow_run:
+    workflows: ['Tenure Monitor — B.C. tenure sync']
+    types: [completed]
   schedule:
-    - cron: '41 14 * * *'
+    - cron: '17 9,16 * * *'   # backup: 01:17 and 08:17 Pacific (standard time)
   workflow_dispatch:
     inputs:
       days:
-        description: 'Days to look back (1 = yesterday)'
+        description: 'Days to look back for lapses'
         required: false
-        default: '1'
+        default: '7'
       dry_run:
         description: 'Print the email to the log instead of sending it'
         required: false
@@ -36,13 +39,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
       - name: Install (locked)
         run: npm ci
-      - name: Find likely mistaken lapses and email them
+      - name: Find claims worth a heads-up and email them
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -51,6 +56,6 @@ jobs:
           TENURE_ADMIN_EMAIL: ${{ secrets.TENURE_ADMIN_EMAIL }}
           TENURE_ALERT_FROM: ${{ vars.TENURE_ALERT_FROM }}
           SITE_URL: ${{ vars.SITE_URL }}
-          DAYS: ${{ inputs.days || '1' }}
+          DAYS: ${{ inputs.days || '7' }}
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: node scripts/lapse-watch/run.mjs --days "$DAYS" $DRY_RUN

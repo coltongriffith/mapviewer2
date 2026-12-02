@@ -1,12 +1,18 @@
 #!/usr/bin/env node
-// Lapse watch: once a day, email the admin a contact list of companies that look like they let
-// BC claims expire by mistake, so they can be told (by hand). Only lapses worth a message are
-// included (see OPEN_MIN_HA / LOST_MIN_HA). Rows come from public.lapse_watch
-// (supabase/migrations/20261202210000_lapse_watch.sql). Nothing is sent when there is nothing to say.
+// Lapse watch: email the admin about BC company claims worth a heads-up, so the company can be told by
+// hand before (or right after) the ground is lost. Runs after every tenure sync and on a backup schedule
+// (.github/workflows/lapse-watch.yml); public.lapse_watch_sent makes each claim go out once per stage:
 //
-//   node scripts/lapse-watch/run.mjs              # yesterday (UTC), send if anything
-//   node scripts/lapse-watch/run.mjs --dry-run    # print the email, send nothing
-//   node scripts/lapse-watch/run.mjs --days 30    # look back further (e.g. a first run)
+//   expiring_14  runs out within 14 days        expiring_0  runs out at the end of today
+//   expiring_3   runs out within 3 days         lapsed      gone from the registry (open or re-staked)
+//
+// Re-stakers usually take lapsed ground within a day, often before the registry shows the old claim gone,
+// so the warnings before and on the good-to date are what make a heads-up useful. Only claims worth a
+// message are sent (see WORTH). Each claim carries what it would cost to stake at BC's rates.
+//
+//   node scripts/lapse-watch/run.mjs              # send what is due
+//   node scripts/lapse-watch/run.mjs --dry-run    # print the email, send and record nothing
+//   node scripts/lapse-watch/run.mjs --days 30    # look back further for lapses (e.g. a first run)
 //
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, LAPSE_WATCH_TO or TENURE_ADMIN_EMAIL,
 // TENURE_ALERT_FROM (optional), SITE_URL (optional).
@@ -21,8 +27,24 @@ import { send } from '../tenure-alerts/send.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmt = (n) => (n == null ? '?' : Number(n).toLocaleString('en', { maximumFractionDigits: 0 }));
+const money = (n) => `$${Number(n).toLocaleString('en', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 
-// [from, to): the previous UTC day by default.
+// Worth a message: expiring ground of at least EXPIRING_MIN_HA for a company that holds other claims;
+// lapsed ground still open of at least OPEN_MIN_HA, or at least LOST_MIN_HA lapsed in all.
+export const WORTH = { EXPIRING_MIN_HA: 200, OPEN_MIN_HA: 50, LOST_MIN_HA: 200 };
+export const OPEN_MIN_HA = WORTH.OPEN_MIN_HA;
+export const LOST_MIN_HA = WORTH.LOST_MIN_HA;
+
+// BC Mineral Titles Online registration fees (gov.bc.ca, "Mineral and placer title fees"): mineral cell
+// claims $1.75/ha, placer $5.00/ha; staking needs a Free Miner Certificate ($500/yr company, $25 individual).
+export const STAKE_FEE_PER_HA = { mineral: 1.75, placer: 5 };
+export const stakeCost = (type, ha) => Math.round(Number(ha || 0) * (/placer/i.test(type || '') ? STAKE_FEE_PER_HA.placer : STAKE_FEE_PER_HA.mineral));
+
+export function stageFor(daysLeft) {
+  return daysLeft <= 0 ? 'expiring_0' : daysLeft <= 3 ? 'expiring_3' : 'expiring_14';
+}
+
+// [from, to): the last `days` days ending now, or the previous UTC day by default (kept for the tests).
 export function windowFor(now = new Date(), days = 1) {
   const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   return { from: new Date(to.getTime() - days * 864e5), to };
@@ -45,20 +67,16 @@ export function loadContacts(root = ROOT) {
   return out;
 }
 
-// Worth a message: ground still open (they can re-stake it) of at least OPEN_MIN_HA, or at least
-// LOST_MIN_HA lapsed in all. Smaller lapses are left out of the email.
-export const OPEN_MIN_HA = 50;
-export const LOST_MIN_HA = 200;
+const keyOf = (name) => String(name || '').toUpperCase().trim();
 
-// One entry per company worth a message, claims still open first, then by area.
+// Lapsed claims: one entry per company worth a message, ground still open first.
 export function groupByCompany(rows, contacts = new Map()) {
   const by = new Map();
   for (const r of rows.filter((x) => x.likely_mistake)) {
-    const key = r.company;
-    if (!by.has(key)) by.set(key, { company: key, contact: contacts.get(String(key).toUpperCase().trim()) || null, active_claims: r.active_claims, active_ha: r.active_ha, own_claims_2km: 0, renewals_60d: r.renewals_60d, claims: [] });
-    const c = by.get(key);
+    if (!by.has(r.company)) by.set(r.company, { company: r.company, contact: contacts.get(keyOf(r.company)) || null, active_claims: r.active_claims, active_ha: r.active_ha, own_claims_2km: 0, renewals_60d: r.renewals_60d, claims: [] });
+    const c = by.get(r.company);
     c.own_claims_2km = Math.max(c.own_claims_2km, r.own_claims_2km || 0);
-    c.claims.push({ ...r, open: !r.restaked_pct || r.restaked_pct < 50 });
+    c.claims.push({ ...r, kind: 'lapsed', open: !r.restaked_pct || r.restaked_pct < 50 });
   }
   const list = [...by.values()];
   for (const c of list) {
@@ -67,68 +85,141 @@ export function groupByCompany(rows, contacts = new Map()) {
     c.ha = c.claims.reduce((s, x) => s + Number(x.area_ha || 0), 0);
     c.openHa = c.claims.filter((x) => x.open).reduce((s, x) => s + Number(x.area_ha || 0), 0);
   }
-  return list.filter((c) => c.openHa >= OPEN_MIN_HA || c.ha >= LOST_MIN_HA).sort((a, b) => Number(b.open) - Number(a.open) || b.ha - a.ha);
+  return list.filter((c) => c.openHa >= WORTH.OPEN_MIN_HA || c.ha >= WORTH.LOST_MIN_HA)
+    .sort((a, b) => Number(b.open) - Number(a.open) || b.ha - a.ha);
 }
 
+// Expiring claims: one entry per company and stage worth a message (company holds other claims too).
+export function groupExpiring(rows, contacts = new Map()) {
+  const by = new Map();
+  for (const r of rows) {
+    if ((r.active_claims || 0) < 2) continue; // its only claim: nothing suggests it means to keep going
+    const kind = stageFor(r.days_left);
+    const k = `${kind}|${r.company}`;
+    if (!by.has(k)) by.set(k, { kind, company: r.company, contact: contacts.get(keyOf(r.company)) || null, active_claims: r.active_claims, active_ha: r.active_ha, renewals_60d: r.renewals_60d, claims: [] });
+    by.get(k).claims.push({ ...r, kind });
+  }
+  const order = { expiring_0: 0, expiring_3: 1, expiring_14: 2 };
+  return [...by.values()]
+    .map((g) => ({ ...g, ha: g.claims.reduce((s, x) => s + Number(x.area_ha || 0), 0) }))
+    .filter((g) => g.ha >= WORTH.EXPIRING_MIN_HA)
+    .sort((a, b) => order[a.kind] - order[b.kind] || b.ha - a.ha);
+}
+
+// Drop claims already sent at that stage; drop companies left with nothing.
+export function unsent(groups, sent) {
+  return groups
+    .map((g) => ({ ...g, claims: g.claims.filter((x) => !sent.has(`${x.tenure_id}|${x.kind}`)) }))
+    .filter((g) => g.claims.length);
+}
+
+const typeWord = (x) => String(x.tenure_type || '').toLowerCase();
 function claimLine(x) {
   const name = x.tenure_name ? `${x.tenure_name} (${x.tenure_number})` : `Tenure ${x.tenure_number}`;
+  const cost = `to stake: about ${money(stakeCost(x.tenure_type, x.area_ha))}`;
+  if (x.kind !== 'lapsed') {
+    const when = x.days_left <= 0 ? 'runs out at the END OF TODAY' : `runs out in ${x.days_left} day${x.days_left === 1 ? '' : 's'}`;
+    return `${name}, ${fmt(x.area_ha)} ha ${typeWord(x)}, good to ${x.good_to_date}: ${when}, not yet renewed (${cost})`;
+  }
   const status = x.open
     ? `STILL OPEN${x.restaked_pct ? ` (${x.restaked_pct}% re-staked)` : ''}`
     : `re-staked ${x.restaked_pct}% by ${x.restaked_by} on ${x.restaked_on}`;
-  return `${name}, ${fmt(x.area_ha)} ha ${String(x.tenure_type || '').toLowerCase()}, good to ${x.good_to_date}, gone ${x.gone_on}: ${status}`;
+  return `${name}, ${fmt(x.area_ha)} ha ${typeWord(x)}, good to ${x.good_to_date}, gone ${x.gone_on}: ${status} (${cost})`;
 }
 
-export function renderEmail(groups, { from, to, site = 'https://www.explorationmaps.com' }) {
-  const day = (d) => d.toISOString().slice(0, 10);
-  const span = to - from <= 864e5 ? day(from) : `${day(from)} to ${day(new Date(to - 1))}`;
-  const open = groups.filter((g) => g.open).length;
-  const subject = `Lapse watch: ${groups.length} compan${groups.length === 1 ? 'y' : 'ies'} may have let BC claims expire by mistake${open ? ` (${open} still open)` : ''}`;
+const SECTION = {
+  expiring_0: 'Runs out at the end of today: tell them now',
+  expiring_3: 'Runs out within 3 days',
+  expiring_14: 'Runs out within 14 days',
+  lapsed: 'Already lapsed',
+};
+
+export function renderEmail({ expiring = [], lapsed = [] }, { site = 'https://www.explorationmaps.com', syncedAt = null } = {}) {
+  const groups = [...expiring, ...lapsed];
+  const today = expiring.filter((g) => g.kind === 'expiring_0').length;
+  const open = lapsed.filter((g) => g.open).length;
+  const parts = [
+    today && `${today} expiring today`,
+    expiring.length - today && `${expiring.length - today} expiring soon`,
+    lapsed.length && `${lapsed.length} lapsed${open ? ` (${open} still open)` : ''}`,
+  ].filter(Boolean);
+  const subject = `Lapse watch: ${parts.join(', ')}`;
+  const contact = (g) => (g.contact ? [g.contact.ticker && `${g.contact.exchange || ''}:${g.contact.ticker}`.replace(/^:/, ''), g.contact.website].filter(Boolean).join(' · ') : '');
   const why = (g) => [
     `${fmt(g.active_claims)} active claims (${fmt(g.active_ha)} ha)`,
     g.own_claims_2km ? `${g.own_claims_2km} of its own claims within 2 km` : null,
     g.renewals_60d ? `${g.renewals_60d} good-to dates extended in the last 60 days` : null,
   ].filter(Boolean).join('; ');
-  const contact = (g) => (g.contact ? [g.contact.ticker && `${g.contact.exchange || ''}:${g.contact.ticker}`.replace(/^:/, ''), g.contact.website].filter(Boolean).join(' · ') : '');
+  const total = (g) => money(g.claims.reduce((s, x) => s + stakeCost(x.tenure_type, x.area_ha), 0));
+  const sections = Object.keys(SECTION).map((kind) => [kind, groups.filter((g) => (g.kind || 'lapsed') === kind)]).filter(([, gs]) => gs.length);
+  const note = 'Stake cost is the BC Mineral Titles Online registration fee only ($1.75/ha mineral, $5.00/ha placer) and needs a Free Miner Certificate ($500/yr company, $25 individual); yearly upkeep after that is extra. Companies only: re-stakes by private individuals are not named. Check the registry before contacting anyone.';
+  const synced = syncedAt ? ` Registry last synced ${syncedAt}.` : '';
   const text = [
-    `Claims that ran out ${span} held by companies that still look active. "STILL OPEN" means no one has re-staked the ground yet, so a heads-up could let them recover it.`,
+    `BC company claims worth a heads-up.${synced}`,
     '',
-    ...groups.flatMap((g) => [
-      `${g.company}${contact(g) ? ` (${contact(g)})` : ''}`,
-      `  Why it looks like a mistake: ${why(g)}`,
-      ...g.claims.map((x) => `  - ${claimLine(x)}`),
-      '',
+    ...sections.flatMap(([kind, gs]) => [
+      `== ${SECTION[kind]} ==`,
+      ...gs.flatMap((g) => [
+        `${g.company}${contact(g) ? ` (${contact(g)})` : ''}`,
+        `  Still active: ${why(g)}`,
+        ...g.claims.map((x) => `  - ${claimLine(x)}`),
+        `  Cost to stake all of the above: about ${total(g)}`,
+        '',
+      ]),
     ]),
-    'Source: BC Mineral Titles Online, via the Exploration Maps tenure monitor. Re-stakes by private individuals are not named. Check the registry before contacting anyone: a re-stake by "an individual" can be the company\'s own agent.',
+    note,
   ].join('\n');
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0F2040;max-width:720px">
-<p>Claims that ran out <b>${esc(span)}</b>, held by companies that still look active. <b>Still open</b> means no one has re-staked the ground yet, so a heads-up could let them recover it.</p>
-${groups.map((g) => `<h3 style="margin:22px 0 4px;font-size:16px">${esc(g.company)}${g.open ? ' <span style="background:#C81E1E;color:#fff;font-size:11px;padding:2px 6px;border-radius:4px;vertical-align:middle">STILL OPEN</span>' : ''}</h3>
+<p>BC company claims worth a heads-up.${esc(synced)}</p>
+${sections.map(([kind, gs]) => `<h2 style="font-size:17px;margin:26px 0 6px;color:${kind === 'expiring_0' ? '#C81E1E' : '#0F2040'}">${esc(SECTION[kind])}</h2>
+${gs.map((g) => `<h3 style="margin:16px 0 4px;font-size:15px">${esc(g.company)}${g.open ? ' <span style="background:#C81E1E;color:#fff;font-size:11px;padding:2px 6px;border-radius:4px;vertical-align:middle">STILL OPEN</span>' : ''}</h3>
 ${contact(g) ? `<div style="color:#5B6B85;margin-bottom:4px">${g.contact.website ? `<a href="${esc(g.contact.website)}">${esc(contact(g))}</a>` : esc(contact(g))}</div>` : ''}
-<div style="color:#3B4A66">Why it looks like a mistake: ${esc(why(g))}</div>
-<ul style="margin:6px 0 0;padding-left:18px">${g.claims.map((x) => `<li style="margin:3px 0${x.open ? ';font-weight:bold' : ''}">${esc(claimLine(x))}</li>`).join('')}</ul>`).join('\n')}
-<p style="color:#5B6B85;font-size:12px;margin-top:24px">Source: BC Mineral Titles Online, via the Exploration Maps tenure monitor (<a href="${esc(site)}">${esc(site.replace(/^https:\/\//, ''))}</a>). Re-stakes by private individuals are not named. Check the registry before contacting anyone: a re-stake by "an individual" can be the company's own agent.</p></div>`;
+<div style="color:#3B4A66">Still active: ${esc(why(g))}</div>
+<ul style="margin:6px 0 2px;padding-left:18px">${g.claims.map((x) => `<li style="margin:3px 0${x.open || x.kind === 'expiring_0' ? ';font-weight:bold' : ''}">${esc(claimLine(x))}</li>`).join('')}</ul>
+<div style="color:#5B6B85">Cost to stake all of the above: about ${esc(total(g))}</div>`).join('\n')}`).join('\n')}
+<p style="color:#5B6B85;font-size:12px;margin-top:24px">${esc(note)} Source: BC Mineral Titles Online, via the Exploration Maps tenure monitor (<a href="${esc(site)}">${esc(site.replace(/^https:\/\//, ''))}</a>).</p></div>`;
   return { subject, text, html };
 }
 
 async function main() {
   const args = process.argv.slice(2);
   const dry = args.includes('--dry-run');
-  const days = Number(args[args.indexOf('--days') + 1]) || 1;
-  const { from, to } = windowFor(new Date(), args.includes('--days') ? days : 1);
+  const days = args.includes('--days') ? Number(args[args.indexOf('--days') + 1]) || 7 : 7;
+  const now = new Date();
   const { url, key } = supabaseCredentials();
   const sb = createClient(url, key, { auth: { persistSession: false } });
-  const { data, error } = await sb.rpc('lapse_watch', { p_from: from.toISOString(), p_to: to.toISOString() });
-  if (error) throw new Error(`lapse_watch failed: ${error.message}`);
-  const groups = groupByCompany(data || [], loadContacts());
-  console.log(`lapse watch ${from.toISOString()} → ${to.toISOString()}: ${data?.length || 0} lapsed company claims, ${groups.length} likely mistakes`);
-  if (!groups.length) return;
-  const mail = renderEmail(groups, { from, to, site: process.env.SITE_URL || undefined });
+
+  const [lap, exp, synced] = await Promise.all([
+    sb.rpc('lapse_watch', { p_from: new Date(now - days * 864e5).toISOString(), p_to: now.toISOString() }),
+    sb.rpc('lapse_watch_expiring', { p_days: 14 }),
+    sb.from('tenures').select('last_synced_at').order('last_synced_at', { ascending: false }).limit(1),
+  ]);
+  if (lap.error) throw new Error(`lapse_watch failed: ${lap.error.message}`);
+  if (exp.error) throw new Error(`lapse_watch_expiring failed: ${exp.error.message}`);
+  const contacts = loadContacts();
+  const ids = [...new Set([...(lap.data || []), ...(exp.data || [])].map((r) => r.tenure_id))];
+  const sent = new Set();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await sb.from('lapse_watch_sent').select('tenure_id,kind').in('tenure_id', ids.slice(i, i + 200));
+    if (error) throw new Error(`lapse_watch_sent read failed: ${error.message}`);
+    for (const r of data || []) sent.add(`${r.tenure_id}|${r.kind}`);
+  }
+  const expiring = unsent(groupExpiring(exp.data || [], contacts), sent);
+  const lapsed = unsent(groupByCompany(lap.data || [], contacts), sent);
+  console.log(`lapse watch: ${exp.data?.length || 0} company claims expiring in 14 days, ${lap.data?.length || 0} lapsed in ${days} days; to send: ${expiring.length} expiring, ${lapsed.length} lapsed`);
+  if (!expiring.length && !lapsed.length) return;
+
+  const syncedAt = synced.data?.[0]?.last_synced_at ? new Date(synced.data[0].last_synced_at).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : null;
+  const mail = renderEmail({ expiring, lapsed }, { site: process.env.SITE_URL || undefined, syncedAt });
   if (dry) { console.log(`\nSubject: ${mail.subject}\n\n${mail.text}`); return; }
   const recipient = process.env.LAPSE_WATCH_TO || process.env.TENURE_ADMIN_EMAIL;
   if (!recipient) throw new Error('No recipient: set the LAPSE_WATCH_TO or TENURE_ADMIN_EMAIL secret');
   const res = await send(recipient, mail);
   if (!res.ok) throw new Error(`Email not sent: ${res.error}`);
-  console.log(`sent (${res.id})`);
+  const rows = [...expiring, ...lapsed].flatMap((g) => g.claims.map((x) => ({ tenure_id: x.tenure_id, kind: x.kind })));
+  const { error } = await sb.from('lapse_watch_sent').upsert(rows, { onConflict: 'tenure_id,kind', ignoreDuplicates: true });
+  if (error) console.error(`sent, but not recorded (may repeat next run): ${error.message}`);
+  console.log(`sent (${res.id}), ${rows.length} claim stages recorded`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) main().catch((e) => { console.error(e.message || e); process.exit(1); });
