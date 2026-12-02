@@ -19,6 +19,7 @@ export const SERIES = [
   { slug: 'nuclear-fuel-cycle', name: 'Nuclear fuel cycle', live: true },
   { slug: 'earthquakes', name: 'Earthquakes', live: true },
   { slug: 'volcanoes', name: 'Volcanoes', live: true },
+  { slug: 'copper-deposits', name: 'Copper deposits', live: true },
 ];
 
 export function seriesHtml(current) {
@@ -280,6 +281,7 @@ export function explorerHtml(config, intro) {
     </div>
     <div class="toggles" role="group" aria-label="Show or hide each group">
       ${config.classes.map((c) => `<button type="button" class="tog" data-k="${c.k}" aria-pressed="true" style="--c:${c.color}"><i></i>${esc(c.short || c.label)}</button>`).join('\n      ')}
+      ${config.tour ? `<button type="button" class="tl-play" data-tour style="margin-left:auto">▶ ${esc(config.tour.label)}</button>` : ''}
     </div>
     <div class="ex-body">
       <div class="ex-map"><div class="loading">Loading the map…</div></div>
