@@ -52,13 +52,20 @@ async function startScene() {
     const s = document.createElement('small'), a = document.createElement('span'), f = document.createElement('span'); a.textContent = p.id; f.textContent = p.from;
     s.append(a, f); el.append(b, s); callouts.append(el); return el;
   });
+  // Fade in on the tour's first frame, which the poster underneath shows too, and start the tour only once the
+  // scene is fully visible: starting it during the fade made the picture double and then jump.
+  let pausedByUser = false;
+  if (!reduce) { scene.setPlaying(false); scene.seek(0); }
   canvas.classList.add('on');
-  setTimeout(() => $('em-landing')?.classList.add('live'), 900);
+  setTimeout(() => {
+    $('em-landing')?.classList.add('live');
+    if (!reduce && scene && !pausedByUser) { scene.setPlaying(true); label(); }
+  }, reduce ? 0 : 850);
   const hint = $('eml-hint'); hint.hidden = false; setTimeout(() => { hint.style.opacity = 0; }, 6000);
   let dragged = false;
   scene.onDrag(() => { hint.style.opacity = 0; if (!dragged) { dragged = true; track('three_d_landing', { action: 'drag' }); } });
   const label = () => { pp.textContent = scene.playing ? 'Pause' : 'Play'; pp.setAttribute('aria-pressed', String(!scene.playing)); };
-  pp.onclick = () => { scene.setPlaying(!scene.playing); label(); };
+  pp.onclick = () => { pausedByUser = scene.playing; scene.setPlaying(!scene.playing); label(); };
   chs.forEach((b, i) => { b.onclick = () => { scene.seek(mod.CHAPTERS[i] + 0.01); track('three_d_landing', { action: 'chapter', chapter: i }); }; });
   label();
 }
