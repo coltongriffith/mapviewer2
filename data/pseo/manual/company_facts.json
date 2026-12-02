@@ -431,5 +431,147 @@
     ],
     "source_url": "https://www.ximenminingcorp.com/",
     "checked": "2026-12-01"
+  },
+  "EGM": {
+    "website": "https://engold.ca/",
+    "bc_projects": [
+      "Lac La Hache"
+    ],
+    "commodities": [
+      "copper",
+      "gold"
+    ],
+    "source_url": "https://engold.ca/",
+    "checked": "2026-12-02"
+  },
+  "TWR": {
+    "website": "https://www.towerresources.ca/",
+    "bc_projects": [
+      "Rabbit North",
+      "Nechako Gold",
+      "More Creek"
+    ],
+    "commodities": [
+      "copper",
+      "gold",
+      "silver"
+    ],
+    "source_url": "https://www.towerresources.ca/",
+    "checked": "2026-12-02"
+  },
+  "RKR": {
+    "website": "https://rokmaster.com/",
+    "bc_projects": [
+      "Nechako",
+      "Duncan Lake Zinc",
+      "Selkirk Base & Precious Metals"
+    ],
+    "commodities": [
+      "copper",
+      "gold",
+      "zinc"
+    ],
+    "source_url": "https://rokmaster.com/",
+    "checked": "2026-12-02"
+  },
+  "IZN": {
+    "website": "https://www.inzincmining.com/",
+    "bc_projects": [
+      "Indy"
+    ],
+    "commodities": [
+      "zinc",
+      "lead",
+      "silver"
+    ],
+    "source_url": "https://www.inzincmining.com/",
+    "checked": "2026-12-02"
+  },
+  "QZM": {
+    "website": "https://www.quartzmountainresources.com/",
+    "bc_projects": [
+      "Jake",
+      "Maestro"
+    ],
+    "commodities": [
+      "copper",
+      "gold",
+      "silver"
+    ],
+    "source_url": "https://www.quartzmountainresources.com/",
+    "checked": "2026-12-02"
+  },
+  "NIM": {
+    "website": "https://nicolamining.com/",
+    "bc_projects": [
+      "New Craigmont",
+      "Treasure Mountain Silver",
+      "Dominion Creek Gold"
+    ],
+    "commodities": [
+      "copper",
+      "silver",
+      "gold"
+    ],
+    "source_url": "https://nicolamining.com/",
+    "checked": "2026-12-02"
+  },
+  "CONE": {
+    "website": "https://canadaonemining.com/",
+    "bc_projects": [
+      "Copper Dome"
+    ],
+    "commodities": [
+      "copper",
+      "gold"
+    ],
+    "source_url": "https://canadaonemining.com/projects/copper-dome/",
+    "checked": "2026-12-02"
+  },
+  "FEX": {
+    "website": "https://fjordlandex.com/",
+    "bc_projects": [],
+    "commodities": [],
+    "source_url": "https://fjordlandex.com/",
+    "checked": "2026-12-02"
+  },
+  "AFF": {
+    "website": "https://affinity-metals.com/",
+    "bc_projects": [
+      "Regal"
+    ],
+    "commodities": [
+      "silver",
+      "lead",
+      "zinc"
+    ],
+    "source_url": "https://affinity-metals.com/",
+    "checked": "2026-12-02"
+  },
+  "DCOP": {
+    "website": "https://www.districtcoppercorp.com/",
+    "bc_projects": [
+      "Copper Keg"
+    ],
+    "commodities": [
+      "copper"
+    ],
+    "source_url": "https://www.districtcoppercorp.com/",
+    "checked": "2026-12-02"
+  },
+  "CASC": {
+    "website": "https://cascadecopper.com/",
+    "bc_projects": [
+      "Rogers Creek",
+      "Copper Plateau",
+      "Fire Mountain"
+    ],
+    "commodities": [
+      "copper",
+      "gold",
+      "molybdenum"
+    ],
+    "source_url": "https://cascadecopper.com/",
+    "checked": "2026-12-02"
   }
 }
