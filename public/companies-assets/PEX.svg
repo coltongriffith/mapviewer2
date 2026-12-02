@@ -141,10 +141,10 @@
   <text x="20" y="34" font-size="21" font-weight="bold" fill="#ffffff">Pacific Ridge Exploration Ltd. — Mineral Claims</text>
   <text x="980" y="34" font-size="15" fill="#cfe3df" text-anchor="end">PEX</text>
   <!-- scale bar -->
-  <g transform="translate(842.5449860823063, 596)">
-    <rect x="0" y="0" width="58.72750695884684" height="8" fill="#173042" />
-    <rect x="58.72750695884684" y="0" width="58.72750695884684" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
-    <text x="58.72750695884684" y="-6" font-size="12" fill="#173042" text-anchor="middle">50 km</text>
+  <g transform="translate(842.5449860823596, 596)">
+    <rect x="0" y="0" width="58.72750695882017" height="8" fill="#173042" />
+    <rect x="58.72750695882017" y="0" width="58.72750695882017" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
+    <text x="58.72750695882017" y="-6" font-size="12" fill="#173042" text-anchor="middle">50 km</text>
   </g>
   <!-- north arrow -->
   <g transform="translate(956, 92)">
