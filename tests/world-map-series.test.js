@@ -1,6 +1,6 @@
-// World map series (/earthquakes/, /volcanoes/): numbers come from the data files,
-// each page has the SEO structure the series uses, its FAQ markup copies the visible
-// FAQ, and it links to no page that does not exist.
+// World map series (/earthquakes/, /volcanoes/, /copper-deposits/): numbers come from the
+// data files, each page has the SEO structure the series uses, its FAQ markup copies the
+// visible FAQ, its download versions and quiz are there, and it links to no missing page.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,12 +8,13 @@ import * as eq from '../scripts/viral/earthquakes/build.mjs';
 import * as vol from '../scripts/viral/volcanoes/build.mjs';
 import * as cu from '../scripts/viral/copper/build.mjs';
 import { SERIES } from '../scripts/viral/lib.mjs';
+import { downloads } from '../scripts/viral/variants.mjs';
 
 const ROOT = process.cwd();
 const page = (slug) => fs.readFileSync(path.join(ROOT, 'public', slug, 'index.html'), 'utf8');
 const unesc = (t) => t.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 
-function checkPage(slug, { title }) {
+function checkPage(slug, { title, key }) {
   const html = page(slug);
   expect(html).toContain(`<title>${title}</title>`);
   expect(html.match(/<h1[ >]/g)).toHaveLength(1);
@@ -26,7 +27,8 @@ function checkPage(slug, { title }) {
   const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
   const sec = html.slice(html.indexOf('<section class="faq">'), html.indexOf('</section>', html.indexOf('<section class="faq">')));
   const visible = [...sec.matchAll(/<h3>(.*?)<\/h3>\s*<p>(.*?)<\/p>/gs)].map((m) => [unesc(m[1]), unesc(m[2])]);
-  expect(faq).toHaveLength(6);
+  expect(faq).toHaveLength(7);
+  expect(faq.at(-1).name).toMatch(/^Can I download or print this/);
   expect(faq.map((q) => [q.name, q.acceptedAnswer.text])).toEqual(visible);
   // Hero image first, the interactive map lazy.
   expect(html).toMatch(/<img [^>]*fetchpriority="high"[^>]*alt="World map of/);
@@ -38,6 +40,26 @@ function checkPage(slug, { title }) {
   const links = [...html.matchAll(/href="(\/[^"#]*)"/g)].map((m) => m[1].split('?')[0]).filter((l) => l !== '/');
   for (const l of links) expect(fs.existsSync(path.join(ROOT, 'public', l, l.endsWith('/') ? 'index.html' : '')), l).toBe(true);
   expect(fs.readFileSync(path.join(ROOT, 'public', 'sitemap.xml'), 'utf8')).toContain(`/${slug}/`);
+  // Download versions: every file is there, small enough to serve, linked and marked up.
+  for (const d of downloads({ slug, key })) {
+    for (const f of [d.thumb, ...d.files.map((x) => x.href)]) {
+      const p = path.join(ROOT, 'public', slug, f);
+      expect(fs.existsSync(p), f).toBe(true);
+      expect(fs.statSync(p).size, f).toBeLessThan(2900 * 1024);
+      expect(html).toContain(`"${f}"`);
+    }
+  }
+  const imgs = ld['@graph'].filter((n) => n['@type'] === 'ImageObject');
+  expect(imgs.length).toBe(4); // the PDF is the printable PNG on A4
+  for (const i of imgs) expect(i).toMatchObject({ creditText: 'Exploration Maps', license: `https://www.explorationmaps.com/${slug}/#download` });
+  // Quiz: five questions, four options, the marked answer is one of them, readable without JS.
+  const qs = [...html.matchAll(/<div class="qz-q" data-answer="(\d)">([\s\S]*?)<\/div>\s*<p class="qz-why" hidden>/g)];
+  expect(qs).toHaveLength(5);
+  for (const [, a, body] of qs) {
+    const opts = body.match(/<button type="button" data-i="\d">/g) || [];
+    expect(opts).toHaveLength(4);
+    expect(Number(a)).toBeLessThan(4);
+  }
   return html;
 }
 
@@ -59,7 +81,7 @@ describe('/earthquakes/', () => {
   it('ships every quake and the plate boundaries it credits', () => {
     const shipped = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'earthquakes', 'earthquakes.json'), 'utf8')).items;
     expect(shipped).toHaveLength(14494);
-    const html = checkPage('earthquakes', { title: 'Every Big Earthquake Since 1900: World Earthquake Map' });
+    const html = checkPage('earthquakes', { title: 'Every Big Earthquake Since 1900: World Earthquake Map', key: 'world-earthquake-map' });
     expect(html).toContain('Plate boundaries GeoJSON by Hugo Ahlenius, Nordpil (ODC-By 1.0)');
     expect(html).toContain(`<b>${st.m8}</b>`);
   });
@@ -70,15 +92,16 @@ describe('/volcanoes/', () => {
   const st = vol.stats(d);
 
   it('counts the Smithsonian Holocene list as the data says', () => {
-    expect(st).toMatchObject({ total: 1209, now: 36, since2000: 234, since1900: 439, unk: 360 });
-    expect(st.now + st.y2k + st.c20 + st.old + st.unk).toBe(st.total);
+    expect(st).toMatchObject({ total: 1209, hot: 33, hotShare: 37, since2000: 234, since1900: 439, unk: 360 });
+    expect(st.hot + st.y2k + st.c20 + st.old + st.unk).toBe(st.total);
   });
 
-  it('animates exactly the volcanoes reported erupting', () => {
-    const html = checkPage('volcanoes', { title: "Every Volcano on Earth: Map of the World's Active Volcanoes" });
+  it('animates the most active volcanoes, and makes no dated "erupting now" claim', () => {
+    const html = checkPage('volcanoes', { title: "Every Volcano on Earth: Map of the World's Active Volcanoes", key: 'world-volcano-map' });
     const pins = html.match(/class="live-pin"/g) || [];
     expect(pins.length).toBeGreaterThan(30);
-    expect(pins.length).toBeLessThanOrEqual(st.now);
+    expect(pins.length).toBeLessThanOrEqual(st.hot);
+    expect(html).not.toMatch(/erupting now|right now|November 2026/i);
     expect(html).toContain('prefers-reduced-motion');
   });
 });
@@ -94,7 +117,7 @@ describe('/copper-deposits/', () => {
   });
 
   it('builds the page with its tour and sources', () => {
-    const html = checkPage('copper-deposits', { title: "Where the World's Copper Comes From: Map of Every Major Copper Deposit" });
+    const html = checkPage('copper-deposits', { title: "Where the World's Copper Comes From: Map of Every Major Copper Deposit", key: 'world-copper-deposits-map' });
     expect(html).toContain('data-tour');
     expect(html).toContain('doi:10.5066/P14CCESQ');
     expect(JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'copper-deposits', 'copper.json'), 'utf8')).items).toHaveLength(3179);

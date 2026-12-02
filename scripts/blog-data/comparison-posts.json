@@ -448,7 +448,7 @@
     "metaDescription": "How a browser 3D drill figure maker compares with desktop 3D viewers such as Leapfrog Viewer and Geoscience ANALYST, and where each fits in the workflow.",
     "cardSummary": "A browser figure maker for presentation graphics, compared fairly with the desktop 3D viewers geologists already use.",
     "competitor": "Leapfrog Viewer and Geoscience ANALYST",
-    "directAnswer": "They do different jobs. Leapfrog Viewer and Geoscience ANALYST are free desktop 3D viewers from geological software vendors, built for exploring models and data interactively alongside modelling work. Exploration Maps 3D is a browser tool (in beta) that turns collar, survey and assay CSVs into a branded, annotated 3D figure and section for news releases and investor decks. It does no geological modelling or resource estimation. Many teams will use a desktop package for the geology and a figure maker for the image that goes public.",
+    "directAnswer": "They do different jobs. Leapfrog Viewer and Geoscience ANALYST are free desktop 3D viewers from geological software vendors, built for exploring models and data interactively alongside modelling work. Exploration Maps 3D is a browser tool that turns collar, survey and assay CSVs into a branded, annotated 3D figure and section for news releases and investor decks. It does no geological modelling or resource estimation. Many teams will use a desktop package for the geology and a figure maker for the image that goes public.",
     "publishedDate": "2026-10-20",
     "updatedDate": "2026-11-30",
     "relatedSlugs": [
@@ -556,7 +556,7 @@
           "Cost",
           "Free viewer",
           "Free; paid Pro edition",
-          "Free to build and export (beta)"
+          "Free to build and export"
         ]
       ]
     },

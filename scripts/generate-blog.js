@@ -403,9 +403,21 @@ ${body}
     <span class="site-footer-sep">·</span>
     <a href="/companies/">Claim Maps by Company</a>
     <span class="site-footer-sep">·</span>
-    <a href="/3d">3D Drill Figures (beta)</a>
+    <a href="/3d">3D Drill Figures</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/blog/copper-equivalent-cueq-formula-calculator/">CuEq Calculator</a>
     <span class="site-footer-sep">·</span>
     <a href="/teams/">For Teams</a>
+  </div>
+  <div class="site-footer-links">
+    <span>World maps:</span>
+    <a href="/earthquakes/">Earthquakes</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/volcanoes/">Volcanoes</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/copper-deposits/">Copper deposits</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/nuclear-fuel-cycle/">Nuclear fuel cycle</a>
   </div>
   <div class="site-footer-links">
     <a href="/">Home</a>
@@ -432,7 +444,7 @@ ${body}
 // service send readers there instead of to the 2D editor.
 const SIDEBAR_CTA = {
   monitor: { h: 'Track your BC claims', p: 'Save a watch list and receive reminders for published good-to-dates. Free for up to 10 claims.', label: 'Open monitor →' },
-  '3d': { h: 'Make a 3D drill figure', p: 'Drop collar, survey and assay CSVs into the browser and export a branded 3D figure and section. Beta, free to use.', label: 'Open Exploration Maps 3D →' },
+  '3d': { h: 'Make a 3D drill figure', p: 'Drop collar, survey and assay CSVs into the browser and export a branded 3D figure and section. Free to use.', label: 'Open Exploration Maps 3D →' },
   teams: { h: 'Have us keep it current', p: 'Exploration Maps for Teams builds your figure set in your style and updates it as results arrive.', label: 'Discuss your project →' },
   editor: { h: 'Create Your Map Now', p: 'No GIS experience needed. Import your data, choose a theme, and export in minutes.', label: 'Open Exploration Maps →' },
 };
@@ -725,7 +737,7 @@ const SEARCH_BOX_CSS = `
 const SEARCH_BOX_MODES = ['company', 'number', 'area'];
 
 // CuEq / AuEq calculator (public/cueq-calculator/cueq.js; its arithmetic is shared/metalEq.js,
-// copied next to it by main()). Used by /cueq-calculator/ and the CuEq guide.
+// copied next to it by main()). Used by the CuEq guide; /cueq-calculator/ redirects there.
 const CALC_CSS = `
 .cq{background:#fff;border:1px solid #dde3e3;border-radius:14px;padding:18px 18px 14px;margin:0 0 26px;box-shadow:0 10px 28px -18px rgba(20,33,38,.25)}
 .cq h2{font-size:1.15rem;margin:0 0 12px}
@@ -750,6 +762,16 @@ const CALC_CSS = `
 .cq-actions button.ghost{background:#fff;color:#142126}
 .cq-done{font-size:13px;color:#2f7a4e;font-weight:600;word-break:break-all}
 .cq-err{color:#b42318;font-weight:600;margin:0}
+.cq-presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.cq-presets button{font:inherit;font-size:13px;font-weight:600;padding:6px 11px;border-radius:999px;border:1.5px solid #cfd8d9;background:#fff;color:#142126;cursor:pointer}
+.cq-presets button:hover{border-color:#142126}
+.cq-batch{margin-top:14px;border-top:1px solid #e6ebeb;padding-top:10px}
+.cq-batch summary{cursor:pointer;font-weight:700;font-size:14.5px}
+.cq-batch textarea{width:100%;font-family:'IBM Plex Mono',monospace;font-size:13px;padding:8px;border:1.5px solid #cfd8d9;border-radius:8px;margin-top:6px;resize:vertical}
+.cq-batch-table{max-height:320px;overflow:auto;border:1px solid #e6ebeb;border-radius:8px;margin-top:6px}
+.cq-batch-table table{border-collapse:collapse;width:100%;font-size:13px}
+.cq-batch-table th,.cq-batch-table td{padding:5px 8px;border-bottom:1px solid #eef2f2;text-align:left;white-space:nowrap}
+.cq-batch-table th{position:sticky;top:0;background:#f6f8f8}
 @media(max-width:600px){.cq-row{grid-template-columns:1fr 1fr;row-gap:6px;padding:8px 0;border-bottom:1px solid #eef2f2}.cq-head{display:none}.cq-metal{grid-column:1/-1}}
 `;
 
@@ -817,6 +839,12 @@ function buildHowToPage(post, allPosts) {
       // Explainers (a formula, a method) are not procedures; they set howTo:false
       // so they carry Article markup only rather than a HowTo of their headings.
       post.faqSchema && post.faqs?.length && faqSchema(post.faqs),
+      // A guide with the working calculator on it is also the calculator's page.
+      post.calculator && {
+        '@type': 'WebApplication', name: 'CuEq Calculator', url: `${url}#calculator`, description: post.metaDescription || post.directAnswer,
+        applicationCategory: 'BusinessApplication', operatingSystem: 'Any, in a web browser',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      },
       post.howTo !== false && {
         '@type': 'HowTo',
         name: post.title,
@@ -1099,6 +1127,13 @@ function buildSeoLandingPage(page, allLandingPages) {
   const graph = [];
   if (page.softwareApp) {
     graph.push(serviceSchema(page.h1, page.metaDescription, url));
+  }
+  if (page.calculator) {
+    graph.push({
+      '@type': 'WebApplication', name: page.h1, url, description: page.metaDescription,
+      applicationCategory: 'BusinessApplication', operatingSystem: 'Any, in a web browser',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    });
   }
   // FAQPage markup from the same array the visible FAQ block renders.
   if (page.faqSchema && page.faqs?.length) graph.push(faqSchema(page.faqs));

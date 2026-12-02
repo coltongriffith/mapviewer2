@@ -595,6 +595,11 @@
       "permanent": true
     },
     {
+      "source": "/cueq-calculator{/}?",
+      "destination": "/blog/copper-equivalent-cueq-formula-calculator/",
+      "permanent": true
+    },
+    {
       "source": "/blog/drill-results-map-:region{/}?",
       "destination": "/blog/how-to-make-a-drill-results-map/",
       "permanent": true
@@ -650,7 +655,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(mining-map-software|bc-mineral-claims-map|bc-placer-claims-map|mining-claim-search-by-company-name|shapefile-to-map|drill-results-map|mineral-tenure-monitoring|data-coverage|agent|muse|mcp|about|contact|privacy|terms|refunds|companies|teams|nuclear-fuel-cycle|earthquakes|volcanoes|copper-deposits|cueq-calculator)",
+      "source": "/:page(mining-map-software|bc-mineral-claims-map|bc-placer-claims-map|mining-claim-search-by-company-name|shapefile-to-map|drill-results-map|mineral-tenure-monitoring|data-coverage|agent|muse|mcp|about|contact|privacy|terms|refunds|companies|teams|nuclear-fuel-cycle|earthquakes|volcanoes|copper-deposits)",
       "destination": "/:page/",
       "permanent": true
     }

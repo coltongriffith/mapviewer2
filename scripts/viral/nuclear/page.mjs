@@ -9,7 +9,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSites, stats } from './build.mjs';
 import { STAGES, iconSvg } from './icons.mjs';
-import { seriesHtml } from '../lib.mjs';
+import { seriesHtml, quizHtml, QUIZ_CSS } from '../lib.mjs';
+import { renderVariants, downloadsHtml, downloadFaq, downloadSchema, DOWNLOAD_CSS } from '../variants.mjs';
+import { mapParts } from './render.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const OUT = path.join(ROOT, 'public', 'nuclear-fuel-cycle');
@@ -42,9 +44,12 @@ const interim = b.waste.filter((r) => r.type === 'interim storage').length;
 const TITLE = 'Every Uranium Mine, Nuclear Reactor and Waste Site in the World';
 const DESC = `Map of all ${fmt(st.total)} nuclear fuel cycle sites: uranium mines, enrichment plants and mills, nuclear reactors and waste sites, explained simply.`;
 
+const parts = mapParts();
+if (process.argv.includes('--variants')) await renderVariants(parts, OUT);
+
 const FAQ = [
   ['Where does uranium come from?',
-    `Uranium is a metal found in rocks all over the world. Miners dig it out of the ground or dissolve it out of underground rock with liquid and pump it up. This map shows ${st.m} uranium mines in ${mineCountries} countries, and ${st.opMines} of them are working today. Many are in Kazakhstan and Uzbekistan, the western United States, Saskatchewan in Canada, Namibia and Australia.`],
+    `Uranium is a metal found in rocks all over the world. Miners dig it out of the ground or dissolve it out of underground rock with liquid and pump it up. This map shows ${st.m} uranium mines in ${mineCountries} countries, and ${st.opMines} of them are producing. Many are in Kazakhstan and Uzbekistan, the western United States, Saskatchewan in Canada, Namibia and Australia.`],
   ['How does a nuclear reactor make electricity?',
     'Inside a reactor, uranium atoms split apart. This is called fission, and it makes a lot of heat. The heat boils water into steam, the steam spins a turbine, and the turbine turns a generator that makes electricity. The big cooling towers you see at some power plants are only letting out steam from the cooling water.'],
   ['How many nuclear reactors are there in the world?',
@@ -55,6 +60,7 @@ const FAQ = [
     `Used fuel from reactors is very hot and radioactive. It first cools in water pools for several years, then is often moved into thick steel and concrete casks. The long-term plan in many countries is to bury it hundreds of metres underground in solid rock. This map shows ${repos} deep repositories and ${interim} interim storage sites.`],
   ['Is anyone burying spent nuclear fuel yet?',
     'Not yet. No commercial spent-fuel repository in the world is placing waste underground. Onkalo in Finland received the world\'s first operating licence for one on 22 October 2026, but disposal has not started.'],
+  downloadFaq(parts),
 ];
 
 const GLOSSARY = [
@@ -96,7 +102,7 @@ const badge = (k, size = 56) => `<span class="badge" style="--c:${color[k]};widt
 
 const STEPS = [
   { k: 'm', h: 'Step 1: Mine the uranium', n: st.m, unit: 'uranium mines', p: [
-    `Uranium is dug out of open pits and underground mines, or dissolved out of rock deep underground and pumped to the surface. The map shows ${st.m} mines in ${mineCountries} countries. ${st.opMines} are working today; the rest are closed, paused or still being developed.`,
+    `Uranium is dug out of open pits and underground mines, or dissolved out of rock deep underground and pumped to the surface. The map shows ${st.m} mines in ${mineCountries} countries. ${st.opMines} are producing; the rest are closed, paused or still being developed.`,
   ] },
   { k: 'e', h: 'Step 2: Enrich it', n: st.e, unit: 'mills, conversion and enrichment plants', p: [
     `Mills crush the rock and make yellowcake. Conversion plants turn it into a gas, and enrichment plants raise the share of the uranium that splits easily. Very few countries do this step: the map has ${enrich} enrichment plants, ${conv} conversion plants and ${mills} mills.`,
@@ -107,6 +113,26 @@ const STEPS = [
   { k: 'w', h: 'Step 4: Store the waste', n: st.w, unit: 'waste sites', p: [
     `Used fuel is kept in cooling pools, then in thick steel and concrete casks. The plan in many countries is a repository deep in solid rock. The map shows ${interim} interim storage sites and ${repos} deep repositories, some working, some still planned.`,
   ] },
+];
+
+// Quiz: every answer is computed from the CSVs. put() places the right answer at a fixed slot.
+const put = (right, wrong, slot) => { const o = [...wrong]; o.splice(slot, 0, right); return { options: o, answer: slot }; };
+const nice = (c) => ({ 'United States of America': 'United States', USA: 'United States', 'Russian Federation': 'Russia', 'Korea, Republic of': 'South Korea' }[c] || c);
+const tally = (rows, f) => Object.entries(rows.reduce((m, r) => { const k = nice(f(r)); m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, c) => c[1] - a[1]);
+const mineTally = tally(b.mines, (r) => r.country);
+const enrichTally = tally(b.mid.filter((r) => r.facility_type === 'enrichment'), (r) => r.country);
+const topMines = b.mines.filter((r) => r.production_tU_per_year).sort((a, c) => c.production_tU_per_year - a.production_tU_per_year);
+const QUIZ = [
+  { q: 'Which country has the most operating nuclear reactors?', ...put(topReactors[0][0], [topReactors[1][0], topReactors[2][0], 'Russia'], 2),
+    why: `${topReactors[0][0]} has ${topReactors[0][1]} operating reactors, then ${topReactors[1][0]} (${topReactors[1][1]}) and ${topReactors[2][0]} (${topReactors[2][1]}).` },
+  { q: 'About how many nuclear reactors are operating in the world?', ...put(String(st.opReactors), [String(Math.round(st.opReactors / 2 / 10) * 10), String(Math.round(st.opReactors * 2 / 10) * 10), fmt(st.total)], 1),
+    why: `${st.opReactors} reactors are operating in ${reactorCountries} countries. The map lists ${fmt(st.r)} reactors in all, counting those under construction or permanently shut down.` },
+  { q: 'Which country has the most uranium mines on the map?', ...put(mineTally[0][0], [mineTally[1][0], mineTally[2][0], mineTally[3][0]], 3),
+    why: `${mineTally[0][0]} has ${mineTally[0][1]} mines, then ${mineTally[1][0]} (${mineTally[1][1]}), ${mineTally[2][0]} (${mineTally[2][1]}) and ${mineTally[3][0]} (${mineTally[3][1]}). Many are closed; ${st.opMines} of the ${st.m} mines are operating.` },
+  { q: 'Which country has the most uranium enrichment plants?', ...put(enrichTally[0][0], [enrichTally[1][0], enrichTally[2][0], enrichTally[3][0]], 0),
+    why: `${enrichTally[0][0]} has ${enrichTally[0][1]}, then ${enrichTally[1][0]} (${enrichTally[1][1]}), ${enrichTally[2][0]} (${enrichTally[2][1]}) and ${enrichTally[3][0]} (${enrichTally[3][1]}). The map shows ${enrich} enrichment plants in all.` },
+  { q: 'Which mine produces the most uranium in a year?', ...put(`${topMines[0].name}, ${nice(topMines[0].country)}`, topMines.slice(1, 4).map((r) => `${r.name}, ${nice(r.country)}`), 2),
+    why: `${topMines[0].name} in ${nice(topMines[0].country)} makes about ${fmt(Number(topMines[0].production_tU_per_year))} tonnes of uranium a year, ahead of ${topMines[1].name} (${fmt(Number(topMines[1].production_tU_per_year))}), ${topMines[2].name} (${fmt(Number(topMines[2].production_tU_per_year))}) and ${topMines[3].name} (${fmt(Number(topMines[3].production_tU_per_year))}).` },
 ];
 
 const schema = {
@@ -125,6 +151,7 @@ const schema = {
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE },
       { '@type': 'ListItem', position: 2, name: 'Nuclear fuel cycle map', item: URL },
     ] },
+    ...downloadSchema(parts, OUT),
   ],
 };
 
@@ -157,7 +184,7 @@ const html = `<!DOCTYPE html>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <style>
-:root{--navy:#0F2040;--amber:#D97706;--ocean:#DBE6EE;--ink2:#3B4A66;--muted:#5B6B85;--line:#E3E8F0;--bg:#F6F8FB}
+:root{--navy:#0F2040;--amber:#D97706;--ocean:#DBE6EE;--ink2:#3B4A66;--muted:#5B6B85;--line:#E3E8F0;--bg:#F6F8FB;--accent:#D97706}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--navy);background:var(--bg);line-height:1.6;font-size:17px}
@@ -252,6 +279,8 @@ dl.gloss dd{font-size:15.5px;color:var(--ink2)}
 footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-align:center;font-size:14px;color:var(--muted)}
 @media(max-width:899px){.chain,.numbers,.series{grid-template-columns:repeat(2,1fr)}.ex-body{grid-template-columns:1fr;grid-template-rows:440px auto;height:auto}.ex-side{border-left:0;border-top:1px solid var(--line);max-height:420px}}
 @media(max-width:560px){.chain,.numbers,.series{grid-template-columns:1fr}.fact{grid-template-columns:1fr;padding:26px 22px}section{padding:34px 0}.ex-bar select{min-width:0;flex:1}.ex-bar label{flex:1 1 100%}}
+${DOWNLOAD_CSS}
+${QUIZ_CSS}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
@@ -279,7 +308,8 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
     </figure>
     <div class="fig-actions">
       <a class="btn btn-primary" href="#explore">Explore it by country</a>
-      <a class="btn btn-ghost" href="nuclear-fuel-cycle-map.png" download>Download the map (PNG)</a>
+      <a class="btn btn-ghost" href="#quiz">Take the quiz</a>
+      <a class="btn btn-ghost" href="#download">Download the map</a>
     </div>
   </header>
 </div>
@@ -303,7 +333,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
   <h2>Key numbers</h2>
   <div class="numbers">
     <div class="num-card hl"><b>${fmt(st.total)}</b><span>sites on the map</span></div>
-    <div class="num-card hl"><b>${st.operating}</b><span>operating today</span></div>
+    <div class="num-card hl"><b>${st.operating}</b><span>operating reactors (IAEA PRIS)</span></div>
     <div class="num-card"><b>${st.opReactors}</b><span>reactors operating</span></div>
     <div class="num-card"><b>${st.opMines}</b><span>mines operating</span></div>
     <div class="num-card"><b>${st.m}</b><span>uranium mines</span></div>
@@ -347,6 +377,9 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
     </div>
   </aside>
 </div></section>
+
+${quizHtml(QUIZ, { title: 'Nuclear fuel cycle quiz: test yourself', intro: 'Five questions, all answered by the map. Tap an answer to see if you are right.' })}
+${downloadsHtml(parts, OUT)}
 
 <section class="faq"><div class="wrap narrow">
   <h2>Questions people ask</h2>

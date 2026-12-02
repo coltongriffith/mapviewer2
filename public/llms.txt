@@ -17,7 +17,7 @@
   - Export high-resolution PNG and PDF maps
   - Cross-province fallback: if a company search returns nothing in the selected province, the app automatically checks the other provinces and offers to switch
 
-## Exploration Maps 3D (beta)
+## Exploration Maps 3D
 
 - [Exploration Maps 3D](https://www.explorationmaps.com/3d)
 - Description: Browser tool that turns drill collars, downhole surveys and assays into a branded 3D drill hole figure and a matching cross-section A–A′ for news releases and investor presentations. Nothing to install; building and exporting figures is free, and saving figures needs a free account. It is a figure maker, not geological modelling or resource software.

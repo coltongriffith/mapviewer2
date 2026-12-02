@@ -893,7 +893,7 @@
       {
         "h2": "Metal equivalents: CuEq and AuEq",
         "body": "Polymetallic results are often reported as one equivalent grade, such as copper equivalent (CuEq) or gold equivalent (AuEq). The equivalent converts the other metals to the grade of the main metal that would have the same value, using metal prices and, usually, recoveries. Two releases with different price or recovery assumptions can report different equivalents from the same assays, so read the footnote that states them, and compare the underlying metal grades where you can.",
-        "html": "The formula, unit conversions and worked examples are in <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">the CuEq formula guide</a>, and the <a href=\"/cueq-calculator/\">CuEq calculator</a> works out an equivalent grade from your own prices and recoveries."
+        "html": "The formula, unit conversions and worked examples are in <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">the CuEq formula guide</a>, and the <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">CuEq calculator</a> works out an equivalent grade from your own prices and recoveries."
       },
       {
         "h2": "Assays pending, cut-offs and other qualifiers",
@@ -2915,7 +2915,7 @@
       "how-to-map-bc-mineral-claims-live-registry"
     ],
     "publishedDate": "2026-08-06",
-    "fullTitle": "MTO BC: How to Use Mineral Titles Online (2026 Guide)",
+    "fullTitle": "MTO BC: How to Use Mineral Titles Online, Step by Step",
     "updatedDate": "2026-10-23",
     "actionLabel": "Search claims →",
     "faqSchema": true,
@@ -3295,7 +3295,7 @@
       {
         "h2": "What a 3D drill figure is for",
         "body": "A plan map shows where the holes are. A 3D figure shows what they went through: how deep the mineralised intervals sit, whether neighbouring holes line up, and how big the drilled volume is. One clear 3D figure with the headline intercepts called out often does more work in a release than a page of tables, and it goes straight into the deck.",
-        "html": "The workflow below uses <a href=\"/3d\">Exploration Maps 3D</a>, a browser tool in beta. It is a figure maker, not a modelling package: it draws the data you give it, and it does not estimate resources. If you have not chosen between a section and a 3D view yet, read <a href=\"/blog/drill-hole-cross-sections-vs-3d-block-figures/\">cross sections vs 3D block figures</a> first.",
+        "html": "The workflow below uses <a href=\"/3d\">Exploration Maps 3D</a>, a browser tool. It is a figure maker, not a modelling package: it draws the data you give it, and it does not estimate resources. If you have not chosen between a section and a 3D view yet, read <a href=\"/blog/drill-hole-cross-sections-vs-3d-block-figures/\">cross sections vs 3D block figures</a> first.",
         "image": {
           "src": "/blog-img/3d/example-ridge-3d-figure.webp",
           "alt": "3D drill hole figure of the fictional Example Ridge project: grade-coloured drill traces under terrain in a glass block, intercept callouts, legend and plan inset",
@@ -3381,7 +3381,7 @@
       {
         "h2": "Step 5: Colour the holes and choose the callouts",
         "body": "In step 3, pick the grade column the holes are coloured by. Four lower limits define the colour classes; Suggest from data proposes limits from your assays. The \"Show intervals ≥\" control is a display cut-off: intervals below it draw as the plain trace so the eye goes to the grade, while the callouts are calculated from the full data. If you need a metal equivalent, the calculator in the same step adds one from your prices and recoveries; see the CuEq formula guide.",
-        "html": "Intercept callouts are chosen from your assays using the number shown, a minimum length, a broad cut-off and an \"incl.\" cut-off, and you can add a second grade (for example Au g/t beside Cu %). Every callout can be edited or hidden per hole. Check each against the release table: the callout should say exactly what the release says. For the arithmetic behind an equivalent grade, read <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">the CuEq formula guide</a> or try the <a href=\"/cueq-calculator/\">CuEq calculator</a>."
+        "html": "Intercept callouts are chosen from your assays using the number shown, a minimum length, a broad cut-off and an \"incl.\" cut-off, and you can add a second grade (for example Au g/t beside Cu %). Every callout can be edited or hidden per hole. Check each against the release table: the callout should say exactly what the release says. For the arithmetic behind an equivalent grade, read <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">the CuEq formula guide</a> or try the <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">CuEq calculator</a>."
       },
       {
         "h2": "Step 6: Pick the camera and the section line",
@@ -3479,7 +3479,7 @@
       },
       {
         "q": "Is Exploration Maps 3D free?",
-        "a": "Building and exporting figures is free, and the tool is in beta. Saving figures to your account needs a free Exploration Maps account. Hand finishing by the design desk and the managed Teams service are separate."
+        "a": "Building and exporting figures is free. Saving figures to your account needs a free Exploration Maps account. Hand finishing by the design desk and the managed Teams service are separate."
       },
       {
         "q": "What if my holes have no downhole surveys?",
@@ -3669,6 +3669,10 @@
       {
         "q": "How is AuEq different from CuEq?",
         "a": "Only the base metal changes. AuEq divides each metal's recovered value by the recovered value of 1 g/t gold and is reported in g/t; CuEq divides by the recovered value of 1% copper and is reported in percent."
+      },
+      {
+        "q": "Can I calculate CuEq for a whole drill hole table?",
+        "a": "Yes. Open \"Calculate a whole table of intervals\", paste your rows from Excel or a CSV with a header naming the metal columns (for example Cu_pct and Au_gpt), and the calculator adds a CuEq value to each row. Copy the new column, or the whole table with the formula and assumptions underneath."
       }
     ],
     "seoTitle": "What Is CuEq? Copper Equivalent Formula & Calculator",
@@ -4039,7 +4043,7 @@
           "The same rounding as the release table, so the figure and text cannot disagree",
           "A metal equivalent only with its formula, prices and recoveries stated"
         ],
-        "html": "For equivalents, the arithmetic and what to state are in <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">the CuEq formula guide</a>, and the <a href=\"/cueq-calculator/\">CuEq calculator</a> does the sum for you."
+        "html": "For equivalents, the arithmetic and what to state are in <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">the CuEq formula guide</a>, and the <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">CuEq calculator</a> does the sum for you."
       },
       {
         "h2": "Step 1: Add a Status column to the collar file",
@@ -4267,7 +4271,7 @@
       },
       {
         "h2": "Doing it yourself with Exploration Maps",
-        "html": "Exploration Maps makes claim, project and drill maps in the browser from public registry data and your own files, and <a href=\"/3d\">Exploration Maps 3D</a> (beta) turns collar, survey and assay CSVs into a branded 3D figure and section. Both are free to start. For how-tos, see <a href=\"/blog/how-to-make-a-mining-claims-map/\">making a mining claims map</a> and <a href=\"/blog/how-to-make-a-3d-drill-hole-figure/\">making a 3D drill hole figure</a>.",
+        "html": "Exploration Maps makes claim, project and drill maps in the browser from public registry data and your own files, and <a href=\"/3d\">Exploration Maps 3D</a> turns collar, survey and assay CSVs into a branded 3D figure and section. Both are free to start. For how-tos, see <a href=\"/blog/how-to-make-a-mining-claims-map/\">making a mining claims map</a> and <a href=\"/blog/how-to-make-a-3d-drill-hole-figure/\">making a 3D drill hole figure</a>.",
         "image": {
           "src": "/blog-img/3d/example-ridge-3d-figure.webp",
           "alt": "3D drill hole figure of the fictional Example Ridge sample, made with Exploration Maps 3D",
