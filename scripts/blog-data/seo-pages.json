@@ -111,7 +111,7 @@
       },
       {
         "q": "Can it make 3D drill hole figures?",
-        "a": "Yes. Exploration Maps 3D, in beta, turns collar, survey and assay files into a 3D drill hole figure and cross-section for news releases and investor presentations."
+        "a": "Yes. Exploration Maps 3D turns collar, survey and assay files into a 3D drill hole figure and cross-section for news releases and investor presentations."
       },
       {
         "q": "Is it a replacement for QGIS or ArcGIS?",

@@ -403,9 +403,21 @@ ${body}
     <span class="site-footer-sep">·</span>
     <a href="/companies/">Claim Maps by Company</a>
     <span class="site-footer-sep">·</span>
-    <a href="/3d">3D Drill Figures (beta)</a>
+    <a href="/3d">3D Drill Figures</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/cueq-calculator/">CuEq Calculator</a>
     <span class="site-footer-sep">·</span>
     <a href="/teams/">For Teams</a>
+  </div>
+  <div class="site-footer-links">
+    <span>World maps:</span>
+    <a href="/earthquakes/">Earthquakes</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/volcanoes/">Volcanoes</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/copper-deposits/">Copper deposits</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/nuclear-fuel-cycle/">Nuclear fuel cycle</a>
   </div>
   <div class="site-footer-links">
     <a href="/">Home</a>
@@ -432,7 +444,7 @@ ${body}
 // service send readers there instead of to the 2D editor.
 const SIDEBAR_CTA = {
   monitor: { h: 'Track your BC claims', p: 'Save a watch list and receive reminders for published good-to-dates. Free for up to 10 claims.', label: 'Open monitor →' },
-  '3d': { h: 'Make a 3D drill figure', p: 'Drop collar, survey and assay CSVs into the browser and export a branded 3D figure and section. Beta, free to use.', label: 'Open Exploration Maps 3D →' },
+  '3d': { h: 'Make a 3D drill figure', p: 'Drop collar, survey and assay CSVs into the browser and export a branded 3D figure and section. Free to use.', label: 'Open Exploration Maps 3D →' },
   teams: { h: 'Have us keep it current', p: 'Exploration Maps for Teams builds your figure set in your style and updates it as results arrive.', label: 'Discuss your project →' },
   editor: { h: 'Create Your Map Now', p: 'No GIS experience needed. Import your data, choose a theme, and export in minutes.', label: 'Open Exploration Maps →' },
 };

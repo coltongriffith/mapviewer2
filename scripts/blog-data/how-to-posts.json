@@ -3295,7 +3295,7 @@
       {
         "h2": "What a 3D drill figure is for",
         "body": "A plan map shows where the holes are. A 3D figure shows what they went through: how deep the mineralised intervals sit, whether neighbouring holes line up, and how big the drilled volume is. One clear 3D figure with the headline intercepts called out often does more work in a release than a page of tables, and it goes straight into the deck.",
-        "html": "The workflow below uses <a href=\"/3d\">Exploration Maps 3D</a>, a browser tool in beta. It is a figure maker, not a modelling package: it draws the data you give it, and it does not estimate resources. If you have not chosen between a section and a 3D view yet, read <a href=\"/blog/drill-hole-cross-sections-vs-3d-block-figures/\">cross sections vs 3D block figures</a> first.",
+        "html": "The workflow below uses <a href=\"/3d\">Exploration Maps 3D</a>, a browser tool. It is a figure maker, not a modelling package: it draws the data you give it, and it does not estimate resources. If you have not chosen between a section and a 3D view yet, read <a href=\"/blog/drill-hole-cross-sections-vs-3d-block-figures/\">cross sections vs 3D block figures</a> first.",
         "image": {
           "src": "/blog-img/3d/example-ridge-3d-figure.webp",
           "alt": "3D drill hole figure of the fictional Example Ridge project: grade-coloured drill traces under terrain in a glass block, intercept callouts, legend and plan inset",
@@ -3479,7 +3479,7 @@
       },
       {
         "q": "Is Exploration Maps 3D free?",
-        "a": "Building and exporting figures is free, and the tool is in beta. Saving figures to your account needs a free Exploration Maps account. Hand finishing by the design desk and the managed Teams service are separate."
+        "a": "Building and exporting figures is free. Saving figures to your account needs a free Exploration Maps account. Hand finishing by the design desk and the managed Teams service are separate."
       },
       {
         "q": "What if my holes have no downhole surveys?",
@@ -4267,7 +4267,7 @@
       },
       {
         "h2": "Doing it yourself with Exploration Maps",
-        "html": "Exploration Maps makes claim, project and drill maps in the browser from public registry data and your own files, and <a href=\"/3d\">Exploration Maps 3D</a> (beta) turns collar, survey and assay CSVs into a branded 3D figure and section. Both are free to start. For how-tos, see <a href=\"/blog/how-to-make-a-mining-claims-map/\">making a mining claims map</a> and <a href=\"/blog/how-to-make-a-3d-drill-hole-figure/\">making a 3D drill hole figure</a>.",
+        "html": "Exploration Maps makes claim, project and drill maps in the browser from public registry data and your own files, and <a href=\"/3d\">Exploration Maps 3D</a> turns collar, survey and assay CSVs into a branded 3D figure and section. Both are free to start. For how-tos, see <a href=\"/blog/how-to-make-a-mining-claims-map/\">making a mining claims map</a> and <a href=\"/blog/how-to-make-a-3d-drill-hole-figure/\">making a 3D drill hole figure</a>.",
         "image": {
           "src": "/blog-img/3d/example-ridge-3d-figure.webp",
           "alt": "3D drill hole figure of the fictional Example Ridge sample, made with Exploration Maps 3D",

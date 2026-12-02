@@ -237,7 +237,7 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
   <div><h2 id="make-map-title">Make this map</h2><p>Open this 3D drill tour in the editor with every layer, legend and callout in place, then swap in your own claims and data.</p>
   <a class="inline-cta-btn" href="/3d?landing=1&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-make-a-3d-drill-hole-figure&amp;utm_content=make-this-map">Open this map →</a></div>
 </section>
-      <h2>What a 3D drill figure is for</h2><p>A plan map shows where the holes are. A 3D figure shows what they went through: how deep the mineralised intervals sit, whether neighbouring holes line up, and how big the drilled volume is. One clear 3D figure with the headline intercepts called out often does more work in a release than a page of tables, and it goes straight into the deck.</p><p>The workflow below uses <a href="/3d">Exploration Maps 3D</a>, a browser tool in beta. It is a figure maker, not a modelling package: it draws the data you give it, and it does not estimate resources. If you have not chosen between a section and a 3D view yet, read <a href="/blog/drill-hole-cross-sections-vs-3d-block-figures/">cross sections vs 3D block figures</a> first.</p><figure class="blog-figure"><img src="/blog-img/3d/example-ridge-3d-figure.webp" alt="3D drill hole figure of the fictional Example Ridge project: grade-coloured drill traces under terrain in a glass block, intercept callouts, legend and plan inset" width="800" height="533" srcset="/blog-img/3d/example-ridge-3d-figure.webp 800w, /blog-img/3d/example-ridge-3d-figure@2x.webp 1600w" sizes="(max-width: 768px) calc(100vw - 48px), 724px" decoding="async" loading="eager" fetchpriority="high"><figcaption>The finished figure this guide builds, exported at News release 3:2 from the built-in Example Ridge sample (illustrative data).</figcaption></figure>
+      <h2>What a 3D drill figure is for</h2><p>A plan map shows where the holes are. A 3D figure shows what they went through: how deep the mineralised intervals sit, whether neighbouring holes line up, and how big the drilled volume is. One clear 3D figure with the headline intercepts called out often does more work in a release than a page of tables, and it goes straight into the deck.</p><p>The workflow below uses <a href="/3d">Exploration Maps 3D</a>, a browser tool. It is a figure maker, not a modelling package: it draws the data you give it, and it does not estimate resources. If you have not chosen between a section and a 3D view yet, read <a href="/blog/drill-hole-cross-sections-vs-3d-block-figures/">cross sections vs 3D block figures</a> first.</p><figure class="blog-figure"><img src="/blog-img/3d/example-ridge-3d-figure.webp" alt="3D drill hole figure of the fictional Example Ridge project: grade-coloured drill traces under terrain in a glass block, intercept callouts, legend and plan inset" width="800" height="533" srcset="/blog-img/3d/example-ridge-3d-figure.webp 800w, /blog-img/3d/example-ridge-3d-figure@2x.webp 1600w" sizes="(max-width: 768px) calc(100vw - 48px), 724px" decoding="async" loading="eager" fetchpriority="high"><figcaption>The finished figure this guide builds, exported at News release 3:2 from the built-in Example Ridge sample (illustrative data).</figcaption></figure>
 <h2>What you need before you start</h2><p>Export these tables from your drill database or logging software as CSV. Loose files and a ZIP of them both work.</p><p>Coordinates should be in UTM metres; latitude and longitude work for collars, but topography and model files must be in metres to line up. Dips can be negative or positive down. Have your logo ready (PNG, JPG or SVG), and agree the title and footnote wording with your Qualified Person before you start, not after.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>File</th><th>Needed?</th><th>Columns</th><th>If you leave it out</th></tr></thead><tbody><tr><td>Collars</td><td>Required</td><td>Hole ID, Easting, Northing, Elevation, Depth (Azimuth and Dip can go here too)</td><td>No figure</td></tr><tr><td>Assays</td><td>Required</td><td>Hole ID, From, To, and grade columns such as Cu %, Au g/t or CuEq</td><td>Traces draw without grade colours</td></tr><tr><td>Surveys</td><td>Optional</td><td>Hole ID, Depth, Azimuth, Dip</td><td>Holes run straight from the collar orientation</td></tr><tr><td>Topography</td><td>Optional</td><td>X, Y, Z points or LiDAR</td><td>The surface is fitted to collar elevations, or to real elevation once a coordinate system is set</td></tr><tr><td>Model shapes</td><td>Optional</td><td>OBJ meshes, such as a modelled grade shell or geology</td><td>No model in the block</td></tr></tbody></table></div>
 <h2>Step 1: Load your files</h2><p>Open Exploration Maps 3D. The sample project is on screen until you add your own data. Drag your CSVs, or a ZIP containing them, onto the drop zone in step 1, or use Choose files. Columns are matched for you by name, and the file name helps identify each table, so collars.csv, surveys.csv and assays.csv are recognised without any setup. If your data is in a spreadsheet, you can paste CSV text with a header row instead.</p><figure class="blog-figure"><img src="/blog-img/3d/editor-data-step.webp" alt="Exploration Maps 3D editor on the Data step, with the drop zone, file checklist and the sample figure in the preview" width="800" height="500" srcset="/blog-img/3d/editor-data-step.webp 800w, /blog-img/3d/editor-data-step@2x.webp 1440w" sizes="(max-width: 768px) calc(100vw - 48px), 724px" decoding="async" loading="lazy"><figcaption>Step 1 of 4: the checklist turns green as collars, assays and the optional tables are recognised.</figcaption></figure>
 <h2>Step 2: Read the data checks before you style anything</h2><p>Below the file list, the Data checks panel counts what was loaded and placed, and lists problems that would otherwise show up as a wrong-looking figure. Fix these in the source file and reload rather than working around them on the figure.</p><ul><li>Assay or survey rows for a hole with no collar</li><li>Intervals where From is greater than or equal to To</li><li>Overlapping intervals in the same hole</li><li>Intervals deeper than the hole's recorded depth</li><li>Conflicting survey records at the same depth</li><li>Dips out of range</li><li>Collars far away from the rest of the program, often a coordinate typo</li></ul>
@@ -272,7 +272,7 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
   </div>
 <div class="faq-item">
     <div class="faq-q">Is Exploration Maps 3D free?</div>
-    <div class="faq-a">Building and exporting figures is free, and the tool is in beta. Saving figures to your account needs a free Exploration Maps account. Hand finishing by the design desk and the managed Teams service are separate.</div>
+    <div class="faq-a">Building and exporting figures is free. Saving figures to your account needs a free Exploration Maps account. Hand finishing by the design desk and the managed Teams service are separate.</div>
   </div>
 <div class="faq-item">
     <div class="faq-q">What if my holes have no downhole surveys?</div>
@@ -283,7 +283,7 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
     <aside>
   <div class="cta-card">
     <h3>Make a 3D drill figure</h3>
-    <p>Drop collar, survey and assay CSVs into the browser and export a branded 3D figure and section. Beta, free to use.</p>
+    <p>Drop collar, survey and assay CSVs into the browser and export a branded 3D figure and section. Free to use.</p>
     <a class="cta-btn" href="/3d?utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=how-to-make-a-3d-drill-hole-figure">Open Exploration Maps 3D →</a>
   </div>
   
@@ -326,9 +326,21 @@ article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 1
     <span class="site-footer-sep">·</span>
     <a href="/companies/">Claim Maps by Company</a>
     <span class="site-footer-sep">·</span>
-    <a href="/3d">3D Drill Figures (beta)</a>
+    <a href="/3d">3D Drill Figures</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/cueq-calculator/">CuEq Calculator</a>
     <span class="site-footer-sep">·</span>
     <a href="/teams/">For Teams</a>
+  </div>
+  <div class="site-footer-links">
+    <span>World maps:</span>
+    <a href="/earthquakes/">Earthquakes</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/volcanoes/">Volcanoes</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/copper-deposits/">Copper deposits</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/nuclear-fuel-cycle/">Nuclear fuel cycle</a>
   </div>
   <div class="site-footer-links">
     <a href="/">Home</a>

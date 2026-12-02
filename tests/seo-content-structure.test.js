@@ -675,6 +675,13 @@ describe('Exploration Maps 3D (/3d) is indexable and described', () => {
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
   });
 
+  it('no page calls a product beta any more', () => {
+    for (const [path, html] of pages) {
+      const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
+      expect(/\bbeta\b/i.test(text), `${path} still says beta`).toBe(false);
+    }
+  });
+
   it('describes itself as a free service (no longer beta), without an invalid SoftwareApplication', () => {
     const nodes = ld().flatMap(b => b['@graph'] || [b]);
     // Google's Software App rich result requires ratings or reviews the site
