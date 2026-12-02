@@ -1,0 +1,435 @@
+{
+  "_about": "Company facts checked by hand on each company's own website. Used by scripts/pseo/07_generate_pages.mjs via scripts/pseo/companyExtras.mjs. Only add what the company's own site states; bc_projects must be in British Columbia. logo needs logo_permission (who granted it, when).",
+  "AHR": {
+    "website": "https://amarcresources.com/",
+    "bc_projects": [
+      "JOY",
+      "IKE",
+      "DUKE"
+    ],
+    "commodities": [
+      "copper",
+      "gold"
+    ],
+    "source_url": "https://amarcresources.com/",
+    "checked": "2026-12-01"
+  },
+  "AUEN": {
+    "website": "https://www.goldenskyminerals.com/",
+    "bc_projects": [
+      "Rayfield"
+    ],
+    "commodities": [
+      "copper",
+      "gold"
+    ],
+    "source_url": "https://www.goldenskyminerals.com/rayfield-property/",
+    "checked": "2026-12-01"
+  },
+  "AWX": {
+    "website": "https://arcwestexploration.com/",
+    "bc_projects": [
+      "Oweegee Dome",
+      "Rip",
+      "Todd Creek"
+    ],
+    "commodities": [
+      "copper",
+      "gold"
+    ],
+    "source_url": "https://arcwestexploration.com/",
+    "checked": "2026-12-01"
+  },
+  "BBB": {
+    "website": "https://brixtonmetals.com/",
+    "bc_projects": [
+      "Thorn",
+      "Atlin Goldfields"
+    ],
+    "commodities": [
+      "gold",
+      "copper",
+      "silver"
+    ],
+    "source_url": "https://brixtonmetals.com/thorn-gold-copper-silver-project/",
+    "checked": "2026-12-01"
+  },
+  "CMD": {
+    "website": "https://commanderresources.com/",
+    "bc_projects": [],
+    "commodities": [],
+    "source_url": "https://commanderresources.com/",
+    "checked": "2026-12-01",
+    "status_note": "Commander Resources was acquired by Enduro Metals (CSE: ENDR) on 2025-05-30.",
+    "status_source": "https://commanderresources.com/"
+  },
+  "COCO": {
+    "website": "https://coastcoppercorp.com/",
+    "bc_projects": [
+      "Empire Mine",
+      "Copper Kettle",
+      "Sweeney"
+    ],
+    "commodities": [
+      "copper",
+      "gold",
+      "silver",
+      "molybdenum"
+    ],
+    "source_url": "https://coastcoppercorp.com/",
+    "checked": "2026-12-01"
+  },
+  "DBG": {
+    "website": "https://www.doubleview.ca/",
+    "bc_projects": [
+      "Hat",
+      "Red Spring"
+    ],
+    "commodities": [
+      "copper",
+      "gold",
+      "silver",
+      "cobalt",
+      "scandium"
+    ],
+    "source_url": "https://www.doubleview.ca/projects/",
+    "checked": "2026-12-01"
+  },
+  "DEC": {
+    "website": "https://decaderesources.ca/",
+    "bc_projects": [
+      "Bonaparte",
+      "North Mitchell",
+      "Red Cliff"
+    ],
+    "commodities": [
+      "gold",
+      "silver",
+      "copper"
+    ],
+    "source_url": "https://decaderesources.ca/",
+    "checked": "2026-12-01"
+  },
+  "DV": {
+    "website": "https://contangoore.com/",
+    "bc_projects": [
+      "Kitsault Valley"
+    ],
+    "commodities": [
+      "silver",
+      "gold"
+    ],
+    "source_url": "https://contangoore.com/projects/kitsault-valley-project/",
+    "checked": "2026-12-01",
+    "status_note": "Dolly Varden Silver merged with Contango ORE in March 2026. The combined company is Contango Silver & Gold Inc. (CTGO), and DV was delisted from the TSXV on 2026-03-27.",
+    "status_source": "https://www.newsfilecorp.com/release/290031/Contango-Completes-Merger-with-Dolly-Varden",
+    "website_is_successor": true
+  },
+  "ENDR": {
+    "website": "https://endurometals.com/",
+    "bc_projects": [
+      "Newmont Lake",
+      "Burn",
+      "October Dome"
+    ],
+    "commodities": [
+      "copper",
+      "gold"
+    ],
+    "source_url": "https://endurometals.com/",
+    "checked": "2026-12-01"
+  },
+  "EPL": {
+    "website": "https://www.eagleplains.com/",
+    "bc_projects": [
+      "MPW",
+      "Iron Range Precious Metals",
+      "Theory"
+    ],
+    "commodities": [
+      "gold",
+      "copper"
+    ],
+    "source_url": "https://www.eagleplains.com/news/eagle-plains-announces-letter-intent-kestrel-gold-option-mpw-project-british-columbia",
+    "checked": "2026-12-01"
+  },
+  "ESK": {
+    "website": "https://eskaymining.com/",
+    "bc_projects": [
+      "ESKAY-Corey"
+    ],
+    "commodities": [
+      "gold",
+      "silver",
+      "copper",
+      "nickel"
+    ],
+    "source_url": "https://eskaymining.com/projects/property-overview/",
+    "checked": "2026-12-01"
+  },
+  "FYL": {
+    "website": "https://finlayminerals.com/",
+    "bc_projects": [
+      "PIL",
+      "ATTY",
+      "SAY"
+    ],
+    "commodities": [
+      "gold",
+      "copper"
+    ],
+    "source_url": "https://finlayminerals.com/",
+    "checked": "2026-12-01"
+  },
+  "GLDC": {
+    "website": "https://cassiargold.com/",
+    "bc_projects": [
+      "Cassiar Gold",
+      "Sheep Creek Gold"
+    ],
+    "commodities": [
+      "gold"
+    ],
+    "source_url": "https://cassiargold.com/projects/cassiar-gold-project/overview",
+    "checked": "2026-12-01"
+  },
+  "GOT": {
+    "website": "https://goliathresourcesltd.com/",
+    "bc_projects": [
+      "Golddigger"
+    ],
+    "commodities": [
+      "gold"
+    ],
+    "source_url": "https://goliathresourcesltd.com/",
+    "checked": "2026-12-01"
+  },
+  "GSPR": {
+    "website": "https://gspresource.com/",
+    "bc_projects": [
+      "Alwin Mine",
+      "Olivine Mountain"
+    ],
+    "commodities": [
+      "copper"
+    ],
+    "source_url": "https://gspresource.com/",
+    "checked": "2026-12-01"
+  },
+  "GSTM": {
+    "website": "https://goldstormmetals.com/",
+    "bc_projects": [
+      "Crown",
+      "Electrum"
+    ],
+    "commodities": [
+      "gold",
+      "silver",
+      "copper"
+    ],
+    "source_url": "https://goldstormmetals.com/",
+    "checked": "2026-12-01"
+  },
+  "KDK": {
+    "website": "https://kodiakcoppercorp.com/",
+    "bc_projects": [
+      "MPD"
+    ],
+    "commodities": [
+      "copper",
+      "gold"
+    ],
+    "source_url": "https://kodiakcoppercorp.com/projects/",
+    "checked": "2026-12-01"
+  },
+  "MTS": {
+    "website": "https://metallisresources.com/",
+    "bc_projects": [
+      "Kirkham"
+    ],
+    "commodities": [
+      "gold",
+      "copper",
+      "silver"
+    ],
+    "source_url": "https://metallisresources.com/",
+    "checked": "2026-12-01"
+  },
+  "OMM": {
+    "website": "https://ominecaminingandmetals.com/",
+    "bc_projects": [
+      "Wingdam",
+      "Fraser Canyon"
+    ],
+    "commodities": [
+      "gold"
+    ],
+    "source_url": "https://ominecaminingandmetals.com/",
+    "checked": "2026-12-01"
+  },
+  "PEMC": {
+    "website": "https://pemcorp.ca/",
+    "bc_projects": [
+      "Trident",
+      "Pinnacle"
+    ],
+    "commodities": [
+      "copper",
+      "gold",
+      "silver"
+    ],
+    "source_url": "https://pemcorp.ca/",
+    "checked": "2026-12-01"
+  },
+  "PEX": {
+    "website": "https://www.pacificridgeexploration.com/",
+    "bc_projects": [
+      "Kliyul",
+      "RDP",
+      "Onjo"
+    ],
+    "commodities": [
+      "copper",
+      "gold"
+    ],
+    "source_url": "https://www.pacificridgeexploration.com/",
+    "checked": "2026-12-01"
+  },
+  "PJX": {
+    "website": "https://pjxresources.com/",
+    "bc_projects": [
+      "Zinger"
+    ],
+    "commodities": [
+      "gold",
+      "zinc",
+      "lead",
+      "silver"
+    ],
+    "source_url": "https://pjxresources.com/",
+    "checked": "2026-12-01"
+  },
+  "SCOT": {
+    "website": "https://www.scottieresources.com/",
+    "bc_projects": [
+      "Scottie Gold Mine",
+      "Cambria",
+      "Georgia"
+    ],
+    "commodities": [
+      "gold"
+    ],
+    "source_url": "https://www.scottieresources.com/",
+    "checked": "2026-12-01"
+  },
+  "SKP": {
+    "website": "https://www.strikepointgold.com/",
+    "bc_projects": [],
+    "commodities": [],
+    "source_url": "https://www.strikepointgold.com/",
+    "checked": "2026-12-01",
+    "status_note": "StrikePoint Gold's website now lists only Nevada projects.",
+    "status_source": "https://strikepointgold.com/"
+  },
+  "STU": {
+    "website": "https://eranovametals.com/",
+    "bc_projects": [
+      "Ruby Creek",
+      "Big Ledge"
+    ],
+    "commodities": [
+      "molybdenum",
+      "gold",
+      "zinc"
+    ],
+    "source_url": "https://eranovametals.com/projects",
+    "checked": "2026-12-01",
+    "status_note": "Stuhini Exploration has been renamed EraNova Metals Inc. and trades as TSXV: NOVA.",
+    "status_source": "https://eranovametals.com/"
+  },
+  "SURG": {
+    "website": "https://surgecopper.com/",
+    "bc_projects": [
+      "Berg Copper",
+      "Ootsa"
+    ],
+    "commodities": [
+      "copper",
+      "molybdenum",
+      "silver",
+      "gold"
+    ],
+    "source_url": "https://surgecopper.com/",
+    "checked": "2026-12-01"
+  },
+  "TBK": {
+    "website": "https://www.trailbreakerresources.com/",
+    "bc_projects": [
+      "Atsutla Gold",
+      "Coho",
+      "Liberty"
+    ],
+    "commodities": [
+      "gold",
+      "copper",
+      "molybdenum"
+    ],
+    "source_url": "https://www.trailbreakerresources.com/atsutla-gold-project/",
+    "checked": "2026-12-01"
+  },
+  "TRO": {
+    "website": "https://taranisresources.com/",
+    "bc_projects": [
+      "Thor"
+    ],
+    "commodities": [
+      "silver",
+      "gold",
+      "zinc",
+      "lead",
+      "copper"
+    ],
+    "source_url": "https://taranisresources.com/",
+    "checked": "2026-12-01"
+  },
+  "TUD": {
+    "website": "https://tudor-gold.com/",
+    "bc_projects": [
+      "Treaty Creek"
+    ],
+    "commodities": [
+      "gold",
+      "silver",
+      "copper"
+    ],
+    "source_url": "https://tudor-gold.com/",
+    "checked": "2026-12-01"
+  },
+  "TUO": {
+    "website": "https://teuton.com/",
+    "bc_projects": [
+      "Treaty Creek"
+    ],
+    "commodities": [
+      "gold",
+      "silver",
+      "copper"
+    ],
+    "source_url": "https://teuton.com/properties/treaty-creek-property/",
+    "checked": "2026-12-01"
+  },
+  "XIM": {
+    "website": "https://www.ximenminingcorp.com/",
+    "bc_projects": [
+      "Brett Epithermal Gold",
+      "Kenville Gold Mine",
+      "Treasure Mountain Silver"
+    ],
+    "commodities": [
+      "gold",
+      "silver"
+    ],
+    "source_url": "https://www.ximenminingcorp.com/",
+    "checked": "2026-12-01"
+  }
+}
