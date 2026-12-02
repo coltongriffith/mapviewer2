@@ -1,6 +1,6 @@
 ticker,province,reason,status
-XIM,BC,"BC backlog by area: 99,640 ha, 548 claims; owner score 100, not yet hand-verified",queued
-OMM,BC,"BC backlog by area: 69,968 ha, 122 claims; owner score 100, not yet hand-verified",queued
+XIM,BC,"BC backlog by area: 99,640 ha, 548 claims; owner score 100, not yet hand-verified",published
+OMM,BC,"BC backlog by area: 69,968 ha, 122 claims; owner score 100, not yet hand-verified",published
 DLP,BC,"BC backlog by area: 54,903 ha, 129 claims; owner score 100, not yet hand-verified",queued
 EGM,BC,"BC backlog by area: 27,998 ha, 103 claims; owner score 100, not yet hand-verified",queued
 TWR,BC,"BC backlog by area: 26,927 ha, 53 claims; owner score 100, not yet hand-verified",queued
