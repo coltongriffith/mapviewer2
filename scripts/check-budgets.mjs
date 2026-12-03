@@ -970,7 +970,7 @@ for (const [name, entry, limit] of STANDALONE) {
 // World map series pages (scripts/viral): static pages that self-host Leaflet, topojson-client and
 // the explorer, loaded only when the map section scrolls into view. Their own budget; not app JS.
 // Also the CuEq calculator script (public/cueq-calculator/, used on the CuEq guide) and its copied maths.
-for (const slug of ['nuclear-fuel-cycle', 'earthquakes', 'volcanoes', 'copper-deposits', 'cueq-calculator']) {
+for (const slug of ['nuclear-fuel-cycle', 'earthquakes', 'volcanoes', 'copper-deposits', 'ring-of-fire', 'cueq-calculator']) {
   const pageFiles = distFiles.filter((f) => f.startsWith(join(DIST, slug) + '/') && extname(f) === '.js');
   if (!pageFiles.length) continue;
   let kb = 0;

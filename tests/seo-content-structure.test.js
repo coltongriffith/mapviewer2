@@ -478,7 +478,7 @@ describe('structured data', () => {
       const companyFaq = /^\/companies\/[^/]+\/$/.test(path) && html.includes('<div class="faq">');
       // The world map series opts in at the owner's request (page brief); the copies are pinned in
       // tests/nuclear-fuel-cycle.test.js and tests/world-map-series.test.js.
-      const worldMapFaq = ['/nuclear-fuel-cycle/', '/earthquakes/', '/volcanoes/', '/copper-deposits/'].includes(path);
+      const worldMapFaq = ['/nuclear-fuel-cycle/', '/earthquakes/', '/volcanoes/', '/copper-deposits/', '/ring-of-fire/'].includes(path);
       expect(html.includes('"FAQPage"'), `${path} FAQPage markup`).toBe(optedIn.has(path) || companyFaq || worldMapFaq);
       if (!optedIn.has(path)) continue;
       const graph = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)[1])['@graph'];

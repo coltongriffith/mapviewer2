@@ -63,15 +63,16 @@ export function load() {
   const items = rows.map((r) => {
     const m = Number(r.magnitude);
     const la = Number(r.latitude), lo = Number(r.longitude);
-    const { area } = loc(lo, la);
+    const { area, off } = loc(lo, la);
     const yr = Number(r.time.slice(0, 4));
     const d = [`Date: ${r.time.slice(0, 10)}`];
     if (r.depth_km !== '') d.push(`Depth: ${fmt(Math.round(Number(r.depth_km)))} km`);
     if (r.deaths) d.push(`Deaths: about ${fmt(Number(r.deaths))} (NOAA)`);
     return {
-      k: klass(m), n: `M${m.toFixed(1)} · ${r.place.replace(/\?/g, '')}`, la, lo, l0: area,
+      k: klass(m), n: `M${m.toFixed(1)} · ${r.place.replace(/\?/g, '')}`, la, lo, l0: area, ap: off || area === 'Open ocean' ? 1 : undefined,
       t: `Magnitude ${m.toFixed(1)} earthquake`, s: String(yr), d, u: r.source_url, v: m, yr,
       deaths: r.deaths ? Number(r.deaths) : null, place: r.place, time: r.time,
+      depth: r.depth_km === '' ? null : Number(r.depth_km), usgs: r.usgs_id && r.source_url ? r.source_url : null,
     };
   });
   return { rows, items };
@@ -90,6 +91,11 @@ export function stats({ items }) {
     perYear: Math.round(recent.length / 36), perYearM7: Math.round(recent.filter((i) => i.v >= 7).length / 36),
     areas: Object.entries(areas).sort((a, b) => b[1] - a[1]), biggest, deadliest,
     m9list: biggest.filter((i) => i.v >= 9),
+    // Largest 20 (ties broken by date, oldest first), and the span the catalogue covers, read from the rows.
+    largest: [...items].sort((a, b) => b.v - a.v || a.time.localeCompare(b.time)).slice(0, 20),
+    first: items.reduce((a, i) => (i.time < a ? i.time : a), items[0].time).slice(0, 10),
+    last: items.reduce((a, i) => (i.time > a ? i.time : a), items[0].time).slice(0, 10),
+    approx: n((i) => i.ap),
   };
 }
 
@@ -207,6 +213,37 @@ ${drawMap(proj, world, items, st, plates)}
 }
 
 // ---------- page ----------
+const dayFmt = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const TABLE_CSS = `.note{font-size:14px;font-weight:600;color:var(--muted);margin-top:10px}
+.tbl-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:14px}
+.tbl{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
+.tbl caption{caption-side:top;text-align:left;padding:12px 14px;font-size:14px;color:var(--muted)}
+.tbl th,.tbl td{padding:9px 12px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
+.tbl thead th{font-size:13px;color:var(--muted);background:#F6F8FB}
+.tbl tbody th{font-weight:700}
+.tbl .r{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .nw{white-space:nowrap}
+@media(max-width:560px){.tbl{min-width:0;font-size:14px}.tbl th,.tbl td{padding:8px}.tbl .dep{display:none}}`;
+
+function tableHtml(st) {
+  const rows = st.largest.map((i, n) => {
+    const place = esc(i.place.replace(/\?/g, ''));
+    return `<tr><td>${n + 1}</td><td class="r"><b>${i.v.toFixed(1)}</b></td><th scope="row">${i.usgs ? `<a href="${esc(i.usgs)}" rel="noopener">${place}</a>` : place}</th><td class="nw">${i.time.slice(0, 10)}</td><td class="r dep">${i.depth == null ? '–' : `${fmt(Math.round(i.depth))} km`}</td></tr>`;
+  }).join('\n      ');
+  return `<section id="largest"><div class="wrap">
+  <h2>Largest earthquakes since 1900</h2>
+  <div class="tbl-wrap" tabindex="0" role="region" aria-label="Largest earthquakes table">
+    <table class="tbl">
+      <caption>Top ${st.largest.length} by magnitude.</caption>
+      <thead><tr><th>#</th><th class="r">Mag.</th><th>Place (USGS)</th><th>Date</th><th class="r dep">Depth</th></tr></thead>
+      <tbody>
+      ${rows}
+      </tbody>
+    </table>
+  </div>
+</div></section>`;
+}
+
 function pageHtml(st, parts) {
   const [a1, a2, a3] = st.areas;
   const top = st.biggest[0];
@@ -286,6 +323,7 @@ function pageHtml(st, parts) {
     <p class="kicker">World map · Earthquakes</p>
     <h1>Every Big Earthquake Since 1900</h1>
     <p class="lede">${fmt(st.total)} earthquakes of magnitude 6 or more, from 1900 to November 2026. ${fmt(st.m7)} were magnitude 7 or more, and ${st.m8} were magnitude 8 or more.</p>
+    <p class="note">${esc(`USGS ComCat catalogue, M6+, ${st.first.slice(0, 4)} to ${dayFmt(st.last)}.`)}</p>
     <figure class="map"><picture>
       <source type="image/webp" srcset="${SLUG}-map-1200.webp 1200w, ${SLUG}-map.webp 2400w" sizes="(max-width: 1240px) 100vw, 1200px">
       <img src="${SLUG}-map.png" width="2400" height="1350" fetchpriority="high" decoding="async" alt="World map of ${fmt(st.total)} earthquakes of magnitude 6 or more since 1900, sized by magnitude, with tectonic plate edges. They line the plate edges, especially around the Pacific.">
@@ -315,7 +353,8 @@ function pageHtml(st, parts) {
     <div class="num-card"><b>~${st.perYearM7}</b><span>magnitude 7+ a year (since 1990)</span></div>
   </div>
 </div></section>
-${explorerHtml(config, 'Press play to watch a century of big earthquakes appear, or pick a country to list its biggest ones. Tap a dot for the date, depth and USGS details.')}
+${explorerHtml(config, 'Press play to watch a century of big earthquakes appear, or pick a country to list its biggest. Offshore locations are approximate.')}
+${tableHtml(st)}
 <section><div class="wrap">
   <aside class="fact" aria-label="Headline fact">
     <p class="k">The headline fact</p>
@@ -328,7 +367,7 @@ ${downloadsHtml(parts, OUT)}
 ${faqHtml(FAQ)}
 ${glossaryHtml(GLOSSARY)}
 ${sourcesHtml(SOURCES)}`;
-  const extraCss = DOWNLOAD_CSS + QUIZ_CSS;
+  const extraCss = DOWNLOAD_CSS + QUIZ_CSS + TABLE_CSS;
   const schema = seriesSchema({ slug: SLUG, title, description, faq: FAQ, about: ['Earthquakes', 'Seismology', 'Plate tectonics', 'Ring of Fire'], published: PUBLISHED, crumb: 'Earthquake map', images: downloadSchema(parts, OUT) });
   return { html: pageShell({ slug: SLUG, title, description, accent: ACCENT, ogAlt: 'World map of every magnitude 6+ earthquake since 1900', schema, body, extraCss, published: 'December 2026' }), FAQ };
 }
@@ -340,7 +379,7 @@ async function main() {
   copyMapAssets(OUT);
   fs.copyFileSync(path.join(DATA, 'plate-boundaries.geojson'), path.join(OUT, 'plate-boundaries.geojson'));
   // Compact for the browser: the event URL is rebuilt from cfg.urlPrefix, the type from the class.
-  const items = d.items.map(({ deaths, place, time, t, s: _s, u, ...i }) => ({ ...i, u: u.replace('https://earthquake.usgs.gov/earthquakes/eventpage/', ''), la: Math.round(i.la * 100) / 100, lo: Math.round(i.lo * 100) / 100 }));
+  const items = d.items.map(({ deaths, place, time, t, s: _s, u, depth: _d, usgs: _g, ...i }) => ({ ...i, u: u.replace('https://earthquake.usgs.gov/earthquakes/eventpage/', ''), la: Math.round(i.la * 100) / 100, lo: Math.round(i.lo * 100) / 100 }));
   fs.writeFileSync(path.join(OUT, 'earthquakes.json'), JSON.stringify({ generated: PUBLISHED, items }));
   const plates = JSON.parse(fs.readFileSync(path.join(DATA, 'plate-boundaries.geojson'), 'utf8'));
   const parts = mapParts(d.items, st, plates);
