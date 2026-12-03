@@ -7,6 +7,7 @@ import path from 'node:path';
 import * as eq from '../scripts/viral/earthquakes/build.mjs';
 import * as vol from '../scripts/viral/volcanoes/build.mjs';
 import * as cu from '../scripts/viral/copper/build.mjs';
+import * as rf from '../scripts/viral/ring-of-fire/build.mjs';
 import { SERIES } from '../scripts/viral/lib.mjs';
 import { downloads } from '../scripts/viral/variants.mjs';
 
@@ -14,7 +15,7 @@ const ROOT = process.cwd();
 const page = (slug) => fs.readFileSync(path.join(ROOT, 'public', slug, 'index.html'), 'utf8');
 const unesc = (t) => t.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 
-function checkPage(slug, { title, key }) {
+function checkPage(slug, { title, key, faqLen = 7, quiz = true }) {
   const html = page(slug);
   expect(html).toContain(`<title>${title}</title>`);
   expect(html.match(/<h1[ >]/g)).toHaveLength(1);
@@ -27,7 +28,7 @@ function checkPage(slug, { title, key }) {
   const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
   const sec = html.slice(html.indexOf('<section class="faq">'), html.indexOf('</section>', html.indexOf('<section class="faq">')));
   const visible = [...sec.matchAll(/<h3>(.*?)<\/h3>\s*<p>(.*?)<\/p>/gs)].map((m) => [unesc(m[1]), unesc(m[2])]);
-  expect(faq).toHaveLength(7);
+  expect(faq).toHaveLength(faqLen);
   expect(faq.at(-1).name).toMatch(/^Can I download or print this/);
   expect(faq.map((q) => [q.name, q.acceptedAnswer.text])).toEqual(visible);
   // Hero image first, the interactive map lazy.
@@ -53,6 +54,7 @@ function checkPage(slug, { title, key }) {
   expect(imgs.length).toBe(4); // the PDF is the printable PNG on A4
   for (const i of imgs) expect(i).toMatchObject({ creditText: 'Exploration Maps', license: `https://www.explorationmaps.com/${slug}/#download` });
   // Quiz: five questions, four options, the marked answer is one of them, readable without JS.
+  if (!quiz) return html;
   const qs = [...html.matchAll(/<div class="qz-q" data-answer="(\d)">([\s\S]*?)<\/div>\s*<p class="qz-why" hidden>/g)];
   expect(qs).toHaveLength(5);
   for (const [, a, body] of qs) {
@@ -225,6 +227,63 @@ describe('/copper-deposits/ layout', () => {
       expect(track).toContain(`'${e}'`);
       expect(js).toContain(e);
     }
+  });
+});
+
+describe('/ring-of-fire/', () => {
+  const d = rf.load();
+  const st = rf.stats(d);
+  const html = checkPage('ring-of-fire', { title: 'Ring of Fire Map: Earthquakes and Volcanoes', key: 'pacific-ring-of-fire-map', faqLen: 5, quiz: false });
+  const dir = path.join(ROOT, 'public', 'ring-of-fire');
+
+  it('reuses the earthquake and volcano data and computes the rim shares from it', () => {
+    expect(st).toMatchObject({ quakes: 1621, volcanoes: 1209, m9: 5, m9Rim: 5 });
+    expect(st.quakesPct).toBe(Math.round((st.quakesRim / 1621) * 100));
+    expect(st.volcanoesPct).toBe(Math.round((st.volcanoesRim / 1209) * 100));
+    expect(st.quakesPct).toBeGreaterThan(50);
+    expect(d.items.find((i) => i.n === 'Kilauea').r).toBe(0); // middle of the Pacific plate
+    expect(d.items.find((i) => /Tohoku/.test(i.n)).r).toBe(1);
+    for (const x of [`${st.quakesPct}%`, `${st.volcanoesPct}%`, `within ${rf.RIM_KM} km`]) expect(html).toContain(x);
+    const shipped = JSON.parse(fs.readFileSync(path.join(dir, 'ring.json'), 'utf8')).items;
+    expect(shipped).toHaveLength(1621 + 1209);
+  });
+
+  it('is Pacific-centred: longitudes run on one side of the antimeridian', () => {
+    const shipped = JSON.parse(fs.readFileSync(path.join(dir, 'ring.json'), 'utf8')).items;
+    expect(shipped.every((i) => i.lo >= 0 && i.lo <= 360)).toBe(true);
+    // Chile (west hemisphere) is east of Japan; Kamchatka and Alaska are either side of 180 yet both sit near it.
+    const lo = (re) => shipped.find((i) => re.test(i.n)).lo;
+    expect(lo(/Tohoku/)).toBeLessThan(lo(/Chilean/));
+    expect(Math.abs(lo(/Prince William/) - lo(/Petropavlovsk/))).toBeLessThan(100);
+    const plates = JSON.parse(fs.readFileSync(path.join(dir, 'plate-boundaries.json'), 'utf8')).lines;
+    for (const l of plates) for (let i = 2; i < l.length; i += 2) expect(Math.abs(l[i] - l[i - 2])).toBeLessThan(60); // no line jumps across the map
+    expect(fs.statSync(path.join(dir, 'plate-boundaries.json')).size).toBeLessThan(60 * 1024);
+  });
+
+  it('puts the primary action and download link above the hero, with presets, toggles and copy view', () => {
+    const at = (s) => html.indexOf(s);
+    expect(at('Explore the Ring of Fire')).toBeLessThan(at('<figure class="map">'));
+    expect(at('Download map')).toBeLessThan(at('<figure class="map">'));
+    for (const id of ['japan', 'cascadia', 'andes', 'indonesia', 'alaska']) expect(html).toContain(`data-preset="${id}"`);
+    for (const k of ['q', 'v', 'p']) expect(html).toContain(`class="tog" data-k="${k}"`);
+    for (const a of ['data-tour-prev', 'data-tour-pause', 'data-tour-next', 'data-reset', 'data-copy-view', 'data-pane-btn="list"', 'Copy map link']) expect(html).toContain(a);
+    expect(html).toContain('doi.org/10.1029/2001GC000252');
+    expect(html).toContain('ODC-By');
+    for (const id of ['explore', 'download', 'related']) expect(html).toContain(`id="${id}"`);
+    expect(html).toContain('href="/earthquakes/"');
+  });
+
+  it('sends the explorer events the tracking endpoint allows', () => {
+    const track = fs.readFileSync(path.join(ROOT, 'api', 'track.js'), 'utf8');
+    const js = fs.readFileSync(path.join(dir, 'explorer.js'), 'utf8');
+    for (const e of ['explorer_open', 'first_map_interaction', 'map_download', 'related_map_click']) {
+      expect(track).toContain(`'${e}'`);
+      expect(js).toContain(e);
+    }
+  });
+
+  it('is linked from the earthquake and volcano pages', () => {
+    for (const s of ['earthquakes', 'volcanoes']) expect(page(s)).toContain('<a href="/ring-of-fire/">');
   });
 });
 

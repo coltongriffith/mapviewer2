@@ -1227,6 +1227,7 @@ function buildSitemap(allUrls, landingUrls = []) {
     [`${SITE}/earthquakes/`, '2026-12-01'],
     [`${SITE}/volcanoes/`, '2026-12-01'],
     [`${SITE}/copper-deposits/`, '2026-12-02'],
+    [`${SITE}/ring-of-fire/`, '2026-12-03'],
   ]);
   const entry = url => `  <url><loc>${esc(url)}</loc>${revisions.get(url) ? `<lastmod>${revisions.get(url)}</lastmod>` : ''}</url>`;
   const homepage = entry(`${SITE}/`);
@@ -1246,6 +1247,7 @@ function buildSitemap(allUrls, landingUrls = []) {
     entry(`${SITE}/earthquakes/`),
     entry(`${SITE}/volcanoes/`),
     entry(`${SITE}/copper-deposits/`),
+    entry(`${SITE}/ring-of-fire/`),
   ].join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${homepage}\n${landingEntries}\n${blogEntries}\n${staticEntries}\n</urlset>`;
 }

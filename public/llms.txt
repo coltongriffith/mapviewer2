@@ -67,6 +67,7 @@
 - [Every big earthquake since 1900](https://www.explorationmaps.com/earthquakes/): all 14,494 magnitude 6+ earthquakes from 1900 to Nov 2026 (USGS ComCat), with plate boundaries and a year-by-year replay. 1,621 were magnitude 7+, 100 magnitude 8+, 5 magnitude 9+; largest M9.5 Chile 1960.
 - [Every volcano on Earth](https://www.explorationmaps.com/volcanoes/): the 1,209 Holocene volcanoes in the Smithsonian Global Volcanism Program's Volcanoes of the World, coloured by last eruption; 439 erupted since 1900, 234 since 2000, 36 reported erupting in Nov 2026.
 - [Where the world's copper comes from](https://www.explorationmaps.com/copper-deposits/): 3,179 copper deposits in 101 countries from the USGS global porphyry copper database (Magnin et al. 2025, 2,394 deposits) and USGS sediment-hosted copper deposits (785), sized by contained copper; the five largest (Los Bronces-Rio Blanco, Escondida, El Teniente, Collahuasi, Chuquicamata) are all in Chile.
+- [The Pacific Ring of Fire](https://www.explorationmaps.com/ring-of-fire/): a Pacific-centred map of 1,621 magnitude 7+ earthquakes (USGS) and 1,209 Holocene volcanoes (Smithsonian GVP) with plate boundaries (Bird 2003); 79% of the quakes and 71% of the volcanoes are within 400 km of a Pacific-basin plate boundary.
 
 ## Blog Posts
 

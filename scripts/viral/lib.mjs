@@ -24,6 +24,7 @@ export const SERIES = [
   { slug: 'earthquakes', name: 'Earthquakes', live: true },
   { slug: 'volcanoes', name: 'Volcanoes', live: true },
   { slug: 'copper-deposits', name: 'Copper deposits', live: true },
+  { slug: 'ring-of-fire', name: 'Ring of Fire', live: true },
 ];
 
 export function seriesHtml(current) {
