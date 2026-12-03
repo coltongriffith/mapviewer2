@@ -272,15 +272,17 @@ export default function PortfolioActivity({ portfolioId, onSelectTenure, rows = 
               <li key={c.id} className={`tm-timeline-item tm-change--${c.severity}`}>
                 <span className="tm-timeline-date">{String(c.detected_at).slice(0, 10)}</span>
                 <span className="tm-timeline-body">
-                  <button
-                    type="button"
-                    className="tm-link-btn"
-                    onClick={() => onSelectTenure?.(rowByTenure.get(c.tenure_id))}
-                    disabled={!rowByTenure.has(c.tenure_id)}
-                  >
-                    {c.tenure_number}
-                  </button>
-                  {c.tenure_name ? ` — ${c.tenure_name}` : ''}
+                  <span className="tm-timeline-claim">
+                    <button
+                      type="button"
+                      className="tm-link-btn"
+                      onClick={() => onSelectTenure?.(rowByTenure.get(c.tenure_id))}
+                      disabled={!rowByTenure.has(c.tenure_id)}
+                    >
+                      {c.tenure_number}
+                    </button>
+                    {c.tenure_name ? <span className="tm-muted">{` · ${c.tenure_name}`}</span> : null}
+                  </span>
                   <strong className="tm-timeline-what">{changeLabel(c)}</strong>
                   {(c.previous_value || c.current_value) && (
                     <span className="tm-timeline-values">
@@ -327,7 +329,7 @@ export default function PortfolioActivity({ portfolioId, onSelectTenure, rows = 
                     </th>
                     <td>
                       {a.alert_type === 'EXPIRY'
-                        ? `${a.offset_days} days before ${formatGovernmentDate(a.source_good_to_date)}`
+                        ? `${a.offset_days} ${a.offset_days === 1 ? 'day' : 'days'} before ${formatGovernmentDate(a.source_good_to_date)}`
                         : a.alert_type === 'NOT_OBSERVED'
                           ? 'Not in the latest dataset'
                           : 'Change detected'}

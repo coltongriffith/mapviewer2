@@ -64,6 +64,15 @@ function matchesFilter(row, filter, now) {
   }
 }
 
+function reminderBullet(offsets) {
+  const list = [...(offsets || [])].sort((a, b) => b - a);
+  if (!list.length) return 'Get reminders before each good-to date.';
+  const joined = list.length === 1
+    ? String(list[0])
+    : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
+  return `Get reminders ${joined} ${list[list.length - 1] === 1 ? 'day' : 'days'} before each good-to date`;
+}
+
 export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpgrade, onSignIn, initialFilter = null, statusNotice = null }) {
   const { user, entitlements, tier, planReady } = useAuth();
 
@@ -425,18 +434,23 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
               </select>
             </>
           )}
-          {active && (
-            <button
-              className="secondary-btn"
-              type="button"
-              onClick={handleCreatePortfolio}
-              title={canCreatePortfolio(entitlements, portfolios.length)
-                ? 'Start another group of claims — separate reminders and its own map.'
-                : 'Your plan monitors one group of claims.'}
-            >
-              New group
-            </button>
-          )}
+          {active && (() => {
+            const canCreate = canCreatePortfolio(entitlements, portfolios.length);
+            return (
+              <button
+                className={`secondary-btn${canCreate ? '' : ' is-locked'}`}
+                type="button"
+                onClick={handleCreatePortfolio}
+                aria-disabled={!canCreate || undefined}
+                title={canCreate
+                  ? 'Start another group of claims — separate reminders and its own map.'
+                  : 'Your plan monitors one group of claims.'}
+              >
+                New group
+                {!canCreate && <span className="tm-lock-tag">Pro</span>}
+              </button>
+            );
+          })()}
           {active && (
             <button className="secondary-btn" type="button" onClick={() => setShowAlerts(true)}>
               Reminders
@@ -481,7 +495,7 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
             <ul className="tm-onboard-list">
               <li>Find claims by tenure number, registered owner, client number or a CSV.</li>
               <li>See days remaining, area and status for the whole portfolio at a glance.</li>
-              <li>Get reminders at {(entitlements.alert_offsets_days || []).join(', ')} days.</li>
+              <li>{reminderBullet(entitlements.alert_offsets_days)}</li>
               <li>Keep separate groups for separate projects, each with its own reminders.</li>
               <li>Turn a live group into a presentation-ready project map.</li>
             </ul>
