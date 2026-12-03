@@ -299,6 +299,7 @@ const COPPER_CSS = `header.hero{padding-top:28px}
 .ex-side{border-top:0;max-height:none;min-height:0}
 .ex-acts{margin-left:0;width:100%}
 }
+@media(max-width:899px){main{display:flex;flex-direction:column}main>*{order:2}main>.wrap:first-child,main>.intro{order:0}main>#explore{order:1}}
 @media(max-width:560px){.hero-actions .btn-primary{width:100%;justify-content:center}.tl-play{margin-left:0!important;width:100%}}`;
 
 // ---------- page ----------
