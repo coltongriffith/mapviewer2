@@ -95,3 +95,47 @@ describe('lapse watch', () => {
     expect(wf).toContain("workflows: ['Tenure Monitor — B.C. tenure sync']");
   });
 });
+
+describe('claim opportunities', () => {
+  it('shows the stake rating and the play on each claim', async () => {
+    const { ratingText } = await import('../scripts/lapse-watch/run.mjs');
+    expect(ratingText({ score: 8, play: 'sell', top_buyers: ['SCOTTIE RESOURCES CORP.', 'GRANBY GOLD INC.'] }))
+      .toBe('. Stake rating 8.0/10: sell (likely buyers: SCOTTIE RESOURCES CORP., GRANBY GOLD INC.)');
+    expect(ratingText({ score: 6.25, play: 'explore', work_events: 7 })).toBe('. Stake rating 6.3/10: explore (7 work filings on it)');
+    expect(ratingText(null)).toBe('');
+    const g = groupExpiring([expRow()]);
+    g[0].claims[0].rating = { score: 4.1, play: 'pass' };
+    expect(renderEmail({ expiring: g }).text).toContain('not yet renewed (to stake: about $3,059). Stake rating 4.1/10: pass');
+  });
+
+  it('summarises the simulation without inventing sale prices', async () => {
+    const { renderSimSummary, simSummaryDue } = await import('../scripts/lapse-watch/run.mjs');
+    const pos = (over) => ({ tenure_number: '1', tenure_name: null, area_ha: 100, prior_holder: 'an individual', opened_on: '2026-11-01', rating: { score: 7.2, play: 'sell' }, stake_cost: 175, restaked_by: null, restaked_on: null, buyer_signal: null, ...over });
+    const m = renderSimSummary([
+      pos({ tenure_number: '1', buyer_signal: 'origin wanted it back', restaked_by: 'the same company', restaked_on: '2026-11-01' }),
+      pos({ tenure_number: '2', buyer_signal: 'company took it', restaked_by: 'GRANBY GOLD INC.', restaked_on: '2026-11-04', stake_cost: 325 }),
+      pos({ tenure_number: '3', buyer_signal: 'individual took it', restaked_by: 'an individual', restaked_on: '2026-10-31' }),
+      pos({ tenure_number: '4' }),
+    ], { today: '2026-12-03' });
+    expect(m.subject).toBe('Claim sim: 4 paper positions, $850 to stake, 2 with a buyer');
+    expect(m.text).toContain('Taken the day the ground opened (we would have had to stake first, right after midnight): 2 of 4.');
+    expect(m.text).toContain('each of the 2 claims with a company buyer would need to sell for about $675');
+    expect(m.text).toContain('Another company staked it (a buyer) (GRANBY GOLD INC.)');
+    expect(m.text).not.toMatch(/\(an individual\)/);
+    expect(renderSimSummary([]).text).toContain('no break-even price yet');
+    expect(simSummaryDue(null)).toBe(true);
+    expect(simSummaryDue('2026-11-26', new Date('2026-12-03T10:00:00Z'))).toBe(true);
+    expect(simSummaryDue('2026-11-30', new Date('2026-12-03T10:00:00Z'))).toBe(false);
+  });
+
+  it('the SQL: rated as of the lapse, 7+ opened, service role only', () => {
+    const sql = readFileSync('supabase/migrations/20261203020000_claim_opportunities.sql', 'utf8');
+    expect(sql).toContain('public.claim_rating(t.id, g.detected_at)');
+    expect(sql).toMatch(/\(rating->>'score'\)::numeric >= 7/);
+    expect(sql).toContain("else 'an individual' end");
+    for (const fn of ['claim_rating(uuid, timestamptz)', 'claim_ratings(uuid[])', 'claim_sim_step(integer)']) {
+      expect(sql).toContain(`revoke all on function public.${fn} from public, anon, authenticated`);
+    }
+    expect(sql).toContain('revoke all on table public.claim_sim_positions from public, anon, authenticated');
+  });
+});
