@@ -2,7 +2,7 @@
 // claim per stage, the cost to stake, the email itself (no individual named), and the SQL rules.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { groupByCompany, groupExpiring, unsent, renderEmail, loadContacts, stageFor, stakeCost } from '../scripts/lapse-watch/run.mjs';
+import { groupByCompany, groupExpiring, unsent, renderEmail, loadContacts, stageFor, stakeCost, settingsRecipient } from '../scripts/lapse-watch/run.mjs';
 
 const lapsedRow = (over = {}) => ({
   company: 'GOLIATH RESOURCES LTD', tenure_id: 't1', tenure_number: '1115472', tenure_name: 'GD5', tenure_type: 'Mineral', area_ha: 1819,
@@ -63,6 +63,16 @@ describe('lapse watch', () => {
     expect(m.text).toContain('AAN (1115472), 73 ha mineral, good to 2026-10-31, gone 2026-11-03: STILL OPEN (to stake: about $128)');
     expect(m.text).toContain('Registry last synced 2026-12-02 12:56 UTC.');
     expect(m.html).not.toMatch(/<script/);
+  });
+
+  it('reads the recipient from the settings table when no secret is set, and keeps it out of the repo', async () => {
+    const sb = (rows, error = null) => ({ from: () => ({ select: () => ({ limit: async () => ({ data: rows, error }) }) }) });
+    expect(await settingsRecipient(sb([{ recipient: 'a@example.com' }]))).toBe('a@example.com');
+    expect(await settingsRecipient(sb([]))).toBeNull();
+    expect(await settingsRecipient(sb(null, { message: 'no table' }))).toBeNull();
+    const sql = readFileSync('supabase/migrations/20261203000000_lapse_watch_recipient.sql', 'utf8');
+    expect(sql).toContain('revoke all on table public.lapse_watch_settings from public, anon, authenticated');
+    expect(sql).not.toMatch(/@(?!example\.com|\[)[a-z0-9-]+\.[a-z]/i);
   });
 
   it('finds listed companies from the company-page data', () => {
