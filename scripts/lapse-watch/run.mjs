@@ -36,9 +36,9 @@ const money = (n) => `$${Number(n).toLocaleString('en', { minimumFractionDigits:
 // lapsed ground still open of at least OPEN_MIN_HA, or at least LOST_MIN_HA lapsed in all.
 export const WORTH = { EXPIRING_MIN_HA: 200, OPEN_MIN_HA: 50, LOST_MIN_HA: 200 };
 export const OPEN_MIN_HA = WORTH.OPEN_MIN_HA;
-// A sell-back candidate: a company drop rated this high on public.sellback_rating (20261203040000_sellback_rating.sql)
+// A sell-back candidate: a company drop rated this high on public.sellback_rating (20261203060000_sellback_mistake_rating.sql)
 // is sent whatever its size, at the top of the email.
-export const SELLBACK_MIN = 7;
+export const SELLBACK_MIN = 8;
 // Within budget: under $1,000 to stake, or rated 9+ with research confirming active exploration (public.sellback_in_budget).
 export const STAKE_BUDGET = 1000;
 export const strongSellback = (x) => Number(x?.sellback?.score) >= SELLBACK_MIN && x.sellback.in_budget !== false;
@@ -226,14 +226,14 @@ ${contact(g) ? `<div style="color:#5B6B85;margin-bottom:4px">${g.contact.website
   return { subject, text, html };
 }
 
-// Weekly simulation summary. The paper trade: every company drop rated 7+ on the sell-back rating is "staked" the
-// day its ground opens, at the BC fee. It pays if the company then comes back for the ground (it would have had to
-// buy it from us). No sale prices are invented: it gives the cost and what each sell-back would need to fetch.
+// Weekly simulation summary. The paper trade: every company drop rated 8+ on the sell-back rating is "staked" the
+// day its ground opens, at the BC fee. It pays if the company then comes back for the ground 2+ days after it opened,
+// dated by the new claim's issue date (it would have had to buy it from us). No sale prices are invented: it gives the cost and what each sell-back would need to fetch.
 export const SELLBACK_WIN = 'origin wanted it back';
 const SIGNAL_ORDER = [SELLBACK_WIN, 'origin beat us', 'taken the day it opened', 'company took it', 'origin staked nearby', 'rivals active nearby', 'individual took it', null];
 const SIGNAL_LABEL = {
-  [SELLBACK_WIN]: 'WIN: the company came back for the ground after we would have staked it (a sell-back)',
-  'origin beat us': 'The company re-staked it on or before the day it opened (planned; we lose)',
+  [SELLBACK_WIN]: 'WIN: the company re-took the ground 2+ days after it opened, a mistake it noticed (a sell-back)',
+  'origin beat us': 'The company re-staked it on or before the day it opened (a planned reset: we would be racing it)',
   'taken the day it opened': 'Someone else staked it the day it opened (we would have had to be first)',
   'company took it': 'Another company staked it later (a different buyer)',
   'origin staked nearby': 'The company staked next door (interested, not yet back)',
@@ -242,7 +242,7 @@ const SIGNAL_LABEL = {
   null: 'Nothing yet: ground still open',
 };
 // Sep-Nov 2026 backtest of the rating (rated the day before each claim ran out).
-export const SELLBACK_BACKTEST = 'Backtest, Sep-Nov 2026: of 16 company drops rated 7+ and under $1,000 to stake, the company came back for 4 after we would have staked (25%) and beat us to 1. Across all 180 company drops, 13 (7%).';
+export const SELLBACK_BACKTEST = 'Backtest, Sep-Nov 2026, dated by issue date: of 177 company drops, 6 (3%) were mistakes the company came back for 2-62 days after the ground opened, and 29 were planned re-stakes on or before opening day. Of the 9 rated 8+ and under $1,000, 4 were mistakes, 1 a planned re-stake and 4 were taken by someone else. The rating was fitted on those 6 mistakes, so expect it to do worse on new claims.';
 
 // The companies among a position's re-stakers (not the dropping company, never an individual).
 const companiesIn = (by) => String(by || '').split('; ').filter((x) => x && x !== 'the same company' && x !== 'an individual').join(', ');
@@ -253,15 +253,15 @@ export function renderSimSummary(positions, { today = new Date().toISOString().s
   const count = (sig) => positions.filter((p) => (p.buyer_signal ?? null) === sig).length;
   const wins = count(SELLBACK_WIN);
   const open = positions.filter((p) => !p.restaked_by);
-  const fmc = 500;
+  const fmc = 25;
   const subject = `Sell-back sim: ${wins} of ${n} paper stake${n === 1 ? '' : 's'} won, ${open.length} still open`;
   const name = (p) => (p.tenure_name ? `${p.tenure_name} (${p.tenure_number})` : `Tenure ${p.tenure_number}`);
   const score = (p) => Number((p.sellback || p.rating)?.score || 0).toFixed(1);
   const line = (p) => `  - ${score(p)}/10 ${p.prior_holder}: ${name(p)}, ${fmt(p.area_ha)} ha, opened ${p.opened_on}, cost ${money(p.stake_cost)}. ${SIGNAL_LABEL[p.buyer_signal ?? null]}${p.origin_back_days != null ? ` (${p.origin_back_days} days after it ran out)` : ''}${companiesIn(p.restaked_by) ? ` (${companiesIn(p.restaked_by)})` : ''}.`;
   const lines = [
-    `Sell-back sim, ${today}. Each BC claim a company let run out, rated 7/10 or more for sell-back and within budget, is staked on paper the day its ground opens (at the BC fee) and watched for the company coming back for it.`,
+    `Sell-back sim, ${today}. Each BC claim a company let run out, rated 8/10 or more for sell-back and within budget, is staked on paper the day its ground opens (at the BC fee) and watched for the company coming back for it.`,
     '',
-    `Paper stakes: ${n}, costing ${money(cost)} in registration fees, plus ${money(fmc)} for a year's company Free Miner Certificate.`,
+    `Paper stakes: ${n}, costing ${money(cost)} in registration fees, plus ${money(fmc)} for a year's individual Free Miner Certificate.`,
     ...SIGNAL_ORDER.map((sig) => `  ${SIGNAL_LABEL[sig]}: ${count(sig)}`),
     wins
       ? `To break even, each of the ${wins} sell-back${wins === 1 ? '' : 's'} would need to fetch about ${money(Math.ceil((cost + fmc) / wins))} in cash or shares (all ${n} stakes spread over them), before yearly upkeep ($5-20/ha in work, or double in cash).`
@@ -271,7 +271,7 @@ export function renderSimSummary(positions, { today = new Date().toISOString().s
     'All paper stakes:',
     ...[...positions].sort((a, b) => score(b) - score(a)).map(line),
     '',
-    `The rating (0-10, as known the day before the claim runs out): it touches the company's other claims (+3), the company staked new claims in the last 90 days (+2.5), work filed on it (up to +1.5), a lone claim running out rather than a batch (+1.5; 5+ the same day is -2, a deliberate drop or reset), past transfers (+0.5), size (+0.5 at 100 ha+, -1 under 20 ha), and research on the company's news, presentations and maps (actively explored +1.5, some +0.5, none -1.5). Companies only. Budget: under ${money(STAKE_BUDGET)} to stake, or rated 9+ with research confirming active exploration. ${SELLBACK_BACKTEST}`,
+    `The rating (0-10, as known the day before the claim runs out) looks for a mistake, not a planned reset: a first-anniversary lapse, the first renewal being the one companies forget (+4), a lone claim running out rather than a batch (+2; 3-4 the same day +0.5; 5+ is -2, a deliberate drop or reset), a busy holder (+2.5 at 50+ live claims, +1.5 at 20+), touching the company's other claims (+0.5), and research on the company's news, maps and BC assessment reports (actively explored +1, some +0.5, none -1). Companies only. Budget: under ${money(STAKE_BUDGET)} to stake, or rated 9+ with research confirming active exploration. ${SELLBACK_BACKTEST}`,
   ];
   const text = lines.join('\n');
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0F2040;max-width:720px">${lines.map((l) => (l ? `<div style="margin:${l.startsWith('  ') ? '2px 0 2px 16px' : '8px 0'}${l.includes('WIN:') && !l.endsWith(': 0') ? ';font-weight:bold' : ''}">${esc(l.trim())}</div>` : '')).join('')}</div>`;
