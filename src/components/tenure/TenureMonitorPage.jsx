@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import {
-  listPortfolios, createPortfolio, listPortfolioTenures, portfolioSummary,
+  listPortfolios, createPortfolio, listPortfolioTenures, portfolioSummary, userMonitoredCount,
   addTenures, removeTenure, updateMembership, lastSync, activeSystemNotice,
   portfolioChangeFeed, fetchTenureGeometry, searchTenures,
 } from '../../utils/tenureMonitor';
@@ -64,13 +64,15 @@ function matchesFilter(row, filter, now) {
   }
 }
 
-export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpgrade, onSignIn, initialFilter = null }) {
-  const { user, entitlements, tier } = useAuth();
+export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpgrade, onSignIn, initialFilter = null, statusNotice = null }) {
+  const { user, entitlements, tier, planReady } = useAuth();
 
   const [portfolios, setPortfolios] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
+  // Claims across all of the user's portfolios (the cap is per user); null until loaded.
+  const [usedTotal, setUsedTotal] = useState(null);
   const [changes, setChanges] = useState([]);
   const [sync, setSync] = useState(null);
   const [systemNotice, setSystemNotice] = useState(null);
@@ -121,11 +123,13 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
     try {
       // Independent requests: one failing must not blank the others, matching
       // how AccountPage already handles partial load failures.
-      const [t, s, c] = await Promise.allSettled([
+      const [t, s, c, u] = await Promise.allSettled([
         listPortfolioTenures(portfolioId),
         portfolioSummary(portfolioId),
         portfolioChangeFeed(portfolioId).catch(() => []),
+        userMonitoredCount(user?.id),
       ]);
+      if (u.status === 'fulfilled') setUsedTotal(u.value);
       if (t.status === 'fulfilled') setRows(t.value);
       if (s.status === 'fulfilled') setSummary(s.value);
       if (c.status === 'fulfilled') setChanges(c.value || []);
@@ -137,7 +141,7 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => { refresh(activeId); }, [activeId, refresh]);
 
@@ -181,7 +185,15 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
   }, [visibleRows, now]);
 
   const monitoredIds = useMemo(() => new Set(rows.map((r) => r.tenure.id)), [rows]);
-  const slotsLeft = remainingTenureSlots(entitlements, rows.length);
+  const used = usedTotal ?? rows.length;
+  const slotsLeft = remainingTenureSlots(entitlements, used);
+  const capMax = entitlements?.max_monitored_tenures;
+  const overCap = Number.isFinite(capMax) && used > capMax;
+  const isFreeTier = tier !== 'pro' && tier !== 'company';
+  const planName = tier === 'company' ? 'Company' : tier === 'pro' ? 'Pro' : 'the free plan';
+  const atCapMessage = `Your ${isFreeTier ? 'free plan' : `${planName} plan`} monitors up to ${capMax} claims across all your portfolios. `
+    + 'Remove one to add another'
+    + (isFreeTier ? ', or upgrade to Pro for 50.' : ', or contact us at hello@explorationmaps.com for more.');
 
   // ── Actions ──────────────────────────────────────────────────────────────
 
@@ -217,9 +229,16 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
     // At the plan's cap there is nothing to add, so go straight to the paywall
     // rather than opening a picker that can only be refused. The server
     // enforces the same cap in add_portfolio_tenures.
-    if (!canMonitorMoreTenures(entitlements, rows.length) && onUpgrade) {
-      trackEvent('tenure_upgrade_viewed', { reason: 'tenure_limit' });
-      onUpgrade('tenure_limit');
+    // Only decide client-side once the plan has loaded: entitlements fail
+    // closed to free while loading, and a paying user must never see a
+    // paywall for that. Until then the picker opens and the server decides.
+    if (planReady && !canMonitorMoreTenures(entitlements, used)) {
+      if (isFreeTier && onUpgrade) {
+        trackEvent('tenure_upgrade_viewed', { reason: 'tenure_limit' });
+        onUpgrade('tenure_limit');
+      } else {
+        setFlash({ tone: 'warn', text: atCapMessage });
+      }
       return;
     }
     setShowAdd(true);
@@ -238,8 +257,8 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
         setFlash({
           tone: 'warn',
           text: `Added ${result.added}. ${result.skipped_over_limit} could not be added — `
-            + `your plan monitors ${result.max_monitored_tenures} claims.`,
-          action: onUpgrade ? { label: 'See plans', run: () => onUpgrade('tenure_limit') } : null,
+            + `your plan monitors ${result.max_monitored_tenures} claims across all your portfolios.`,
+          action: onUpgrade && isFreeTier ? { label: 'See plans', run: () => onUpgrade('tenure_limit') } : null,
         });
         trackEvent('tenure_upgrade_viewed', { reason: 'tenure_limit' });
       } else if (result?.skipped_unknown > 0) {
@@ -433,6 +452,12 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
 
       <main className="tm-main">
         {error && <div className="tm-error-bar" role="alert">{error}</div>}
+        {/* Billing outcome after returning from Stripe (App.jsx owns it). */}
+        {statusNotice?.message && (
+          <div className={`tm-flash tm-flash--${statusNotice.type === 'success' ? 'ok' : 'warn'}`} role="status">
+            <span>{statusNotice.message}</span>
+          </div>
+        )}
         {flash && (
           <div className={`tm-flash tm-flash--${flash.tone}`} role="status">
             <span>{flash.text}</span>
@@ -483,6 +508,17 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
               </p>
             )}
 
+            {overCap && (
+              <p className="tm-warning" role="status">
+                You monitor {used} claims; {isFreeTier ? 'the free plan' : `your ${planName} plan`} includes {capMax}.
+                {' '}Reminders keep going for your {capMax} oldest claims only. Remove claims or
+                {isFreeTier ? ' upgrade to Pro' : ' contact us'} to cover the rest.
+                {isFreeTier && onUpgrade && (
+                  <>{' '}<button className="tm-link-btn" type="button" onClick={() => onUpgrade('tenure_limit')}>See plans</button></>
+                )}
+              </p>
+            )}
+
             <div className="tm-toolbar">
               <div className="tm-toolbar-group">
                 <button className="btn primary" type="button" onClick={handleOpenAdd}>
@@ -491,11 +527,14 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
                 <button className="secondary-btn" type="button" onClick={searchExtent}>
                   Search a map extent
                 </button>
-                {Number.isFinite(slotsLeft) && (
-                  <span className="tm-muted" role="status">
+                {Number.isFinite(slotsLeft) && !overCap && (
+                  <span className={`tm-slots${slotsLeft === 0 ? ' is-full' : ''}`} role="status">
+                    <span className="tm-slots-bar" aria-hidden="true">
+                      <span style={{ width: `${Math.min(100, (used / capMax) * 100)}%` }} />
+                    </span>
                     {slotsLeft === 0
-                      ? `All ${entitlements.max_monitored_tenures} claims in use`
-                      : `${slotsLeft} of ${entitlements.max_monitored_tenures} claims left`}
+                      ? `All ${capMax} claims in use`
+                      : `${used} of ${capMax} claims used`}
                   </span>
                 )}
               </div>
@@ -644,8 +683,8 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
           onAdd={handleAdd}
           alreadyMonitored={monitoredIds}
           remainingSlots={slotsLeft}
-          planLabel={tier === 'pro' ? 'Pro' : 'the free plan'}
-          onUpgrade={onUpgrade ? () => onUpgrade('tenure_limit') : null}
+          planLabel={planName}
+          onUpgrade={onUpgrade && isFreeTier ? () => onUpgrade('tenure_limit') : null}
         />
       )}
 

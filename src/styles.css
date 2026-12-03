@@ -2903,6 +2903,10 @@ button.claim-notices-chip[aria-expanded="true"] { border-color: var(--ui-border-
 .tm-attribution { font-size: 11px; color: var(--ui-text-muted); margin: 6px 0 0; }
 .tm-unpublished { color: var(--ui-text-muted); font-style: italic; font-size: .95em; }
 .tm-muted { color: var(--ui-text-muted); }
+.tm-slots { display: inline-flex; align-items: center; gap: 8px; color: var(--ui-text-muted); font-size: 13px; }
+.tm-slots-bar { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: var(--ui-border, #d8dde3); overflow: hidden; }
+.tm-slots-bar > span { display: block; height: 100%; background: var(--ui-action); }
+.tm-slots.is-full .tm-slots-bar > span { background: #c2410c; }
 .tm-help {
   font-size: 12.5px; color: var(--ui-text-muted); line-height: 1.55; background: var(--ui-surface-subtle);
   border-left: 3px solid var(--ui-border-strong); padding: 8px 12px; margin: 12px 0;

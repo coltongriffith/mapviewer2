@@ -293,12 +293,6 @@ export function maySend(alert, { alertsSafe, portfolioPaused, globalPause }) {
   return { send: true };
 }
 
-// The free cap was 10 before it dropped to 3. Owners who already watch 4-10
-// claims keep them (the add RPC only blocks NEW adds), so reminders for those
-// watches must keep going: a free owner is trimmed at the old cap, not the new.
-// Nobody on free can hold more than this, so it never trims anyone in practice.
-export const FREE_ALERT_GRANDFATHER_TENURES = 10;
-
 /**
  * Keep a portfolio's reminders within the owner's CURRENT plan.
  *
@@ -321,11 +315,10 @@ export function limitPortfolio({ limits, used, memberships, recipients, offsets 
     return { memberships: [], recipients: [], offsets: [] };
   }
   used.portfolios += 1;
-  const maxTenures = limits.max_monitored_tenures == null
-    ? Infinity
-    : limits.plan === 'free'
-      ? Math.max(limits.max_monitored_tenures, FREE_ALERT_GRANDFATHER_TENURES)
-      : limits.max_monitored_tenures;
+  // No grandfathering when the free cap dropped from 10 to 3: no free account
+  // watched any claims at the time, and a floor would let a cancelled Pro user
+  // keep more reminders than the free plan includes.
+  const maxTenures = limits.max_monitored_tenures == null ? Infinity : limits.max_monitored_tenures;
   const room = Math.max(0, maxTenures - used.tenures);
   const kept = [...memberships].sort(byDate('added_at')).slice(0, room);
   used.tenures += kept.length;

@@ -3544,11 +3544,15 @@ export default function App({ initialAction = null }) {
     if (!billing) return;
     try { window.history.replaceState({}, '', window.location.pathname); } catch { /* noop */ }
     if (billing === 'success') {
-      // Checkout always starts from the editor (the upgrade prompt only shows
-      // there), but Stripe's redirect lands on '/' — send them back rather
-      // than stranding them on the landing page. The draft they were editing
-      // is already restored into `project` state independently of `screen`.
-      setScreen('editor');
+      // Stripe's redirect lands on '/' — send them back to where checkout
+      // started (UpgradeModal records it) rather than stranding them on the
+      // landing page. The editor draft is restored independently of `screen`.
+      let checkoutOrigin = 'editor';
+      try {
+        checkoutOrigin = sessionStorage.getItem('em_checkout_origin') === 'tenure' ? 'tenure' : 'editor';
+        sessionStorage.removeItem('em_checkout_origin');
+      } catch { /* noop */ }
+      setScreen(checkoutOrigin);
       let cancelled = false;
       const timers = [];
       (async () => {
@@ -3574,7 +3578,9 @@ export default function App({ initialAction = null }) {
             // param is user-typeable/reloadable and would inflate/corrupt
             // the Ads account's conversion data.
             trackVerifiedPurchase(result);
-            setUploadStatus({ type: 'success', message: 'Welcome to Pro! Clean exports, HD formats, and unlimited projects are unlocked.' });
+            setUploadStatus({ type: 'success', message: checkoutOrigin === 'tenure'
+              ? 'Welcome to Pro! You can now monitor up to 50 claims, with a final 7-day reminder and a second recipient.'
+              : 'Welcome to Pro! Clean exports, HD formats, and unlimited projects are unlocked.' });
             // Resume the export that triggered the paywall, once entitlements
             // actually reflect Pro (see the effect below) — not immediately,
             // since `entitlements` here is still the stale value from when
@@ -5623,6 +5629,7 @@ export default function App({ initialAction = null }) {
           onOpenTenuresInEditor={handleOpenTenuresInEditor}
           onUpgrade={(reason) => setUpgradeReason(reason || 'general')}
           onSignIn={() => setShowAuthFromGate(true)}
+          statusNotice={uploadStatus}
         />
         {/* This screen returns before the editor's overlay block, so the
             modals it can raise have to be rendered here too. Without the

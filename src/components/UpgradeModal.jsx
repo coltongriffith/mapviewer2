@@ -39,6 +39,9 @@ export default function UpgradeModal({ reason = 'general', onClose, onNeedSignIn
     setBusy(true);
     setError('');
     try {
+      // Stripe returns to '/', so remember where checkout started to send the
+      // user back there (App.jsx, billing=success).
+      try { sessionStorage.setItem('em_checkout_origin', String(reason).startsWith('tenure') ? 'tenure' : 'editor'); } catch { /* noop */ }
       await startCheckout(interval); // redirects on success
     } catch (e) {
       setError(String(e.message || 'Could not start checkout.'));
