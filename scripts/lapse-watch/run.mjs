@@ -39,7 +39,10 @@ export const OPEN_MIN_HA = WORTH.OPEN_MIN_HA;
 // A sell-back candidate: a company drop rated this high on public.sellback_rating (20261203040000_sellback_rating.sql)
 // is sent whatever its size, at the top of the email.
 export const SELLBACK_MIN = 7;
-export const isSellback = (x) => Number(x?.sellback?.score) >= SELLBACK_MIN && (x.kind !== 'lapsed' || x.open !== false);
+// Within budget: under $1,000 to stake, or rated 9+ with research confirming active exploration (public.sellback_in_budget).
+export const STAKE_BUDGET = 1000;
+export const strongSellback = (x) => Number(x?.sellback?.score) >= SELLBACK_MIN && x.sellback.in_budget !== false;
+export const isSellback = (x) => strongSellback(x) && (x.kind !== 'lapsed' || x.open !== false);
 export const LOST_MIN_HA = WORTH.LOST_MIN_HA;
 
 // BC Mineral Titles Online registration fees (gov.bc.ca, "Mineral and placer title fees"): mineral cell
@@ -79,7 +82,7 @@ const keyOf = (name) => String(name || '').toUpperCase().trim();
 // Lapsed claims: one entry per company worth a message, ground still open first.
 export function groupByCompany(rows, contacts = new Map()) {
   const by = new Map();
-  for (const r of rows.filter((x) => x.likely_mistake || Number(x.sellback?.score) >= SELLBACK_MIN)) {
+  for (const r of rows.filter((x) => x.likely_mistake || strongSellback(x))) {
     if (!by.has(r.company)) by.set(r.company, { company: r.company, contact: contacts.get(keyOf(r.company)) || null, active_claims: r.active_claims, active_ha: r.active_ha, own_claims_2km: 0, renewals_60d: r.renewals_60d, claims: [] });
     const c = by.get(r.company);
     c.own_claims_2km = Math.max(c.own_claims_2km, r.own_claims_2km || 0);
@@ -100,7 +103,7 @@ export function groupByCompany(rows, contacts = new Map()) {
 export function groupExpiring(rows, contacts = new Map()) {
   const by = new Map();
   for (const r of rows) {
-    if ((r.active_claims || 0) < 2 && !(Number(r.sellback?.score) >= SELLBACK_MIN)) continue; // its only claim: nothing suggests it means to keep going
+    if ((r.active_claims || 0) < 2 && !strongSellback(r)) continue; // its only claim: nothing suggests it means to keep going
     const kind = stageFor(r.days_left);
     const k = `${kind}|${r.company}`;
     if (!by.has(k)) by.set(k, { kind, company: r.company, contact: contacts.get(keyOf(r.company)) || null, active_claims: r.active_claims, active_ha: r.active_ha, renewals_60d: r.renewals_60d, claims: [] });
@@ -156,6 +159,9 @@ export function sellbackSection(groups) {
       head: `${Number(x.sellback.score).toFixed(1)}/10 ${x.company}: ${name}, ${fmt(x.area_ha)} ha, stake cost about ${money(stakeCost(x.tenure_type, x.area_ha))}`,
       action,
       why: (x.sellback.reasons || []).join('; '),
+      research: x.sellback.research_summary
+        ? `Research (${x.sellback.research}): ${x.sellback.research_summary}`
+        : 'Research: pending (the company\'s news, presentations and maps are checked before the ground opens)',
     };
   });
 }
@@ -193,7 +199,7 @@ export function renderEmail({ expiring = [], lapsed = [] }, { site = 'https://ww
     '',
     ...(picks.length ? [
       '== SELL-BACK CANDIDATES: stake these ourselves to sell back ==',
-      ...picks.flatMap((x) => [x.head, `  ${x.action}`, `  Why: ${x.why}`, '']),
+      ...picks.flatMap((x) => [x.head, `  ${x.action}`, `  Why: ${x.why}`, `  ${x.research}`, '']),
     ] : []),
     ...sections.flatMap(([kind, gs]) => [
       `== ${SECTION[kind]} ==`,
@@ -209,7 +215,7 @@ export function renderEmail({ expiring = [], lapsed = [] }, { site = 'https://ww
   ].join('\n');
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0F2040;max-width:720px">
 <p>BC company claims worth a heads-up.${esc(synced)}</p>
-${picks.length ? `<div style="border:2px solid #C81E1E;border-radius:6px;padding:10px 14px;margin:14px 0"><h2 style="font-size:17px;margin:0 0 6px;color:#C81E1E">Sell-back candidates: stake these ourselves to sell back</h2>${picks.map((x) => `<div style="margin:10px 0"><b>${esc(x.head)}</b><div>${esc(x.action)}</div><div style="color:#5B6B85">Why: ${esc(x.why)}</div></div>`).join('')}</div>` : ''}
+${picks.length ? `<div style="border:2px solid #C81E1E;border-radius:6px;padding:10px 14px;margin:14px 0"><h2 style="font-size:17px;margin:0 0 6px;color:#C81E1E">Sell-back candidates: stake these ourselves to sell back</h2>${picks.map((x) => `<div style="margin:10px 0"><b>${esc(x.head)}</b><div>${esc(x.action)}</div><div style="color:#5B6B85">Why: ${esc(x.why)}</div><div style="color:#5B6B85">${esc(x.research)}</div></div>`).join('')}</div>` : ''}
 ${sections.map(([kind, gs]) => `<h2 style="font-size:17px;margin:26px 0 6px;color:${kind === 'expiring_0' ? '#C81E1E' : '#0F2040'}">${esc(SECTION[kind])}</h2>
 ${gs.map((g) => `<h3 style="margin:16px 0 4px;font-size:15px">${esc(g.company)}${g.open ? ' <span style="background:#C81E1E;color:#fff;font-size:11px;padding:2px 6px;border-radius:4px;vertical-align:middle">STILL OPEN</span>' : ''}</h3>
 ${contact(g) ? `<div style="color:#5B6B85;margin-bottom:4px">${g.contact.website ? `<a href="${esc(g.contact.website)}">${esc(contact(g))}</a>` : esc(contact(g))}</div>` : ''}
@@ -236,7 +242,7 @@ const SIGNAL_LABEL = {
   null: 'Nothing yet: ground still open',
 };
 // Sep-Nov 2026 backtest of the rating (rated the day before each claim ran out).
-export const SELLBACK_BACKTEST = 'Backtest, Sep-Nov 2026: of 21 company drops rated 7+, the company came back for 5 after we would have staked (24%) and beat us to 1. Across all 180 company drops, 13 (7%).';
+export const SELLBACK_BACKTEST = 'Backtest, Sep-Nov 2026: of 16 company drops rated 7+ and under $1,000 to stake, the company came back for 4 after we would have staked (25%) and beat us to 1. Across all 180 company drops, 13 (7%).';
 
 // The companies among a position's re-stakers (not the dropping company, never an individual).
 const companiesIn = (by) => String(by || '').split('; ').filter((x) => x && x !== 'the same company' && x !== 'an individual').join(', ');
@@ -253,7 +259,7 @@ export function renderSimSummary(positions, { today = new Date().toISOString().s
   const score = (p) => Number((p.sellback || p.rating)?.score || 0).toFixed(1);
   const line = (p) => `  - ${score(p)}/10 ${p.prior_holder}: ${name(p)}, ${fmt(p.area_ha)} ha, opened ${p.opened_on}, cost ${money(p.stake_cost)}. ${SIGNAL_LABEL[p.buyer_signal ?? null]}${p.origin_back_days != null ? ` (${p.origin_back_days} days after it ran out)` : ''}${companiesIn(p.restaked_by) ? ` (${companiesIn(p.restaked_by)})` : ''}.`;
   const lines = [
-    `Sell-back sim, ${today}. Each BC claim a company let run out, rated 7/10 or more for sell-back, is staked on paper the day its ground opens (at the BC fee) and watched for the company coming back for it.`,
+    `Sell-back sim, ${today}. Each BC claim a company let run out, rated 7/10 or more for sell-back and within budget, is staked on paper the day its ground opens (at the BC fee) and watched for the company coming back for it.`,
     '',
     `Paper stakes: ${n}, costing ${money(cost)} in registration fees, plus ${money(fmc)} for a year's company Free Miner Certificate.`,
     ...SIGNAL_ORDER.map((sig) => `  ${SIGNAL_LABEL[sig]}: ${count(sig)}`),
@@ -265,7 +271,7 @@ export function renderSimSummary(positions, { today = new Date().toISOString().s
     'All paper stakes:',
     ...[...positions].sort((a, b) => score(b) - score(a)).map(line),
     '',
-    `The rating (0-10, as known the day before the claim runs out): it touches the company's other claims (+3), the company staked new claims in the last 90 days (+2.5), work filed on it (up to +1.5), a lone claim running out rather than a batch (+1.5; 5+ the same day is -2, a deliberate drop or reset), past transfers (+0.5), size (+0.5 at 100 ha+, -1 under 20 ha). Companies only. ${SELLBACK_BACKTEST}`,
+    `The rating (0-10, as known the day before the claim runs out): it touches the company's other claims (+3), the company staked new claims in the last 90 days (+2.5), work filed on it (up to +1.5), a lone claim running out rather than a batch (+1.5; 5+ the same day is -2, a deliberate drop or reset), past transfers (+0.5), size (+0.5 at 100 ha+, -1 under 20 ha), and research on the company's news, presentations and maps (actively explored +1.5, some +0.5, none -1.5). Companies only. Budget: under ${money(STAKE_BUDGET)} to stake, or rated 9+ with research confirming active exploration. ${SELLBACK_BACKTEST}`,
   ];
   const text = lines.join('\n');
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0F2040;max-width:720px">${lines.map((l) => (l ? `<div style="margin:${l.startsWith('  ') ? '2px 0 2px 16px' : '8px 0'}${l.includes('WIN:') && !l.endsWith(': 0') ? ';font-weight:bold' : ''}">${esc(l.trim())}</div>` : '')).join('')}</div>`;
@@ -332,6 +338,17 @@ async function main() {
     for (const x of res.data || []) ratings.set(x.tenure_id, x.rating);
   }));
   for (const r of [...(exp.data || []), ...(lap.data || [])]) r.sellback = ratings.get(r.tenure_id) || null;
+
+  // Queue in-budget candidates for research (public.sellback_watch), whether or not this run emails them.
+  const watch = [...(exp.data || []), ...(lap.data || [])].filter(strongSellback).map((r) => ({
+    tenure_id: r.tenure_id, tenure_number: r.tenure_number, tenure_name: r.tenure_name, tenure_type: r.tenure_type,
+    company: r.company, website: contacts.get(keyOf(r.company))?.website || null, area_ha: r.area_ha, good_to_date: r.good_to_date,
+    stake_cost: stakeCost(r.tenure_type, r.area_ha), score: r.sellback.score, rating: r.sellback, updated_at: new Date().toISOString(),
+  }));
+  if (watch.length && !dry) {
+    const { error: we } = await sb.from('sellback_watch').upsert(watch, { onConflict: 'tenure_id' });
+    if (we) console.error(`sellback_watch upsert failed: ${we.message}`);
+  }
 
   const expiring = unsent(groupExpiring(exp.data || [], contacts), sent);
   const lapsed = unsent(groupByCompany(lap.data || [], contacts), sent);

@@ -116,6 +116,18 @@ describe('sell-back opportunities', () => {
     expect(m.text.indexOf('== SELL-BACK CANDIDATES')).toBeLessThan(m.text.indexOf('== Runs out within 3 days'));
     expect(ratingText(sb(8.5))).toBe('. Sell-back rating 8.5/10');
     expect(ratingText({ score: 0, company: null })).toBe('');
+    expect(m.text).toContain("Research: pending (the company's news, presentations and maps are checked before the ground opens)");
+  });
+
+  it('keeps to the $1,000 budget unless research confirms a 9+ claim is actively explored', async () => {
+    const { sellbackSection } = await import('../scripts/lapse-watch/run.mjs');
+    const g = groupExpiring([
+      expRow({ company: 'BIG CORP', tenure_id: 'b1', area_ha: 1200, active_claims: 5, days_left: 5, sellback: sb(8.5, { company: 'BIG CORP', in_budget: false }) }),
+      expRow({ company: 'BIG CORP', tenure_id: 'b2', area_ha: 1300, active_claims: 5, days_left: 5, sellback: sb(9.5, { company: 'BIG CORP', in_budget: true, research: 'active', research_summary: '2025 drill targets on the claim (Nov 2025 presentation).' }) }),
+    ]);
+    const picks = sellbackSection(g);
+    expect(picks.map((x) => x.head)).toEqual(['9.5/10 BIG CORP: McMurdo (1114107), 1,300 ha, stake cost about $2,275']);
+    expect(picks[0].research).toBe('Research (active): 2025 drill targets on the claim (Nov 2025 presentation).');
   });
 
   it('a lapsed sell-back candidate counts only while the ground is still open', async () => {
@@ -152,6 +164,11 @@ describe('sell-back opportunities', () => {
   });
 
   it('the SQL: companies only, rated before the lapse, a win only if the company came back after we staked', () => {
+    const budget = readFileSync('supabase/migrations/20261203050000_sellback_budget_research.sql', 'utf8');
+    expect(budget).toContain("select coalesce(p_cost, 0) < 1000 or (coalesce(p_score, 0) >= 9 and p_verdict = 'active')");
+    expect(budget).toContain("(sb->>'in_budget')::boolean");
+    expect(budget).toContain("verdict in ('active', 'some', 'none', 'unclear')");
+    expect(budget).toContain('revoke all on table public.sellback_research, public.sellback_watch from public, anon, authenticated');
     const sql = readFileSync('supabase/migrations/20261203040000_sellback_rating.sql', 'utf8');
     expect(sql).toContain("'score', case when not is_co then 0");
     expect(sql).toContain('public.sellback_rating(t.id, (t.good_to_date - 1)::timestamptz)');
