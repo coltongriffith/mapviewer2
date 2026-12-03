@@ -72,7 +72,7 @@ function categoryKey(row, mode) {
  */
 function styleFor(row, mode, categoryIndex, now, changesByTenure) {
   if (mode === 'urgency') {
-    const band = urgencyBand(daysRemaining(row.tenure.good_to_date, now), row.tenure.status);
+    const band = urgencyBand(daysRemaining(row.tenure.good_to_date, now), row.tenure.status, row.tenure.is_protected);
     // Hatch the two bands that mean "act now", so urgency survives greyscale
     // printing and red/orange colour blindness.
     return { colour: band.color, hatch: band.id === 'critical' || band.id === 'expired' };
@@ -110,7 +110,7 @@ export function tooltipHtml(row) {
 export function popupHtml(row, now) {
   const t = row.tenure;
   const days = daysRemaining(t.good_to_date, now);
-  const band = urgencyBand(days, t.status);
+  const band = urgencyBand(days, t.status, t.is_protected);
   const owners = row.owners?.length
     ? row.owners.map((o) => esc(o.owner_name)).join('; ')
     : '<em>Not published in the B.C. source</em>';
@@ -121,7 +121,7 @@ export function popupHtml(row, now) {
       <div class="tm-popup-row">${owners}</div>
       <div class="tm-popup-row">Good-to-date: <b>${esc(formatGovernmentDate(t.good_to_date))}</b></div>
       <div class="tm-popup-row" style="color:${band.color}">
-        ${band.icon} ${esc(formatDaysRemaining(days))} — ${esc(band.label)}
+        ${band.icon} ${band.id === 'protected' ? 'Protected' : `${esc(formatDaysRemaining(days))} — ${esc(band.label)}`}
       </div>
       <div class="tm-popup-hint">Click the row in the table for full details and actions.</div>
     </div>`;

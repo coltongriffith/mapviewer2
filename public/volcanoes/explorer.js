@@ -49,8 +49,10 @@ async function start() {
   // Live items (e.g. volcanoes erupting now) come from an API; the page may have started the
   // request already (window.wmLive). Without it the map simply shows no live markers.
   const live = cfg.liveUrl ? await (window.wmLive || fetch(cfg.liveUrl).then((r) => (r.ok ? r.json() : null))).catch(() => null) : null;
-  liveIds = live && !live.stale && live.volcanoes?.length && (!live.fetched || Date.now() - Date.parse(live.fetched) < 45 * 864e5)
-    ? new Set(live.volcanoes.map((v) => v.id)) : null;
+  const fresh = live && !live.stale && live.volcanoes?.length && (!live.fetched || Date.now() - Date.parse(live.fetched) < 45 * 864e5);
+  liveIds = fresh ? new Set(live.volcanoes.map((v) => v.id)) : null;
+  liveRecs = fresh ? new Map(live.volcanoes.map((v) => [v.id, v])) : new Map();
+  liveThrough = fresh ? live.through : null;
   const extra = cfg.overlay ? await fetch(cfg.overlay.file).then((r) => r.json()).catch(() => null) : null;
   build(data.items, topo, extra);
 }
@@ -94,14 +96,20 @@ function build(items, topo, overlay) {
   const sorted = [...items].sort((a, b) => order.indexOf(b.k) - order.indexOf(a.k) || (a[cfg.radius?.key] || 0) - (b[cfg.radius?.key] || 0));
   const liveIcon = cfg.live ? L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 14], popupAnchor: [0, -12], html: '<div class="wm-live"><b></b><i></i><i></i><i></i></div>' }) : null;
   const markers = sorted.map((it) => {
-    // "Live" items (e.g. volcanoes erupting now) get an animated DOM marker on top of the canvas dots.
-    const m = isLive(it)
-      ? L.marker([it.la, it.lo], { icon: liveIcon, title: `${it.n}: ${cfg.live.label}`, zIndexOffset: 1000, keyboard: false })
-      : L.circleMarker([it.la, it.lo], { renderer, radius: rad(it), color: '#fff', weight: 1, fillColor: color[it.k], fillOpacity: 0.9 });
+    const m = L.circleMarker([it.la, it.lo], { renderer, radius: rad(it), color: it.h ? '#C81E1E' : '#fff', weight: it.h ? 2.5 : 1, fillColor: color[it.k], fillOpacity: 0.9 });
     m.bindPopup(() => popupHtml(it), { maxWidth: 300, autoPanPadding: [16, 16] });
     m.bindTooltip(it.n, { direction: 'top', offset: [0, -4] });
     return [it, m];
   });
+  // Live items (e.g. continuing eruptions) are their own layer with their own toggle: an animated
+  // DOM marker per item, independent of the historical classes and filters above.
+  const liveOn = { on: true };
+  const liveMarkers = liveIds ? sorted.filter(isLive).map((it) => {
+    const m = L.marker([it.la, it.lo], { icon: liveIcon, title: `${it.n}: ${cfg.live.label}`, zIndexOffset: 1000, keyboard: false });
+    m.bindPopup(() => popupHtml(it) + `<div class="pop-s" style="margin-top:6px">Continuing eruption${liveRecs.get(it.id)?.last ? ` · latest report ${esc(liveRecs.get(it.id).last)}` : ''}</div>`, { maxWidth: 300, autoPanPadding: [16, 16] });
+    m.bindTooltip(it.n, { direction: 'top', offset: [0, -4] });
+    return [it, m];
+  }) : [];
 
   const tl = cfg.timeline;
   state.year = tl ? tl.to : null;
@@ -112,6 +120,11 @@ function build(items, topo, overlay) {
   function refresh() {
     for (const [it, m] of markers) {
       const on = shown[it.k] && passFilter(it) && (state.path.length < levels.length ? true : inPath(it));
+      if (on && !map.hasLayer(m)) m.addTo(map);
+      if (!on && map.hasLayer(m)) map.removeLayer(m);
+    }
+    for (const [it, m] of liveMarkers) {
+      const on = liveOn.on && (state.path.length < levels.length ? true : inPath(it));
       if (on && !map.hasLayer(m)) m.addTo(map);
       if (!on && map.hasLayer(m)) map.removeLayer(m);
     }
@@ -174,6 +187,14 @@ function build(items, topo, overlay) {
   root.querySelectorAll('.tog').forEach((b) => b.addEventListener('click', () => {
     shown[b.dataset.k] = !shown[b.dataset.k]; b.setAttribute('aria-pressed', String(shown[b.dataset.k])); refresh();
   }));
+  const togBar = root.querySelector('.toggles');
+  if (cfg.toggleLabel) togBar.insertAdjacentHTML('afterbegin', `<span class="tog-h">${esc(cfg.toggleLabel)}</span>`);
+  if (liveMarkers.length) {
+    const day = liveThrough ? new Date(`${liveThrough}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+    togBar.insertAdjacentHTML('beforeend', `<span class="tog-h tog-live">${esc(cfg.live.label)}</span><button type="button" class="tog tog-live" aria-pressed="true" style="--c:#C81E1E"><i></i>${liveMarkers.length} continuing${day ? ` · as of ${esc(day)}` : ''}</button>`);
+    const lb = togBar.querySelector('button.tog-live');
+    lb.addEventListener('click', () => { liveOn.on = !liveOn.on; lb.setAttribute('aria-pressed', String(liveOn.on)); refresh(); });
+  }
 
   // Timelapse: replay the items year by year, newest year's points flashing.
   if (tl) {
@@ -208,7 +229,7 @@ function build(items, topo, overlay) {
 
   // "Take me to …" buttons: fly to a random live item and open it.
   flyTo = (k) => {
-    const pool = markers.filter(([it]) => (k === 'live' ? isLive(it) : it.k === k) && shown[it.k]);
+    const pool = k === 'live' ? liveMarkers.filter(() => liveOn.on) : markers.filter(([it]) => (k === 'hot' ? it.h : it.k === k) && shown[it.k] && passFilter(it));
     if (!pool.length) return;
     const [it, m] = pool[Math.floor(Math.random() * pool.length)];
     map.once('moveend', () => m.openPopup());
@@ -252,6 +273,8 @@ document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('clic
 }));
 let flyTo = null;
 let liveIds = null;
+let liveRecs = new Map();
+let liveThrough = null;
 // An item is live if the live API lists it, or (without an API) if it is in cfg.live.k.
 const isLive = (it) => (liveIds ? liveIds.has(it.id) : Boolean(cfg.live?.k) && it.k === cfg.live.k);
 let pendingFly = null;

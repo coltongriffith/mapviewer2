@@ -104,7 +104,7 @@ export function renderSvg() {
   const scalePx = ex1 - ex0;
 
   const legendRows = [
-    ['m', 'Uranium mines', st.m], ['e', 'Enrichment, conversion and mills', st.e], ['r', 'Nuclear reactors', st.r], ['w', 'Waste sites', st.w],
+    ['m', 'Uranium mines', st.m], ['e', 'Enrichment, conversion and mills', st.e], ['r', `Reactor units (${st.reactorSites} plants)`, st.r], ['w', 'Waste sites', st.w],
   ];
 
 
@@ -155,7 +155,7 @@ ${mapMarkup}
   <div class="kick">Explorationmaps · World map</div>
   <h1>The Nuclear Fuel Cycle</h1>
   <p class="sub">Every uranium mine, reactor, enrichment plant and waste site on one map</p>
-  <div class="stats"><span><b>${fmt(st.total)}</b> sites</span><span><b>${st.operating}</b> operating</span><span><b>${st.opReactors}</b> reactors</span><span><b>${st.opMines}</b> mines</span></div>
+  <div class="stats"><span><b>${fmt(st.total)}</b> records</span><span><b>${st.opReactors}</b> reactors operating</span><span><b>${st.suspReactors}</b> suspended</span></div>
 </div>
 <div class="card legend">
   <div class="lh">Four steps · sites</div>
@@ -164,7 +164,7 @@ ${mapMarkup}
 <div class="card head">
   <div class="k">Did you know?</div>
   <p>No country is burying spent nuclear fuel deep underground yet.</p>
-  <small>Finland's Onkalo got the world's first operating licence on 22 Oct 2026. Disposal has not started.</small>
+  <small>Finland's Onkalo: licensed 22 Oct 2026. Regulator must still verify readiness.</small>
 </div>
 <div class="card brand"><i></i>EXPLORATIONMAPS<span>explorationmaps.com</span></div>
 <div class="card scale">

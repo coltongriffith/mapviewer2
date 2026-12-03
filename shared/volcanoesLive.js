@@ -1,13 +1,12 @@
-// Which volcanoes are erupting now, from the Smithsonian Global Volcanism Program (GVP)
+// Continuing eruptions reported by the Smithsonian Global Volcanism Program (GVP), from its
 // eruption records. scripts/viral/volcanoes/live.mjs writes public/volcanoes/live.json with it.
 //
-// GVP has no "ongoing" flag. For an eruption that is still going, it moves the end date
-// forward to the latest report, so: a confirmed eruption whose end date is within WINDOW_DAYS
-// of the newest end date in the records counts as erupting now. If the newest date is itself
-// older than STALE_DAYS, the feed has stopped updating and nothing is reported as current.
+// GVP marks an eruption that is still reported as continuing by a ">" modifier on its end
+// date (EndDateYearModifier). Those are the Current Eruptions list: matched to the catalog by
+// Smithsonian volcano number. If the newest end date in the records is older than STALE_DAYS,
+// the feed has stopped updating and nothing is reported as current.
 
 export const GVP_ERUPTIONS_URL = 'https://webservices.volcano.si.edu/geoserver/GVP-VOTW/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=GVP-VOTW:Smithsonian_VOTW_Holocene_Eruptions&outputFormat=csv';
-export const WINDOW_DAYS = 31;
 export const STALE_DAYS = 90;
 
 export function parseCsv(text) {
@@ -45,7 +44,7 @@ export function currentEruptions(rows, now = Date.now()) {
   const byVolcano = new Map();
   if (!stale) {
     for (const r of confirmed) {
-      if (latest - end(r) > WINDOW_DAYS * 864e5) continue;
+      if (r.EndDateYearModifier !== '>') continue;
       const m = /POINT \(([-\d.]+) ([-\d.]+)\)/.exec(r.GeoLocation || '');
       if (!m) continue;
       const v = {

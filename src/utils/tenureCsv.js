@@ -240,7 +240,7 @@ export function buildScheduleCsv(rows, { portfolioName, lastSyncedAt, now = new 
       'Issue date': formatGovernmentDate(t.issue_date),
       'Good-to-date': formatGovernmentDate(t.good_to_date),
       'Days remaining': days == null ? 'Date unavailable' : days,
-      Urgency: urgencyBand(days, t.status).label,
+      Urgency: urgencyBand(days, t.status, t.is_protected).label,
       'Maintenance decision': decisionLabel(r.maintenanceDecision),
       'Decision due': r.decisionDueDate || '',
       'Internal notes': r.internalNotes || '',

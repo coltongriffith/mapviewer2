@@ -77,9 +77,13 @@ const round = (v) => Math.round(Number(v) * 1e4) / 1e4;
 // Status words a 12-year-old can read.
 const STATUS_LABEL = {
   operating: 'Operating', closed: 'Closed', development: 'In development', 'care-and-maintenance': 'Paused (care and maintenance)',
-  'under construction': 'Under construction', 'permanently shut down': 'Shut down', suspended: 'Suspended', planned: 'Planned',
+  'under construction': 'Under construction', 'permanently shut down': 'Shut down', suspended: 'Suspended', licensed: 'Licensed — first disposal pending', planned: 'Planned',
   uncertain: 'Uncertain', proposed: 'Proposed', cancelled: 'Cancelled',
 };
+// IAEA PRIS: 'Suspended Operation' reactors are licensed but idled. The CSV folds them into
+// 'operating'; the map and the counts keep them apart (419 operating + 21 suspended = 440).
+export const isSuspended = (r) => r.pris_status === 'Suspended Operation';
+export const isOperatingReactor = (r) => r.status === 'operating' && !isSuspended(r);
 export const statusLabel = (s) => STATUS_LABEL[s] || s;
 
 export function buildSites() {
@@ -112,16 +116,17 @@ export function buildSites() {
   }
   for (const units of bySite.values()) {
     const r = units[0];
-    const op = units.filter((u) => u.status === 'operating').length;
+    const op = units.filter(isOperatingReactor).length;
+    const susp = units.filter(isSuspended).length;
     const uc = units.filter((u) => u.status === 'under construction').length;
-    const sd = units.length - op - uc;
-    const s = op ? 'operating' : uc ? 'under construction' : 'permanently shut down';
-    const counts = [op && `${op} operating`, uc && `${uc} under construction`, sd && `${sd} shut down`].filter(Boolean).join(', ');
+    const sd = units.length - op - susp - uc;
+    const s = op ? 'operating' : susp ? 'suspended' : uc ? 'under construction' : 'permanently shut down';
+    const counts = [op && `${op} operating`, susp && `${susp} suspended`, uc && `${uc} under construction`, sd && `${sd} shut down`].filter(Boolean).join(', ');
     sites.push({
       ...base(r, 'r'), n: `${tidyName(r.plant_name)} nuclear power plant`, s, op: op > 0,
       t: `Nuclear power plant, ${units.length} reactor${units.length === 1 ? '' : 's'} (${counts})`,
-      units: units.map((u) => [tidyName(u.reactor_name), u.status, num(u.capacity_mwe), u.reactor_type, num(u.grid_year)]),
-      nUnits: units.length, nOp: op,
+      units: units.map((u) => [tidyName(u.reactor_name), isSuspended(u) ? 'suspended' : u.status, num(u.capacity_mwe), u.reactor_type, num(u.grid_year)]),
+      nUnits: units.length, nOp: op, nSusp: susp,
       u: r.source_url,
     });
   }
@@ -149,14 +154,12 @@ export function buildSites() {
 }
 
 export function stats(b) {
-  const opReactors = b.reactors.filter((r) => r.status === 'operating').length;
+  const opReactors = b.reactors.filter(isOperatingReactor).length;
+  const suspReactors = b.reactors.filter(isSuspended).length;
   const opMines = b.mines.filter((r) => r.status === 'operating').length;
-  const opMid = b.mid.filter((r) => r.status === 'operating').length;
-  const opWaste = b.waste.filter((r) => r.status === 'operating').length;
   return {
     total: b.rows.m + b.rows.r + b.rows.e + b.rows.w,
-    operating: opReactors + opMines + opMid + opWaste,
-    ...b.rows, opReactors, opMines,
+    ...b.rows, opReactors, suspReactors, opMines,
     reactorSites: b.sites.filter((s) => s.k === 'r').length,
     countries: new Set(b.sites.map((s) => s.c)).size,
   };
@@ -172,7 +175,7 @@ export function worldGeo() {
 function main() {
   const b = buildSites();
   const st = stats(b);
-  const expect = { total: 1029, operating: 594, r: 739, opReactors: 440, m: 170, opMines: 78, e: 76, w: 44 };
+  const expect = { total: 1029, r: 739, reactorSites: 309, opReactors: 419, suspReactors: 21, m: 170, opMines: 78, e: 76, w: 44 };
   for (const [k, v] of Object.entries(expect)) if (st[k] !== v) throw new Error(`Count ${k} is ${st[k]}, the page says ${v}`);
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, 'sites.json'), JSON.stringify({ generated: '2026-12-01', sites: b.sites }));

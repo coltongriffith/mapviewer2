@@ -34,7 +34,7 @@ const MODES = [
 
 function ResultRow({ tenure, checked, onToggle, extra }) {
   const days = daysRemaining(tenure.good_to_date);
-  const band = urgencyBand(days, tenure.status);
+  const band = urgencyBand(days, tenure.status, tenure.is_protected);
   const badge = kindBadge(tenure);
   const id = `pick-${tenure.id}`;
   return (
@@ -58,7 +58,7 @@ function ResultRow({ tenure, checked, onToggle, extra }) {
           {formatGovernmentDate(tenure.good_to_date)}
           {' · '}
           <span style={{ color: band.color }}>
-            <span aria-hidden="true">{band.icon}</span> {formatDaysRemaining(days)}
+            <span aria-hidden="true">{band.icon}</span> {band.id === 'protected' ? 'Protected' : formatDaysRemaining(days)}
           </span>
           {tenure.status && ` · ${tenure.status}`}
         </span>

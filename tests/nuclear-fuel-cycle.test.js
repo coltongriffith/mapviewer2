@@ -17,7 +17,7 @@ beforeAll(() => {
 
 describe('nuclear fuel cycle data', () => {
   it('matches the counts the brief states', () => {
-    expect(st).toMatchObject({ total: 1029, operating: 594, m: 170, r: 739, e: 76, w: 44, opReactors: 440, opMines: 78 });
+    expect(st).toMatchObject({ total: 1029, m: 170, r: 739, reactorSites: 309, e: 76, w: 44, opReactors: 419, suspReactors: 21, opMines: 78 });
   });
 
   it('puts every site on a continent with valid coordinates', () => {
@@ -31,7 +31,8 @@ describe('nuclear fuel cycle data', () => {
   it('groups reactors into one marker per plant and keeps every unit', () => {
     const plants = b.sites.filter((s) => s.k === 'r');
     expect(plants.reduce((a, s) => a + s.nUnits, 0)).toBe(739);
-    expect(plants.reduce((a, s) => a + s.nOp, 0)).toBe(440);
+    expect(plants.reduce((a, s) => a + s.nOp, 0)).toBe(419);
+    expect(plants.reduce((a, s) => a + s.nSusp, 0)).toBe(21);
   });
 
   it('labels the three underground research labs as labs, not repositories', () => {
@@ -71,7 +72,7 @@ describe('nuclear fuel cycle page', () => {
   });
 
   it('states the counts from the data', () => {
-    for (const n of ['1,029', '594', '440', '78', '170', '739', '76', '44']) expect(html).toContain(`<b>${n}</b>`);
+    for (const n of ['1,029', '419', '21', '78', '170', '739', '76', '44']) expect(html).toContain(`<b>${n}</b>`);
   });
 
   it('carries Article and FAQPage schema with seven questions (the last is about downloads)', () => {

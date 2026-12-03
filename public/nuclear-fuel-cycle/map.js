@@ -13,7 +13,7 @@ const STAGES = {
 const ORDER = { m: 0, e: 1, r: 2, w: 3 };
 const STATUS = {
   operating: 'Operating', closed: 'Closed', development: 'In development', 'care-and-maintenance': 'Paused',
-  'under construction': 'Under construction', 'permanently shut down': 'Shut down', suspended: 'Suspended',
+  'under construction': 'Under construction', 'permanently shut down': 'Shut down', suspended: 'Suspended', licensed: 'Licensed — first disposal pending',
   planned: 'Planned', uncertain: 'Status uncertain', proposed: 'Proposed', cancelled: 'Cancelled',
 };
 const WORLD = [[-50, -165], [75, 175]];
@@ -96,7 +96,7 @@ function build(sites, topo110) {
 
   const pinIcon = (s, size) => L.divIcon({
     className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2],
-    html: `<div class="nfc-pin${s.op ? '' : ' off'}" style="--c:${STAGES[s.k].color};width:${size}px;height:${size}px">${iconFor(s.k).replace(/width="\d+" height="\d+"/, `width="${Math.round(size * 0.6)}" height="${Math.round(size * 0.6)}"`)}</div>`,
+    html: `<div class="nfc-pin${s.op ? '' : s.s === 'suspended' ? ' sus' : s.s === 'licensed' ? ' lic' : ' off'}" style="--c:${STAGES[s.k].color};width:${size}px;height:${size}px">${iconFor(s.k).replace(/width="\d+" height="\d+"/, `width="${Math.round(size * 0.6)}" height="${Math.round(size * 0.6)}"`)}</div>`,
   });
 
   function popupHtml(s) {
@@ -112,7 +112,8 @@ function build(sites, topo110) {
   }
 
   // Operating sites draw on top of closed ones.
-  const sorted = [...sites].sort((a, b) => (a.op - b.op) || ORDER[a.k] - ORDER[b.k]);
+  const rank = (s) => (s.s === 'licensed' ? 2 : s.op ? 1 : 0);
+  const sorted = [...sites].sort((a, b) => (rank(a) - rank(b)) || ORDER[a.k] - ORDER[b.k]);
   for (const s of sorted) {
     const m = L.marker([s.la, s.lo], { icon: pinIcon(s, 22), title: s.n, keyboard: false, riseOnHover: true });
     m.bindPopup(() => popupHtml(s), { maxWidth: 300, autoPanPadding: [16, 16] });
@@ -168,7 +169,7 @@ function build(sites, topo110) {
     }
     listTitle.textContent = `Sites in ${where}`;
     const rows = all.filter((s) => shown[s.k]).sort((a, b) => ORDER[a.k] - ORDER[b.k] || (b.op - a.op) || a.n.localeCompare(b.n));
-    list.innerHTML = rows.map((s, i) => `<li><button type="button" data-i="${i}"><span class="badge${s.op ? '' : ' off'}" style="--c:${STAGES[s.k].color}">${iconFor(s.k).replace(/width="\d+" height="\d+"/, 'width="15" height="15"')}</span><span>${esc(s.n)}<small>${esc(s.t || STAGES[s.k].label)} · ${esc(STATUS[s.s] || s.s)}</small></span></button></li>`).join('');
+    list.innerHTML = rows.map((s, i) => `<li><button type="button" data-i="${i}"><span class="badge${s.op ? '' : s.s === 'suspended' ? ' sus' : s.s === 'licensed' ? ' lic' : ' off'}" style="--c:${STAGES[s.k].color}">${iconFor(s.k).replace(/width="\d+" height="\d+"/, 'width="15" height="15"')}</span><span>${esc(s.n)}<small>${esc(s.t || STAGES[s.k].label)} · ${esc(STATUS[s.s] || s.s)}</small></span></button></li>`).join('');
     list.onclick = (e) => {
       const i = e.target.closest('button')?.dataset.i;
       if (i == null) return;

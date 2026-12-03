@@ -20,10 +20,10 @@ export function timelineModel(rows, now = new Date()) {
   const dated = rows
     .map((row) => {
       const days = daysRemaining(row.tenure.good_to_date, now);
-      return { row, days, band: urgencyBand(days, row.tenure.status) };
+      return { row, days, band: urgencyBand(days, row.tenure.status, row.tenure.is_protected) };
     })
     .filter((d) => d.days != null);
-  const overdue = dated.filter((d) => d.days < 0 || d.band.id === 'expired').sort((a, b) => a.days - b.days);
+  const overdue = dated.filter((d) => (d.days < 0 && d.band.id !== 'protected') || d.band.id === 'expired').sort((a, b) => a.days - b.days);
   const inSpan = dated
     .filter((d) => d.days >= 0 && d.days <= SPAN_DAYS && d.band.id !== 'expired')
     .sort((a, b) => a.days - b.days);

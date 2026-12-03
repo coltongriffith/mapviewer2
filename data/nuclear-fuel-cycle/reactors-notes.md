@@ -22,7 +22,7 @@ Wikidata and Wikipedia as described below. No coordinates were invented.
 Cross-check: PRIS's own world-statistics endpoint returns exactly 419 in operation,
 76 under construction, 21 in suspended operation. The file matches.
 
-Suspended Operation (21) is folded into "operating" in the `status` column because
+Suspended Operation (21) is folded into "operating" in the `status` column (the page and map split it out via `pris_status`: 419 operating + 21 suspended) because
 the units are licensed and idled, not permanently shut down: 19 in Japan (post-Fukushima
 idled units at Hamaoka, Higashidori, Kashiwazaki Kariwa, Onagawa, Shika, Tokai, Tomari,
 Tsuruga) and 2 in India (Madras, Rajasthan). The raw PRIS status is kept in `pris_status`,

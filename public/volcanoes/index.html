@@ -140,6 +140,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
 .qz-score b{font-size:30px}.qz-score span{flex:1}
 .qz-score .btn{background:#fff;color:var(--navy);border-color:#fff}
 @media(max-width:560px){.qz-opts{grid-template-columns:1fr}}
+.tog-h{align-self:center;font-size:13px;font-weight:700;color:var(--muted)}.tog-h.tog-live{margin-left:14px}
 .live-hero{position:relative}
 .live-layer{position:absolute;inset:0;pointer-events:none}
 .live-note{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 0;font-size:15px;color:var(--ink2)}
@@ -177,7 +178,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
     <p class="lede">1,209 volcanoes that have erupted in the last 12,000 years. 439 have erupted since 1900, and just 33 of them made 37% of those eruptions.</p>
     <figure class="map live-hero"><picture>
       <source type="image/webp" srcset="volcanoes-map-1200.webp 1200w, volcanoes-map.webp 2400w" sizes="(max-width: 1240px) 100vw, 1200px">
-      <img src="volcanoes-map.png" width="2400" height="1350" fetchpriority="high" decoding="async" alt="World map of 1,209 volcanoes coloured by when they last erupted: the 33 most active ringed in red, 202 more erupted since 2000, 204 between 1900 and 1999, 410 before 1900 and 360 with no known date. Most line the edge of the Pacific Ocean.">
+      <img src="volcanoes-map.png" width="2400" height="1350" fetchpriority="high" decoding="async" alt="World map of 1,209 volcanoes coloured by when they last erupted: 234 erupted since 2000, 205 between 1900 and 1999, 410 before 1900 and 360 have no known eruption date. The 33 historically most active are ringed in red. Most line the edge of the Pacific Ocean.">
     </picture><div class="live-layer" aria-hidden="true" data-proj='{"k":381.1769691734213,"tx":1200,"ty":570.9174617067181,"w":2400,"h":1350,"yMax":1012}'></div></figure>
     <p class="live-note" hidden></p>
     <script src="live.js" defer></script>
@@ -185,7 +186,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
   </header>
 </div>
 <section class="intro"><div class="wrap narrow">
-  <p>A volcano is an opening in the ground where melted rock, gas and ash come out. This map shows every volcano known to have erupted in the last 12,000 years, coloured by when it last erupted. Most of them line the edges of the Earth's tectonic plates. The glowing pins are refreshed every week from the Smithsonian's eruption reports and show the volcanoes erupting in the latest ones.</p>
+  <p>A volcano is an opening in the ground where melted rock, gas and ash come out. This map shows every volcano known to have erupted in the last 12,000 years, coloured by when it last erupted. Most of them line the edges of the Earth's tectonic plates. The glowing pins are continuing eruptions reported by the Smithsonian, refreshed weekly.</p>
 </div></section>
 <section><div class="wrap">
   <h2>Why volcanoes are where they are</h2>
@@ -216,15 +217,14 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
     <div class="ex-bar">
       <label>Region <select data-level="0" aria-label="Region"><option value="">World</option></select></label>
       <label>Country <select data-level="1" aria-label="Country" disabled><option value="">All countries</option></select></label>
-      
+      <label>Most active <select data-filter aria-label="Most active"><option value="0">All volcanoes</option><option value="1">10+ eruptions since 1900 (130)</option><option value="2">30+ eruptions since 1900 (33)</option></select></label>
       <div class="crumb" aria-live="polite"></div>
     </div>
     <div class="toggles" role="group" aria-label="Show or hide each group">
-      <button type="button" class="tog" data-k="hot" aria-pressed="true" style="--c:#C81E1E"><i></i>Most active</button>
       <button type="button" class="tog" data-k="y2k" aria-pressed="true" style="--c:#F2711C"><i></i>Since 2000</button>
       <button type="button" class="tog" data-k="c20" aria-pressed="true" style="--c:#F7B32B"><i></i>1900 to 1999</button>
       <button type="button" class="tog" data-k="old" aria-pressed="true" style="--c:#9C6B3C"><i></i>Before 1900</button>
-      <button type="button" class="tog" data-k="unk" aria-pressed="true" style="--c:#9AA6B8"><i></i>Date unknown</button>
+      <button type="button" class="tog" data-k="unk" aria-pressed="true" style="--c:#9AA6B8"><i></i>No known eruption date</button>
       
     </div>
     <div class="ex-body">
@@ -236,7 +236,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
       </aside>
     </div>
   </div>
-  <script type="application/json" id="wm-config">{"data":"volcanoes.json","antarctica":true,"world":[[-60,-170],[72,180]],"levels":[{"key":"l0","label":"Region","all":"World"},{"key":"l1","label":"Country","all":"All countries"}],"classes":[{"k":"hot","label":"Most active: 30+ eruptions since 1900","short":"Most active","color":"#C81E1E"},{"k":"y2k","label":"Erupted since 2000","short":"Since 2000","color":"#F2711C"},{"k":"c20","label":"Erupted 1900 to 1999","short":"1900 to 1999","color":"#F7B32B"},{"k":"old","label":"Erupted before 1900","short":"Before 1900","color":"#9C6B3C"},{"k":"unk","label":"Eruption date unknown","short":"Date unknown","color":"#9AA6B8"}],"unit":{"one":"volcano","many":"volcanoes"},"listFrom":1,"listPrompt":"Pick a region to list its volcanoes","listSort":"n","radius":{"min":5},"sourceLabel":"Smithsonian volcano page","credit":"Volcanoes: Smithsonian GVP · Borders: Natural Earth","live":{"label":"Erupting now (latest Smithsonian reports)"},"liveUrl":"live.json"}</script>
+  <script type="application/json" id="wm-config">{"data":"volcanoes.json","antarctica":true,"world":[[-60,-170],[72,180]],"levels":[{"key":"l0","label":"Region","all":"World"},{"key":"l1","label":"Country","all":"All countries"}],"classes":[{"k":"y2k","label":"Erupted since 2000","short":"Since 2000","color":"#F2711C"},{"k":"c20","label":"Erupted 1900 to 1999","short":"1900 to 1999","color":"#F7B32B"},{"k":"old","label":"Erupted before 1900","short":"Before 1900","color":"#9C6B3C"},{"k":"unk","label":"No known eruption date","short":"No known eruption date","color":"#9AA6B8"}],"toggleLabel":"Last known eruption","unit":{"one":"volcano","many":"volcanoes"},"listFrom":1,"listPrompt":"Pick a region to list its volcanoes","listSort":"n","radius":{"min":5},"sourceLabel":"Smithsonian volcano page","credit":"Volcanoes: Smithsonian GVP · Borders: Natural Earth","filter":{"label":"Historically most active","key":"v","options":[{"label":"All volcanoes","min":0},{"label":"10+ eruptions since 1900 (130)","min":10},{"label":"30+ eruptions since 1900 (33)","min":30}]},"live":{"label":"Continuing eruptions reported by Smithsonian GVP"},"liveUrl":"live.json"}</script>
 </div></section>
 <section><div class="wrap">
   <aside class="fact" aria-label="Headline fact">
@@ -277,7 +277,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
       <p class="qz-n">Question 5 of 5</p>
       <h3>Of the 439 volcanoes that have erupted since 1900, how many made 37% of all the eruptions?</h3>
       <div class="qz-opts"><button type="button" data-i="0">99</button><button type="button" data-i="1">33</button><button type="button" data-i="2">8</button><button type="button" data-i="3">264</button></div>
-      <p class="qz-why" hidden>Just 33: the ones that erupted 30 times or more, shown as ringed red triangles. Most volcanoes erupt rarely; a few erupt again and again.</p>
+      <p class="qz-why" hidden>Just 33: the ones that erupted 30 times or more, shown as red-ringed triangles. Most volcanoes erupt rarely; a few erupt again and again.</p>
     </div>
     <div class="qz-score" aria-live="polite" hidden><b></b><span></span><button type="button" class="btn btn-primary" data-again>Play again</button></div>
   </div>

@@ -3122,6 +3122,7 @@ button.claim-notices-chip[aria-expanded="true"] { border-color: var(--ui-border-
 .tm-deadline-date { font-size: 11.5px; color: var(--ui-text-muted); }
 .tm-deadline--critical, .tm-deadline--expired { background: #f9eeee; border-color: #eccfcf; }
 .tm-deadline--urgent { background: #faf3ec; border-color: #e8cdb2; }
+.tm-deadline--protected { background: #eef3f8; border-color: #cddbe9; }
 .tm-deadline--unknown { background: var(--ui-surface-subtle); }
 
 .tm-panel-warning {
