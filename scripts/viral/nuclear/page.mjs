@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildSites, stats } from './build.mjs';
+import { buildSites, stats, isOperatingReactor } from './build.mjs';
 import { STAGES, iconSvg } from './icons.mjs';
 import { seriesHtml, quizHtml, QUIZ_CSS } from '../lib.mjs';
 import { renderVariants, downloadsHtml, downloadFaq, downloadSchema, DOWNLOAD_CSS } from '../variants.mjs';
@@ -25,7 +25,7 @@ const fmt = (n) => n.toLocaleString('en');
 const b = buildSites();
 const st = stats(b);
 const opReactorsBy = {};
-for (const r of b.reactors.filter((x) => x.status === 'operating')) {
+for (const r of b.reactors.filter(isOperatingReactor)) {
   const c = { 'United States of America': 'United States', 'Russian Federation': 'Russia', 'Korea, Republic of': 'South Korea' }[r.country] || r.country;
   opReactorsBy[c] = (opReactorsBy[c] || 0) + 1;
 }
@@ -42,7 +42,7 @@ const repos = b.waste.filter((r) => r.type === 'geological repository' && !/rese
 const interim = b.waste.filter((r) => r.type === 'interim storage').length;
 
 const TITLE = 'Every Uranium Mine, Nuclear Reactor and Waste Site in the World';
-const DESC = `Map of all ${fmt(st.total)} nuclear fuel cycle sites: uranium mines, enrichment plants and mills, nuclear reactors and waste sites, explained simply.`;
+const DESC = `Map of ${fmt(st.total)} nuclear fuel cycle records: uranium mines, enrichment plants and mills, reactors (${fmt(st.r)} units at ${st.reactorSites} plants) and waste sites.`;
 
 const parts = mapParts();
 if (process.argv.includes('--variants')) await renderVariants(parts, OUT);
@@ -53,13 +53,13 @@ const FAQ = [
   ['How does a nuclear reactor make electricity?',
     'Inside a reactor, uranium atoms split apart. This is called fission, and it makes a lot of heat. The heat boils water into steam, the steam spins a turbine, and the turbine turns a generator that makes electricity. The big cooling towers you see at some power plants are only letting out steam from the cooling water.'],
   ['How many nuclear reactors are there in the world?',
-    `${st.opReactors} nuclear power reactors are operating in ${reactorCountries} countries. Another ${ucReactors} are being built and ${shutReactors} have shut down for good. The countries with the most operating reactors are ${topReactors.map(([c, n]) => `${c} (${n})`).join(', ').replace(/, ([^,]*)$/, ' and $1')}.`],
+    `${st.opReactors} nuclear power reactors are operating in ${reactorCountries} countries (IAEA PRIS). ${st.suspReactors} more are in suspended operation, ${ucReactors} are being built and ${shutReactors} have shut down for good. The countries with the most operating reactors are ${topReactors.map(([c, n]) => `${c} (${n})`).join(', ').replace(/, ([^,]*)$/, ' and $1')}.`],
   ['What is uranium enrichment?',
     'Natural uranium is mostly one type (an isotope) that does not split easily. Power reactors need more of the type that does split, called uranium-235. Enrichment plants spin uranium gas in fast centrifuges to separate the two types and raise the share of uranium-235 from under 1% to about 3 to 5%.'],
   ['What happens to nuclear waste?',
     `Used fuel from reactors is very hot and radioactive. It first cools in water pools for several years, then is often moved into thick steel and concrete casks. The long-term plan in many countries is to bury it hundreds of metres underground in solid rock. This map shows ${repos} deep repositories and ${interim} interim storage sites.`],
   ['Is anyone burying spent nuclear fuel yet?',
-    'Not yet. No commercial spent-fuel repository in the world is placing waste underground. Onkalo in Finland received the world\'s first operating licence for one on 22 October 2026, but disposal has not started.'],
+    'Not yet. Onkalo in Finland received the world\'s first operating licence for a spent-fuel repository on 22 October 2026, but Finland\'s regulator STUK must still verify operational readiness before spent fuel handling starts.'],
   downloadFaq(parts),
 ];
 
@@ -85,7 +85,7 @@ const SOURCES = [
   ['Canadian Nuclear Safety Commission', 'https://www.cnsc-ccsn.gc.ca/'],
   ['Mindat mineral database', 'https://www.mindat.org/'],
   ['Wikidata and Wikipedia (reactor site locations)', 'https://www.wikidata.org/'],
-  ['Posiva (Finland)', 'https://www.posiva.fi/en/'],
+  ['Posiva (Finland): Onkalo FAQ', 'https://www.posiva.fi/en/index/responsibility/faq.html'],
   ['SKB (Sweden)', 'https://www.skb.com/'],
   ['Andra (France)', 'https://www.andra.fr/'],
   ['NWMO (Canada)', 'https://www.nwmo.ca/'],
@@ -107,8 +107,8 @@ const STEPS = [
   { k: 'e', h: 'Step 2: Enrich it', n: st.e, unit: 'mills, conversion and enrichment plants', p: [
     `Mills crush the rock and make yellowcake. Conversion plants turn it into a gas, and enrichment plants raise the share of the uranium that splits easily. Very few countries do this step: the map has ${enrich} enrichment plants, ${conv} conversion plants and ${mills} mills.`,
   ] },
-  { k: 'r', h: 'Step 3: Use it in a reactor to make electricity', n: st.r, unit: 'reactors', p: [
-    `In a reactor, uranium atoms split and release heat. The heat makes steam, and the steam spins a turbine to make electricity. ${st.opReactors} reactors are running in ${reactorCountries} countries, ${ucReactors} are being built and ${shutReactors} have shut down.`,
+  { k: 'r', h: 'Step 3: Use it in a reactor to make electricity', n: st.r, unit: 'reactor units', p: [
+    `In a reactor, uranium atoms split and release heat. The heat makes steam, and the steam spins a turbine to make electricity. ${st.opReactors} reactors are operating in ${reactorCountries} countries, ${st.suspReactors} are suspended, ${ucReactors} are being built and ${shutReactors} have shut down.`,
   ] },
   { k: 'w', h: 'Step 4: Store the waste', n: st.w, unit: 'waste sites', p: [
     `Used fuel is kept in cooling pools, then in thick steel and concrete casks. The plan in many countries is a repository deep in solid rock. The map shows ${interim} interim storage sites and ${repos} deep repositories, some working, some still planned.`,
@@ -126,7 +126,7 @@ const QUIZ = [
   { q: 'Which country has the most operating nuclear reactors?', ...put(topReactors[0][0], [topReactors[1][0], topReactors[2][0], 'Russia'], 2),
     why: `${topReactors[0][0]} has ${topReactors[0][1]} operating reactors, then ${topReactors[1][0]} (${topReactors[1][1]}) and ${topReactors[2][0]} (${topReactors[2][1]}).` },
   { q: 'About how many nuclear reactors are operating in the world?', ...put(String(st.opReactors), [String(Math.round(st.opReactors / 2 / 10) * 10), String(Math.round(st.opReactors * 2 / 10) * 10), fmt(st.total)], 1),
-    why: `${st.opReactors} reactors are operating in ${reactorCountries} countries. The map lists ${fmt(st.r)} reactors in all, counting those under construction or permanently shut down.` },
+    why: `${st.opReactors} reactors are operating in ${reactorCountries} countries. The map lists ${fmt(st.r)} reactor units in all, including ${st.suspReactors} suspended, ${ucReactors} under construction and ${shutReactors} shut down.` },
   { q: 'Which country has the most uranium mines on the map?', ...put(mineTally[0][0], [mineTally[1][0], mineTally[2][0], mineTally[3][0]], 3),
     why: `${mineTally[0][0]} has ${mineTally[0][1]} mines, then ${mineTally[1][0]} (${mineTally[1][1]}), ${mineTally[2][0]} (${mineTally[2][1]}) and ${mineTally[3][0]} (${mineTally[3][1]}). Many are closed; ${st.opMines} of the ${st.m} mines are operating.` },
   { q: 'Which country has the most uranium enrichment plants?', ...put(enrichTally[0][0], [enrichTally[1][0], enrichTally[2][0], enrichTally[3][0]], 0),
@@ -249,16 +249,22 @@ h2{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.02em;font-
 .ex-side li .badge{width:26px;height:26px;border-width:2px}
 .ex-side li .badge svg{width:15px;height:15px}
 .ex-side li .off{border-style:dashed;border-color:#9AA6B8}
+.ex-side li .sus{border-style:dashed;border-color:#B45309}
+.ex-side li .lic{border-style:dotted}
 .ex-side li small{display:block;color:var(--muted);font-size:12.5px}
 .ex-key{display:flex;gap:16px;flex-wrap:wrap;padding:10px 16px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
 .ex-key span{display:inline-flex;align-items:center;gap:6px}
 .dot{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--navy);display:inline-block}
 .dot.off{border:2px dashed #9AA6B8}
+.dot.sus{border:2.5px dashed #B45309}
+.dot.lic{border:2.5px dotted var(--navy)}
 .loading{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-weight:600}
 .leaflet-container{font-family:Inter,system-ui,sans-serif;background:var(--ocean)}
 .nfc-pin{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#fff;border:2.5px solid var(--c);box-shadow:0 1px 3px rgba(15,32,64,.25)}
 .nfc-pin.off{border:2px dashed #9AA6B8;background:rgba(255,255,255,.85)}
 .nfc-pin.off svg{opacity:.45;filter:grayscale(1)}
+.nfc-pin.sus{border:2.5px dashed #B45309}
+.nfc-pin.lic{border:3px dotted var(--c)}
 .leaflet-popup-content{margin:14px 16px;font-size:14px;line-height:1.45;color:var(--navy)}
 .pop-t{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c)}
 .pop-n{font-size:16px;font-weight:800;margin:2px 0 4px}
@@ -299,11 +305,11 @@ ${QUIZ_CSS}
   <header class="hero">
     <p class="kicker">The nuclear fuel cycle</p>
     <h1>${esc(TITLE)}</h1>
-    <p class="lede">From the mines that dig up uranium to the places that store the waste: ${fmt(st.total)} sites in ${countries} countries on one map.</p>
+    <p class="lede">From the mines that dig up uranium to the places that store the waste: ${fmt(st.total)} mapped records in ${countries} countries on one map.</p>
     <figure class="map">
       <picture>
         <source type="image/webp" srcset="nuclear-fuel-cycle-map-1200.webp 1200w, nuclear-fuel-cycle-map.webp 2400w" sizes="(max-width: 1240px) 100vw, 1200px">
-        <img src="nuclear-fuel-cycle-map.png" width="2400" height="1350" fetchpriority="high" decoding="async" alt="World map of the nuclear fuel cycle: ${st.m} uranium mines in amber, ${st.e} enrichment, conversion and mill sites in blue, ${st.r} nuclear reactors in red at ${st.reactorSites} power plants, and ${st.w} waste sites in purple.">
+        <img src="nuclear-fuel-cycle-map.png" width="2400" height="1350" fetchpriority="high" decoding="async" alt="World map of the nuclear fuel cycle: ${st.m} uranium mines in amber, ${st.e} enrichment, conversion and mill sites in blue, ${st.r} reactor units in red at ${st.reactorSites} power plants, and ${st.w} waste sites in purple.">
       </picture>
     </figure>
     <div class="fig-actions">
@@ -332,12 +338,12 @@ ${QUIZ_CSS}
 <section><div class="wrap">
   <h2>Key numbers</h2>
   <div class="numbers">
-    <div class="num-card hl"><b>${fmt(st.total)}</b><span>sites on the map</span></div>
-    <div class="num-card hl"><b>${st.operating}</b><span>operating reactors (IAEA PRIS)</span></div>
-    <div class="num-card"><b>${st.opReactors}</b><span>reactors operating</span></div>
+    <div class="num-card hl"><b>${fmt(st.total)}</b><span>mapped records, incl. ${fmt(st.r)} reactor units at ${st.reactorSites} plants</span></div>
+    <div class="num-card hl"><b>${st.opReactors}</b><span>reactors operating (IAEA PRIS)</span></div>
+    <div class="num-card"><b>${st.suspReactors}</b><span>reactors suspended (IAEA PRIS)</span></div>
     <div class="num-card"><b>${st.opMines}</b><span>mines operating</span></div>
     <div class="num-card"><b>${st.m}</b><span>uranium mines</span></div>
-    <div class="num-card"><b>${st.r}</b><span>nuclear reactors</span></div>
+    <div class="num-card"><b>${st.r}</b><span>reactor units</span></div>
     <div class="num-card"><b>${st.e}</b><span>enrichment, conversion and mills</span></div>
     <div class="num-card"><b>${st.w}</b><span>waste sites</span></div>
   </div>
@@ -363,7 +369,7 @@ ${QUIZ_CSS}
         <ol id="nfc-list"></ol>
       </aside>
     </div>
-    <div class="ex-key"><span><i class="dot"></i>Solid: operating</span><span><i class="dot off"></i>Dashed grey: not operating (closed, planned, being built)</span></div>
+    <div class="ex-key"><span><i class="dot"></i>Solid: operating</span><span><i class="dot sus"></i>Dashed amber: suspended</span><span><i class="dot lic"></i>Dotted: licensed, disposal pending</span><span><i class="dot off"></i>Dashed grey: closed, planned, being built</span></div>
   </div>
 </div></section>
 
@@ -373,7 +379,7 @@ ${QUIZ_CSS}
     <div>
       <p class="k">The headline fact</p>
       <p>No commercial spent-fuel repository in the world is burying waste yet.</p>
-      <small>Onkalo in Finland got the world's first operating licence on 22 October 2026. First disposal has not begun.</small>
+      <small>Onkalo, Finland: licensed 22 Oct 2026. STUK must still verify readiness before disposal starts.</small>
     </div>
   </aside>
 </div></section>

@@ -1,5 +1,5 @@
 name,country,latitude,longitude,status,type,operator,source_url,confidence,notes
-"Onkalo spent nuclear fuel repository (Olkiluoto)",Finland,61.2351,21.4821,operating,geological repository,Posiva Oy,https://en.wikipedia.org/wiki/Onkalo_spent_nuclear_fuel_repository,high,"Operating licence granted 22 Oct 2026; first waste emplacement not yet begun at Dec 2026"
+"Onkalo spent nuclear fuel repository (Olkiluoto)",Finland,61.2351,21.4821,licensed,geological repository,Posiva Oy,https://www.posiva.fi/en/index/responsibility/faq.html,high,"Operating licence granted 22 Oct 2026; STUK must still verify operational readiness before spent fuel handling starts"
 "Olkiluoto VLJ repository",Finland,61.2367,21.44,operating,geological repository,Teollisuuden Voima (TVO),https://www.nuclearchain.net/facilities/vlj-olkiluoto/,low,"LILW; coordinates are the Olkiluoto plant site, not a published VLJ shaft coordinate"
 "Loviisa VLJ repository",Finland,60.3722,26.3478,operating,geological repository,Fortum,https://www.nuclearchain.net/facilities/vlj-loviisa/,low,"LILW; coordinates are the Loviisa plant site"
 "Forsmark spent fuel repository (KBS-3)",Sweden,60.4033,18.1667,under construction,geological repository,SKB,https://www.nuclearchain.net/facilities/forsmark-repository/,medium,"Construction began 15 Jan 2025; operation expected early 2030s"
