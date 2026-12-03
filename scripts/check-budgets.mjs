@@ -441,7 +441,8 @@ const BUDGETS = {
   // Dec 2026, /3d landing lazy chunks: measured 1139.8.
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 1143.3.
   // Editor map-type prompt and export-sizes line (both lazy; the first-layer effect lives in App): measured 1144.6.
-  totalJsGzipKb: 1145.2,
+  // Tenure Monitor deadline timeline, basemap switch and Pro benefits list (lazy tenure chunk): measured 1147.7.
+  totalJsGzipKb: 1148.1,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
   worldMapPageJsGzipKb: 60,
 
