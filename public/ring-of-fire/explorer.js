@@ -169,7 +169,7 @@ function build(items, topo, plateLines) {
     const m = it.k === 'q'
       ? L.circleMarker([it.la, it.lo], { renderer, radius: rad(it), color: '#fff', weight: it.v >= 8 ? 1.4 : 0.8, fillColor: color.q, fillOpacity: it.v >= 8 ? 0.85 : 0.65 })
       : L.marker([it.la, it.lo], { icon: volIcon, keyboard: false, riseOnHover: true });
-    m.bindPopup(() => popupHtml(it), { maxWidth: 300, autoPanPadding: [16, 16] });
+    m.bindPopup(() => popupHtml(it), { maxWidth: Math.max(200, Math.min(300, mapEl.clientWidth - 120)), autoPanPaddingTopLeft: [56, 16], autoPanPaddingBottomRight: [16, 16] });
     m.bindTooltip(it.n, { direction: 'top', offset: it.k === 'q' ? [0, -4] : [0, -8] });
     return [it, m];
   });
@@ -321,6 +321,8 @@ function build(items, topo, plateLines) {
     setPane('map');
     touched('tour');
     showStop(0);
+    // On a phone the map sits below the controls: bring the tour bar and map into view.
+    if (window.matchMedia('(max-width: 899px)').matches) tourBar.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   prevBtn.addEventListener('click', () => { touched('tour'); showStop(tour.i - 1); });
   nextBtn.addEventListener('click', () => { touched('tour'); showStop(tour.i + 1); });
