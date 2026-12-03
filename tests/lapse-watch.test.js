@@ -137,5 +137,9 @@ describe('claim opportunities', () => {
       expect(sql).toContain(`revoke all on function public.${fn} from public, anon, authenticated`);
     }
     expect(sql).toContain('revoke all on table public.claim_sim_positions from public, anon, authenticated');
+    // Only a company re-staking its own dropped ground is a sell-back buyer, not an individual.
+    const fix = readFileSync('supabase/migrations/20261203030000_claim_sim_individual_restake.sql', 'utf8');
+    expect(fix).toContain("no.normalized_owner_name = s.own and public.lapse_watch_is_company(no.owner_name) then 'the same company'");
+    expect(fix).toContain('revoke all on function public.claim_sim_step(integer) from public, anon, authenticated');
   });
 });
