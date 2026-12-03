@@ -99,7 +99,7 @@ describe('lapse watch', () => {
 describe('sell-back opportunities', () => {
   const sb = (score, over = {}) => ({ score, company: 'TEUTON RESOURCES CORP.', reasons: ["touches 2 of the company's other claims", 'a lone claim running out, not a block drop'], ...over });
 
-  it('puts company drops rated 7+ at the top whatever their size, with what to do and when', async () => {
+  it('puts company drops rated 8+ at the top whatever their size, with what to do and when', async () => {
     const { sellbackSection, ratingText } = await import('../scripts/lapse-watch/run.mjs');
     // 150 ha and the company's only other claim: not a heads-up on its own, but a sell-back candidate.
     const g = groupExpiring([
@@ -133,7 +133,7 @@ describe('sell-back opportunities', () => {
   it('a lapsed sell-back candidate counts only while the ground is still open', async () => {
     const { sellbackSection } = await import('../scripts/lapse-watch/run.mjs');
     const lapsed = groupByCompany([
-      lapsedRow({ company: 'PENDRAGON EXPLORATION INC.', tenure_id: 'o1', area_ha: 30, likely_mistake: false, restaked_pct: null, restaked_by: null, sellback: sb(7.5) }),
+      lapsedRow({ company: 'PENDRAGON EXPLORATION INC.', tenure_id: 'o1', area_ha: 30, likely_mistake: false, restaked_pct: null, restaked_by: null, sellback: sb(8.5) }),
       lapsedRow({ company: 'COAST COPPER CORP.', tenure_id: 'o2', area_ha: 30, likely_mistake: false, restaked_pct: 100, sellback: sb(9) }),
     ]);
     const picks = sellbackSection(lapsed);
@@ -151,11 +151,11 @@ describe('sell-back opportunities', () => {
       pos({ tenure_number: '4', sellback: { score: 9 } }),
     ], { today: '2026-12-03' });
     expect(m.subject).toBe('Sell-back sim: 1 of 4 paper stakes won, 1 still open');
-    expect(m.text).toContain('each of the 1 sell-back would need to fetch about $1,350 in cash or shares');
+    expect(m.text).toContain('each of the 1 sell-back would need to fetch about $875 in cash or shares');
     expect(m.text).toContain('Still open (nobody has re-staked it; staking it now is still possible):\n  - 9.0/10 TEUTON RESOURCES CORP.: Tenure 4');
     expect(m.text).toContain('(3 days after it ran out)');
     expect(m.text).toContain('Another company staked it later (a different buyer) (GRANBY GOLD INC.)');
-    expect(m.text).not.toMatch(/\(an individual\)|78%/);
+    expect(m.text).not.toMatch(/\(an individual\)|78%|25%/);
     expect(m.text).toContain(SELLBACK_BACKTEST);
     expect(renderSimSummary([]).text).toContain('No sell-back yet');
     expect(simSummaryDue(null)).toBe(true);
@@ -175,6 +175,22 @@ describe('sell-back opportunities', () => {
     expect(sql).toMatch(/when r\.back_days >= 2 then 'origin wanted it back'/);
     expect(sql).toMatch(/\(sb->>'score'\)::numeric >= 7/);
     for (const fn of ['sellback_rating(uuid, timestamptz)', 'sellback_ratings(uuid[])', 'claim_sim_step(integer)']) {
+      expect(sql).toContain(`revoke all on function public.${fn} from public, anon, authenticated`);
+    }
+  });
+
+  it('the rebuilt rating looks for mistakes and dates the come-back by issue date, not by when the sync saw it', async () => {
+    const { SELLBACK_MIN } = await import('../scripts/lapse-watch/run.mjs');
+    expect(SELLBACK_MIN).toBe(8);
+    const sql = readFileSync('supabase/migrations/20261203060000_sellback_mistake_rating.sql', 'utf8');
+    expect(sql).toContain('case when age_days is not null and age_days < 400 then 4 else 0 end as p_first_year');
+    expect(sql).toContain('case when active_claims >= 50 then 2.5 when active_claims >= 20 then 1.5 else 0 end as p_busy');
+    expect(sql).toContain("public.sellback_in_budget(score, cost, verdict)");
+    expect(sql).toContain("(sb->>'score')::numeric >= 8 and (sb->>'in_budget')::boolean");
+    expect(sql).toContain('nt.issue_date::date as taken_on');
+    expect(sql).toMatch(/when r\.back_days >= 2 then 'origin wanted it back'/);
+    expect(sql).not.toMatch(/n\.first_observed_at\)::date - s\.good_to_date/);
+    for (const fn of ['sellback_rating(uuid, timestamptz)', 'claim_sim_step(integer)']) {
       expect(sql).toContain(`revoke all on function public.${fn} from public, anon, authenticated`);
     }
   });
