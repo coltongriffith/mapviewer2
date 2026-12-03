@@ -5,6 +5,7 @@ import {
   addTenures, removeTenure, updateMembership, lastSync, activeSystemNotice,
   portfolioChangeFeed, fetchTenureGeometry, searchTenures,
 } from '../../utils/tenureMonitor';
+import DeadlineTimeline from './DeadlineTimeline';
 import { remainingTenureSlots, canMonitorMoreTenures, canCreatePortfolio } from '../../utils/entitlements';
 import { buildScheduleCsv } from '../../utils/tenureCsv';
 import { daysRemaining, urgencyBand } from '../../utils/tenureDates';
@@ -514,6 +515,12 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
               onFilter={setFilter}
             />
             <LastSyncLine sync={sync} />
+            <DeadlineTimeline
+              rows={rows}
+              now={now}
+              selectedTenureId={selected?.tenure.id}
+              onSelect={(row) => setSelected(row)}
+            />
 
             {active.alerts_paused && (
               <p className="tm-warning" role="status">

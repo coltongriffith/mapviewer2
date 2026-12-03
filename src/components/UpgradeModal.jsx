@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { PRICING, PRO_FEATURES, FREE_PROJECT_LIMIT, yearlyMonthlyEquivalent } from '../utils/pricing';
-import { FREE_MAX_EXPORT_PIXELS, PRO_MAX_EXPORT_PIXELS } from '../utils/entitlements';
+import { FREE_MAX_EXPORT_PIXELS, PRO_MAX_EXPORT_PIXELS, ENTITLEMENTS, TIERS } from '../utils/entitlements';
 import { startCheckout } from '../utils/billing';
 import { trackEvent } from '../utils/track';
 
@@ -23,6 +23,21 @@ const REASON_COPY = {
   tenure_alerts: 'Pro adds a final 7-day reminder and a second alert recipient.',
   general: 'Unlock the full toolkit for investor-ready maps.',
 };
+
+// What Pro adds to the Tenure Monitor, from the same plan matrix the server
+// mirrors (tenure_plan_limits_for), so the pop-up can't promise more than the
+// database allows. Shown instead of the mapping list when the limit hit is a
+// Tenure Monitor one.
+const FREE_T = ENTITLEMENTS[TIERS.FREE];
+const PRO_T = ENTITLEMENTS[TIERS.PRO];
+const extraOffsets = PRO_T.alert_offsets_days.filter((d) => !FREE_T.alert_offsets_days.includes(d));
+export const TENURE_PRO_FEATURES = [
+  `Monitor up to ${PRO_T.max_monitored_tenures} B.C. claims (free: ${FREE_T.max_monitored_tenures})`,
+  'Separate groups for each property, each with its own reminders (free: one group)',
+  `Reminders at ${PRO_T.alert_offsets_days.join(', ')} days before each good-to date, adding the ${extraOffsets.join(', ')}-day reminder`,
+  `Send reminders to ${PRO_T.max_alert_recipients} people, e.g. you and your geologist or agent (free: ${FREE_T.max_alert_recipients})`,
+  'Plus everything in Pro mapping: clean high-resolution exports, unlimited projects and brand kits',
+];
 
 export default function UpgradeModal({ reason = 'general', onClose, onNeedSignIn }) {
   const { user } = useAuth();
@@ -58,7 +73,7 @@ export default function UpgradeModal({ reason = 'general', onClose, onNeedSignIn
         <p className="export-hd-desc">{REASON_COPY[reason] || REASON_COPY.general}</p>
 
         <ul className="upgrade-feature-list">
-          {PRO_FEATURES.map((f) => <li key={f}>✓ {f}</li>)}
+          {(String(reason).startsWith('tenure') ? TENURE_PRO_FEATURES : PRO_FEATURES).map((f) => <li key={f}>✓ {f}</li>)}
         </ul>
 
         <div className="upgrade-interval-row" role="radiogroup" aria-label="Billing interval">

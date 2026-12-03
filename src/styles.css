@@ -2903,6 +2903,40 @@ button.claim-notices-chip[aria-expanded="true"] { border-color: var(--ui-border-
 .tm-attribution { font-size: 11px; color: var(--ui-text-muted); margin: 6px 0 0; }
 .tm-unpublished { color: var(--ui-text-muted); font-style: italic; font-size: .95em; }
 .tm-muted { color: var(--ui-text-muted); }
+.tm-map-wrap { position: relative; }
+.tm-deadlines { margin: 14px 0 16px; padding: 14px 16px 10px; background: #fff; border: 1px solid var(--ui-border, #d8dde3); border-radius: 10px; }
+.tm-deadlines-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 6px; }
+.tm-deadlines-head h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-text-muted); }
+.tm-deadlines-next { margin: 0; font-size: 14px; color: var(--ui-text, #142126); }
+.tm-deadlines-overdue-note { color: #a3342f; font-weight: 600; }
+.tm-deadlines-body { display: flex; align-items: flex-end; gap: 12px; }
+.tm-deadlines-track { position: relative; flex: 1; min-width: 0; }
+.tm-deadlines-axis { position: absolute; left: 0; right: 0; bottom: 20px; height: 2px; background: #c9d1d6; }
+.tm-dl-tick { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 11px; color: var(--ui-text-muted); white-space: nowrap; }
+.tm-dl-tick::before { content: ''; position: absolute; left: 50%; bottom: 16px; width: 1px; height: 8px; background: #c9d1d6; }
+.tm-dl-today { position: absolute; bottom: 0; font-size: 11px; font-weight: 700; color: #142126; }
+.tm-dl-today::before { content: ''; position: absolute; left: 0; bottom: 14px; width: 2px; height: 14px; background: #142126; }
+.tm-dl-marker { position: absolute; transform: translateX(-7px); display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; font-size: 12px; color: #142126; white-space: nowrap; }
+.tm-dl-icon { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: var(--tl-colour); color: #fff; font-size: 8px; box-shadow: 0 0 0 2px #fff; }
+.tm-dl-name { padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,.92); }
+.tm-dl-marker:hover .tm-dl-name, .tm-dl-marker.is-selected .tm-dl-name { background: #142126; color: #fff; }
+.tm-deadlines-past, .tm-deadlines-later { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 10px 0 0; border-right: 1px dashed #c9d1d6; font-size: 11px; color: #a3342f; font-weight: 600; }
+.tm-deadlines-later { padding: 0 0 0 10px; border-right: 0; border-left: 1px dashed #c9d1d6; color: var(--ui-text-muted); }
+.tm-deadlines-later strong { font-size: 18px; color: #287454; }
+.tm-dl-dot { width: 14px; height: 14px; border-radius: 3px; border: 0; padding: 0; cursor: pointer; }
+.tm-dl-dot.is-selected { outline: 2px solid #142126; outline-offset: 1px; }
+@media (max-width: 720px) {
+  .tm-dl-name { display: none; }
+  .tm-dl-tick.is-minor, .tm-dl-tick.is-near-start { display: none; }
+  .tm-deadlines { padding: 12px; }
+}
+.tm-basemap-switch { position: absolute; top: 10px; right: 10px; z-index: 500; display: flex; background: #fff; border: 1px solid var(--ui-border, #d8dde3); border-radius: 6px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.tm-basemap-switch button { border: 0; background: none; padding: 6px 10px; font-size: 12px; cursor: pointer; color: var(--ui-text, #142126); }
+.tm-basemap-switch button.is-active { background: #142126; color: #fff; }
+.tm-map .tm-claim-label { display: none; background: none; border: 0; box-shadow: none; padding: 0; font-size: 11px; font-weight: 600; color: #142126; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; white-space: nowrap; }
+.tm-map .tm-claim-label::before { display: none; }
+.tm-map.tm-map--labels .tm-claim-label { display: block; }
+.tm-map.tm-map--dark .tm-claim-label { color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .tm-slots { display: inline-flex; align-items: center; gap: 8px; color: var(--ui-text-muted); font-size: 13px; }
 .tm-slots-bar { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: var(--ui-border, #d8dde3); overflow: hidden; }
 .tm-slots-bar > span { display: block; height: 100%; background: var(--ui-action); }
@@ -3213,7 +3247,7 @@ button.claim-notices-chip[aria-expanded="true"] { border-color: var(--ui-border-
 }
 
 @media (max-width: 1024px) {
-  .tm-content { flex-direction: column; }
+  .tm-content { flex-direction: column; align-items: stretch; }
   .tm-panel { width: 100%; position: static; max-height: none; }
 }
 @media (max-width: 720px) {

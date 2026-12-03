@@ -838,6 +838,8 @@ export default function App({ initialAction = null }) {
   const [pendingDistanceP1, setPendingDistanceP1] = useState(null);
   const [selectedDistanceLineId, setSelectedDistanceLineId] = useState(null);
   const [annotationTool, setAnnotationTool] = useState(null);
+  // Billing outcome for the Tenure Monitor screen, which does not show the editor's status line.
+  const [billingNotice, setBillingNotice] = useState(null);
   const [uploadStatus, setUploadStatus] = useState({ type: 'info', message: 'Drop a shapefile, GeoJSON, KML, CSV or a georeferenced image here to put your data on the map.' });
   const [exporting, setExporting] = useState(false);
   // The API can retry within the same tick that a prior export settles.
@@ -3553,13 +3555,14 @@ export default function App({ initialAction = null }) {
         sessionStorage.removeItem('em_checkout_origin');
       } catch { /* noop */ }
       setScreen(checkoutOrigin);
+      const report = (status) => { setUploadStatus(status); if (checkoutOrigin === 'tenure') setBillingNotice(status); };
       let cancelled = false;
       const timers = [];
       (async () => {
         // No session id (older link, or hand-typed) → never claim Pro; just
         // re-read the authoritative plan.
         if (!sessionId) { refreshPlan(); return; }
-        setUploadStatus({ type: 'info', message: 'Confirming your upgrade…' });
+        report({ type: 'info', message: 'Confirming your upgrade…' });
         try {
           let result = await verifyCheckoutSession(sessionId);
           // The webhook can lag the redirect by a few seconds — poll briefly
@@ -3578,7 +3581,7 @@ export default function App({ initialAction = null }) {
             // param is user-typeable/reloadable and would inflate/corrupt
             // the Ads account's conversion data.
             trackVerifiedPurchase(result);
-            setUploadStatus({ type: 'success', message: checkoutOrigin === 'tenure'
+            report({ type: 'success', message: checkoutOrigin === 'tenure'
               ? 'Welcome to Pro! You can now monitor up to 50 claims, with a final 7-day reminder and a second recipient.'
               : 'Welcome to Pro! Clean exports, HD formats, and unlimited projects are unlocked.' });
             // Resume the export that triggered the paywall, once entitlements
@@ -3591,14 +3594,14 @@ export default function App({ initialAction = null }) {
             } catch { /* noop */ }
           } else if (result.status === 'processing') {
             trackEvent('upgrade_processing', {}, user?.id);
-            setUploadStatus({ type: 'info', message: 'Payment received — we’re still activating your account. This usually takes a few seconds; reload if it doesn’t appear shortly.' });
+            report({ type: 'info', message: 'Payment received — we’re still activating your account. This usually takes a few seconds; reload if it doesn’t appear shortly.' });
           } else {
-            setUploadStatus({ type: 'info', message: 'That checkout wasn’t completed, so no charge was made.' });
+            report({ type: 'info', message: 'That checkout wasn’t completed, so no charge was made.' });
           }
         } catch {
           if (!cancelled) {
             refreshPlan();
-            setUploadStatus({ type: 'info', message: 'We couldn’t confirm the upgrade automatically. Reload in a moment, or check Account → Plan & Billing.' });
+            report({ type: 'info', message: 'We couldn’t confirm the upgrade automatically. Reload in a moment, or check Account → Plan & Billing.' });
           }
         }
       })();
@@ -5629,7 +5632,7 @@ export default function App({ initialAction = null }) {
           onOpenTenuresInEditor={handleOpenTenuresInEditor}
           onUpgrade={(reason) => setUpgradeReason(reason || 'general')}
           onSignIn={() => setShowAuthFromGate(true)}
-          statusNotice={uploadStatus}
+          statusNotice={billingNotice}
         />
         {/* This screen returns before the editor's overlay block, so the
             modals it can raise have to be rendered here too. Without the
