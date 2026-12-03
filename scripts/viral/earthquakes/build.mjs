@@ -221,16 +221,21 @@ const TABLE_CSS = `.note{font-size:14px;font-weight:600;color:var(--muted);margi
 .tbl th,.tbl td{padding:9px 12px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
 .tbl thead th{font-size:13px;color:var(--muted);background:#F6F8FB}
 .tbl tbody th{font-weight:700}
-.tbl .r{text-align:right;font-variant-numeric:tabular-nums}`;
+.tbl .r{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .nw{white-space:nowrap}
+@media(max-width:560px){.tbl{min-width:0;font-size:14px}.tbl th,.tbl td{padding:8px}.tbl .dep{display:none}}`;
 
 function tableHtml(st) {
-  const rows = st.largest.map((i, n) => `<tr><td>${n + 1}</td><td>${i.time.slice(0, 10)}</td><th scope="row">${esc(i.place.replace(/\?/g, ''))}</th><td class="r"><b>${i.v.toFixed(1)}</b></td><td class="r">${i.depth == null ? '–' : `${fmt(Math.round(i.depth))} km`}</td><td>${i.usgs ? `<a href="${esc(i.usgs)}" rel="noopener">USGS</a>` : ''}</td></tr>`).join('\n      ');
+  const rows = st.largest.map((i, n) => {
+    const place = esc(i.place.replace(/\?/g, ''));
+    return `<tr><td>${n + 1}</td><td class="r"><b>${i.v.toFixed(1)}</b></td><th scope="row">${i.usgs ? `<a href="${esc(i.usgs)}" rel="noopener">${place}</a>` : place}</th><td class="nw">${i.time.slice(0, 10)}</td><td class="r dep">${i.depth == null ? '–' : `${fmt(Math.round(i.depth))} km`}</td></tr>`;
+  }).join('\n      ');
   return `<section id="largest"><div class="wrap">
   <h2>Largest earthquakes since 1900</h2>
   <div class="tbl-wrap" tabindex="0" role="region" aria-label="Largest earthquakes table">
     <table class="tbl">
       <caption>Top ${st.largest.length} by magnitude.</caption>
-      <thead><tr><th>#</th><th>Date</th><th>Place</th><th class="r">Magnitude</th><th class="r">Depth</th><th>Event</th></tr></thead>
+      <thead><tr><th>#</th><th class="r">Mag.</th><th>Place (USGS)</th><th>Date</th><th class="r dep">Depth</th></tr></thead>
       <tbody>
       ${rows}
       </tbody>

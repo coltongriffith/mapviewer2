@@ -125,7 +125,7 @@ describe('/earthquakes/ data notes and table', () => {
       expect(r).toContain(`<b>${st.largest[i].v.toFixed(1)}</b>`);
       expect(r).toContain(`href="${st.largest[i].usgs}"`);
     }
-    expect(html).toContain('<th class="r">Depth</th>');
+    expect(html).toContain('<th class="r dep">Depth</th>');
   });
 
   it('keeps the jump-link ids', () => {
