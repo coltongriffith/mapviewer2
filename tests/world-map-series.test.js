@@ -138,6 +138,50 @@ describe('/copper-deposits/', () => {
   });
 });
 
+describe('/copper-deposits/ layout', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'public', 'copper-deposits', 'index.html'), 'utf8');
+  const items = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'copper-deposits', 'copper.json'), 'utf8')).items;
+
+  it('marks the records without a size estimate', () => {
+    expect(items.filter((i) => i.cu != null)).toHaveLength(993);
+    expect(items.filter((i) => i.cu == null)).toHaveLength(3179 - 993);
+    expect(html).toContain('Size not reported');
+    expect(html).toContain('with published estimates');
+  });
+
+  it('puts the tour above the image and the jump row below it, keeping the jump-link ids', () => {
+    const at = (s) => html.indexOf(s);
+    expect(at('Tour the largest mapped deposits')).toBeLessThan(at('<figure class="map">'));
+    expect(at('<figure class="map">')).toBeLessThan(at('class="map-key"'));
+    expect(at('class="map-key"')).toBeLessThan(at('View full-size map'));
+    expect(at('View full-size map')).toBeLessThan(at('class="jump"'));
+    for (const id of ['explore', 'download', 'quiz', 'related', 'largest']) expect(html).toContain(`id="${id}"`);
+  });
+
+  it('has a crawlable table of the largest deposits with grade, tonnage and contained copper', () => {
+    const rows = html.match(/<tbody>[\s\S]*?<\/tbody>/)[0].match(/<tr>/g);
+    expect(rows).toHaveLength(25);
+    expect(html).toContain('Contained Cu, Mt');
+    expect(html).toContain('Los Bronces-Rio Blanco');
+  });
+
+  it('has presets, tour controls, copy buttons and a BC claims link to a page that exists', () => {
+    for (const id of ['chile', 'copperbelt', 'bc']) expect(html).toContain(`data-preset="${id}"`);
+    for (const a of ['data-tour-prev', 'data-tour-pause', 'data-tour-next', 'data-reset', 'data-copy-view', 'Copy map link', 'Copy attribution']) expect(html).toContain(a);
+    expect(html).toContain('href="/bc-mineral-claims-map/"');
+    expect(fs.existsSync(path.join(ROOT, 'public', 'bc-mineral-claims-map', 'index.html'))).toBe(true);
+  });
+
+  it('sends the explorer events the tracking endpoint allows', () => {
+    const track = fs.readFileSync(path.join(ROOT, 'api', 'track.js'), 'utf8');
+    const js = fs.readFileSync(path.join(ROOT, 'public', 'copper-deposits', 'explorer.js'), 'utf8');
+    for (const e of ['explorer_open', 'first_map_interaction', 'map_download', 'related_map_click', 'bc_claims_cta_click']) {
+      expect(track).toContain(`'${e}'`);
+      expect(js).toContain(e);
+    }
+  });
+});
+
 describe('series list', () => {
   it('links only pages that exist', () => {
     for (const s of SERIES.filter((x) => x.live)) expect(fs.existsSync(path.join(ROOT, 'public', s.slug, 'index.html')), s.slug).toBe(true);

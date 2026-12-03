@@ -105,6 +105,12 @@ const EVENT_ALLOWLIST = new Set([
   'three_d_version_published',
   // /3d landing for first-time visitors (props.action = viewed|cta|chapter|drag).
   'three_d_landing',
+  // /copper-deposits/ (public/copper-deposits/explorer.js; props.page names the page).
+  'explorer_open',
+  'first_map_interaction',
+  'map_download',
+  'related_map_click',
+  'bc_claims_cta_click',
 ]);
 
 const MAX_BODY_BYTES = 8 * 1024;

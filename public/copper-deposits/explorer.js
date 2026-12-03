@@ -1,27 +1,87 @@
-// Generic interactive world map for the series pages (copied next to each page by
-// scripts/viral/lib.mjs#copyMapAssets). The page supplies a JSON config
-// (#wm-config): data file, drill-down levels, colour classes, an optional numeric
-// filter. Points draw as canvas circles, so tens of thousands stay fast. Loads
-// Leaflet, the basemap and the data only when the map nears the viewport.
+// /copper-deposits/ explorer. Copper-specific (the shared one is scripts/viral/explorer.js);
+// build.mjs copies this file to public/copper-deposits/explorer.js.
+// Leaflet, the basemap and the data load only when the explorer nears the viewport,
+// is linked to, or a shared view is opened.
 
 const root = document.getElementById('wm-explore');
 const cfg = JSON.parse(document.getElementById('wm-config').textContent);
 const mapEl = root.querySelector('.ex-map');
-const crumb = root.querySelector('.crumb');
-const title = root.querySelector('.ex-title');
-const sum = root.querySelector('.sum');
-const list = root.querySelector('.ex-list');
-const selects = [...root.querySelectorAll('select[data-level]')];
-const filterSel = root.querySelector('select[data-filter]');
-const WORLD = cfg.world || [[-50, -165], [75, 175]];
+const body = root.querySelector('.ex-body');
+const $ = (s) => root.querySelector(s);
+const WORLD = cfg.world;
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const color = Object.fromEntries(cfg.classes.map((c) => [c.k, c.color]));
 const label = Object.fromEntries(cfg.classes.map((c) => [c.k, c.label]));
+const NR_COLOR = '#6B7A90';
+const fmtN = (n) => Number(n).toLocaleString('en');
+const fmtCu = (cu) => `${cu >= 10 ? fmtN(Math.round(cu)) : cu >= 1 ? cu.toFixed(1) : cu.toFixed(2)} Mt Cu`;
+
+// ---------- analytics: the site's own /api/track and gtag, no new scripts ----------
+function sid() {
+  try {
+    let id = sessionStorage.getItem('em_live_sid');
+    if (!id) { id = `${Date.now()}-${Math.random().toString(36).slice(2)}`; sessionStorage.setItem('em_live_sid', id); }
+    return id;
+  } catch { return null; }
+}
+function track(event, props) {
+  const p = { page: cfg.page, ...props };
+  try { if (typeof window.gtag === 'function') window.gtag('event', event, p); } catch { /* optional */ }
+  const s = sid();
+  if (!s) return;
+  fetch('/api/track', {
+    method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind: 'event', session_id: s, event, props: p, automated: navigator.webdriver === true || undefined }),
+  }).catch(() => { /* never block the page */ });
+}
+let interacted = false;
+const touched = (how) => { if (interacted) return; interacted = true; track('first_map_interaction', { how }); };
+
+// ---------- copy buttons (downloads, "Copy this view") ----------
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* fall back */ }
+  const t = document.createElement('textarea');
+  t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { /* ignore */ }
+  t.remove();
+  return ok;
+}
+function flash(btn, text) {
+  const was = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  btn.textContent = text;
+  clearTimeout(btn._t);
+  btn._t = setTimeout(() => { btn.textContent = was; }, 1600);
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (!(t instanceof Element)) return;
+  const copy = t.closest('[data-copy]');
+  if (copy) { copyText(copy.dataset.copy).then((ok) => flash(copy, ok ? 'Copied' : 'Copy failed')); return; }
+  const dl = t.closest('a[download]');
+  if (dl) {
+    const href = dl.getAttribute('href') || '';
+    const ext = href.split('.').pop().toLowerCase();
+    track('map_download', { format: ext, file: href });
+    return;
+  }
+  const rel = t.closest('.series a');
+  if (rel) { track('related_map_click', { to: rel.getAttribute('href') }); return; }
+  if (t.closest('[data-bc-cta]')) track('bc_claims_cta_click', { preset: 'bc' });
+});
+
+// ---------- lazy start ----------
+let tourRun = null;
+let pendingTour = false;
+document.querySelectorAll('[data-tour]').forEach((b) => b.addEventListener('click', () => {
+  go('tour');
+  if (tourRun) setTimeout(() => tourRun(), 500); else pendingTour = true;
+}));
 
 const loadScript = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
 const loadCss = (href) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); };
-
-// Rings crossing the antimeridian (Russia, Fiji) jump +180 -> -180; keep longitudes continuous.
 function unwrap(ring) {
   let shift = 0;
   return ring.map(([x, y], i) => {
@@ -31,7 +91,7 @@ function unwrap(ring) {
 }
 function toGeo(topo) {
   const g = window.topojson.feature(topo, topo.objects.countries);
-  if (!cfg.antarctica) g.features = g.features.filter((f) => f.properties?.name !== 'Antarctica');
+  g.features = g.features.filter((f) => f.properties?.name !== 'Antarctica');
   for (const f of g.features) {
     const gm = f.geometry; if (!gm) continue;
     if (gm.type === 'Polygon') gm.coordinates = gm.coordinates.map(unwrap);
@@ -46,24 +106,17 @@ async function start() {
     loadScript('leaflet.js'), loadScript('topojson-client.min.js'),
     fetch(cfg.data).then((r) => r.json()), fetch('countries-110m.json').then((r) => r.json()),
   ]);
-  // Live items (e.g. volcanoes erupting now) come from an API; the page may have started the
-  // request already (window.wmLive). Without it the map simply shows no live markers.
-  const live = cfg.liveUrl ? await (window.wmLive || fetch(cfg.liveUrl).then((r) => (r.ok ? r.json() : null))).catch(() => null) : null;
-  liveIds = live && !live.stale && live.volcanoes?.length && (!live.fetched || Date.now() - Date.parse(live.fetched) < 45 * 864e5)
-    ? new Set(live.volcanoes.map((v) => v.id)) : null;
-  const extra = cfg.overlay ? await fetch(cfg.overlay.file).then((r) => r.json()).catch(() => null) : null;
-  build(data.items, topo, extra);
+  build(data.items, topo);
 }
 
-function build(items, topo, overlay) {
+function build(items, topo) {
   const L = window.L;
   mapEl.innerHTML = '';
   const map = L.map(mapEl, { zoomSnap: 0.25, minZoom: 1, maxZoom: 10, preferCanvas: true, maxBounds: [[-85, -220], [86, 220]], maxBoundsViscosity: 0.8 });
   map.attributionControl.setPrefix(false);
-  map.attributionControl.addAttribution(cfg.credit || 'Borders: Natural Earth');
+  map.attributionControl.addAttribution(cfg.credit);
   const landStyle = { color: '#C3D1DC', weight: 0.8, fillColor: '#FFFFFF', fillOpacity: 1 };
   let land = L.geoJSON(toGeo(topo), { style: landStyle, interactive: false }).addTo(map);
-  if (overlay) L.geoJSON(overlay, { style: cfg.overlay.style, interactive: false }).addTo(map);
   let detailed = false;
   async function detail() {
     if (detailed) return; detailed = true;
@@ -75,195 +128,225 @@ function build(items, topo, overlay) {
   }
 
   const renderer = L.canvas({ padding: 0.3 });
-  const shown = Object.fromEntries(cfg.classes.map((c) => [c.k, true]));
-  const state = { path: [], filter: 0 };
-  const levels = cfg.levels;
-  const rad = (it) => (cfg.radius?.key ? Math.max(cfg.radius.min, (it[cfg.radius.key] - cfg.radius.from) * cfg.radius.per + cfg.radius.min) : (cfg.radius?.min || 5));
+  const sized = (it) => it.cu != null;
+  const rad = (it) => Math.max(cfg.radius.min, it[cfg.radius.key] * cfg.radius.per + cfg.radius.min);
 
   function popupHtml(it) {
     let h = `<div style="--c:${color[it.k]}"><div class="pop-t">${esc(it.t || label[it.k])}</div><div class="pop-n">${esc(it.n)}</div>`;
-    if (it.s) h += `<span class="pop-s">${esc(it.s)}</span> `;
-    h += esc([it.l1, it.l0].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', '));
+    h += esc(it.l0);
     for (const d of it.d || []) h += `<div style="margin-top:4px">${esc(d)}</div>`;
-    if (it.u) h += `<div style="margin-top:6px"><a href="${esc((cfg.urlPrefix || '') + it.u)}" target="_blank" rel="noopener">${esc(cfg.sourceLabel || 'Source')}</a></div>`;
+    if (!sized(it)) h += '<div style="margin-top:4px">Size not reported</div>';
+    if (it.u) h += `<div style="margin-top:6px"><a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(cfg.sourceLabel)}</a></div>`;
     return `${h}</div>`;
   }
 
-  // Bigger and more important points draw last (on top).
-  const order = cfg.classes.map((c) => c.k);
-  const sorted = [...items].sort((a, b) => order.indexOf(b.k) - order.indexOf(a.k) || (a[cfg.radius?.key] || 0) - (b[cfg.radius?.key] || 0));
-  const liveIcon = cfg.live ? L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 14], popupAnchor: [0, -12], html: '<div class="wm-live"><b></b><i></i><i></i><i></i></div>' }) : null;
+  // Sized deposits draw on top, the biggest last; "size not reported" ones are hollow grey rings underneath.
+  const sorted = [...items].sort((a, b) => (sized(a) - sized(b)) || (a.v || 0) - (b.v || 0));
   const markers = sorted.map((it) => {
-    // "Live" items (e.g. volcanoes erupting now) get an animated DOM marker on top of the canvas dots.
-    const m = isLive(it)
-      ? L.marker([it.la, it.lo], { icon: liveIcon, title: `${it.n}: ${cfg.live.label}`, zIndexOffset: 1000, keyboard: false })
-      : L.circleMarker([it.la, it.lo], { renderer, radius: rad(it), color: '#fff', weight: 1, fillColor: color[it.k], fillOpacity: 0.9 });
+    const m = sized(it)
+      ? L.circleMarker([it.la, it.lo], { renderer, radius: rad(it), color: '#fff', weight: 1, fillColor: color[it.k], fillOpacity: 0.9 })
+      : L.circleMarker([it.la, it.lo], { renderer, radius: cfg.nrRadius, color: NR_COLOR, weight: 1.4, fill: false, opacity: 0.9 });
     m.bindPopup(() => popupHtml(it), { maxWidth: 300, autoPanPadding: [16, 16] });
     m.bindTooltip(it.n, { direction: 'top', offset: [0, -4] });
     return [it, m];
   });
+  const markerOf = new Map(markers);
 
-  const tl = cfg.timeline;
-  state.year = tl ? tl.to : null;
-  const passFilter = (it) => (!cfg.filter || it[cfg.filter.key] >= cfg.filter.options[state.filter].min) && (!tl || it[tl.key] <= state.year);
-  const inPath = (it) => state.path.every((v, i) => it[levels[i].key] === v);
-  const scoped = () => items.filter((it) => inPath(it) && passFilter(it));
+  // ---------- state ----------
+  const state = { country: '', min: 0, preset: '', shown: { por: true, sed: true, nr: true } };
+  const preset = () => cfg.presets.find((p) => p.id === state.preset);
+  const inPreset = (it, p) => (!p.countries || p.countries.includes(it.l0)) && (!p.k || p.k.includes(it.k))
+    && (!p.bbox || (it.la >= p.bbox[0] && it.la <= p.bbox[2] && it.lo >= p.bbox[1] && it.lo <= p.bbox[3]));
+  const visible = (it) => {
+    const p = preset();
+    return (!state.country || it.l0 === state.country) && (!p || inPreset(it, p))
+      && it.v >= cfg.filter.options[state.min].min && state.shown[it.k] && (sized(it) || state.shown.nr);
+  };
+  const isDefault = () => !state.country && !state.preset && !state.min && state.shown.por && state.shown.sed && state.shown.nr;
 
+  const countrySel = $('select[data-country]');
+  const filterSel = $('select[data-filter]');
+  const listEl = $('.ex-list');
+  const titleEl = $('.ex-title');
+  const sumEl = $('.sum');
+  const cta = $('.bc-cta');
+  const tourBar = $('.tour-bar');
+  const featured = items.filter((it) => it.rank).sort((a, b) => a.rank - b.rank);
+
+  countrySel.innerHTML = `<option value="">All countries</option>${[...new Set(items.map((i) => i.l0))].sort().map((v) => `<option>${esc(v)}</option>`).join('')}`;
+
+  let rows = [];
+  function renderList(res) {
+    const dflt = isDefault();
+    rows = dflt ? featured : [...res].sort((a, b) => (b.v || 0) - (a.v || 0)).slice(0, 200);
+    const p = preset();
+    titleEl.textContent = dflt ? 'Largest mapped deposits' : p ? p.label : state.country || 'Results';
+    sumEl.textContent = `${fmtN(res.length)} ${res.length === 1 ? 'result' : 'results'}`;
+    listEl.innerHTML = rows.map((it, i) => `<li><button type="button" data-i="${i}" style="--c:${color[it.k]}"><i${sized(it) ? '' : ' class="nr"'}></i><span>${esc(it.n)}<small>${esc([it.t || label[it.k], it.l0, sized(it) ? fmtCu(it.cu) : 'size not reported'].join(' · '))}</small></span></button></li>`).join('')
+      || '<li class="empty">No results</li>';
+  }
+  listEl.addEventListener('click', (e) => {
+    const i = e.target.closest('button')?.dataset.i; if (i == null) return;
+    touched('list');
+    const it = rows[+i];
+    setPane('map');
+    fly(it, Math.max(map.getZoom(), 5));
+  });
+  function fly(it, z) {
+    const m = markerOf.get(it);
+    if (!map.hasLayer(m)) m.addTo(map);
+    let done = false;
+    const open = () => { if (!done) { done = true; m.openPopup(); } };
+    map.once('moveend', open); setTimeout(open, 900);
+    map.setView([it.la, it.lo], z, { animate: true });
+  }
+
+  function syncControls() {
+    countrySel.value = state.country;
+    filterSel.value = String(state.min);
+    root.querySelectorAll('.tog').forEach((b) => b.setAttribute('aria-pressed', String(state.shown[b.dataset.k])));
+    root.querySelectorAll('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === state.preset)));
+    cta.hidden = !preset()?.cta;
+  }
   function refresh() {
+    const res = [];
     for (const [it, m] of markers) {
-      const on = shown[it.k] && passFilter(it) && (state.path.length < levels.length ? true : inPath(it));
-      if (on && !map.hasLayer(m)) m.addTo(map);
+      const on = visible(it);
+      if (on) res.push(it);
+      if (on && !map.hasLayer(m)) { m.addTo(map); if (!sized(it)) m.bringToBack(); }
       if (!on && map.hasLayer(m)) map.removeLayer(m);
     }
-    renderList(); renderCrumb();
+    renderList(res); syncControls();
+    return res;
   }
   function fit(arr, maxZoom) {
     if (!arr.length) return;
     if (arr.length === 1) { map.setView([arr[0].la, arr[0].lo], 6); return; }
     map.fitBounds(L.latLngBounds(arr.map((it) => [it.la, it.lo])).pad(0.15), { maxZoom, animate: true });
   }
-  function renderCrumb() {
-    const parts = [`<button type="button" data-go="-1">World</button>`];
-    state.path.forEach((v, i) => parts.push(i < state.path.length - 1 ? `<button type="button" data-go="${i}">${esc(v)}</button>` : esc(v)));
-    crumb.innerHTML = parts.join(' › ');
+  function apply(patch, how, { refit = true } = {}) {
+    stopTour();
+    Object.assign(state, patch);
+    if (state.country || state.preset) detail();
+    const res = refresh();
+    if (refit) { if (state.country || state.preset) fit(res, state.preset ? 7 : 5); else map.fitBounds(WORLD, { animate: true }); }
+    if (how) touched(how);
   }
-  crumb.addEventListener('click', (e) => {
-    const go = e.target.closest('button')?.dataset.go;
-    if (go != null) setLevel(+go + 1, '');
+
+  countrySel.addEventListener('change', () => apply({ country: countrySel.value, preset: '' }, 'country'));
+  filterSel.addEventListener('change', () => apply({ min: +filterSel.value }, 'filter', { refit: false }));
+  root.querySelectorAll('.tog').forEach((b) => b.addEventListener('click', () => {
+    state.shown[b.dataset.k] = !state.shown[b.dataset.k]; refresh(); touched('toggle');
+  }));
+  root.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
+    if (state.preset === b.dataset.preset) { reset(); return; }
+    apply({ preset: b.dataset.preset, country: '' }, 'preset');
+    setPane('map');
+  }));
+  const reset = () => apply({ country: '', min: 0, preset: '', shown: { por: true, sed: true, nr: true } }, 'reset');
+  $('[data-reset]').addEventListener('click', reset);
+
+  function viewUrl() {
+    const q = new URLSearchParams();
+    if (state.country) q.set('c', state.country);
+    if (state.preset) q.set('p', state.preset);
+    if (state.min) q.set('m', String(state.min));
+    const hide = Object.keys(state.shown).filter((k) => !state.shown[k]);
+    if (hide.length) q.set('hide', hide.join(','));
+    const c = map.getCenter();
+    q.set('v', `${c.lat.toFixed(2)},${c.lng.toFixed(2)},${map.getZoom()}`);
+    return `${location.origin}${location.pathname}?${q}#explore`;
+  }
+  const copyView = $('[data-copy-view]');
+  copyView.addEventListener('click', () => copyText(viewUrl()).then((ok) => flash(copyView, ok ? 'Copied' : 'Copy failed')));
+
+  // ---------- phone Map / List panes ----------
+  function setPane(p) {
+    body.dataset.pane = p;
+    root.querySelectorAll('[data-pane-btn]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.paneBtn === p)));
+    if (p === 'map') setTimeout(() => map.invalidateSize(), 50);
+  }
+  root.querySelectorAll('[data-pane-btn]').forEach((b) => b.addEventListener('click', () => setPane(b.dataset.paneBtn)));
+
+  // ---------- guided tour with Previous / Pause / Next ----------
+  const stops = featured;
+  const tour = { i: -1, paused: false, timer: null, token: 0 };
+  const prevBtn = $('[data-tour-prev]'), nextBtn = $('[data-tour-next]'), pauseBtn = $('[data-tour-pause]'), countEl = $('.tour-count');
+  function stopTour() {
+    tour.token += 1; clearTimeout(tour.timer); tour.i = -1;
+    tourBar.hidden = true;
+  }
+  function showStop(i) {
+    clearTimeout(tour.timer);
+    if (i >= stops.length) { endTour(); return; }
+    i = Math.max(0, i);
+    const token = ++tour.token;
+    tour.i = i;
+    tourBar.hidden = false;
+    countEl.textContent = `${i + 1} / ${stops.length}`;
+    prevBtn.disabled = i === 0;
+    const it = stops[i], m = markerOf.get(it);
+    if (!map.hasLayer(m)) m.addTo(map);
+    let done = false;
+    const arrive = () => {
+      if (done || token !== tour.token) return;
+      done = true; m.openPopup();
+      if (!tour.paused) tour.timer = setTimeout(() => showStop(i + 1), cfg.tour.ms);
+    };
+    map.once('moveend', arrive); setTimeout(arrive, 1900);
+    map.flyTo([it.la, it.lo], cfg.tour.zoom, { duration: 1.5 });
+  }
+  function endTour() {
+    stopTour(); map.closePopup(); map.flyToBounds(WORLD, { duration: 1.4 });
+  }
+  tourRun = () => {
+    if (!isDefault()) { Object.assign(state, { country: '', min: 0, preset: '', shown: { por: true, sed: true, nr: true } }); refresh(); }
+    tour.paused = false; pauseBtn.textContent = 'Pause';
+    setPane('map');
+    touched('tour');
+    showStop(0);
+  };
+  prevBtn.addEventListener('click', () => { touched('tour'); showStop(tour.i - 1); });
+  nextBtn.addEventListener('click', () => { touched('tour'); showStop(tour.i + 1); });
+  pauseBtn.addEventListener('click', () => {
+    tour.paused = !tour.paused;
+    pauseBtn.textContent = tour.paused ? 'Resume' : 'Pause';
+    clearTimeout(tour.timer);
+    if (!tour.paused && tour.i >= 0) tour.timer = setTimeout(() => showStop(tour.i + 1), 1200);
   });
 
-  function renderList() {
-    const all = scoped().filter((it) => shown[it.k]);
-    const counts = cfg.classes.map((c) => [c, all.filter((it) => it.k === c.k).length]).filter(([, n]) => n);
-    sum.textContent = `${all.length.toLocaleString('en')} ${all.length === 1 ? cfg.unit.one : cfg.unit.many}: ${counts.map(([c, n]) => `${n.toLocaleString('en')} ${c.short || c.label}`.toLowerCase()).join(' · ')}`;
-    const deep = state.path.length >= (cfg.listFrom ?? levels.length);
-    if (!deep) {
-      title.textContent = cfg.listPrompt;
-      list.innerHTML = '';
-      return;
-    }
-    title.textContent = `${state.path[state.path.length - 1] || 'World'}`;
-    const rows = [...all].sort(cfg.listSort === 'v' ? (a, b) => (b.v ?? 0) - (a.v ?? 0) : (a, b) => order.indexOf(a.k) - order.indexOf(b.k) || a.n.localeCompare(b.n)).slice(0, 400);
-    list.innerHTML = rows.map((it, i) => `<li><button type="button" data-i="${i}" style="--c:${color[it.k]}"><i></i><span>${esc(it.n)}<small>${esc(it.t || label[it.k])}${it.s ? ` · ${esc(it.s)}` : ''}</small></span></button></li>`).join('');
-    list.onclick = (e) => {
-      const i = e.target.closest('button')?.dataset.i; if (i == null) return;
-      const it = rows[+i]; const m = markers.find(([x]) => x === it)[1];
-      map.once('moveend', () => m.openPopup());
-      map.setView([it.la, it.lo], Math.max(map.getZoom(), 5), { animate: true });
-      if (window.matchMedia('(max-width: 899px)').matches) mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    };
-  }
+  // ---------- user input on the map itself ----------
+  ['pointerdown', 'wheel', 'keydown'].forEach((ev) => mapEl.addEventListener(ev, () => touched('map'), { passive: true, once: true }));
 
-  function fillLevel(i) {
-    const sel = selects[i]; if (!sel) return;
-    const pool = items.filter((it) => state.path.slice(0, i).every((v, j) => it[levels[j].key] === v));
-    const vals = [...new Set(pool.map((it) => it[levels[i].key]).filter(Boolean))].sort();
-    sel.innerHTML = `<option value="">${esc(levels[i].all)}</option>${vals.map((v) => `<option>${esc(v)}</option>`).join('')}`;
-    sel.disabled = i > state.path.length;
-  }
-  function setLevel(depth, value) {
-    state.path = state.path.slice(0, depth);
-    if (value) state.path.push(value);
-    selects.forEach((s, i) => { s.value = state.path[i] || ''; if (i > state.path.length) { s.innerHTML = `<option value="">${esc(levels[i].all)}</option>`; s.disabled = true; } });
-    fillLevel(state.path.length);
-    if (state.path.length) { detail(); fit(scoped(), state.path.length >= levels.length ? 8 : 5); } else map.fitBounds(WORLD, { animate: true });
-    refresh();
-  }
-  selects.forEach((s, i) => s.addEventListener('change', () => setLevel(i, s.value)));
-  filterSel?.addEventListener('change', () => { state.filter = +filterSel.value; refresh(); });
-  root.querySelectorAll('.tog').forEach((b) => b.addEventListener('click', () => {
-    shown[b.dataset.k] = !shown[b.dataset.k]; b.setAttribute('aria-pressed', String(shown[b.dataset.k])); refresh();
-  }));
-
-  // Timelapse: replay the items year by year, newest year's points flashing.
-  if (tl) {
-    const bar = document.createElement('div');
-    bar.className = 'tl';
-    bar.innerHTML = `<button type="button" class="tl-play" aria-label="Play">▶ Play ${tl.from} to ${tl.to}</button><input type="range" min="${tl.from}" max="${tl.to}" value="${tl.to}" aria-label="Year"><b class="tl-year">${tl.to}</b><span class="tl-count"></span>`;
-    root.querySelector('.toggles').after(bar);
-    const btn = bar.querySelector('.tl-play'), range = bar.querySelector('input'), yearEl = bar.querySelector('.tl-year'), countEl = bar.querySelector('.tl-count');
-    const flash = L.layerGroup().addTo(map);
-    let timer = null;
-    const setYear = (y, pulse) => {
-      state.year = y; range.value = y; yearEl.textContent = y;
-      refresh();
-      const n = items.filter((it) => shown[it.k] && passFilter(it)).length;
-      countEl.textContent = `${n.toLocaleString('en')} so far`;
-      flash.clearLayers();
-      if (pulse) for (const [it] of markers) if (it[tl.key] === y && shown[it.k] && passFilter(it)) {
-        L.circleMarker([it.la, it.lo], { renderer, radius: rad(it) + 6, color: color[it.k], weight: 2, fill: false, opacity: 0.9, interactive: false }).addTo(flash);
-      }
-    };
-    const stop = () => { clearInterval(timer); timer = null; btn.textContent = `▶ Play ${tl.from} to ${tl.to}`; };
-    btn.addEventListener('click', () => {
-      if (timer) { stop(); return; }
-      if (state.path.length) setLevel(0, '');
-      let y = state.year >= tl.to ? tl.from : state.year;
-      btn.textContent = '❚❚ Pause';
-      setYear(y, true);
-      timer = setInterval(() => { y += 1; if (y > tl.to) { stop(); flash.clearLayers(); return; } setYear(y, true); }, tl.ms || 140);
-    });
-    range.addEventListener('input', () => { stop(); setYear(+range.value, true); });
-  }
-
-  // "Take me to …" buttons: fly to a random live item and open it.
-  flyTo = (k) => {
-    const pool = markers.filter(([it]) => (k === 'live' ? isLive(it) : it.k === k) && shown[it.k]);
-    if (!pool.length) return;
-    const [it, m] = pool[Math.floor(Math.random() * pool.length)];
-    map.once('moveend', () => m.openPopup());
-    map.flyTo([it.la, it.lo], 6, { duration: 1.6 });
-  };
-  fillLevel(0);
+  // ---------- initial view (shared link or default) ----------
+  setPane('map');
   map.fitBounds(WORLD, { animate: false });
-  refresh();
-  if (pendingFly) { const k = pendingFly; pendingFly = null; setTimeout(() => flyTo(k), 700); }
-
-  // Guided tour: fly through items ranked 1..n (it.rank), opening each one.
-  tourRun = () => {
-    const stops = markers.filter(([it]) => it.rank).sort((a, b) => a[0].rank - b[0].rank);
-    if (!stops.length) return;
-    if (state.path.length) setLevel(0, '');
-    let i = 0;
-    const next = () => {
-      if (i >= stops.length) { map.closePopup(); map.flyToBounds(WORLD, { duration: 1.4 }); return; }
-      const [it, m] = stops[i++];
-      if (!map.hasLayer(m)) m.addTo(map);
-      map.once('moveend', () => { m.openPopup(); tourTimer = setTimeout(next, cfg.tour?.ms || 3800); });
-      map.flyTo([it.la, it.lo], cfg.tour?.zoom || 5, { duration: 1.5 });
-    };
-    clearTimeout(tourTimer);
-    next();
-  };
+  const q = new URLSearchParams(location.search);
+  const p0 = q.get('p');
+  const hide = (q.get('hide') || '').split(',');
+  Object.assign(state, {
+    country: q.get('c') && items.some((i) => i.l0 === q.get('c')) ? q.get('c') : '',
+    preset: cfg.presets.some((p) => p.id === p0) ? p0 : '',
+    min: Math.min(Math.max(+q.get('m') || 0, 0), cfg.filter.options.length - 1),
+    shown: { por: !hide.includes('por'), sed: !hide.includes('sed'), nr: !hide.includes('nr') },
+  });
+  if (state.country || state.preset) detail();
+  const res = refresh();
+  const v = (q.get('v') || '').split(',').map(Number);
+  if (v.length === 3 && v.every(Number.isFinite)) map.setView([v[0], v[1]], v[2], { animate: false });
+  else if (state.country || state.preset) fit(res, state.preset ? 7 : 5);
   if (pendingTour) { pendingTour = false; setTimeout(() => tourRun(), 700); }
-  built = true;
-  if (pendingPlay) { pendingPlay = false; setTimeout(() => root.querySelector('.tl-play')?.click(), 700); }
 }
-let built = false;
-let pendingPlay = false;
-let tourRun = null;
-let tourTimer = null;
-let pendingTour = false;
-document.querySelectorAll('[data-tour]').forEach((b) => b.addEventListener('click', () => {
-  if (tourRun) setTimeout(() => tourRun(), 600); else pendingTour = true;
-}));
-document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', () => {
-  if (built) setTimeout(() => root.querySelector('.tl-play')?.click(), 600); else pendingPlay = true;
-}));
-let flyTo = null;
-let liveIds = null;
-// An item is live if the live API lists it, or (without an API) if it is in cfg.live.k.
-const isLive = (it) => (liveIds ? liveIds.has(it.id) : Boolean(cfg.live?.k) && it.k === cfg.live.k);
-let pendingFly = null;
-document.querySelectorAll('[data-fly]').forEach((b) => b.addEventListener('click', () => {
-  const k = b.dataset.fly;
-  if (flyTo) setTimeout(() => flyTo(k), 600); else pendingFly = k;
-}));
 
 let started = false;
-const go = () => { if (started) return; started = true; start().catch((e) => { console.error(e); mapEl.innerHTML = '<div class="loading">The map could not load. Please refresh the page.</div>'; }); };
-if ('IntersectionObserver' in window) {
-  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '600px 0px' });
+function go(trigger) {
+  if (started) return; started = true;
+  start().then(() => track('explorer_open', { trigger })).catch((e) => { console.error(e); mapEl.innerHTML = '<div class="loading">The map could not load. Please refresh the page.</div>'; });
+}
+const shared = ['c', 'p', 'm', 'hide', 'v'].some((k) => new URLSearchParams(location.search).has(k));
+if (shared) go('shared_view');
+else if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); go('scroll'); } }, { rootMargin: '600px 0px' });
   io.observe(root);
-} else go();
-document.querySelector('a[href="#explore"]')?.addEventListener('click', go);
+} else go('scroll');
+document.querySelectorAll('a[href="#explore"]').forEach((a) => a.addEventListener('click', () => go('link')));
