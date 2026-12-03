@@ -418,6 +418,8 @@ ${body}
     <a href="/copper-deposits/">Copper deposits</a>
     <span class="site-footer-sep">·</span>
     <a href="/nuclear-fuel-cycle/">Nuclear fuel cycle</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/ring-of-fire/">Ring of Fire</a>
   </div>
   <div class="site-footer-links">
     <a href="/">Home</a>
