@@ -36,6 +36,10 @@ const money = (n) => `$${Number(n).toLocaleString('en', { minimumFractionDigits:
 // lapsed ground still open of at least OPEN_MIN_HA, or at least LOST_MIN_HA lapsed in all.
 export const WORTH = { EXPIRING_MIN_HA: 200, OPEN_MIN_HA: 50, LOST_MIN_HA: 200 };
 export const OPEN_MIN_HA = WORTH.OPEN_MIN_HA;
+// A sell-back candidate: a company drop rated this high on public.sellback_rating (20261203040000_sellback_rating.sql)
+// is sent whatever its size, at the top of the email.
+export const SELLBACK_MIN = 7;
+export const isSellback = (x) => Number(x?.sellback?.score) >= SELLBACK_MIN && (x.kind !== 'lapsed' || x.open !== false);
 export const LOST_MIN_HA = WORTH.LOST_MIN_HA;
 
 // BC Mineral Titles Online registration fees (gov.bc.ca, "Mineral and placer title fees"): mineral cell
@@ -75,7 +79,7 @@ const keyOf = (name) => String(name || '').toUpperCase().trim();
 // Lapsed claims: one entry per company worth a message, ground still open first.
 export function groupByCompany(rows, contacts = new Map()) {
   const by = new Map();
-  for (const r of rows.filter((x) => x.likely_mistake)) {
+  for (const r of rows.filter((x) => x.likely_mistake || Number(x.sellback?.score) >= SELLBACK_MIN)) {
     if (!by.has(r.company)) by.set(r.company, { company: r.company, contact: contacts.get(keyOf(r.company)) || null, active_claims: r.active_claims, active_ha: r.active_ha, own_claims_2km: 0, renewals_60d: r.renewals_60d, claims: [] });
     const c = by.get(r.company);
     c.own_claims_2km = Math.max(c.own_claims_2km, r.own_claims_2km || 0);
@@ -88,7 +92,7 @@ export function groupByCompany(rows, contacts = new Map()) {
     c.ha = c.claims.reduce((s, x) => s + Number(x.area_ha || 0), 0);
     c.openHa = c.claims.filter((x) => x.open).reduce((s, x) => s + Number(x.area_ha || 0), 0);
   }
-  return list.filter((c) => c.openHa >= WORTH.OPEN_MIN_HA || c.ha >= WORTH.LOST_MIN_HA)
+  return list.filter((c) => c.openHa >= WORTH.OPEN_MIN_HA || c.ha >= WORTH.LOST_MIN_HA || c.claims.some(isSellback))
     .sort((a, b) => Number(b.open) - Number(a.open) || b.ha - a.ha);
 }
 
@@ -96,7 +100,7 @@ export function groupByCompany(rows, contacts = new Map()) {
 export function groupExpiring(rows, contacts = new Map()) {
   const by = new Map();
   for (const r of rows) {
-    if ((r.active_claims || 0) < 2) continue; // its only claim: nothing suggests it means to keep going
+    if ((r.active_claims || 0) < 2 && !(Number(r.sellback?.score) >= SELLBACK_MIN)) continue; // its only claim: nothing suggests it means to keep going
     const kind = stageFor(r.days_left);
     const k = `${kind}|${r.company}`;
     if (!by.has(k)) by.set(k, { kind, company: r.company, contact: contacts.get(keyOf(r.company)) || null, active_claims: r.active_claims, active_ha: r.active_ha, renewals_60d: r.renewals_60d, claims: [] });
@@ -105,7 +109,7 @@ export function groupExpiring(rows, contacts = new Map()) {
   const order = { expiring_0: 0, expiring_3: 1, expiring_14: 2 };
   return [...by.values()]
     .map((g) => ({ ...g, ha: g.claims.reduce((s, x) => s + Number(x.area_ha || 0), 0) }))
-    .filter((g) => g.ha >= WORTH.EXPIRING_MIN_HA)
+    .filter((g) => g.ha >= WORTH.EXPIRING_MIN_HA || g.claims.some(isSellback))
     .sort((a, b) => order[a.kind] - order[b.kind] || b.ha - a.ha);
 }
 
@@ -122,22 +126,38 @@ function claimLine(x) {
   const cost = `to stake: about ${money(stakeCost(x.tenure_type, x.area_ha))}`;
   if (x.kind !== 'lapsed') {
     const when = x.days_left <= 0 ? 'runs out at the END OF TODAY' : `runs out in ${x.days_left} day${x.days_left === 1 ? '' : 's'}`;
-    return `${name}, ${fmt(x.area_ha)} ha ${typeWord(x)}, good to ${x.good_to_date}: ${when}, not yet renewed (${cost})${ratingText(x.rating)}`;
+    return `${name}, ${fmt(x.area_ha)} ha ${typeWord(x)}, good to ${x.good_to_date}: ${when}, not yet renewed (${cost})${ratingText(x.sellback)}`;
   }
   const status = x.open
     ? `STILL OPEN${x.restaked_pct ? ` (${x.restaked_pct}% re-staked)` : ''}`
     : `re-staked ${x.restaked_pct}% by ${x.restaked_by} on ${x.restaked_on}`;
-  return `${name}, ${fmt(x.area_ha)} ha ${typeWord(x)}, good to ${x.good_to_date}, gone ${x.gone_on}: ${status} (${cost})${ratingText(x.rating)}`;
+  return `${name}, ${fmt(x.area_ha)} ha ${typeWord(x)}, good to ${x.good_to_date}, gone ${x.gone_on}: ${status} (${cost})${ratingText(x.sellback)}`;
 }
 
-// The 0-10 stake rating from public.claim_rating (20261203020000_claim_opportunities.sql): should we stake it
-// ourselves if it lapses, and then sell it (to the company that dropped it or a neighbour) or explore it.
+// The 0-10 sell-back rating (public.sellback_rating): how likely the company dropped it by mistake and would buy it back.
 export function ratingText(r) {
-  if (!r || r.score == null) return '';
-  const play = r.play === 'sell'
-    ? `sell${r.top_buyers?.length ? ` (likely buyers: ${r.top_buyers.join(', ')})` : ''}`
-    : r.play === 'explore' ? `explore (${r.work_events} work filings on it)` : 'pass';
-  return `. Stake rating ${Number(r.score).toFixed(1)}/10: ${play}`;
+  if (!r || r.score == null || !r.company) return '';
+  return `. Sell-back rating ${Number(r.score).toFixed(1)}/10`;
+}
+
+// The top of the email: company drops worth staking ourselves to sell back, best first, with what to do and when.
+export function sellbackSection(groups) {
+  const items = groups.flatMap((g) => g.claims.filter(isSellback).map((x) => ({ ...x, company: g.company, contact: g.contact })))
+    .sort((a, b) => b.sellback.score - a.sellback.score);
+  const seen = new Set();
+  return items.filter((x) => !seen.has(x.tenure_id) && seen.add(x.tenure_id)).map((x) => {
+    const opens = new Date(Date.parse(`${x.good_to_date}T00:00:00Z`) + 864e5).toISOString().slice(0, 10);
+    const action = x.kind === 'lapsed'
+      ? 'GROUND STILL OPEN: stake it now'
+      : `if it is not renewed, the ground opens ${opens}: be ready to stake it first thing that day`;
+    const name = x.tenure_name ? `${x.tenure_name} (${x.tenure_number})` : `Tenure ${x.tenure_number}`;
+    return {
+      score: x.sellback.score,
+      head: `${Number(x.sellback.score).toFixed(1)}/10 ${x.company}: ${name}, ${fmt(x.area_ha)} ha, stake cost about ${money(stakeCost(x.tenure_type, x.area_ha))}`,
+      action,
+      why: (x.sellback.reasons || []).join('; '),
+    };
+  });
 }
 
 const SECTION = {
@@ -156,7 +176,8 @@ export function renderEmail({ expiring = [], lapsed = [] }, { site = 'https://ww
     expiring.length - today && `${expiring.length - today} expiring soon`,
     lapsed.length && `${lapsed.length} lapsed${open ? ` (${open} still open)` : ''}`,
   ].filter(Boolean);
-  const subject = `Lapse watch: ${parts.join(', ')}`;
+  const picks = sellbackSection(groups);
+  const subject = `${picks.length ? `Sell-back ${Number(picks[0].score).toFixed(1)}/10${picks.length > 1 ? ` (+${picks.length - 1} more)` : ''} | ` : ''}Lapse watch: ${parts.join(', ')}`;
   const contact = (g) => (g.contact ? [g.contact.ticker && `${g.contact.exchange || ''}:${g.contact.ticker}`.replace(/^:/, ''), g.contact.website].filter(Boolean).join(' · ') : '');
   const why = (g) => [
     `${fmt(g.active_claims)} active claims (${fmt(g.active_ha)} ha)`,
@@ -170,6 +191,10 @@ export function renderEmail({ expiring = [], lapsed = [] }, { site = 'https://ww
   const text = [
     `BC company claims worth a heads-up.${synced}`,
     '',
+    ...(picks.length ? [
+      '== SELL-BACK CANDIDATES: stake these ourselves to sell back ==',
+      ...picks.flatMap((x) => [x.head, `  ${x.action}`, `  Why: ${x.why}`, '']),
+    ] : []),
     ...sections.flatMap(([kind, gs]) => [
       `== ${SECTION[kind]} ==`,
       ...gs.flatMap((g) => [
@@ -184,6 +209,7 @@ export function renderEmail({ expiring = [], lapsed = [] }, { site = 'https://ww
   ].join('\n');
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0F2040;max-width:720px">
 <p>BC company claims worth a heads-up.${esc(synced)}</p>
+${picks.length ? `<div style="border:2px solid #C81E1E;border-radius:6px;padding:10px 14px;margin:14px 0"><h2 style="font-size:17px;margin:0 0 6px;color:#C81E1E">Sell-back candidates: stake these ourselves to sell back</h2>${picks.map((x) => `<div style="margin:10px 0"><b>${esc(x.head)}</b><div>${esc(x.action)}</div><div style="color:#5B6B85">Why: ${esc(x.why)}</div></div>`).join('')}</div>` : ''}
 ${sections.map(([kind, gs]) => `<h2 style="font-size:17px;margin:26px 0 6px;color:${kind === 'expiring_0' ? '#C81E1E' : '#0F2040'}">${esc(SECTION[kind])}</h2>
 ${gs.map((g) => `<h3 style="margin:16px 0 4px;font-size:15px">${esc(g.company)}${g.open ? ' <span style="background:#C81E1E;color:#fff;font-size:11px;padding:2px 6px;border-radius:4px;vertical-align:middle">STILL OPEN</span>' : ''}</h3>
 ${contact(g) ? `<div style="color:#5B6B85;margin-bottom:4px">${g.contact.website ? `<a href="${esc(g.contact.website)}">${esc(contact(g))}</a>` : esc(contact(g))}</div>` : ''}
@@ -194,19 +220,23 @@ ${contact(g) ? `<div style="color:#5B6B85;margin-bottom:4px">${g.contact.website
   return { subject, text, html };
 }
 
-// Weekly simulation summary: paper positions in claims rated 7+ that ran out (staked the day the ground
-// opened, at the BC fee), and what happened next, which shows whether staking dropped ground to sell would pay.
-// No sale prices are invented: it gives the cost and the price each strong-signal claim would need to fetch.
-export const STRONG_SIGNALS = ['origin wanted it back', 'company took it'];
-const SIGNAL_ORDER = ['origin wanted it back', 'company took it', 'origin staked nearby', 'rivals active nearby', 'individual took it', null];
+// Weekly simulation summary. The paper trade: every company drop rated 7+ on the sell-back rating is "staked" the
+// day its ground opens, at the BC fee. It pays if the company then comes back for the ground (it would have had to
+// buy it from us). No sale prices are invented: it gives the cost and what each sell-back would need to fetch.
+export const SELLBACK_WIN = 'origin wanted it back';
+const SIGNAL_ORDER = [SELLBACK_WIN, 'origin beat us', 'taken the day it opened', 'company took it', 'origin staked nearby', 'rivals active nearby', 'individual took it', null];
 const SIGNAL_LABEL = {
-  'origin wanted it back': 'The company that dropped it re-staked it (a sell-back buyer)',
-  'company took it': 'Another company staked it (a buyer)',
-  'origin staked nearby': 'The company that dropped it staked next door',
+  [SELLBACK_WIN]: 'WIN: the company came back for the ground after we would have staked it (a sell-back)',
+  'origin beat us': 'The company re-staked it on or before the day it opened (planned; we lose)',
+  'taken the day it opened': 'Someone else staked it the day it opened (we would have had to be first)',
+  'company took it': 'Another company staked it later (a different buyer)',
+  'origin staked nearby': 'The company staked next door (interested, not yet back)',
   'rivals active nearby': 'Other companies staked next door',
-  'individual took it': 'Only an individual re-staked it',
-  null: 'Nothing yet',
+  'individual took it': 'An individual staked it later',
+  null: 'Nothing yet: ground still open',
 };
+// Sep-Nov 2026 backtest of the rating (rated the day before each claim ran out).
+export const SELLBACK_BACKTEST = 'Backtest, Sep-Nov 2026: of 21 company drops rated 7+, the company came back for 5 after we would have staked (24%) and beat us to 1. Across all 180 company drops, 13 (7%).';
 
 // The companies among a position's re-stakers (not the dropping company, never an individual).
 const companiesIn = (by) => String(by || '').split('; ').filter((x) => x && x !== 'the same company' && x !== 'an individual').join(', ');
@@ -215,29 +245,30 @@ export function renderSimSummary(positions, { today = new Date().toISOString().s
   const n = positions.length;
   const cost = positions.reduce((s, p) => s + Number(p.stake_cost || 0), 0);
   const count = (sig) => positions.filter((p) => (p.buyer_signal ?? null) === sig).length;
-  const strong = positions.filter((p) => STRONG_SIGNALS.includes(p.buyer_signal)).length;
-  const raced = positions.filter((p) => p.restaked_on && p.restaked_on <= p.opened_on).length;
+  const wins = count(SELLBACK_WIN);
+  const open = positions.filter((p) => !p.restaked_by);
   const fmc = 500;
-  const breakEven = strong ? Math.ceil((cost + fmc) / strong) : null;
-  const subject = `Claim sim: ${n} paper position${n === 1 ? '' : 's'}, ${money(cost)} to stake, ${strong} with a buyer`;
+  const subject = `Sell-back sim: ${wins} of ${n} paper stake${n === 1 ? '' : 's'} won, ${open.length} still open`;
+  const name = (p) => (p.tenure_name ? `${p.tenure_name} (${p.tenure_number})` : `Tenure ${p.tenure_number}`);
+  const score = (p) => Number((p.sellback || p.rating)?.score || 0).toFixed(1);
+  const line = (p) => `  - ${score(p)}/10 ${p.prior_holder}: ${name(p)}, ${fmt(p.area_ha)} ha, opened ${p.opened_on}, cost ${money(p.stake_cost)}. ${SIGNAL_LABEL[p.buyer_signal ?? null]}${p.origin_back_days != null ? ` (${p.origin_back_days} days after it ran out)` : ''}${companiesIn(p.restaked_by) ? ` (${companiesIn(p.restaked_by)})` : ''}.`;
   const lines = [
-    `Claim sim, ${today}. Every BC claim rated 7/10 or more that ran out since August is "staked" on paper the day its ground opened, at the BC fee, then watched.`,
+    `Sell-back sim, ${today}. Each BC claim a company let run out, rated 7/10 or more for sell-back, is staked on paper the day its ground opens (at the BC fee) and watched for the company coming back for it.`,
     '',
-    `Positions: ${n}. Paper cost: ${money(cost)} in registration fees, plus ${money(fmc)} for a year's company Free Miner Certificate.`,
+    `Paper stakes: ${n}, costing ${money(cost)} in registration fees, plus ${money(fmc)} for a year's company Free Miner Certificate.`,
     ...SIGNAL_ORDER.map((sig) => `  ${SIGNAL_LABEL[sig]}: ${count(sig)}`),
-    `Taken the day the ground opened (we would have had to stake first, right after midnight): ${raced} of ${n}.`,
-    breakEven
-      ? `To break even, each of the ${strong} claims with a company buyer would need to sell for about ${money(breakEven)} (the cost of all ${n} positions spread over them), before yearly upkeep ($5-20/ha in work, or double in cash).`
-      : 'No claim has a company buyer yet, so there is no break-even price yet.',
+    wins
+      ? `To break even, each of the ${wins} sell-back${wins === 1 ? '' : 's'} would need to fetch about ${money(Math.ceil((cost + fmc) / wins))} in cash or shares (all ${n} stakes spread over them), before yearly upkeep ($5-20/ha in work, or double in cash).`
+      : 'No sell-back yet, so no break-even price yet.',
     '',
-    'Top positions:',
-    ...[...positions].sort((a, b) => Number(b.rating?.score || 0) - Number(a.rating?.score || 0)).slice(0, 15).map((p) =>
-      `  - ${p.tenure_name ? `${p.tenure_name} (${p.tenure_number})` : `Tenure ${p.tenure_number}`}, ${fmt(p.area_ha)} ha, dropped by ${p.prior_holder}, opened ${p.opened_on}: rated ${Number(p.rating?.score || 0).toFixed(1)}, ${p.rating?.play || 'pass'}, cost ${money(p.stake_cost)}. ${SIGNAL_LABEL[p.buyer_signal ?? null]}${companiesIn(p.restaked_by) ? ` (${companiesIn(p.restaked_by)})` : ''}.`),
+    ...(open.length ? ['Still open (nobody has re-staked it; staking it now is still possible):', ...open.sort((a, b) => score(b) - score(a)).map(line), ''] : []),
+    'All paper stakes:',
+    ...[...positions].sort((a, b) => score(b) - score(a)).map(line),
     '',
-    'Rating (0-10, as known on the day the claim lapsed): work filed on it, whether a company with 10+ claims dropped it, companies holding ground within ~5 km, past transfers, new staking nearby in the last 90 days, size. Backtest Aug-Oct 2026: claims rated 7+ were re-staked within 30 days 78% of the time (17% by another company), against 37% (3%) for those under 3. Individuals are never named.',
+    `The rating (0-10, as known the day before the claim runs out): it touches the company's other claims (+3), the company staked new claims in the last 90 days (+2.5), work filed on it (up to +1.5), a lone claim running out rather than a batch (+1.5; 5+ the same day is -2, a deliberate drop or reset), past transfers (+0.5), size (+0.5 at 100 ha+, -1 under 20 ha). Companies only. ${SELLBACK_BACKTEST}`,
   ];
   const text = lines.join('\n');
-  const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0F2040;max-width:720px">${lines.map((l) => (l ? `<div style="margin:${l.startsWith('  ') ? '2px 0 2px 16px' : '8px 0'}">${esc(l.trim())}</div>` : '')).join('')}</div>`;
+  const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0F2040;max-width:720px">${lines.map((l) => (l ? `<div style="margin:${l.startsWith('  ') ? '2px 0 2px 16px' : '8px 0'}${l.includes('WIN:') && !l.endsWith(': 0') ? ';font-weight:bold' : ''}">${esc(l.trim())}</div>` : '')).join('')}</div>`;
   return { subject, text, html };
 }
 
@@ -290,19 +321,25 @@ async function main() {
     if (error) throw new Error(`lapse_watch_sent read failed: ${error.message}`);
     for (const r of data || []) sent.add(`${r.tenure_id}|${r.kind}`);
   }
+  // The sell-back rating of every claim at a stage not yet sent (in batches; a failure only drops the ratings).
+  const due = [...(exp.data || []).map((r) => ({ r, kind: stageFor(r.days_left) })), ...(lap.data || []).map((r) => ({ r, kind: 'lapsed' }))]
+    .filter(({ r, kind }) => !sent.has(`${r.tenure_id}|${kind}`)).map(({ r }) => r);
+  const dueIds = [...new Set(due.map((r) => r.tenure_id))];
+  const ratings = new Map();
+  await Promise.all(Array.from({ length: Math.ceil(dueIds.length / 15) }, (_, i) => dueIds.slice(i * 15, i * 15 + 15)).map(async (chunk) => {
+    const res = await sb.rpc('sellback_ratings', { p_ids: chunk });
+    if (res.error) console.error(`sellback_ratings failed: ${res.error.message}`);
+    for (const x of res.data || []) ratings.set(x.tenure_id, x.rating);
+  }));
+  for (const r of [...(exp.data || []), ...(lap.data || [])]) r.sellback = ratings.get(r.tenure_id) || null;
+
   const expiring = unsent(groupExpiring(exp.data || [], contacts), sent);
   const lapsed = unsent(groupByCompany(lap.data || [], contacts), sent);
-  console.log(`lapse watch: ${exp.data?.length || 0} company claims expiring in 14 days, ${lap.data?.length || 0} lapsed in ${days} days; to send: ${expiring.length} expiring, ${lapsed.length} lapsed`);
+  const picks = sellbackSection([...expiring, ...lapsed]).length;
+  console.log(`lapse watch: ${exp.data?.length || 0} company claims expiring in 14 days, ${lap.data?.length || 0} lapsed in ${days} days; to send: ${expiring.length} expiring, ${lapsed.length} lapsed, ${picks} sell-back candidates`);
   const recipient = process.env.LAPSE_WATCH_TO || process.env.TENURE_ADMIN_EMAIL || await settingsRecipient(sb);
   await runSim(sb, { dry, recipient });
   if (!expiring.length && !lapsed.length) return;
-
-  // A stake rating on every claim in the email (a failure here only drops the ratings).
-  const claims = [...expiring, ...lapsed].flatMap((g) => g.claims);
-  const rated = await sb.rpc('claim_ratings', { p_ids: [...new Set(claims.map((x) => x.tenure_id))] });
-  if (rated.error) console.error(`claim_ratings failed: ${rated.error.message}`);
-  const byId = new Map((rated.data || []).map((r) => [r.tenure_id, r.rating]));
-  for (const x of claims) x.rating = byId.get(x.tenure_id) || null;
 
   const syncedAt = synced.data?.[0]?.last_synced_at ? new Date(synced.data[0].last_synced_at).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : null;
   const mail = renderEmail({ expiring, lapsed }, { site: process.env.SITE_URL || undefined, syncedAt });

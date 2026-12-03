@@ -96,50 +96,69 @@ describe('lapse watch', () => {
   });
 });
 
-describe('claim opportunities', () => {
-  it('shows the stake rating and the play on each claim', async () => {
-    const { ratingText } = await import('../scripts/lapse-watch/run.mjs');
-    expect(ratingText({ score: 8, play: 'sell', top_buyers: ['SCOTTIE RESOURCES CORP.', 'GRANBY GOLD INC.'] }))
-      .toBe('. Stake rating 8.0/10: sell (likely buyers: SCOTTIE RESOURCES CORP., GRANBY GOLD INC.)');
-    expect(ratingText({ score: 6.25, play: 'explore', work_events: 7 })).toBe('. Stake rating 6.3/10: explore (7 work filings on it)');
-    expect(ratingText(null)).toBe('');
-    const g = groupExpiring([expRow()]);
-    g[0].claims[0].rating = { score: 4.1, play: 'pass' };
-    expect(renderEmail({ expiring: g }).text).toContain('not yet renewed (to stake: about $3,059). Stake rating 4.1/10: pass');
+describe('sell-back opportunities', () => {
+  const sb = (score, over = {}) => ({ score, company: 'TEUTON RESOURCES CORP.', reasons: ["touches 2 of the company's other claims", 'a lone claim running out, not a block drop'], ...over });
+
+  it('puts company drops rated 7+ at the top whatever their size, with what to do and when', async () => {
+    const { sellbackSection, ratingText } = await import('../scripts/lapse-watch/run.mjs');
+    // 150 ha and the company's only other claim: not a heads-up on its own, but a sell-back candidate.
+    const g = groupExpiring([
+      expRow({ company: 'TEUTON RESOURCES CORP.', tenure_id: 's1', tenure_name: 'Treaty', area_ha: 150, active_claims: 1, days_left: 2, good_to_date: '2026-12-05', sellback: sb(8.5) }),
+      expRow({ tenure_id: 's2', area_ha: 150, days_left: 2, sellback: sb(5) }),
+    ]);
+    expect(g.map((x) => x.company)).toEqual(['TEUTON RESOURCES CORP.']);
+    const picks = sellbackSection(g);
+    expect(picks).toHaveLength(1);
+    expect(picks[0].head).toBe('8.5/10 TEUTON RESOURCES CORP.: Treaty (1114107), 150 ha, stake cost about $263');
+    expect(picks[0].action).toBe('if it is not renewed, the ground opens 2026-12-06: be ready to stake it first thing that day');
+    const m = renderEmail({ expiring: g });
+    expect(m.subject).toMatch(/^Sell-back 8\.5\/10 \| Lapse watch: /);
+    expect(m.text.indexOf('== SELL-BACK CANDIDATES')).toBeLessThan(m.text.indexOf('== Runs out within 3 days'));
+    expect(ratingText(sb(8.5))).toBe('. Sell-back rating 8.5/10');
+    expect(ratingText({ score: 0, company: null })).toBe('');
   });
 
-  it('summarises the simulation without inventing sale prices', async () => {
-    const { renderSimSummary, simSummaryDue } = await import('../scripts/lapse-watch/run.mjs');
-    const pos = (over) => ({ tenure_number: '1', tenure_name: null, area_ha: 100, prior_holder: 'an individual', opened_on: '2026-11-01', rating: { score: 7.2, play: 'sell' }, stake_cost: 175, restaked_by: null, restaked_on: null, buyer_signal: null, ...over });
+  it('a lapsed sell-back candidate counts only while the ground is still open', async () => {
+    const { sellbackSection } = await import('../scripts/lapse-watch/run.mjs');
+    const lapsed = groupByCompany([
+      lapsedRow({ company: 'PENDRAGON EXPLORATION INC.', tenure_id: 'o1', area_ha: 30, likely_mistake: false, restaked_pct: null, restaked_by: null, sellback: sb(7.5) }),
+      lapsedRow({ company: 'COAST COPPER CORP.', tenure_id: 'o2', area_ha: 30, likely_mistake: false, restaked_pct: 100, sellback: sb(9) }),
+    ]);
+    const picks = sellbackSection(lapsed);
+    expect(picks.map((x) => x.action)).toEqual(['GROUND STILL OPEN: stake it now']);
+    expect(lapsed.map((x) => x.company)).toEqual(['PENDRAGON EXPLORATION INC.']);
+  });
+
+  it('summarises the sim around sell-backs, without inventing sale prices', async () => {
+    const { renderSimSummary, simSummaryDue, SELLBACK_BACKTEST } = await import('../scripts/lapse-watch/run.mjs');
+    const pos = (over) => ({ tenure_number: '1', tenure_name: null, area_ha: 100, prior_holder: 'TEUTON RESOURCES CORP.', opened_on: '2026-11-01', sellback: { score: 7.5 }, stake_cost: 175, restaked_by: null, restaked_on: null, origin_back_days: null, buyer_signal: null, ...over });
     const m = renderSimSummary([
-      pos({ tenure_number: '1', buyer_signal: 'origin wanted it back', restaked_by: 'the same company', restaked_on: '2026-11-01' }),
-      pos({ tenure_number: '2', buyer_signal: 'company took it', restaked_by: 'GRANBY GOLD INC.', restaked_on: '2026-11-04', stake_cost: 325 }),
-      pos({ tenure_number: '3', buyer_signal: 'individual took it', restaked_by: 'an individual', restaked_on: '2026-10-31' }),
-      pos({ tenure_number: '4' }),
+      pos({ tenure_number: '1', buyer_signal: 'origin wanted it back', restaked_by: 'the same company', origin_back_days: 3 }),
+      pos({ tenure_number: '2', buyer_signal: 'origin beat us', restaked_by: 'the same company', origin_back_days: -1, stake_cost: 325 }),
+      pos({ tenure_number: '3', buyer_signal: 'company took it', restaked_by: 'an individual; GRANBY GOLD INC.' }),
+      pos({ tenure_number: '4', sellback: { score: 9 } }),
     ], { today: '2026-12-03' });
-    expect(m.subject).toBe('Claim sim: 4 paper positions, $850 to stake, 2 with a buyer');
-    expect(m.text).toContain('Taken the day the ground opened (we would have had to stake first, right after midnight): 2 of 4.');
-    expect(m.text).toContain('each of the 2 claims with a company buyer would need to sell for about $675');
-    expect(m.text).toContain('Another company staked it (a buyer) (GRANBY GOLD INC.)');
-    expect(m.text).not.toMatch(/\(an individual\)/);
-    expect(renderSimSummary([]).text).toContain('no break-even price yet');
+    expect(m.subject).toBe('Sell-back sim: 1 of 4 paper stakes won, 1 still open');
+    expect(m.text).toContain('each of the 1 sell-back would need to fetch about $1,350 in cash or shares');
+    expect(m.text).toContain('Still open (nobody has re-staked it; staking it now is still possible):\n  - 9.0/10 TEUTON RESOURCES CORP.: Tenure 4');
+    expect(m.text).toContain('(3 days after it ran out)');
+    expect(m.text).toContain('Another company staked it later (a different buyer) (GRANBY GOLD INC.)');
+    expect(m.text).not.toMatch(/\(an individual\)|78%/);
+    expect(m.text).toContain(SELLBACK_BACKTEST);
+    expect(renderSimSummary([]).text).toContain('No sell-back yet');
     expect(simSummaryDue(null)).toBe(true);
     expect(simSummaryDue('2026-11-26', new Date('2026-12-03T10:00:00Z'))).toBe(true);
     expect(simSummaryDue('2026-11-30', new Date('2026-12-03T10:00:00Z'))).toBe(false);
   });
 
-  it('the SQL: rated as of the lapse, 7+ opened, service role only', () => {
-    const sql = readFileSync('supabase/migrations/20261203020000_claim_opportunities.sql', 'utf8');
-    expect(sql).toContain('public.claim_rating(t.id, g.detected_at)');
-    expect(sql).toMatch(/\(rating->>'score'\)::numeric >= 7/);
-    expect(sql).toContain("else 'an individual' end");
-    for (const fn of ['claim_rating(uuid, timestamptz)', 'claim_ratings(uuid[])', 'claim_sim_step(integer)']) {
+  it('the SQL: companies only, rated before the lapse, a win only if the company came back after we staked', () => {
+    const sql = readFileSync('supabase/migrations/20261203040000_sellback_rating.sql', 'utf8');
+    expect(sql).toContain("'score', case when not is_co then 0");
+    expect(sql).toContain('public.sellback_rating(t.id, (t.good_to_date - 1)::timestamptz)');
+    expect(sql).toMatch(/when r\.back_days >= 2 then 'origin wanted it back'/);
+    expect(sql).toMatch(/\(sb->>'score'\)::numeric >= 7/);
+    for (const fn of ['sellback_rating(uuid, timestamptz)', 'sellback_ratings(uuid[])', 'claim_sim_step(integer)']) {
       expect(sql).toContain(`revoke all on function public.${fn} from public, anon, authenticated`);
     }
-    expect(sql).toContain('revoke all on table public.claim_sim_positions from public, anon, authenticated');
-    // Only a company re-staking its own dropped ground is a sell-back buyer, not an individual.
-    const fix = readFileSync('supabase/migrations/20261203030000_claim_sim_individual_restake.sql', 'utf8');
-    expect(fix).toContain("no.normalized_owner_name = s.own and public.lapse_watch_is_company(no.owner_name) then 'the same company'");
-    expect(fix).toContain('revoke all on function public.claim_sim_step(integer) from public, anon, authenticated');
   });
 });
