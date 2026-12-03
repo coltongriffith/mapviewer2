@@ -281,7 +281,7 @@ function pageHtml(st, items, parts) {
     listPrompt: 'Pick a region to list its volcanoes', listSort: 'n',
     radius: { min: 5 }, sourceLabel: 'Smithsonian volcano page',
     credit: 'Volcanoes: Smithsonian GVP · Borders: Natural Earth',
-    filter: { label: 'Historically most active', key: 'v', options: [{ label: 'All volcanoes', min: 0 }, { label: `10+ eruptions since 1900 (${st.ten})`, min: 10 }, { label: `${HOT}+ eruptions since 1900 (${st.hot})`, min: HOT }] },
+    filter: { label: 'Most active', key: 'v', options: [{ label: 'All volcanoes', min: 0 }, { label: `10+ eruptions since 1900 (${st.ten})`, min: 10 }, { label: `${HOT}+ eruptions since 1900 (${st.hot})`, min: HOT }] },
     live: { label: 'Continuing eruptions reported by Smithsonian GVP' }, liveUrl: 'live.json',
   };
   const cards = [
