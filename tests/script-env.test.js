@@ -152,6 +152,43 @@ describe('a malformed RESEND_API_KEY does not escape the best-effort paths', () 
     expect(result.error).toMatch(/line break|control character/i);
   });
 
+  it('with no key in the environment, the database sends it (the key never leaves Vault)', async () => {
+    delete process.env.RESEND_API_KEY;
+    process.env.SUPABASE_URL = 'https://db.example.com';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key';
+    const realFetch = globalThis.fetch;
+    const calls = [];
+    let polls = 0;
+    const reply = (v) => new Response(JSON.stringify(v), { status: 200 });
+    try {
+      const { sendViaDatabase } = await import('../scripts/tenure-alerts/send.mjs');
+      globalThis.fetch = async (url, init) => {
+        calls.push([String(url), JSON.parse(init.body)]);
+        if (String(url).endsWith('/rpc/send_job_email')) return reply(42);
+        polls += 1;
+        return reply(polls < 2 ? [] : [{ status_code: 200, body: '{"id":"msg_1"}', error: null }]);
+      };
+      const ok = await sendViaDatabase('a@b.com', { subject: 's', html: 'h', text: 't', from: 'X <n@explorationmaps.com>' }, { stepMs: 1 });
+      expect(ok).toEqual({ ok: true, id: 'msg_1' });
+      expect(calls[0]).toEqual(['https://db.example.com/rest/v1/rpc/send_job_email', { p_to: 'a@b.com', p_subject: 's', p_html: 'h', p_text: 't', p_from: 'X <n@explorationmaps.com>' }]);
+      expect(calls.some(([u]) => /api\.resend\.com/.test(u))).toBe(false); // the job never talks to Resend itself
+
+      globalThis.fetch = async (url) => (String(url).endsWith('/rpc/send_job_email') ? reply(43) : reply([{ status_code: 422, body: '{"message":"bad address"}', error: null }]));
+      expect(await sendViaDatabase('x@y.com', { subject: 's' }, { stepMs: 1 })).toEqual({ ok: false, error: 'bad address', hardBounce: true });
+
+      globalThis.fetch = async (url) => (String(url).endsWith('/rpc/send_job_email') ? reply(44) : reply([]));
+      const slow = await sendViaDatabase('x@y.com', { subject: 's' }, { stepMs: 1, waitMs: 3 });
+      expect(slow).toMatchObject({ ok: false, hardBounce: false });
+
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      expect((await sendViaDatabase('x@y.com', { subject: 's' })).ok).toBe(false);
+    } finally {
+      globalThis.fetch = realFetch;
+      delete process.env.SUPABASE_URL;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    }
+  });
+
   it('notifyAdmin() returns false rather than throwing into the abort path', async () => {
     process.env.RESEND_API_KEY = BAD;
     const { notifyAdmin } = await import('../scripts/tenure-sync/db.mjs');
