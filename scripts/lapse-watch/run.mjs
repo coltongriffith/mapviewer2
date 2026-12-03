@@ -14,7 +14,8 @@
 //   node scripts/lapse-watch/run.mjs --dry-run    # print the email, send and record nothing
 //   node scripts/lapse-watch/run.mjs --days 30    # look back further for lapses (e.g. a first run)
 //
-// Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, LAPSE_WATCH_TO or TENURE_ADMIN_EMAIL,
+// Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY; recipient from LAPSE_WATCH_TO or
+// TENURE_ADMIN_EMAIL, else public.lapse_watch_settings.recipient;
 // TENURE_ALERT_FROM (optional), SITE_URL (optional).
 
 import fs from 'node:fs';
@@ -181,6 +182,13 @@ ${contact(g) ? `<div style="color:#5B6B85;margin-bottom:4px">${g.contact.website
   return { subject, text, html };
 }
 
+// The recipient stored in the database (20261203000000_lapse_watch_recipient.sql), when no secret is set.
+export async function settingsRecipient(sb) {
+  const { data, error } = await sb.from('lapse_watch_settings').select('recipient').limit(1);
+  if (error) return null;
+  return data?.[0]?.recipient || null;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const dry = args.includes('--dry-run');
@@ -212,8 +220,8 @@ async function main() {
   const syncedAt = synced.data?.[0]?.last_synced_at ? new Date(synced.data[0].last_synced_at).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : null;
   const mail = renderEmail({ expiring, lapsed }, { site: process.env.SITE_URL || undefined, syncedAt });
   if (dry) { console.log(`\nSubject: ${mail.subject}\n\n${mail.text}`); return; }
-  const recipient = process.env.LAPSE_WATCH_TO || process.env.TENURE_ADMIN_EMAIL;
-  if (!recipient) throw new Error('No recipient: set the LAPSE_WATCH_TO or TENURE_ADMIN_EMAIL secret');
+  const recipient = process.env.LAPSE_WATCH_TO || process.env.TENURE_ADMIN_EMAIL || await settingsRecipient(sb);
+  if (!recipient) throw new Error('No recipient: set the LAPSE_WATCH_TO secret or public.lapse_watch_settings.recipient');
   const res = await send(recipient, mail);
   if (!res.ok) throw new Error(`Email not sent: ${res.error}`);
   const rows = [...expiring, ...lapsed].flatMap((g) => g.claims.map((x) => ({ tenure_id: x.tenure_id, kind: x.kind })));
