@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Writes public/volcanoes/live.json: the volcanoes erupting in the latest Smithsonian GVP
-// reports (rule in shared/volcanoesLive.js). Run weekly by .github/workflows/volcanoes-live.yml,
-// which commits the file when it changes. The page hides the "erupting now" layer when the
-// file is older than LIVE_MAX_AGE_DAYS, so a stopped job never shows a stale "now".
+// Writes public/volcanoes/live.json: the continuing eruptions reported by the Smithsonian GVP
+// (rule in shared/volcanoesLive.js). Run weekly by .github/workflows/volcanoes-live.yml,
+// which commits the file when it changes. The page hides the layer when the file is over
+// 45 days old, so a stopped job never shows stale data.
 //
 //   node scripts/viral/volcanoes/live.mjs
 
@@ -29,9 +29,9 @@ async function main() {
   const prev = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : null;
   const same = prev && JSON.stringify({ ...prev, fetched: null }) === JSON.stringify({ ...live, fetched: null });
   const recent = prev && Date.parse(live.fetched) - Date.parse(prev.fetched) < 21 * 864e5;
-  if (same && recent) { console.log(`unchanged: ${live.volcanoes.length} erupting, through ${live.through}`); return; }
+  if (same && recent) { console.log(`unchanged: ${live.volcanoes.length} continuing, through ${live.through}`); return; }
   fs.writeFileSync(OUT, `${JSON.stringify(live, null, 1)}\n`);
-  console.log(`wrote ${path.relative(process.cwd(), OUT)}: ${live.volcanoes.length} erupting, through ${live.through}${live.stale ? ' (feed stale)' : ''}`);
+  console.log(`wrote ${path.relative(process.cwd(), OUT)}: ${live.volcanoes.length} continuing, through ${live.through}${live.stale ? ' (feed stale)' : ''}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });

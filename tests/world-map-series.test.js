@@ -93,10 +93,12 @@ describe('/volcanoes/', () => {
 
   it('counts the Smithsonian Holocene list as the data says', () => {
     expect(st).toMatchObject({ total: 1209, hot: 33, hotShare: 37, since2000: 234, since1900: 439, unk: 360 });
-    expect(st.hot + st.y2k + st.c20 + st.old + st.unk).toBe(st.total);
+    // Periods are exclusive and complete (no known date is its own class); most active overlaps them.
+    expect(st.y2k + st.c20 + st.old + st.unk).toBe(st.total);
+    expect(st.since1900).toBe(st.y2k + st.c20);
   });
 
-  it('loads erupting-now pins live, and makes no dated "erupting now" claim', () => {
+  it('loads continuing-eruption pins live, and makes no dated or "erupting now" claim', () => {
     const html = checkPage('volcanoes', { title: "Every Volcano on Earth: Map of the World's Active Volcanoes", key: 'world-volcano-map' });
     // Erupting-now pins come from live.json (refreshed weekly) at view time, never baked into the HTML.
     expect(html.replace(/<script[\s\S]*?<\/script>/g, '')).not.toMatch(/class="live-pin"/);
@@ -106,6 +108,15 @@ describe('/volcanoes/', () => {
     // Static text only: the live line is written by the script from the API's own dates.
     expect(html.replace(/<script[\s\S]*?<\/script>/g, '')).not.toMatch(/erupting now|right now|November 2026/i);
     expect(html).toContain('prefers-reduced-motion');
+    expect(html).toContain('Continuing eruptions reported by Smithsonian GVP');
+    expect(html).toContain('No known eruption date');
+    expect(html).toContain('data-filter');
+  });
+
+  it('matches every continuing eruption to the catalog by Smithsonian number', () => {
+    const live = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'volcanoes', 'live.json'), 'utf8'));
+    const ids = new Set(d.items.map((i) => i.id));
+    expect(live.volcanoes.filter((v) => !ids.has(v.id))).toEqual([]);
   });
 });
 

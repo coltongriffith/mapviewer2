@@ -1,29 +1,30 @@
-// The live "erupting now" layer on /volcanoes/: which eruptions count as "now", that a
+// The live continuing-eruptions layer on /volcanoes/: which eruptions count as continuing, that a
 // stopped feed reports nothing as current, the weekly job that writes live.json, the page's
 // freshness guard, and that the browser's projection puts pins where the hero image does.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { geoNaturalEarth1 } from 'd3-geo';
-import { parseCsv, currentEruptions, displayName, WINDOW_DAYS } from '../shared/volcanoesLive.js';
+import { parseCsv, currentEruptions, displayName } from '../shared/volcanoesLive.js';
 import { fetchLive } from '../scripts/viral/volcanoes/live.mjs';
 
 const HEAD = 'FID,Volcano_Number,Volcano_Name,Eruption_Number,Activity_Type,StartDateYear,StartDateMonth,StartDateDay,EndDateYear,EndDateMonth,EndDateDay,GeoLocation';
-const row = (id, name, end, type = 'Confirmed Eruption', start = '2025,1,1') => `x,${id},"${name}",1,${type},${start},${end},POINT (10.5 20.25)`;
+const HEAD_M = HEAD.replace('EndDateYear,', 'EndDateYearModifier,EndDateYear,');
+// end = 'Y,M,D'; mod '>' marks an eruption GVP still reports as continuing.
+const row = (id, name, end, type = 'Confirmed Eruption', start = '2025,1,1', mod = '>') => `x,${id},"${name}",1,${type},${start},${mod},${end},POINT (10.5 20.25)`;
 const NOW = Date.UTC(2026, 11, 2);
 
-describe('which volcanoes are erupting now', () => {
-  const csv = [HEAD,
+describe('which volcanoes are continuing eruptions', () => {
+  const csv = [HEAD_M,
     row(1, 'Latest', '2026,11,15'),
-    row(2, 'Chillan, Nevados de', '2026,10,20'), // within the window of the newest date
-    row(3, 'Stopped', '2026,9,1'), // more than WINDOW_DAYS before it
+    row(2, 'Chillan, Nevados de', '2026,3,20'), // continuing, however old its last report
+    row(3, 'Stopped', '2026,11,14', 'Confirmed Eruption', '2025,1,1', ''), // ended: no '>' modifier
     row(4, 'Maybe', '2026,11,10', 'Uncertain Eruption'),
-    row(1, 'Latest', '2026,3,1', 'Confirmed Eruption', '2024,1,1'), // an older eruption of the same volcano
+    row(1, 'Latest', '2026,3,1', 'Confirmed Eruption', '2024,1,1'), // a second record of the same volcano: counted once
   ].join('\n');
 
-  it('counts confirmed eruptions reported within the window of the newest record', () => {
+  it('counts confirmed eruptions GVP marks as continuing, once per volcano number', () => {
     const out = currentEruptions(parseCsv(csv), NOW);
-    expect(WINDOW_DAYS).toBe(31);
     expect(out.through).toBe('2026-11-15');
     expect(out.stale).toBe(false);
     expect(out.volcanoes.map((v) => v.n)).toEqual(['Latest', 'Nevados de Chillan']);
@@ -46,7 +47,7 @@ describe('weekly live.json refresh', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('asks GVP for recent eruptions and stamps the fetch date', async () => {
-    const fetchMock = vi.fn(async () => new Response([HEAD, row(1, 'Etna', '2026,11,30')].join('\n')));
+    const fetchMock = vi.fn(async () => new Response([HEAD_M, row(1, 'Etna', '2026,11,30')].join('\n')));
     vi.stubGlobal('fetch', fetchMock);
     const out = await fetchLive(new Date(NOW));
     expect(fetchMock.mock.calls[0][0]).toContain('CQL_FILTER=EndDateYear%3E%3D2025');

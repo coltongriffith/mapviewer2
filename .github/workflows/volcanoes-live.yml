@@ -1,9 +1,9 @@
 name: Volcanoes live
 
-# Refreshes public/volcanoes/live.json, the "erupting now" list on /volcanoes/, from the
+# Refreshes public/volcanoes/live.json, the continuing-eruptions list on /volcanoes/, from the
 # Smithsonian Global Volcanism Program. GVP publishes its weekly report on Wednesdays; this
 # runs Thursdays. The page hides the layer if the file is over 45 days old, so a stopped
-# job never shows a stale "now". (A server function would exceed the Vercel plan's limit.)
+# job never shows stale data. (A server function would exceed the Vercel plan's limit.)
 
 on:
   schedule:
@@ -34,5 +34,5 @@ jobs:
           if git diff --cached --quiet; then echo "No change."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Volcanoes: refresh erupting-now list"
+          git commit -m "Volcanoes: refresh continuing-eruptions list"
           git push
