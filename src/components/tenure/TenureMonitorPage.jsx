@@ -5,7 +5,7 @@ import {
   addTenures, removeTenure, updateMembership, lastSync, activeSystemNotice,
   portfolioChangeFeed, fetchTenureGeometry, searchTenures,
 } from '../../utils/tenureMonitor';
-import { remainingTenureSlots, canCreatePortfolio } from '../../utils/entitlements';
+import { remainingTenureSlots, canMonitorMoreTenures, canCreatePortfolio } from '../../utils/entitlements';
 import { buildScheduleCsv } from '../../utils/tenureCsv';
 import { daysRemaining, urgencyBand } from '../../utils/tenureDates';
 import { trackEvent } from '../../utils/track';
@@ -211,6 +211,18 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
         setError(String(e.message || e));
       }
     }
+  }
+
+  function handleOpenAdd() {
+    // At the plan's cap there is nothing to add, so go straight to the paywall
+    // rather than opening a picker that can only be refused. The server
+    // enforces the same cap in add_portfolio_tenures.
+    if (!canMonitorMoreTenures(entitlements, rows.length) && onUpgrade) {
+      trackEvent('tenure_upgrade_viewed', { reason: 'tenure_limit' });
+      onUpgrade('tenure_limit');
+      return;
+    }
+    setShowAdd(true);
   }
 
   async function handleAdd(tenureIds) {
@@ -473,12 +485,19 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
 
             <div className="tm-toolbar">
               <div className="tm-toolbar-group">
-                <button className="btn primary" type="button" onClick={() => setShowAdd(true)}>
+                <button className="btn primary" type="button" onClick={handleOpenAdd}>
                   Add claims
                 </button>
                 <button className="secondary-btn" type="button" onClick={searchExtent}>
                   Search a map extent
                 </button>
+                {Number.isFinite(slotsLeft) && (
+                  <span className="tm-muted" role="status">
+                    {slotsLeft === 0
+                      ? `All ${entitlements.max_monitored_tenures} claims in use`
+                      : `${slotsLeft} of ${entitlements.max_monitored_tenures} claims left`}
+                  </span>
+                )}
               </div>
 
               <div className="tm-toolbar-group">

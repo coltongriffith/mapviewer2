@@ -187,3 +187,11 @@ describe('pricing copy matches enforcement', () => {
     expect(PRO_FEATURES.join(' ')).toContain(PRO_MAX_EXPORT_PIXELS.toLocaleString());
   });
 });
+
+describe('Tenure Monitor claim caps', () => {
+  it('free monitors 3 claims; pro 50 and company 500 are unchanged', () => {
+    expect(ENTITLEMENTS[TIERS.FREE].max_monitored_tenures).toBe(3);
+    expect(ENTITLEMENTS[TIERS.PRO].max_monitored_tenures).toBe(50);
+    expect(ENTITLEMENTS[TIERS.COMPANY].max_monitored_tenures).toBe(500);
+  });
+});

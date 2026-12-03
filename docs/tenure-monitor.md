@@ -451,7 +451,7 @@ Enforced by `public.tenure_plan_limits()`; mirrored for the UI in
 
 | | Free | Pro | Company (not sold) |
 |---|---|---|---|
-| Monitored tenures | 10 | 50 | 500 |
+| Monitored tenures | 3 | 50 | 500 |
 | Portfolios | 1 | unlimited | unlimited |
 | Alert recipients | 1 | 2 | 10 |
 | Reminder thresholds | 90, 30, 1 | 90, 30, 7, 1 | full ladder |

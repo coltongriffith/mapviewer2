@@ -443,7 +443,7 @@ ${body}
 // CTA card copy per destination. Posts about Exploration Maps 3D or the Teams
 // service send readers there instead of to the 2D editor.
 const SIDEBAR_CTA = {
-  monitor: { h: 'Track your BC claims', p: 'Save a watch list and receive reminders for published good-to-dates. Free for up to 10 claims.', label: 'Open monitor →' },
+  monitor: { h: 'Track your BC claims', p: 'Save a watch list and receive reminders for published good-to-dates. Free for up to 3 claims.', label: 'Open monitor →' },
   '3d': { h: 'Make a 3D drill figure', p: 'Drop collar, survey and assay CSVs into the browser and export a branded 3D figure and section. Free to use.', label: 'Open Exploration Maps 3D →' },
   teams: { h: 'Have us keep it current', p: 'Exploration Maps for Teams builds your figure set in your style and updates it as results arrive.', label: 'Discuss your project →' },
   editor: { h: 'Create Your Map Now', p: 'No GIS experience needed. Import your data, choose a theme, and export in minutes.', label: 'Open Exploration Maps →' },
@@ -1118,10 +1118,10 @@ function buildSeoLandingPage(page, allLandingPages) {
   const start = inlineCta({
     href: action.href, label: action.label,
     text: action.monitor ? 'Start tracking your BC claims.' : action.label.startsWith('Upload') ? 'Start with your project file.' : 'Start with a company name or claim number.',
-    sub: action.monitor ? 'Save up to 10 claims and set reminders for their published good-to-dates.' : 'Open the matching workflow, add your data, and make a map for your next update.',
+    sub: action.monitor ? 'Save up to 3 claims and set reminders for their published good-to-dates.' : 'Open the matching workflow, add your data, and make a map for your next update.',
   });
   const planNote = action.monitor
-    ? 'Free: up to 10 BC claims. Pro: up to 50, with additional reminder options. Pro is US$29/month or US$290/year.'
+    ? 'Free: up to 3 BC claims. Pro: up to 50, with additional reminder options. Pro is US$29/month or US$290/year.'
     : 'Start free. Free PNG exports keep a small Exploration Maps credit. Pro removes that credit for US$29/month or US$290/year.';
 
   const graph = [];
@@ -1174,7 +1174,7 @@ function buildSeoLandingPage(page, allLandingPages) {
     ${disclaimerHtml}
     ${page.reference ? '' : `<div class="lp-cta">
       <h2>${page.slug === 'mineral-tenure-monitoring' ? 'Start monitoring your claims' : 'Make your first map'}</h2>
-      <p>${esc(page.ctaSummary || (page.slug === 'mineral-tenure-monitoring' ? 'Monitor up to 10 BC claims free and set reminders for their published good-to-dates.' : 'Find or upload your claims, choose an investor layout, and download your map.'))}</p>
+      <p>${esc(page.ctaSummary || (page.slug === 'mineral-tenure-monitoring' ? 'Monitor up to 3 BC claims free and set reminders for their published good-to-dates.' : 'Find or upload your claims, choose an investor layout, and download your map.'))}</p>
       <a href="${esc(action.href)}">${esc(action.label)}</a>
     </div>`}
     ${['bc-mineral-claims-map', 'mining-claim-search-by-company-name', 'mineral-tenure-monitoring'].includes(page.slug) ? jurisdictionNav(`/${page.slug}/`) : ''}

@@ -192,15 +192,15 @@
     "slug": "how-to-track-bc-mineral-claim-good-to-dates",
     "mapTypeId": "mining-claims-map",
     "title": "BC Mineral Claim Expiry Dates: How to Track Good-to-Dates and Get Reminders",
-    "metaDescription": "Track BC mineral claim good-to-dates without a spreadsheet: what moves them, and email reminders at 90, 30 and 1 day. Free for 10 claims.",
+    "metaDescription": "Track BC mineral claim good-to-dates without a spreadsheet: what moves them, and email reminders at 90, 30 and 1 day. Free for 3 claims.",
     "directAnswer": "To track BC mineral claim good-to-dates, open Tenure Monitor in Exploration Maps, search by tenure number or registered owner, add the claims to a portfolio, and set reminder thresholds. Reminders are emailed at 90, 30 and 1 day before each good-to-date, and the portfolio flags claims whose government record has changed. Exploration Maps is not the official registry and does not file work or pay cash in lieu — confirm every deadline in BC Mineral Titles Online before acting on it.",
     "ctaTop": {
-      "text": "Monitor up to 10 BC claims free.",
+      "text": "Monitor up to 3 BC claims free.",
       "sub": "Reminders at 90, 30 and 1 day before each good-to-date."
     },
     "ctaBottom": {
       "text": "Get reminders before your claims reach their good-to-dates.",
-      "sub": "10 claims free. Pro monitors 50 and adds a 7-day reminder."
+      "sub": "3 claims free. Pro monitors 50 and adds a 7-day reminder."
     },
     "sections": [
       {
@@ -2806,7 +2806,7 @@
     "cardSummary": "What MTO is, what it is authoritative for, and how to search, map and monitor BC mineral claims around it.",
     "directAnswer": "Mineral Titles Online (MTO) is the Province of British Columbia's official system for acquiring and administering mineral, placer and coal titles. It is where claims are staked, maintained, transferred and paid for, and it is the authoritative record of who holds a title and when it expires. Exploration Maps does not replace MTO — it reads the province's public tenure dataset so you can search claims by tenure number or registered owner, map them, and track good-to-dates, then sends you back to MTO for anything that governs a transaction or a deadline.",
     "ctaBottom": {
-      "text": "Monitor up to 10 BC claims free.",
+      "text": "Monitor up to 3 BC claims free.",
       "sub": "Reminders at 90, 30 and 1 day before each good-to-date."
     },
     "sections": [
@@ -2856,7 +2856,7 @@
         "body": "The good-to-date is the date by which a claim must be maintained — assessment work recorded, or cash paid in lieu — to stay in good standing. MTO is where you do that work. Exploration Maps is where you find out it is coming.",
         "html": "Tenure Monitor saves a group of claims, reads their published good-to-dates, and emails reminders at 90, 30 and 1 day beforehand. It also flags changes it detects in the government record — a good-to-date that moved, an owner added or removed, a title that stopped appearing in the dataset. See the <a href=\"/blog/how-to-track-bc-mineral-claim-good-to-dates/\">BC claim expiry guide</a>.",
         "cta": {
-          "text": "Monitor up to 10 BC claims free.",
+          "text": "Monitor up to 3 BC claims free.",
           "sub": "Reminders before each good-to-date. No credit card.",
           "href": "/tenure-monitor?utm_source=blog&utm_medium=cta&utm_campaign=bc-mineral-titles-online-guide",
           "label": "Monitor my BC claims →"
@@ -3048,7 +3048,7 @@
           "html": "A status change, a termination date, or a title dropping out of the published dataset is what the published data shows. It is not confirmation that ground is available. Records leave a published dataset for several reasons, including partial publication at the province. Check the tenure in MTO before acting on it."
         },
         "cta": {
-          "text": "Monitor up to 10 BC claims free.",
+          "text": "Monitor up to 3 BC claims free.",
           "sub": "Yours or anybody's. Reminders before each good-to-date."
         }
       },

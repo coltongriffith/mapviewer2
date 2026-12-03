@@ -6,7 +6,7 @@ import TenureTab from '../src/components/admin/TenureTab';
 it.each([
   ['company', 19, '19 / 500', false], ['company', 400, '400 / 500', true],
   ['pro', 19, '19 / 50', false], ['pro', 40, '40 / 50', true],
-  ['free', 7, '7 / 10', false], ['free', 8, '8 / 10', true],
+  ['free', 2, '2 / 3', false], ['free', 3, '3 / 3', true],
 ])('shows the %s monitoring quota and warning at %i claims', (plan, monitored, count, nearLimit) => {
   render(<TenureTab loading={false} data={{ portfolios: [{
     portfolio_id: 'portfolio', name: 'Test portfolio', plan, monitored,

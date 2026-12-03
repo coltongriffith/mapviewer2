@@ -540,12 +540,12 @@ describe('reminders survive missed days, re-adds and date flickers', () => {
 // docs/state-machines.md, BILL-4: after a downgrade the scheduler keeps a
 // portfolio's reminders within the owner's current plan.
 describe('limitPortfolio', () => {
-  const free = { plan: 'free', max_monitored_tenures: 10, max_portfolios: 1, max_alert_recipients: 1, alert_offsets: [90, 30, 1] };
+  const free = { plan: 'free', max_monitored_tenures: 3, max_portfolios: 1, max_alert_recipients: 1, alert_offsets: [90, 30, 1] };
   const pro = { plan: 'pro', max_monitored_tenures: 50, max_portfolios: null, max_alert_recipients: 2, alert_offsets: [90, 30, 7, 1] };
   const members = (n) => Array.from({ length: n }, (_, i) => ({ id: `m${i}`, added_at: `2026-01-${String(i + 1).padStart(2, '0')}`, tenure: { id: `t${i}` } }));
   const recips = [{ id: 'r2', created_at: '2026-02-01' }, { id: 'r1', created_at: '2026-01-01' }];
 
-  it('a downgraded owner keeps the oldest 10 tenures, one recipient and the free offsets', () => {
+  it('a downgraded free owner keeps the oldest 10 tenures (the old cap, grandfathered), one recipient and the free offsets', () => {
     const out = limitPortfolio({ limits: free, used: { portfolios: 0, tenures: 0 }, memberships: members(30), recipients: recips, offsets: [90, 30, 7, 1] });
     expect(out.memberships.map((m) => m.id)).toEqual(members(10).map((m) => m.id));
     expect(out.recipients.map((r) => r.id)).toEqual(['r1']);
@@ -591,5 +591,14 @@ describe('change notices and terminal titles', () => {
       expect(planExpiryAlerts(membership({ tenure: { ...membership().tenure, status } }), [90], [recipient()], NOW)).toEqual([]);
     }
     expect(planExpiryAlerts(membership({ tenure: { ...membership().tenure, status: 'PROTECTED' } }), [90], [recipient()], NOW)).toHaveLength(1);
+  });
+});
+
+describe('limitPortfolio grandfathering of the old free cap', () => {
+  const free3 = { plan: 'free', max_monitored_tenures: 3, max_portfolios: 1, max_alert_recipients: 1, alert_offsets: [90, 30, 1] };
+  const members = (n) => Array.from({ length: n }, (_, i) => ({ id: `m${i}`, added_at: `2026-01-${String(i + 1).padStart(2, '0')}`, tenure: { id: `t${i}` } }));
+  it('a free owner who already watches 8 claims keeps alerting on all 8', () => {
+    const out = limitPortfolio({ limits: free3, used: { portfolios: 0, tenures: 0 }, memberships: members(8), recipients: [], offsets: [90] });
+    expect(out.memberships).toHaveLength(8);
   });
 });

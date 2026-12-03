@@ -10,7 +10,7 @@ const users = { [id(1)]: 'c@x.test', [id(2)]: 'f@x.test', [id(3)]: 'g@x.test' };
 beforeAll(async () => {
   ({ db, su } = await createWorkspaceDb({
     emails: users,
-    migrations: [readMigration('20261023100000_workspaces_properties.sql'), readMigration('20261106110000_plan_resolution_consistency.sql')],
+    migrations: [readMigration('20261023100000_workspaces_properties.sql'), readMigration('20261106110000_plan_resolution_consistency.sql'), readMigration('20261203070000_tenure_free_cap_3.sql')],
   }));
   await su(`insert into public.user_plans values ($1, 'company', 'stripe'), ($2, 'free', 'signup'), ($3, 'free', 'grandfathered')`, [id(1), id(2), id(3)]);
 }, 120_000);
@@ -27,9 +27,21 @@ describe('plan resolution', () => {
   it('BILL-4: the scheduler can read any owner’s limits, and they match the caller view', async () => {
     const forUser = async (u) => (await su(`select public.tenure_plan_limits_for($1) as l`, [u]))[0].l;
     expect((await forUser(id(1))).plan).toBe('company');
-    expect(await forUser(id(2))).toMatchObject({ plan: 'free', max_monitored_tenures: 10, max_portfolios: 1 });
+    expect(await forUser(id(2))).toMatchObject({ plan: 'free', max_monitored_tenures: 3, max_portfolios: 1 });
     expect((await forUser(id(3))).plan).toBe('pro');
     const grants = await su(`select has_function_privilege('authenticated', 'public.tenure_plan_limits_for(uuid)', 'execute') as ok`);
     expect(grants[0].ok).toBe(false);
+  });
+});
+
+describe('free tenure cap of 3 (20261203070000_tenure_free_cap_3)', () => {
+  it('sets free to 3, keeps pro 50 and company 500, grants unchanged', async () => {
+    const forUser = async (u) => (await su(`select public.tenure_plan_limits_for($1) as l`, [u]))[0].l;
+    expect((await forUser(id(2))).max_monitored_tenures).toBe(3);
+    expect((await forUser(id(1))).max_monitored_tenures).toBe(500);
+    expect((await forUser(id(3))).max_monitored_tenures).toBe(50);
+    const grants = await su(`select has_function_privilege('service_role', 'public.tenure_plan_limits_for(uuid)', 'execute') as svc,
+      has_function_privilege('anon', 'public.tenure_plan_limits_for(uuid)', 'execute') as anon`);
+    expect(grants[0]).toEqual({ svc: true, anon: false });
   });
 });
