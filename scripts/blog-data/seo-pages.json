@@ -604,7 +604,7 @@
     "label": "Tenure Monitor",
     "h1": "Mineral Tenure Monitoring & Claim Expiry Reminders",
     "fullTitle": "Mineral Tenure Monitoring & Reminders",
-    "metaDescription": "Track mineral claim expiry dates with email reminders before each good-to-date. Monitor 10 BC claims free, including ground you don't own.",
+    "metaDescription": "Track mineral claim expiry dates with email reminders before each good-to-date. Monitor 3 BC claims free, including ground you don't own.",
     "intro": "Tenure Monitor watches a saved group of British Columbia mineral claims, reads their published good-to-dates, and emails you before each deadline. It also tells you when the government record for a monitored claim changes — a date that moved, an owner added or removed, a title that stopped appearing in the published dataset.",
     "softwareApp": true,
     "sections": [

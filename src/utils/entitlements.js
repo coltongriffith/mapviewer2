@@ -63,7 +63,7 @@ export const ENTITLEMENTS = {
     max_cloud_projects: 2,
     max_brand_kits: 0,   // may capture/preview a kit; saving it is Pro
     live_embed: false,
-    max_monitored_tenures: 10,
+    max_monitored_tenures: 3,
     max_portfolios: 1,
     max_alert_recipients: 1,
     // The final 1-day reminder is on every plan, free included. The product's

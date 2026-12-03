@@ -36,6 +36,10 @@ beforeAll(async () => {
     companyMigration,
   ]) await db.exec(migration(name));
   await db.exec(migration(companyMigration)); // Replacement remains idempotent.
+  // Later definitions of the limits: plan resolution, then the free cap of 3.
+  for (const name of ['20261106110000_plan_resolution_consistency', '20261203070000_tenure_free_cap_3']) {
+    await db.exec(migration(name));
+  }
 }, 30000);
 afterAll(async () => { await db?.close(); });
 beforeEach(async () => {
@@ -93,7 +97,7 @@ it('keeps the function inaccessible to anon and returns no entitlement without i
     max_portfolios: 0, max_alert_recipients: 0, alert_offsets: [] });
 });
 
-it.each([['free', 'signup', 10, 1], ['pro', 'stripe', 50, 2], ['company', 'admin', 500, 10]])(
+it.each([['free', 'signup', 3, 1], ['pro', 'stripe', 50, 2], ['company', 'admin', 500, 10]])(
   'enforces %s title and recipient limits through the existing write paths', async (plan, source, maxTitles, maxRecipients) => {
     await db.exec('insert into public.tenures (id) select gen_random_uuid() from generate_series(1, 501)');
     const ids = (await db.query('select id from public.tenures order by id')).rows.map(row => row.id);

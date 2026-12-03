@@ -223,7 +223,7 @@ describe('Tenure Monitor entitlements', () => {
     // Mirrors public.tenure_plan_limits() in migration 20260801000003. If these
     // drift, users are shown a limit the server does not apply, or walk into
     // one it does with no explanation.
-    expect(free.max_monitored_tenures).toBe(10);
+    expect(free.max_monitored_tenures).toBe(3);
     expect(free.max_portfolios).toBe(1);
     expect(free.max_alert_recipients).toBe(1);
     expect(free.alert_offsets_days).toEqual([90, 30, 1]);
@@ -257,13 +257,14 @@ describe('Tenure Monitor entitlements', () => {
   });
 
   it('gates monitoring at the plan limit', () => {
-    expect(canMonitorMoreTenures(free, 9)).toBe(true);
-    expect(canMonitorMoreTenures(free, 10)).toBe(false);
+    expect(canMonitorMoreTenures(free, 2)).toBe(true);
+    expect(canMonitorMoreTenures(free, 3)).toBe(false);
     expect(canMonitorMoreTenures(free, 11)).toBe(false);
   });
 
   it('reports remaining slots, never a negative number', () => {
-    expect(remainingTenureSlots(free, 3)).toBe(7);
+    expect(remainingTenureSlots(free, 1)).toBe(2);
+    expect(remainingTenureSlots(free, 3)).toBe(0);
     expect(remainingTenureSlots(free, 10)).toBe(0);
     expect(remainingTenureSlots(free, 40)).toBe(0);
     expect(remainingTenureSlots(pro, 0)).toBe(50);

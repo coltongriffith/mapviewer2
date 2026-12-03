@@ -338,7 +338,8 @@ const BUDGETS = {
   // Simple editor runner (simple-run.js, 1.3 kB lazy): 1210.3 + 1.3.
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 1213.8.
   // Editor map-type prompt and export-sizes line (lazy; first-layer effect in App): measured 1215.2.
-  totalAuthJsGzipKb: 1215.7,
+  // Tenure Monitor deadline timeline, basemap switch and Pro benefits list, as totalJsGzipKb: measured 1218.2.
+  totalAuthJsGzipKb: 1218.6,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -441,7 +442,8 @@ const BUDGETS = {
   // Dec 2026, /3d landing lazy chunks: measured 1139.8.
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 1143.3.
   // Editor map-type prompt and export-sizes line (both lazy; the first-layer effect lives in App): measured 1144.6.
-  totalJsGzipKb: 1145.2,
+  // Tenure Monitor deadline timeline, basemap switch and Pro benefits list (lazy tenure chunk): measured 1147.7.
+  totalJsGzipKb: 1148.1,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
   worldMapPageJsGzipKb: 60,
 

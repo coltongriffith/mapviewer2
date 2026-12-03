@@ -107,6 +107,22 @@ export async function portfolioSummary(portfolioId) {
   return data || {};
 }
 
+/**
+ * Claims the signed-in user monitors across ALL their portfolios: the plan cap
+ * in add_portfolio_tenures counts every live membership of the user's
+ * portfolios, so "N of 50 left" must too, not just the open portfolio.
+ */
+export async function userMonitoredCount(userId) {
+  if (!userId) return null;
+  const { count, error } = await requireSupabase()
+    .from('monitored_portfolio_tenures')
+    .select('id, monitored_portfolios!inner(user_id)', { count: 'exact', head: true })
+    .is('removed_at', null)
+    .eq('monitored_portfolios.user_id', userId);
+  if (error) return null;
+  return count ?? null;
+}
+
 /** Plan limits, from the database rather than the client matrix. */
 export async function planLimits() {
   const { data, error } = await requireSupabase().rpc('tenure_plan_limits');

@@ -18,13 +18,13 @@ import { kindBadge } from '../../utils/tenureKind';
 const COLUMNS = [
   { key: 'tenure_number', label: 'Tenure', sortable: true },
   { key: 'tenure_name', label: 'Claim', sortable: true },
-  { key: 'owner', label: 'Registered owner', sortable: true },
-  { key: 'project', label: 'Project', sortable: true },
-  { key: 'area_hectares', label: 'Area (ha)', sortable: true, numeric: true },
+  { key: 'owner', label: 'Registered owner', sortable: true, lo: true },
+  { key: 'project', label: 'Project', sortable: true, lo: true },
+  { key: 'area_hectares', label: 'Area (ha)', sortable: true, numeric: true, lo: true },
   { key: 'good_to_date', label: 'Good-to-date', sortable: true },
   { key: 'days', label: 'Days remaining', sortable: true, numeric: true },
   { key: 'decision', label: 'Decision', sortable: true },
-  { key: 'change', label: 'Last change', sortable: false },
+  { key: 'change', label: 'Last change', sortable: false, lo: true },
   { key: 'actions', label: 'Actions', sortable: false },
 ];
 
@@ -94,7 +94,7 @@ export default function TenureTable({
 
   return (
     <div className="tm-table-wrap">
-      <table className="tm-table">
+      <table className={`tm-table tm-table--claims${selectedTenureId ? ' tm-table--compact' : ''}`}>
         <caption className="tm-sr-only">
           Monitored B.C. mineral tenures. Days remaining is calculated in Pacific time
           from the good-to-date published by the province.
@@ -106,7 +106,7 @@ export default function TenureTable({
                 key={col.key}
                 scope="col"
                 aria-sort={col.sortable ? ariaSort(col.key) : undefined}
-                className={col.numeric ? 'tm-num' : undefined}
+                className={[col.numeric && 'tm-num', col.lo && 'tm-col-lo', `tm-col-${col.key}`].filter(Boolean).join(' ')}
               >
                 {col.sortable ? (
                   <button
@@ -161,20 +161,20 @@ export default function TenureTable({
                     </span>
                   )}
                 </th>
-                <td>{t.tenure_name || <span className="tm-unpublished">Unnamed</span>}</td>
-                <td className="tm-cell-owner">
+                <td className="tm-cell-name">{t.tenure_name || <span className="tm-unpublished">Unnamed</span>}</td>
+                <td className="tm-cell-owner tm-col-lo" data-label="Owner">
                   {row.owners?.length
                     ? row.owners.map((o) => o.owner_name).join('; ')
                     : <SourceValue value={null} />}
                 </td>
-                <td>{row.internalProjectName || <span className="tm-muted">—</span>}</td>
-                <td className="tm-num">
+                <td className="tm-col-lo tm-col-project">{row.internalProjectName || <span className="tm-muted">—</span>}</td>
+                <td className="tm-num tm-col-lo tm-col-area_hectares">
                   {t.area_hectares == null
                     ? <SourceValue value={null} />
                     : Number(t.area_hectares).toLocaleString(undefined, { maximumFractionDigits: 1 })}
                 </td>
-                <td>{formatGovernmentDate(t.good_to_date)}</td>
-                <td className="tm-num">
+                <td className="tm-cell-date" data-label="Good to">{formatGovernmentDate(t.good_to_date)}</td>
+                <td className="tm-num tm-cell-days">
                   {/* Colour is decoration here. The icon and the words carry
                       the meaning, so the urgency survives greyscale printing
                       and colour-blind viewing alike. */}
@@ -184,7 +184,7 @@ export default function TenureTable({
                   </span>
                   <span className="tm-sr-only">{` (${band.label})`}</span>
                 </td>
-                <td>
+                <td className="tm-cell-decision" data-label="Decision">
                   {onDecisionChange ? (
                     <>
                       <label className="tm-sr-only" htmlFor={`decision-${row.membershipId}`}>
@@ -203,7 +203,7 @@ export default function TenureTable({
                     </>
                   ) : decisionLabel(row.maintenanceDecision)}
                 </td>
-                <td className="tm-cell-change">
+                <td className="tm-cell-change tm-col-lo">
                   {change ? (
                     <span className={`tm-change tm-change--${change.severity}`}>
                       {changeLabel(change)}
@@ -211,7 +211,7 @@ export default function TenureTable({
                   ) : <span className="tm-muted">—</span>}
                 </td>
                 <td className="tm-cell-actions">
-                  <VerifyInMtoLink tenureNumber={t.tenure_number} className="tm-action" />
+                  <VerifyInMtoLink tenureNumber={t.tenure_number} className="tm-action">Verify</VerifyInMtoLink>
                   {onOpenInEditor && (
                     <button type="button" className="tm-action" onClick={() => onOpenInEditor(row)}>
                       Open map
@@ -224,8 +224,8 @@ export default function TenureTable({
                       className="tm-action tm-action--danger"
                       onClick={() => onRemove(row)}
                     >
-                      Stop monitoring
-                      <span className="tm-sr-only">{` tenure ${t.tenure_number}`}</span>
+                      Remove
+                      <span className="tm-sr-only">{` tenure ${t.tenure_number} — stop monitoring`}</span>
                     </button>
                   )}
                 </td>

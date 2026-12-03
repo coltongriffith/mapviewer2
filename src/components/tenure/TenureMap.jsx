@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useMemo } from 'react';
+import React, { useEffect, useRef, useMemo, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { daysRemaining, urgencyBand, formatDaysRemaining, formatGovernmentDate } from '../../utils/tenureDates';
@@ -23,8 +23,18 @@ import { REFERENCE_OVERLAY_CONFIG, overlayAttribution } from '../../utils/refere
 // Same tiles as the editor's default, so the two views look like one product —
 // imported rather than copied, because the copy is what left this map showing
 // watermarked tiles after the editor's had already been fixed.
-const BASEMAP = BASEMAPS.light;
+// Terrain by default: claims are read against the ground they cover (ridges,
+// drainages, roads). Light keeps the editor's default look; satellite shows
+// access and disturbance. Terrain and satellite need no separate label layer
+// on top: Esri Topo carries its own, and labels over imagery are drawn below.
+const BASEMAP_CHOICES = [
+  { value: 'terrain', label: 'Terrain', labels: false },
+  { value: 'satellite', label: 'Satellite', labels: true },
+  { value: 'light', label: 'Light', labels: true },
+];
 const LABELS = REFERENCE_OVERLAY_CONFIG.labels;
+// Claim names are drawn on the map once there is room for them.
+const CLAIM_LABEL_MIN_ZOOM = 11;
 
 // British Columbia, when there is nothing to fit to.
 const BC_CENTER = [54.5, -125.0];
@@ -127,6 +137,8 @@ export default function TenureMap({
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const [basemap, setBasemap] = useState('terrain');
+  const [mapReady, setMapReady] = useState(false);
   const layerRef = useRef(null);
   const drawableRef = useRef(true);
   // Fit the map to the portfolio once, not on every re-render — otherwise a
@@ -155,23 +167,41 @@ export default function TenureMap({
       // Keyboard panning/zooming on, so the map is not a pointer-only island.
       keyboard: true,
     });
-    L.tileLayer(BASEMAP.url, {
-      attribution: BASEMAP.attribution,
-      maxZoom: 19,
-      maxNativeZoom: BASEMAP.maxNativeZoom,
-    }).addTo(map);
-    L.tileLayer(LABELS.url, {
-      attribution: overlayAttribution('labels'),
-      maxZoom: 19,
-      maxNativeZoom: LABELS.maxNativeZoom,
-      opacity: 0.9,
-    }).addTo(map);
+    const syncLabelZoom = () => {
+      containerRef.current?.classList.toggle('tm-map--labels', map.getZoom() >= CLAIM_LABEL_MIN_ZOOM);
+    };
+    map.on('zoomend', syncLabelZoom);
+    syncLabelZoom();
     mapRef.current = map;
+    setMapReady(true);
     return () => {
       map.remove();
       mapRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return undefined;
+    const choice = BASEMAP_CHOICES.find((b) => b.value === basemap) || BASEMAP_CHOICES[0];
+    const config = BASEMAPS[choice.value];
+    const layers = [L.tileLayer(config.url, {
+      attribution: config.attribution,
+      maxZoom: 19,
+      maxNativeZoom: config.maxNativeZoom,
+    })];
+    if (choice.labels) {
+      layers.push(L.tileLayer(LABELS.url, {
+        attribution: overlayAttribution('labels'),
+        maxZoom: 19,
+        maxNativeZoom: LABELS.maxNativeZoom,
+        opacity: 0.9,
+      }));
+    }
+    layers.forEach((l) => { l.addTo(map); l.bringToBack(); });
+    containerRef.current?.classList.toggle('tm-map--dark', choice.value === 'satellite');
+    return () => layers.forEach((l) => l.remove());
+  }, [basemap, mapReady]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -192,15 +222,24 @@ export default function TenureMap({
       const layer = L.geoJSON({ type: 'Feature', properties: {}, geometry }, {
         style: {
           color: selected ? '#142126' : colour,
-          weight: selected ? 3 : 1.5,
+          weight: selected ? 3.5 : 2,
           opacity: 1,
           fillColor: colour,
-          fillOpacity: hatch ? 0.55 : 0.35,
+          fillOpacity: hatch ? 0.5 : 0.32,
           // Dashed outline is the second, non-colour channel for "act now".
           dashArray: hatch ? '5,3' : undefined,
         },
       });
       layer.bindTooltip(tooltipHtml(row), { sticky: true });
+      // A permanent name label, shown by CSS only when zoomed in far enough.
+      const name = row.tenure.tenure_name || row.tenure.tenure_number;
+      layer.eachLayer((poly) => {
+        if (!poly.getBounds) return;
+        L.tooltip({ permanent: true, direction: 'center', className: 'tm-claim-label', interactive: false })
+          .setLatLng(poly.getBounds().getCenter())
+          .setContent(esc(String(name)))
+          .addTo(group);
+      });
       layer.bindPopup(popupHtml(row, now));
       layer.on('click', () => onSelect?.(row));
       layer.addTo(group);
@@ -226,6 +265,20 @@ export default function TenureMap({
 
   return (
     <div className="tm-map-wrap">
+      <div className="tm-basemap-switch" role="radiogroup" aria-label="Background map">
+        {BASEMAP_CHOICES.map((b) => (
+          <button
+            key={b.value}
+            type="button"
+            role="radio"
+            aria-checked={basemap === b.value}
+            className={basemap === b.value ? 'is-active' : ''}
+            onClick={() => setBasemap(b.value)}
+          >
+            {b.label}
+          </button>
+        ))}
+      </div>
       <div ref={containerRef} className="tm-map" role="application" aria-label="Map of monitored B.C. mineral tenures" />
       {/* The map is never the only route to this information. */}
       <p className="tm-map-alt">

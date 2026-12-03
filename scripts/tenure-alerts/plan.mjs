@@ -315,7 +315,11 @@ export function limitPortfolio({ limits, used, memberships, recipients, offsets 
     return { memberships: [], recipients: [], offsets: [] };
   }
   used.portfolios += 1;
-  const room = limits.max_monitored_tenures == null ? Infinity : Math.max(0, limits.max_monitored_tenures - used.tenures);
+  // No grandfathering when the free cap dropped from 10 to 3: no free account
+  // watched any claims at the time, and a floor would let a cancelled Pro user
+  // keep more reminders than the free plan includes.
+  const maxTenures = limits.max_monitored_tenures == null ? Infinity : limits.max_monitored_tenures;
+  const room = Math.max(0, maxTenures - used.tenures);
   const kept = [...memberships].sort(byDate('added_at')).slice(0, room);
   used.tenures += kept.length;
   const maxRecipients = limits.max_alert_recipients == null ? Infinity : limits.max_alert_recipients;
