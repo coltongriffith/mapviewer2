@@ -57,7 +57,7 @@ function matchesFilter(row, filter, now) {
     case '30': return days != null && days >= 0 && days <= 30;
     case '90': return days != null && days >= 0 && days <= 90;
     case '365': return days != null && days >= 0 && days <= 365;
-    case 'expired': return days != null && days < 0;
+    case 'expired': return days != null && days < 0 && !t.is_protected;
     case 'review': return ['UNDECIDED', 'REVIEW', 'NEEDS_VERIFICATION'].includes(row.maintenanceDecision);
     case 'nodate': return days == null;
     case 'missing': return (t.missing_run_count || 0) >= 2;
@@ -188,7 +188,7 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
   const bandCounts = useMemo(() => {
     const counts = {};
     for (const r of visibleRows) {
-      const band = urgencyBand(daysRemaining(r.tenure.good_to_date, now), r.tenure.status);
+      const band = urgencyBand(daysRemaining(r.tenure.good_to_date, now), r.tenure.status, r.tenure.is_protected);
       counts[band.id] = (counts[band.id] || 0) + 1;
     }
     return counts;

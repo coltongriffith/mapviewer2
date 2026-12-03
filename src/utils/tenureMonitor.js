@@ -171,7 +171,7 @@ export async function listPortfolioTenures(portfolioId) {
       tenures!inner (
         id, tenure_number, tenure_name, tenure_type, tenure_subtype, status,
         issue_date, good_to_date, termination_date, area_hectares, map_unit,
-        geometry, missing_run_count, last_synced_at, source_updated_at
+        geometry, missing_run_count, last_synced_at, source_updated_at, is_protected
       )
     `)
     .eq('portfolio_id', portfolioId)

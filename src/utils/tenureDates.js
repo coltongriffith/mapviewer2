@@ -234,6 +234,15 @@ export const URGENCY_BANDS = [
     description: 'No deadline inside the next six months.',
   },
   {
+    id: 'protected',
+    label: 'Protected',
+    shortLabel: 'Protected',
+    icon: '◆',
+    color: '#2f5f8a',
+    textColor: '#ffffff',
+    description: 'The registry marks this claim protected; it stays listed past its good-to-date.',
+  },
+  {
     id: 'unknown',
     label: 'Date unavailable — verify in MTO',
     shortLabel: 'No date',
@@ -256,12 +265,15 @@ const BAND_BY_ID = new Map(URGENCY_BANDS.map((b) => [b.id, b]));
  *
  * @param {number|null} days       from daysRemaining()
  * @param {string|null} [status]   government status string
+ * @param {boolean} [isProtected]  registry PROTECTED_IND = 'Y'. A protected
+ *   claim whose date has passed is not forfeited, so it gets its own band
+ *   instead of "expired". Future dates keep the normal bands.
  * @returns {object} an entry from URGENCY_BANDS
  */
-export function urgencyBand(days, status = null) {
+export function urgencyBand(days, status = null, isProtected = false) {
   if (status && !isActiveStatus(status)) return BAND_BY_ID.get('expired');
   if (days == null || !Number.isFinite(days)) return BAND_BY_ID.get('unknown');
-  if (days < 0) return BAND_BY_ID.get('expired');
+  if (days < 0) return BAND_BY_ID.get(isProtected ? 'protected' : 'expired');
   if (days <= 7) return BAND_BY_ID.get('critical');
   if (days <= 30) return BAND_BY_ID.get('urgent');
   if (days <= 90) return BAND_BY_ID.get('soon');
@@ -282,6 +294,9 @@ export function isActiveStatus(status) {
   return s === 'good' || s === 'active' || s.startsWith('good standing')
     || s.includes('good standing');
 }
+
+/** Tooltip for the protected band. States only what the registry shows. */
+export const PROTECTED_TITLE = 'Registry marks this claim protected; it stays in good standing past its good-to-date';
 
 /** Human "in 30 days" / "3 days ago" / "today" for a days-remaining number. */
 export function formatDaysRemaining(days) {

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  daysRemaining, urgencyBand, formatDaysRemaining, formatGovernmentDate,
+  daysRemaining, urgencyBand, formatDaysRemaining, formatGovernmentDate, PROTECTED_TITLE,
 } from '../../utils/tenureDates';
 import { decisionLabel, MAINTENANCE_DECISIONS } from '../../utils/tenureCsv';
 import { VerifyInMtoLink, SourceValue } from './TenureNotices';
@@ -128,7 +128,7 @@ export default function TenureTable({
           {sorted.map((row) => {
             const t = row.tenure;
             const days = daysRemaining(t.good_to_date, now);
-            const band = urgencyBand(days, t.status);
+            const band = urgencyBand(days, t.status, t.is_protected);
             const change = changesByTenure.get(t.id);
             const notObserved = (t.missing_run_count || 0) >= 2;
             const badge = kindBadge(t);
@@ -178,9 +178,13 @@ export default function TenureTable({
                   {/* Colour is decoration here. The icon and the words carry
                       the meaning, so the urgency survives greyscale printing
                       and colour-blind viewing alike. */}
-                  <span className="tm-days" style={{ color: band.color }}>
+                  <span
+                    className="tm-days"
+                    style={{ color: band.color }}
+                    title={band.id === 'protected' ? PROTECTED_TITLE : undefined}
+                  >
                     <span aria-hidden="true">{band.icon}</span>{' '}
-                    {formatDaysRemaining(days)}
+                    {band.id === 'protected' ? 'Protected' : formatDaysRemaining(days)}
                   </span>
                   <span className="tm-sr-only">{` (${band.label})`}</span>
                 </td>
