@@ -153,6 +153,7 @@ h2{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.02em;font-
 .ex-side li button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;font-size:14px;padding:9px 16px;border:0;border-bottom:1px solid #EEF1F6;background:#fff;color:var(--navy);cursor:pointer}
 .ex-side li button:hover{background:#F6F8FB}
 .ex-side li i{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.ex-side li.more{padding:10px 16px;font-size:13px;font-weight:600;color:var(--muted)}
 .ex-side li small{display:block;color:var(--muted);font-size:12.5px}
 .loading{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-weight:600}
 .ex-map.leaflet-container,.leaflet-container{font-family:Inter,system-ui,sans-serif;background:var(--ocean)}

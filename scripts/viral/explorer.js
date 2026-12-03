@@ -85,6 +85,7 @@ function build(items, topo, overlay) {
   function popupHtml(it) {
     let h = `<div style="--c:${color[it.k]}"><div class="pop-t">${esc(it.t || label[it.k])}</div><div class="pop-n">${esc(it.n)}</div>`;
     if (it.s) h += `<span class="pop-s">${esc(it.s)}</span> `;
+    if (it.ap) h += `<span class="pop-s">approx.</span> `;
     h += esc([it.l1, it.l0].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', '));
     for (const d of it.d || []) h += `<div style="margin-top:4px">${esc(d)}</div>`;
     if (it.u) h += `<div style="margin-top:6px"><a href="${esc((cfg.urlPrefix || '') + it.u)}" target="_blank" rel="noopener">${esc(cfg.sourceLabel || 'Source')}</a></div>`;
@@ -156,8 +157,10 @@ function build(items, topo, overlay) {
       return;
     }
     title.textContent = `${state.path[state.path.length - 1] || 'World'}`;
-    const rows = [...all].sort(cfg.listSort === 'v' ? (a, b) => (b.v ?? 0) - (a.v ?? 0) : (a, b) => order.indexOf(a.k) - order.indexOf(b.k) || a.n.localeCompare(b.n)).slice(0, 400);
-    list.innerHTML = rows.map((it, i) => `<li><button type="button" data-i="${i}" style="--c:${color[it.k]}"><i></i><span>${esc(it.n)}<small>${esc(it.t || label[it.k])}${it.s ? ` · ${esc(it.s)}` : ''}</small></span></button></li>`).join('');
+    const sorted = [...all].sort(cfg.listSort === 'v' ? (a, b) => (b.v ?? 0) - (a.v ?? 0) : (a, b) => order.indexOf(a.k) - order.indexOf(b.k) || a.n.localeCompare(b.n));
+    const rows = sorted.slice(0, 400);
+    list.innerHTML = rows.map((it, i) => `<li><button type="button" data-i="${i}" style="--c:${color[it.k]}"><i></i><span>${esc(it.n)}<small>${esc(it.t || label[it.k])}${it.s ? ` · ${esc(it.s)}` : ''}</small></span></button></li>`).join('')
+      + (sorted.length > rows.length ? `<li class="more">Showing ${rows.length.toLocaleString('en')} of ${sorted.length.toLocaleString('en')}</li>` : '');
     list.onclick = (e) => {
       const i = e.target.closest('button')?.dataset.i; if (i == null) return;
       const it = rows[+i]; const m = markers.find(([x]) => x === it)[1];

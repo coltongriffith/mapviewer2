@@ -89,6 +89,7 @@ h2{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.02em;font-
 .ex-side li button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;font-size:14px;padding:9px 16px;border:0;border-bottom:1px solid #EEF1F6;background:#fff;color:var(--navy);cursor:pointer}
 .ex-side li button:hover{background:#F6F8FB}
 .ex-side li i{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.ex-side li.more{padding:10px 16px;font-size:13px;font-weight:600;color:var(--muted)}
 .ex-side li small{display:block;color:var(--muted);font-size:12.5px}
 .loading{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-weight:600}
 .ex-map.leaflet-container,.leaflet-container{font-family:Inter,system-ui,sans-serif;background:var(--ocean)}
@@ -139,7 +140,14 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
 .qz-score{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--navy);color:#fff;border-radius:14px;padding:18px 22px}
 .qz-score b{font-size:30px}.qz-score span{flex:1}
 .qz-score .btn{background:#fff;color:var(--navy);border-color:#fff}
-@media(max-width:560px){.qz-opts{grid-template-columns:1fr}}
+@media(max-width:560px){.qz-opts{grid-template-columns:1fr}}.note{font-size:14px;font-weight:600;color:var(--muted);margin-top:10px}
+.tbl-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:14px}
+.tbl{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
+.tbl caption{caption-side:top;text-align:left;padding:12px 14px;font-size:14px;color:var(--muted)}
+.tbl th,.tbl td{padding:9px 12px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
+.tbl thead th{font-size:13px;color:var(--muted);background:#F6F8FB}
+.tbl tbody th{font-weight:700}
+.tbl .r{text-align:right;font-variant-numeric:tabular-nums}
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
 <script defer src="/gtag-init.js"></script>
@@ -157,6 +165,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
     <p class="kicker">World map · Earthquakes</p>
     <h1>Every Big Earthquake Since 1900</h1>
     <p class="lede">14,494 earthquakes of magnitude 6 or more, from 1900 to November 2026. 1,621 were magnitude 7 or more, and 100 were magnitude 8 or more.</p>
+    <p class="note">USGS ComCat catalogue, M6+, 1900 to 30 Nov 2026.</p>
     <figure class="map"><picture>
       <source type="image/webp" srcset="earthquakes-map-1200.webp 1200w, earthquakes-map.webp 2400w" sizes="(max-width: 1240px) 100vw, 1200px">
       <img src="earthquakes-map.png" width="2400" height="1350" fetchpriority="high" decoding="async" alt="World map of 14,494 earthquakes of magnitude 6 or more since 1900, sized by magnitude, with tectonic plate edges. They line the plate edges, especially around the Pacific.">
@@ -191,7 +200,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
 </div></section>
 <section id="explore"><div class="wrap">
   <h2>Explore the map</h2>
-  <p style="color:var(--ink2);margin-bottom:16px">Press play to watch a century of big earthquakes appear, or pick a country to list its biggest ones. Tap a dot for the date, depth and USGS details.</p>
+  <p style="color:var(--ink2);margin-bottom:16px">Press play to watch a century of big earthquakes appear, or pick a country to list its biggest. Offshore locations are approximate.</p>
   <div class="explore" id="wm-explore">
     <div class="ex-bar">
       <label>Country or area <select data-level="0" aria-label="Country or area"><option value="">World</option></select></label>
@@ -214,6 +223,37 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
     </div>
   </div>
   <script type="application/json" id="wm-config">{"data":"earthquakes.json","antarctica":true,"world":[[-60,-170],[72,180]],"levels":[{"key":"l0","label":"Country or area","all":"World"}],"classes":[{"k":"m8","label":"Magnitude 8 and above","short":"M8+","color":"#9F1239"},{"k":"m7","label":"Magnitude 7 to 7.9","short":"M7 to 7.9","color":"#E8590C"},{"k":"m6","label":"Magnitude 6 to 6.9","short":"M6 to 6.9","color":"#F5B700"}],"unit":{"one":"earthquake","many":"earthquakes"},"listFrom":1,"listPrompt":"Pick a country or area to list its earthquakes","listSort":"v","filter":{"label":"Show","key":"v","options":[{"label":"Magnitude 6+","min":6},{"label":"Magnitude 7+","min":7},{"label":"Magnitude 8+","min":8}]},"radius":{"key":"v","from":6,"per":3.2,"min":2.5},"timeline":{"key":"yr","from":1900,"to":2026,"ms":130},"overlay":{"file":"plate-boundaries.geojson","style":{"color":"#7A4E9E","weight":1.5,"dashArray":"6 5","opacity":0.6}},"sourceLabel":"USGS event page","urlPrefix":"https://earthquake.usgs.gov/earthquakes/eventpage/","credit":"Quakes: USGS · Plates: Bird 2003 / Nordpil (ODC-By) · Borders: Natural Earth"}</script>
+</div></section>
+<section id="largest"><div class="wrap">
+  <h2>Largest earthquakes since 1900</h2>
+  <div class="tbl-wrap" tabindex="0" role="region" aria-label="Largest earthquakes table">
+    <table class="tbl">
+      <caption>Top 20 by magnitude.</caption>
+      <thead><tr><th>#</th><th>Date</th><th>Place</th><th class="r">Magnitude</th><th class="r">Depth</th><th>Event</th></tr></thead>
+      <tbody>
+      <tr><td>1</td><td>1960-05-22</td><th scope="row">1960 Great Chilean Earthquake (Valdivia Earthquake)</th><td class="r"><b>9.5</b></td><td class="r">25 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official19600522191120_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>2</td><td>1964-03-28</td><th scope="row">The 1964 Prince William Sound, Alaska Earthquake</th><td class="r"><b>9.2</b></td><td class="r">25 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official19640328033616_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>3</td><td>2004-12-26</td><th scope="row">2004 Sumatra - Andaman Islands Earthquake</th><td class="r"><b>9.1</b></td><td class="r">30 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official20041226005853450_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>4</td><td>2011-03-11</td><th scope="row">2011 Great Tohoku Earthquake, Japan</th><td class="r"><b>9.1</b></td><td class="r">29 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official20110311054624120_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>5</td><td>1952-11-04</td><th scope="row">89 km ESE of Petropavlovsk-Kamchatsky, Russia</th><td class="r"><b>9.0</b></td><td class="r">22 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official19521104165830_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>6</td><td>1906-01-31</td><th scope="row">1906 Ecuador-Colombia Earthquake</th><td class="r"><b>8.8</b></td><td class="r">20 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official19060131153610_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>7</td><td>2010-02-27</td><th scope="row">2010 Maule, Chile Earthquake</th><td class="r"><b>8.8</b></td><td class="r">23 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official20100227063411530_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>8</td><td>2025-07-29</td><th scope="row">2025 Kamchatka Peninsula, Russia Earthquake</th><td class="r"><b>8.8</b></td><td class="r">35 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/us6000qw60" rel="noopener">USGS</a></td></tr>
+      <tr><td>9</td><td>1965-02-04</td><th scope="row">1965 Western Aleutian Islands (Hawadax/Rat Islands) Earthquake</th><td class="r"><b>8.7</b></td><td class="r">30 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official19650204050122_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>10</td><td>1946-04-01</td><th scope="row">The 1946 Unimak Island, Alaska Earthquake</th><td class="r"><b>8.6</b></td><td class="r">15 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official19460401122901_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>11</td><td>1950-08-15</td><th scope="row">1950 Assam-Tibet Earthquake</th><td class="r"><b>8.6</b></td><td class="r">15 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official19500815140934_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>12</td><td>1957-03-09</td><th scope="row">1957 Atka, Alaska Earthquake</th><td class="r"><b>8.6</b></td><td class="r">25 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official19570309142233_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>13</td><td>2005-03-28</td><th scope="row">78 km WSW of Singkil, Indonesia</th><td class="r"><b>8.6</b></td><td class="r">30 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official20050328160936530_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>14</td><td>2012-04-11</td><th scope="row">2012 Wharton Basin Earthquake</th><td class="r"><b>8.6</b></td><td class="r">20 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official20120411083836720_20" rel="noopener">USGS</a></td></tr>
+      <tr><td>15</td><td>1922-11-11</td><th scope="row">94 km ENE of Vallenar, Chile</th><td class="r"><b>8.5</b></td><td class="r">70 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official19221111043251_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>16</td><td>1938-02-01</td><th scope="row">1938 Banda Sea Earthquake</th><td class="r"><b>8.5</b></td><td class="r">25 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official19380201190422_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>17</td><td>1963-10-13</td><th scope="row">1963 Kuril Islands Earthquake</th><td class="r"><b>8.5</b></td><td class="r">35 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official19631013051759_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>18</td><td>1923-02-03</td><th scope="row">1923 Kamchatka, Russia Earthquake</th><td class="r"><b>8.4</b></td><td class="r">15 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official19230203160150_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>19</td><td>1933-03-02</td><th scope="row">1933 Sanriku (Sanriku-oki) Earthquake, Japan</th><td class="r"><b>8.4</b></td><td class="r">15 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official19330302173100_30" rel="noopener">USGS</a></td></tr>
+      <tr><td>20</td><td>2001-06-23</td><th scope="row">6 km SSW of Atico, Peru</th><td class="r"><b>8.4</b></td><td class="r">33 km</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/official20010623203314130_33" rel="noopener">USGS</a></td></tr>
+      </tbody>
+    </table>
+  </div>
 </div></section>
 <section><div class="wrap">
   <aside class="fact" aria-label="Headline fact">

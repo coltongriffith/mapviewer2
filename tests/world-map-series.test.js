@@ -87,6 +87,52 @@ describe('/earthquakes/', () => {
   });
 });
 
+describe('/earthquakes/ data notes and table', () => {
+  const d = eq.load();
+  const st = eq.stats(d);
+  const html = page('earthquakes');
+  const shipped = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'earthquakes', 'earthquakes.json'), 'utf8')).items;
+
+  it('states the catalogue, threshold and range, with the cutoff read from the data', () => {
+    expect(st.first).toBe('1900-01-05');
+    expect(st.last).toBe('2026-11-30');
+    expect(html).toContain('<p class="note">USGS ComCat catalogue, M6+, 1900 to 30 Nov 2026.</p>');
+  });
+
+  it('marks offshore and open-ocean epicentres approximate, and says so once', () => {
+    expect(st.approx).toBe(shipped.filter((i) => i.ap).length);
+    expect(shipped.some((i) => i.l0 === 'Open ocean' && i.ap)).toBe(true);
+    expect(shipped.filter((i) => i.l0 === 'Open ocean').every((i) => i.ap)).toBe(true);
+    expect(html.match(/Offshore locations are approximate/g)).toHaveLength(1);
+    expect(fs.readFileSync(path.join(ROOT, 'public', 'earthquakes', 'explorer.js'), 'utf8')).toContain('approx.');
+  });
+
+  it('shows the true total when the list stops at 400', () => {
+    const js = fs.readFileSync(path.join(ROOT, 'public', 'earthquakes', 'explorer.js'), 'utf8');
+    expect(js).toContain('Showing ${rows.length.toLocaleString');
+    expect(shipped.filter((i) => i.l0 === 'Chile').length).toBeGreaterThan(400);
+  });
+
+  it('lists the 20 largest earthquakes from the data, with a USGS link for each', () => {
+    const tbl = html.slice(html.indexOf('<section id="largest">'));
+    const rows = tbl.slice(0, tbl.indexOf('</tbody>')).match(/<tr><td>\d+<\/td>.*?<\/tr>/g);
+    expect(rows).toHaveLength(20);
+    expect(st.largest.map((i) => i.v)).toEqual([...st.largest.map((i) => i.v)].sort((a, b) => b - a));
+    expect(st.largest[0].v).toBe(9.5);
+    expect(st.largest[19].v).toBeGreaterThanOrEqual(d.items.filter((i) => !st.largest.includes(i)).reduce((m, i) => Math.max(m, i.v), 0));
+    for (const [i, r] of rows.entries()) {
+      expect(r).toContain(st.largest[i].time.slice(0, 10));
+      expect(r).toContain(`<b>${st.largest[i].v.toFixed(1)}</b>`);
+      expect(r).toContain(`href="${st.largest[i].usgs}"`);
+    }
+    expect(html).toContain('<th class="r">Depth</th>');
+  });
+
+  it('keeps the jump-link ids', () => {
+    for (const id of ['explore', 'download', 'quiz', 'largest']) expect(html).toContain(`id="${id}"`);
+  });
+});
+
 describe('/volcanoes/', () => {
   const d = vol.load();
   const st = vol.stats(d);
