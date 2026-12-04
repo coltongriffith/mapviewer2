@@ -168,9 +168,12 @@ export function moveLegendItem(orderedIds, id, direction) {
 // headings are off, which is the default: every map saved before this existed
 // keeps its exact legend. Every renderer (editor, shared page, PNG, SVG) walks
 // this, so a heading cannot show on screen and be missing from the file.
+// Headings on: the map's own choice, else on in Atlas (its grouped legend) and off in the other themes.
+export const legendGroupedOf = (layout = {}) => layout?.legendGrouped ?? layout?.themeId === 'atlas';
+
 export function groupLegendItems(items, layout = {}) {
   const list = items || [];
-  if (!layout?.legendGrouped) return [{ heading: null, items: list }];
+  if (!legendGroupedOf(layout)) return [{ heading: null, items: list }];
   const groups = new Map();
   for (const item of list) {
     const heading = (item?.group && String(item.group).trim()) || DEFAULT_LEGEND_GROUP;

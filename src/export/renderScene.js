@@ -526,7 +526,7 @@ export function titleTextSizes(scene) {
 }
 function drawTitleBlockCanvas(ctx, scene, scale) {
   if (scene.project.layout?.showTitle === false) return;
-  if (studioOn(scene.project.layout)) { drawStudioCanvas(ctx, scene, scale, 'title'); return; }
+  if (studioOn(scene.project.layout)) return drawStudioCanvas(ctx, scene, scale, 'title');
   const theme = getTheme(scene);
   const layout = scene.project.layout || {};
   const { title } = getOverlayMetrics(scene);
@@ -2359,7 +2359,8 @@ async function drawNotesCanvas(ctx, scene, scale, plan, isNI, isSP) {
   if (plan) await paintCanvas(ctx, plan.over, scale);
   await drawCalloutsCanvas(ctx, scene, scale); drawDistanceLinesCanvas(ctx, scene, scale);
   if (isSP) { drawSidebarPanelCanvas(ctx, scene, scale); }
-  if (!isNI) { drawTitleBlockCanvas(ctx, scene, scale); drawFooterCanvas(ctx, scene, scale); }
+  // Awaited: Atlas's title lockup paints the logo (an image) in its badge.
+  if (!isNI) { await drawTitleBlockCanvas(ctx, scene, scale); drawFooterCanvas(ctx, scene, scale); }
   drawScaleBarCanvas(ctx, scene, scale);
   await drawLegendCanvas(ctx, scene, scale); drawNorthArrowCanvas(ctx, scene, scale); await drawInsetCanvas(ctx, scene, scale); await drawLogoCanvas(ctx, scene, scale);
   drawDistanceTicksCanvas(ctx, scene, scale);

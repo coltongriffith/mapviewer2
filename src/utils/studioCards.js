@@ -199,7 +199,7 @@ function northPrims(layout, c, x, y, w, h) {
     if (s.kind === 'polygon') return { t: 'poly', pts: s.points.map(([px, py]) => [x + px, y + py]), fill: s.fill && paint(s.fill), opacity: s.opacity ?? 1, stroke: s.stroke && paint(s.stroke), sw: s.strokeWidth };
     if (s.kind === 'circle') return { t: 'circle', cx: x + s.cx, cy: y + s.cy, r: s.r, fill: s.fill && paint(s.fill), stroke: s.stroke && paint(s.stroke), sw: s.strokeWidth, opacity: s.opacity ?? 1 };
     if (s.kind === 'line') return { t: 'line', x1: x + s.x1, y1: y + s.y1, x2: x + s.x2, y2: y + s.y2, stroke: paint(s.stroke), sw: s.strokeWidth, opacity: s.opacity ?? 1 };
-    return text(x + s.x, y + s.y, s.value, s.size, s.weight, null, c.ink, { anchor: s.anchor, css, ...(css ? {} : { halo: { color: '#ffffff', width: 3, opacity: 0.9 } }) });
+    return text(x + s.x, y + s.y, s.value, s.size, s.weight, null, c.ink, { anchor: s.anchor, css, ...(css ? {} : { halo: { color: '#ffffff', width: 2, opacity: 0.85 } }) });
   });
 }
 
@@ -429,7 +429,8 @@ export function atlasTitlePrims(layout, box) {
       const pillW = Math.min(box.x + box.w - c.pad - pillX, 16 * k + m.hw + m.lw + 16 * k);
       out.push({ t: 'rect', x: pillX, y: barY, w: pillW, h: barH, r: barH / 2, fill: pal.accent, opacity: 1, stroke: '#ffffff', sw: 2 });
       out.push(text(pillX + 16 * k, cy + size * 0.36, head, size, 800, tf, '#ffffff', { ls: m.tls, role: 'title' }));
-      if (light) out.push(text(pillX + 16 * k + m.hw, cy + size * 0.36, ` ${light}`, size, 400, tf, '#ffffff', { ls: m.tls, role: 'title-suffix' }));
+      // Placed after the measured space (SVG drops a leading space in a text run).
+      if (light) out.push(text(pillX + 16 * k + m.hw + (m.lw - measureText(light, size, 400, tf, m.tls)), cy + size * 0.36, light, size, 400, tf, '#ffffff', { ls: m.tls, role: 'title-suffix' }));
       // The badge over the tab's end: white ring, the logo clipped to the circle, or a mark on the dark tab colour.
       out.push({ t: 'circle', cx, cy, r: D / 2, fill: '#ffffff', stroke: 'rgba(24,36,43,0.18)', sw: 1 });
       const inner = D / 2 - 3.5;
@@ -454,10 +455,12 @@ export function atlasTitlePrims(layout, box) {
 // the unit on the last label.
 export function atlasScalePrims(layout, box, opts = {}) {
   const c = studioCard(layout, 'scale'), ink = atlasPalette(layout).ink, lf = layout.fonts?.legend || 'Inter';
-  const out = cardShell(c, box.x, box.y, box.w, box.h);
   const p = 12, unitRoom = 34;
   const step = scaleStep(opts.metresPerPx, box.w - 2 * p - unitRoom / 2);
-  if (!step) return out;
+  if (!step) return cardShell(c, box.x, box.y, box.w, box.h);
+  // The plate hugs the bar and its end label, from the zone's left edge.
+  const endW = measureText(step.label, 11, 600, lf) - measureText(String(step.label).split(' ')[0], 11, 600, lf) / 2;
+  const out = cardShell(c, box.x, box.y, Math.min(box.w, step.px + 2 * p + endW), box.h);
   const x = box.x + p, ly = box.y + p + 9, by = ly + 6, h = 6, seg = step.px / 4;
   for (let i = 0; i < 4; i += 1) out.push({ t: 'rect', x: x + i * seg, y: by, w: seg, h, fill: i % 2 ? '#ffffff' : ink, opacity: 1 });
   out.push({ t: 'rect', x, y: by, w: step.px, h, stroke: ink, sw: 1 });

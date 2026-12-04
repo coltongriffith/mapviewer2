@@ -375,14 +375,19 @@ function areaCandidates(entry, fx, view) {
       spots = spots.concat(byKey.get(key));
     }
     spots.sort((p, q) => q.half - p.half);
-    return { kind: 'area', lab, text, sub, c1, a1, c2, a2, w1, w2, H, pad, color, pill, spots, parts, aspect, rots, link: linked?.link };
+    // A pill that does not fit inside at its size sits just above the area, else just below (world plane).
+    const xs = parts.flat(2).map((p) => p[0]), ys = parts.flat(2).map((p) => p[1]);
+    const ext = pill && xs.length ? { x: (Math.min(...xs) + Math.max(...xs)) / 2, top: Math.min(...ys), bottom: Math.max(...ys) } : null;
+    return { kind: 'area', lab, text, sub, c1, a1, c2, a2, w1, w2, H, pad, color, pill, ext, spots, parts, aspect, rots, link: linked?.link };
   }).filter(Boolean);
 }
 
 // The glyphs of an area label at one spot, or null when it would be smaller than allowed.
 function areaGlyphs(c, spot, view) {
   const { lab } = c;
-  const fitSize = ((2 * spot.half) / (c.H + 2 * c.pad)) * view.k;
+  const fitSize = spot.outside ? lab.size : ((2 * spot.half) / (c.H + 2 * c.pad)) * view.k;
+  // A pill inside its area keeps near its full size; otherwise it goes outside (pillOutside).
+  if (c.pill && !spot.outside && fitSize < lab.size * 0.85) return null;
   if (lab.fit === 'hide' && fitSize < lab.size) return null;
   const size = Math.min(lab.size, fitSize);
   if (size < lab.minSize) return null;
@@ -487,6 +492,13 @@ function segHitsBox([x0, y0], [x1, y1], b) {
   return true;
 }
 
+// A pill's spots just outside its area, above then below, clear of the outline by 8 px.
+function pillOutside(c, view) {
+  if (!c.ext) return [];
+  const dy = ((CAP + 1) * c.lab.size / 2 + 8) / view.k;
+  return [{ x: c.ext.x, y: c.ext.top - dy, half: 0, rot: 0, outside: true }, { x: c.ext.x, y: c.ext.bottom + dy, half: 0, rot: 0, outside: true }];
+}
+
 /**
  * Everything the fx layers draw: band (fills, outlines and strokes, in layer order, drawn under plain data
  * layers), labels (over every data layer) and the labels that still overlap a panel or another label.
@@ -521,7 +533,7 @@ export function fxScene(entries, view) {
     return c.parts.flatMap((rings) => c.rots.flatMap((rot) => largestBox(rings, c.aspect, rot, { blocked, keep: 2 }).map((b) => ({ ...b, rot })))).sort((p, q) => q.half - p.half);
   };
   for (const c of cands) {
-    const tries = c.kind === 'area' ? c.spots : LINE_STEPS.map((dx) => c.lab.start + dx).filter((s, i) => i === 0 || (s >= 0 && s <= 100));
+    const tries = c.kind === 'area' ? [...c.spots, ...pillOutside(c, v)] : LINE_STEPS.map((dx) => c.lab.start + dx).filter((s, i) => i === 0 || (s >= 0 && s <= 100));
     let first = null, chosen = null;
     const attempt = (list) => {
       for (const t of list) {

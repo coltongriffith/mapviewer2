@@ -3185,7 +3185,9 @@ export default function App({ initialAction = null }) {
     setMapTypeNudge(false);
     saveCoordRef.current.switchWorkspace();
     resetHistory();
-    setProject(createInitialProjectState());
+    // The sample and gallery demos were made in the Clean theme; a recipe that names its own theme still wins.
+    const demoBase = createInitialProjectState();
+    setProject({ ...demoBase, layout: { ...demoBase.layout, themeId: 'investor_clean' } });
     // A demo is its own, unowned workspace. It used to keep the id and name of
     // whatever project was open, so the autosave that followed wrote the demo
     // over that project's draft — and Save wrote it over the cloud copy —

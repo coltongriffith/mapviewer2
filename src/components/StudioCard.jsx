@@ -101,7 +101,7 @@ function StudioStyle({ layout }) {
       // Atlas's group headings: a small strip in the accent's tint, dark accent bold spaced caps (the exporters
       // draw the same strip, renderScene atlasHeadingStrip).
       const pal = atlasPalette(layout);
-      css.push(`${st} .legend-card{border-width:1px!important;border-style:solid!important}${st} .legend-group-title{background:${tint(pal.accent, 0.26)};color:${pal.deep};font-weight:700;letter-spacing:0.12em;border-radius:3px;padding:1px 6px;margin:0 -6px;line-height:1.35}`);
+      css.push(`${st} .legend-card{border-width:1px!important;border-style:solid!important}${st} .legend-group-title{background:${tint(pal.accent, 0.26)};color:${pal.deep};font-weight:700;letter-spacing:0.12em;border-radius:3px;padding:2px 6px;margin:-2px -6px -7px}${st} .legend-group+.legend-group{margin-top:0}`);
     }
     // Light results cards keep each callout's own colour (--co-bg, set by CalloutsOverlay) at the card's opacity,
     // as the exporters fill them.

@@ -15,7 +15,8 @@ const layer = (id, x, y, extra = {}) => ({ id, role: 'claims', type: 'geojson', 
 const subject = layer('subject', -120, 50), context = layer('context', -115, 52, { focus: false });
 const region = { name: 'Synthetic QA region', bbox: [-130, 40, -100, 60],
   coordinates: [[[-130, 40], [-100, 40], [-100, 60], [-130, 60], [-130, 40]]] };
-const layout = { ...createInitialProjectState().layout, propertyNeighboursVersion: 1, primaryLayerId: 'subject', autoInsetRegion: region };
+// The Clean theme's inset (Atlas adds a ring and a project pill around the marker).
+const layout = { ...createInitialProjectState().layout, themeId: 'investor_clean', propertyNeighboursVersion: 1, primaryLayerId: 'subject', autoInsetRegion: region };
 const svgDocument = (svg) => new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${svg}</svg>`, 'image/svg+xml');
 const point = (root) => Array.from(root.querySelectorAll('circle')).map((node) => [node.getAttribute('cx'), node.getAttribute('cy')]);
 const outline = (root) => Array.from(root.querySelectorAll('path')).map((node) => node.getAttribute('d'));

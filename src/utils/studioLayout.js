@@ -51,7 +51,7 @@ export function studioTitleRows(layout = {}) {
 export const ATLAS_TITLE = { badge: 50, bar: 30, gap: 10 };
 export const atlasTitleTitle = (layout) => String(layout?.title || 'Project Map').trim().toUpperCase();
 export const atlasSubtitle = (layout) => String(layout?.subtitle || '').trim().toUpperCase();
-const capsW = (t, size, ls) => t.length * (size * 0.7 + ls);
+const capsW = (t, size, ls) => t.length * (size * 0.66 + ls);
 export function atlasTitleRows(layout = {}) {
   const k = layout.titleFontScale ?? 1, pad = studioPad(layout), A = ATLAS_TITLE;
   const rows = [];
@@ -74,7 +74,8 @@ export function studioZoneSizes(layout, titleWidth) {
     const t = atlasTitleRows(layout);
     out.title = [Math.max(240, Math.min(titleWidth, t.width)), t.height];
     if (atlasLockupLogo(layout)) out.logo = [0, 0];
-    out.scaleBar = [Math.max(160, Math.min(400, layout.scaleBarWidthPx || 220)), 48];
+    // The template's width, so a scale bar and north arrow sharing a corner still leave the footer room.
+    out.scaleBar = [Math.max(160, Math.min(400, layout.scaleBarWidthPx || 180)), 48];
     return out;
   }
   out.title = [titleWidth, Math.max(studioTitleRows(layout).height, layout.titleHeightPx ?? 0)];
