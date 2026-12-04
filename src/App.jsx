@@ -1114,6 +1114,9 @@ export default function App({ initialAction = null }) {
     detectRegion(bounds).then((region) => {
       // A newer project or extent has started its own attempt since.
       if (!region || regionAttemptRef.current !== key) return;
+      // A detected fact, not an edit: the history effect writes it into the
+      // undo steps instead of adding one (see derivedRegion there).
+      historyRef.current.derivedRegion = region;
       setProject((prev) => (prev.layout.autoInsetRegion ? prev : { ...prev, layout: { ...prev.layout, autoInsetRegion: region } }));
     }).catch(() => {});
   }, [project.layers, project.layout.autoInsetRegion, projectId]);
@@ -1251,10 +1254,29 @@ export default function App({ initialAction = null }) {
   useEffect(() => {
     const h = historyRef.current;
     if (h.restoring) { h.restoring = false; h.pending = null; return undefined; }
+    // The locator region is detected in the background, often after the user's
+    // next edit. As its own step, Undo would take back the detection rather
+    // than the edit (CI caught this on a slow runner), and undoing past it
+    // would bring the placeholder back. Write it into every step instead.
+    const derived = h.derivedRegion;
+    h.derivedRegion = null;
+    if (derived) {
+      h.stack = h.stack.map((s) => (s.layout?.autoInsetRegion ? s : { ...s, layout: { ...s.layout, autoInsetRegion: derived } }));
+      if (!h.pending && h.stack[h.index]) { h.stack[h.index] = project; return undefined; }
+    }
     // A pan or zoom only rewrites mapView: fold it into the current step rather
     // than adding one, so Ctrl+Z undoes edits instead of camera moves and a
     // session of panning cannot push real edits out of the 30-step buffer.
     const top = h.stack[h.index];
+    // The first state after a load is the baseline undo returns to, so record
+    // it now. Debounced, an edit made within 400ms of opening a map (a template
+    // picked straight away, or on a slow machine) replaced it, and Undo then
+    // had nothing to step back to.
+    if (!top && !h.pending) {
+      h.stack = [project];
+      h.index = 0;
+      return undefined;
+    }
     if (!h.pending && top && Object.keys({ ...top, ...project }).every((k) => k === 'mapView' || k === 'ratioMapStates' || top[k] === project[k])) {
       h.stack[h.index] = project;
       return undefined;

@@ -48,6 +48,11 @@ const ARCGIS_PROVINCES = {
     // old outlines on this layer; see legacyClaimResult. Verified Sept 2026:
     // layer 8 "Legacy Claim", string CLAIM_NUM.
     legacyClaims: { layerId: 8, numberField: 'CLAIM_NUM' },
+    // Offset paging three at a time took 21-23 s for a 9,238-claim holder
+    // (AGNICO, Dec 2026). Ids first (~3.5 s), then 180-id batches six at a
+    // time (~2 s), returns the same rows. MLAS 404s a GET over ~2,000
+    // characters, which is about 200 seven-digit ids, so keep chunk under that.
+    paging: { strategy: 'ids', chunk: 180, concurrency: 6, timeoutMs: 30000 },
   },
   sk: {
     service: 'https://gis.saskatchewan.ca/arcgis/rest/services/Economy/P_Mineral_Tenure_Crown_Dispositions/MapServer',

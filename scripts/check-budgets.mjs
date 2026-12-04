@@ -339,7 +339,8 @@ const BUDGETS = {
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 1213.8.
   // Editor map-type prompt and export-sizes line (lazy; first-layer effect in App): measured 1215.2.
   // Tenure Monitor deadline timeline, basemap switch and Pro benefits list, as totalJsGzipKb: measured 1218.2.
-  totalAuthJsGzipKb: 1218.6,
+  // Registry search progress line, undo baseline and dompurify 3.5.1, as totalJsGzipKb: measured 1219.6 (Dec 2026).
+  totalAuthJsGzipKb: 1220.1,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -443,7 +444,8 @@ const BUDGETS = {
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 1143.3.
   // Editor map-type prompt and export-sizes line (both lazy; the first-layer effect lives in App): measured 1144.6.
   // Tenure Monitor deadline timeline, basemap switch and Pro benefits list (lazy tenure chunk): measured 1147.7.
-  totalJsGzipKb: 1148.1,
+  // Dec 2026, registry search progress line (RegistrySearch) and dompurify 3.4.17 -> 3.5.1 for a high-severity advisory: measured 1149.0.
+  totalJsGzipKb: 1149.5,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
   worldMapPageJsGzipKb: 60,
 
@@ -843,7 +845,8 @@ const BUDGETS = {
   // Live hero 3D tour on desktop (HeroTour, the scene itself lazy): measured 374.9.
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 375.4.
   // Editor map-type prompt and export-sizes line (lazy; first-layer effect in App): measured 375.8.
-  claimsAuthJsGzipKb: 376.2,
+  // Registry search progress line and undo baseline, as claimsJsGzipKb: measured 376.5 (Dec 2026).
+  claimsAuthJsGzipKb: 376.9,
   // Live web map merged with main (Point inspector, numeric classification): measured 293.2.
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 301.3.
   // Claims opens the registry search, which now reads place-shaped queries
@@ -854,7 +857,8 @@ const BUDGETS = {
   // Live hero 3D tour on desktop (HeroTour, the scene itself lazy): measured 305.8.
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 306.3.
   // Editor map-type prompt (claims shares App): measured 306.9.
-  claimsJsGzipKb: 307.3,
+  // Registry search progress line (RegistrySearch) and the undo baseline fix in App: measured 307.3+ (Dec 2026).
+  claimsJsGzipKb: 307.8,
   // Live investor web map (/embed/map/<id>): map, legend, layer list, drill-result callouts and the drill plan
   // (its overlay loaded only when published with one), no editor; measured 243.9 configured, 177.5 plain with main.
   // MapCanvas opt-in key/annotation hand-off: measured 244.2 configured;

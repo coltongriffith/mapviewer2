@@ -2225,6 +2225,12 @@ select.sidebar-account-action-btn {
   color: var(--ui-warning); background: #faf3ec; border: 1px solid #e8cdb2; border-radius: var(--r-md);
 }
 .claims-relaxed strong { font-weight: 700; }
+.claims-progress { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: #475569; }
+.claims-progress.is-slow { color: #1e293b; background: #fef9e7; border: 1px solid #f3e3a8; border-radius: 6px; padding: 8px 10px; }
+.claims-progress-time { margin-left: auto; font-variant-numeric: tabular-nums; color: #64748b; white-space: nowrap; }
+.claims-progress-spinner { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #cbd5e1; border-top-color: #2563eb; animation: claims-spin .8s linear infinite; }
+@keyframes claims-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .claims-progress-spinner { animation: none; } }
 .claims-relaxed .claims-empty-hint { color: #9a5b3d; }
 
 /* Attribution for a jurisdiction the app chose, and for degraded state scoping.

@@ -31,6 +31,8 @@ beforeEach(() => {
       queries.push(u);
       // Spatial query: two cells inside the legacy outline, one neighbour whose
       // centre lies outside it (it only touches the edge).
+      // Ontario fetches attribute searches as ids first; none match here.
+      if (/returnIdsOnly=true/.test(u)) return json({ objectIdFieldName: 'OBJECTID', objectIds: null });
       if (/esriGeometryPolygon/.test(u)) return json({ type: 'FeatureCollection', features: [cell('135568', -81.395, 46.205), cell('254819', -81.385, 46.205), cell('999999', -81.37, 46.205)] });
       return json({ type: 'FeatureCollection', features: [] });
     }
