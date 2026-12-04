@@ -340,8 +340,8 @@ const BUDGETS = {
   // Editor map-type prompt and export-sizes line (lazy; first-layer effect in App): measured 1215.2.
   // Tenure Monitor deadline timeline, basemap switch and Pro benefits list, as totalJsGzipKb: measured 1218.2.
   // Registry search progress line, undo baseline and dompurify 3.5.1, as totalJsGzipKb: measured 1219.6 (Dec 2026).
-  // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured ~1223.6 (Dec 2026).
-  totalAuthJsGzipKb: 1224.1,
+  // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 1224.0 locally (Dec 2026).
+  totalAuthJsGzipKb: 1225.0,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -446,8 +446,8 @@ const BUDGETS = {
   // Editor map-type prompt and export-sizes line (both lazy; the first-layer effect lives in App): measured 1144.6.
   // Tenure Monitor deadline timeline, basemap switch and Pro benefits list (lazy tenure chunk): measured 1147.7.
   // Dec 2026, registry search progress line (RegistrySearch) and dompurify 3.4.17 -> 3.5.1 for a high-severity advisory: measured 1149.0.
-  // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 1153.5 (Dec 2026).
-  totalJsGzipKb: 1153.9,
+  // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 1153.5 locally, 1154.3 in CI (Dec 2026).
+  totalJsGzipKb: 1154.8,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
   worldMapPageJsGzipKb: 60,
 
@@ -800,8 +800,8 @@ const BUDGETS = {
   // Homepage live 3D tour loader, real before/after and map-type demos (Dec 2026; the shared entry carries the homepage): measured 359.6.
   // Live hero 3D tour on desktop (HeroTour, the scene itself lazy): measured 360.1.
   // Editor map-type prompt and export-sizes line (lazy; first-layer effect in App): measured 360.8.
-  // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured ~362.6 (Dec 2026).
-  editorAuthJsGzipKb: 363.0,
+  // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 362.8 locally (Dec 2026).
+  editorAuthJsGzipKb: 363.4,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.
@@ -850,8 +850,8 @@ const BUDGETS = {
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 375.4.
   // Editor map-type prompt and export-sizes line (lazy; first-layer effect in App): measured 375.8.
   // Registry search progress line and undo baseline, as claimsJsGzipKb: measured 376.5 (Dec 2026).
-  // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured ~377.8 (Dec 2026).
-  claimsAuthJsGzipKb: 378.2,
+  // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 378.2 locally (Dec 2026).
+  claimsAuthJsGzipKb: 378.7,
   // Live web map merged with main (Point inspector, numeric classification): measured 293.2.
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 301.3.
   // Claims opens the registry search, which now reads place-shaped queries
@@ -875,8 +875,8 @@ const BUDGETS = {
   // Homepage live 3D tour loader, real before/after and map-type demos (Dec 2026; the shared entry carries the homepage): measured 247.9.
   // Live hero 3D tour on desktop (HeroTour, the scene itself lazy): measured 248.4.
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 248.6.
-  // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured ~249.8 (Dec 2026).
-  embedAuthJsGzipKb: 250.2,
+  // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 250.1 locally (Dec 2026).
+  embedAuthJsGzipKb: 250.6,
   // Same opt-in MapCanvas hand-off: hosted plain measured 177.8 at the exact
   // threshold; retain 0.4 KiB stamp/hash allowance as on the configured route.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 179.7.
