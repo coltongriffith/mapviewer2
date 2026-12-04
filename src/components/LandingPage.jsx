@@ -10,6 +10,8 @@ import { lazyGuarded } from '../utils/preloadGuard';
 // Claim-guide links in their own chunk, so the editor and embed bundles
 // (which include this component) do not grow with the list.
 const LandingClaimGuides = lazyGuarded(() => import('./LandingClaimGuides'));
+// Collapsed "Example maps" drawer, also its own chunk (its images load only once opened).
+const LandingExamples = lazyGuarded(() => import('./LandingExamples'));
 
 // Social proof under the hero. OFF by default: flip to true only once the named
 // companies have agreed to be listed publicly — don't ship customer names to a
@@ -386,6 +388,10 @@ export default function LandingPage({ onOpenEditor, onLoadSample, onLoadSampleSt
             </div>
           </div>
         </section>
+
+        <Suspense fallback={null}>
+          <LandingExamples />
+        </Suspense>
 
         {/* ── Before / after ──────────────────────────────────────── */}
         <section className="lm2-band lm2-band-tight lm-reveal" data-section="before-after">

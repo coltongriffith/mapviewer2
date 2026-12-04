@@ -411,6 +411,37 @@
 /* Link-styled buttons (e.g. "See the 3D tour") never take the body link underline. */
 .lm2 a.lm-btn, .lm2 a.lm-btn:hover { text-decoration: none; }
 
+/* Example maps drawer: closed by default, sits under the map types. */
+.lm2-examples { padding: 0 0 clamp(40px, 5vw, 64px); }
+.lm2-ex { border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.lm2-ex summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 16px 20px; cursor: pointer; list-style: none; }
+.lm2-ex summary::-webkit-details-marker { display: none; }
+.lm2-ex summary::after { content: "+"; margin-left: auto; font-size: 22px; line-height: 1; color: var(--copper); }
+.lm2-ex[open] summary::after { content: "\2212"; }
+.lm2-ex summary:focus-visible { outline: 3px solid var(--copper); outline-offset: 2px; border-radius: 12px; }
+.lm2-ex-t { font-weight: 800; font-size: 18px; color: var(--ink); }
+.lm2-ex-s { font-size: 14px; color: #5b6a6e; }
+.lm2-ex-body { padding: 0 20px 20px; }
+.lm2-ex-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.lm2-ex-tabs button { padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.lm2-ex-tabs button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.lm2-ex-tabs button:focus-visible, .lm2-ex-grid button:focus-visible { outline: 3px solid var(--copper); outline-offset: 2px; }
+.lm2-ex-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.lm2-ex-grid button { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; font: inherit; text-align: left; cursor: pointer; }
+.lm2-ex-grid img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.lm2-ex-grid span { display: block; padding: 8px 12px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.lm2-lb { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 56px 16px 16px; background: rgba(8, 17, 19, 0.88); }
+.lm2-lb figure { margin: 0; max-width: min(1400px, 100%); }
+.lm2-lb img { display: block; max-width: 100%; max-height: calc(100vh - 130px); width: auto; height: auto; border-radius: 8px; }
+.lm2-lb figcaption { margin-top: 10px; color: #fff; font-weight: 700; text-align: center; }
+.lm2-lb-x { position: absolute; top: 8px; right: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 30px; line-height: 1; cursor: pointer; }
+.lm2-lb-x:focus-visible { outline: 3px solid var(--copper); }
+@media (max-width: 720px) {
+  .lm2-ex-grid { grid-template-columns: minmax(0, 1fr); }
+  .lm2-ex summary { padding: 14px 16px; }
+  .lm2-ex-body { padding: 0 16px 16px; }
+}
+
 /* Wide screens: the page grows with the window instead of leaving wide empty margins. */
 @media (min-width: 1500px) { .lm2 { --lm-measure: 1360px; --lm-gutter: 40px; } }
 @media (min-width: 1800px) { .lm2 { --lm-measure: 1560px; --lm-gutter: 48px; } }

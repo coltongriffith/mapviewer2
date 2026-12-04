@@ -341,7 +341,8 @@ const BUDGETS = {
   // Tenure Monitor deadline timeline, basemap switch and Pro benefits list, as totalJsGzipKb: measured 1218.2.
   // Registry search progress line, undo baseline and dompurify 3.5.1, as totalJsGzipKb: measured 1219.6 (Dec 2026).
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 1224.0 locally (Dec 2026).
-  totalAuthJsGzipKb: 1225.0,
+  // Dec 2026, homepage "Example maps" drawer (lazy chunk): +1.4; CI measured 1226.4+.
+  totalAuthJsGzipKb: 1227.0,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -447,7 +448,8 @@ const BUDGETS = {
   // Tenure Monitor deadline timeline, basemap switch and Pro benefits list (lazy tenure chunk): measured 1147.7.
   // Dec 2026, registry search progress line (RegistrySearch) and dompurify 3.4.17 -> 3.5.1 for a high-severity advisory: measured 1149.0.
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 1153.5 locally, 1154.3 in CI (Dec 2026).
-  totalJsGzipKb: 1154.8,
+  // Dec 2026, homepage "Example maps" drawer (lazy LandingExamples chunk, 1.4 kB gzip; homepage initial JS unchanged): +1.4.
+  totalJsGzipKb: 1156.2,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
   worldMapPageJsGzipKb: 60,
 
