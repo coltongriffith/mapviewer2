@@ -10,6 +10,7 @@ import { bestJurisdictionHit, autoAdoptionNotice } from '../utils/claimRanking';
 import { scopingWarning, emptyResultMessage, officialRegistry } from '../utils/scopingNotice';
 import { parseClaimNumbers, MAX_CLAIM_NUMBERS } from '../../shared/claimNumbers.js';
 import { relaxationNotice } from '../utils/relaxationNotice';
+import { searchProgressMessage } from '../utils/searchProgress';
 import { claimNamePrefix, sourceCredit, CLAIM_NAME_CAVEAT } from '../utils/claimProvenance';
 import { claimNotices } from '../utils/claimNotices';
 import ClaimNoticeStrip from './ClaimNoticeStrip';
@@ -272,6 +273,14 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     crossProvinceHits, crossProvinceLoading, searchOtherProvinces, adoptResults,
   } = useClaims();
   const pendingSearchRef = useRef(null);
+  // Seconds since the current search started, for the progress line.
+  const [searchSeconds, setSearchSeconds] = useState(0);
+  useEffect(() => {
+    if (!loading) { setSearchSeconds(0); return undefined; }
+    const started = Date.now();
+    const t = setInterval(() => setSearchSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [loading]);
 
   // ── Holder suggestions (type-ahead while typing, "did you mean" when empty) ──
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -929,9 +938,19 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
             disabled={loading || query.trim().length < 2}
             style={{ whiteSpace: 'nowrap' }}
           >
-            {loading ? '…' : 'Search'}
+            {loading ? 'Searching…' : 'Search'}
           </button>
         </div>
+        {loading && (() => {
+          const p = searchProgressMessage(searchSeconds, { registry: provinceCfg.registry, query: query.trim(), mode });
+          return (
+            <p className={`claims-progress${p.slow ? ' is-slow' : ''}`} role="status" aria-live="polite">
+              <span className="claims-progress-spinner" aria-hidden="true" />
+              <span>{p.text}</span>
+              {searchSeconds >= 4 && <span className="claims-progress-time">{searchSeconds} s</span>}
+            </p>
+          );
+        })()}
         {suggestOpen && mode === 'company' && query.trim().length >= 3 && !isUsJurisdiction(province) && (
           <React.Suspense fallback={null}>
             <HolderSuggest variant="typeahead" query={query.trim()} province={province} inputRef={inputRef}
