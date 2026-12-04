@@ -855,7 +855,8 @@ const BUDGETS = {
   // Live hero 3D tour on desktop (HeroTour, the scene itself lazy): measured 305.8.
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 306.3.
   // Editor map-type prompt (claims shares App): measured 306.9.
-  claimsJsGzipKb: 307.3,
+  // Registry search progress line (RegistrySearch) and the undo baseline fix in App: measured 307.3+ (Dec 2026).
+  claimsJsGzipKb: 307.8,
   // Live investor web map (/embed/map/<id>): map, legend, layer list, drill-result callouts and the drill plan
   // (its overlay loaded only when published with one), no editor; measured 243.9 configured, 177.5 plain with main.
   // MapCanvas opt-in key/annotation hand-off: measured 244.2 configured;
