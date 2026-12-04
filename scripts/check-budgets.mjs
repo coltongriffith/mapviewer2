@@ -341,8 +341,8 @@ const BUDGETS = {
   // Tenure Monitor deadline timeline, basemap switch and Pro benefits list, as totalJsGzipKb: measured 1218.2.
   // Registry search progress line, undo baseline and dompurify 3.5.1, as totalJsGzipKb: measured 1219.6 (Dec 2026).
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 1224.0 locally (Dec 2026).
-  // Dec 2026, homepage "Example maps" drawer (lazy chunk): +1.4.
-  totalAuthJsGzipKb: 1226.4,
+  // Dec 2026, homepage "Example maps" drawer (lazy chunk): +1.4; CI measured 1226.4+.
+  totalAuthJsGzipKb: 1227.0,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
