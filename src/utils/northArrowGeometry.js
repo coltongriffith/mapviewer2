@@ -179,6 +179,16 @@ function splitShapes() {
   ];
 }
 
+// Atlas's badge: a round white plate with a thin dark ring holding a notched dark dart, the N above it.
+function badgeShapes() {
+  const r = R_OUT;
+  return [
+    circ(CX, CY, r, { fill: 'bg', stroke: 'fg', strokeWidth: 1.6, opacity: 1 }),
+    poly([[CX, CY - r * 0.64], [CX + r * 0.34, CY + r * 0.52], [CX, CY + r * 0.26], [CX - r * 0.34, CY + r * 0.52]], 'fg', 1),
+    text(CX, LABEL_BASE, 'N', { weight: 800 }),
+  ];
+}
+
 const BUILDERS = {
   classic: classicShapes,
   arrow: arrowShapes,
@@ -186,6 +196,7 @@ const BUILDERS = {
   surveyor: surveyorShapes,
   rose: roseShapes,
   split: splitShapes,
+  badge: badgeShapes,
 };
 
 /**

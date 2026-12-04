@@ -41,18 +41,19 @@ export const CALLOUT_TYPES = {
   leader: 'Leader Label',
   boxed: 'Boxed Annotation',
   badge: 'Badge Label',
+  tag: 'Result Tag',
 };
 
 export const MAP_TYPES = {
   investor: {
     label: 'Investor / presentation map',
     note: 'Property in district context for decks and news releases.',
-    templateId: 'technical_results_v2', mode: 'project_overview', themeId: 'investor_clean',
+    templateId: 'technical_results_v2', mode: 'project_overview', themeId: 'atlas', legacyThemeIds: ['investor_clean'],
   },
   claims: {
     label: 'Property & Neighbours',
     note: 'A ready-to-refine property map using supplied labels and company branding.',
-    templateId: 'technical_results_v2', mode: 'regional_claims', themeId: 'investor_clean',
+    templateId: 'technical_results_v2', mode: 'regional_claims', themeId: 'atlas', legacyThemeIds: ['investor_clean'],
   },
   drill: {
     label: 'Exploration & Drill',
@@ -62,7 +63,7 @@ export const MAP_TYPES = {
   infrastructure: {
     label: 'Location & Access',
     note: 'Regional project context and supplied access routes, coordinated with your brand.',
-    templateId: 'technical_results_v2', mode: 'access_location', themeId: 'investor_clean',
+    templateId: 'technical_results_v2', mode: 'access_location', themeId: 'atlas', legacyThemeIds: ['investor_clean'],
   },
   ni_43101: {
     label: 'NI 43-101 figure',
@@ -71,16 +72,22 @@ export const MAP_TYPES = {
   },
 };
 
+// The theme new maps start in. A saved map carries its own themeId; one saved without any reads as the old
+// default (investor_clean) wherever a theme is resolved.
+export const DEFAULT_THEME_ID = 'atlas';
+
 export function mapTypeOf(layout) {
   const templateId = layout?.templateId || 'technical_results_v2';
   const themeId = layout?.themeId || 'investor_clean';
   const mode = layout?.mode || 'project_overview';
+  // A map made before Atlas became these types' theme still reads as its type.
   const hit = Object.entries(MAP_TYPES).find(([, t]) =>
-    t.templateId === templateId && t.mode === mode && t.themeId === themeId);
+    t.templateId === templateId && t.mode === mode && (t.themeId === themeId || t.legacyThemeIds?.includes(themeId)));
   return hit ? hit[0] : 'custom';
 }
 
 export const TEMPLATE_THEMES = {
+  atlas: 'Atlas',
   investor_clean: 'Clean',
   technical_sharp: 'Technical',
   modern_dark: 'Dark',
@@ -105,7 +112,7 @@ export function createInitialProjectState() {
       basemap: 'light',
       blankBg: '#ffffff',
       templateId: 'technical_results_v2',
-      themeId: 'investor_clean',
+      themeId: DEFAULT_THEME_ID,
       mode: 'project_overview',
       compositionPreset: 'balanced',
       insetMode: 'province_state',

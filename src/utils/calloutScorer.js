@@ -43,7 +43,7 @@ const ID_CAP = 20, ID_CLEAR = 8;
 const ID_GAPS = [8, 11, 14, 17, 20, 32, 48, 68, 92];
 // An ID label: a title-only callout on one feature (a collar clicked, or a
 // published result's hole) — not a layer or neighbour-holder label.
-export const isIdLabel = (c) => !!c.featureId && c.type !== 'badge' && !c.subtext && !c.logo?.image && /^[^\n]{1,24}$/.test(c.text || '');
+export const isIdLabel = (c) => !!c.featureId && c.type !== 'badge' && c.type !== 'tag' && !c.subtext && !c.logo?.image && /^[^\n]{1,24}$/.test(c.text || '');
 // An ID label's text width in px, measured in the callout font at the
 // editor's title weight (800; the exporters draw 700, never wider), so its
 // box always holds it: one word never wraps, and the exporters do not split
@@ -82,7 +82,7 @@ function leaderPolyline(g, steps = 8) {
   return pts;
 }
 
-const hasLeader = (c) => c.type === 'leader' || c.type === 'boxed' || c.type === 'badge';
+const hasLeader = (c) => c.type === 'leader' || c.type === 'boxed' || c.type === 'badge' || c.type === 'tag';
 export const leaderOf = (c) => (hasLeader(c) || c.pushLeader
   ? leaderPolyline(leaderGeometry(c.anchorPx, c, c.type === 'badge' ? 'straight' : c.style?.leaderShape))
   : null);

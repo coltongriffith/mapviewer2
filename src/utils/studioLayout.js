@@ -4,7 +4,12 @@
 
 // Studio is opt-in (themeId 'studio') and drawn on the standard template; the technical templates keep their
 // own panels and take only Studio's colours.
-export const studioOn = (layout) => layout?.themeId === 'studio' && (layout.templateId || 'technical_results_v2') === 'technical_results_v2';
+// Atlas (themeId 'atlas') is drawn by the same card system with its own devices: the title lockup (logo badge,
+// company tab, project pill), grouped legend strips, a badge north arrow and a plate scale bar.
+export const studioOn = (layout) => (layout?.themeId === 'studio' || layout?.themeId === 'atlas') && (layout.templateId || 'technical_results_v2') === 'technical_results_v2';
+export const atlasOn = (layout) => layout?.themeId === 'atlas' && studioOn(layout);
+// Atlas puts the logo in the title lockup's badge, so the separate logo panel goes while the title shows.
+export const atlasLockupLogo = (layout) => atlasOn(layout) && layout.showTitle !== false && !!layout.logo;
 
 // The figure style's panel padding (shared/figureStyle.js, recorded when a brand kit is applied), else 14 px.
 export const studioPad = (layout) => Math.max(8, Math.min(24, layout?.brandStyle?.style?.panel?.padding ?? 14));
@@ -18,6 +23,7 @@ export const studioInfo = (layout) => [layout?.mapDate, layout?.projectNumber, l
 export function studioScaleHome(layout) {
   const s = layout?.studio || {}, scale = layout?.showScaleBar !== false, north = layout?.showNorthArrow !== false;
   if (!scale && !north) return null;
+  if (layout?.themeId === 'atlas') return 'apart';
   if (s.titleScale && layout?.showTitle !== false) return 'title';
   return s.scaleNorth !== false && scale && north ? 'panel' : 'apart';
 }
@@ -40,10 +46,37 @@ export function studioTitleRows(layout = {}) {
   return { rows, height: Math.ceil(y + studioPad(layout)) };
 }
 
+// Atlas's title card: the lockup row (badge, company tab, project pill), then the figure name in spaced caps
+// and the info line. Widths are estimated from character counts (the drawing measures and shrinks to fit).
+export const ATLAS_TITLE = { badge: 50, bar: 30, gap: 10 };
+export const atlasTitleTitle = (layout) => String(layout?.title || 'Project Map').trim().toUpperCase();
+export const atlasSubtitle = (layout) => String(layout?.subtitle || '').trim().toUpperCase();
+const capsW = (t, size, ls) => t.length * (size * 0.7 + ls);
+export function atlasTitleRows(layout = {}) {
+  const k = layout.titleFontScale ?? 1, pad = studioPad(layout), A = ATLAS_TITLE;
+  const rows = [];
+  let y = pad;
+  rows.push({ kind: 'lockup', size: 13 * k, top: y, height: A.badge * k });
+  y += A.badge * k;
+  if (atlasSubtitle(layout)) { y += 10 * k; rows.push({ kind: 'subtitle', size: 13 * k, top: y }); y += 13 * k * 1.2; }
+  if (studioInfo(layout)) { y += 5 * k; rows.push({ kind: 'info', size: 11 * k, top: y }); y += 11 * k * 1.25; }
+  const kicker = studioKicker(layout), size = 13 * k;
+  const lockupW = A.badge * k + (kicker ? 14 + capsW(kicker, size, size * 0.14) + 18 : 0) + 30 + capsW(atlasTitleTitle(layout), size, size * 0.12) + 4;
+  const subW = capsW(atlasSubtitle(layout), size, size * 0.2) + 12;
+  return { rows, height: Math.ceil(y + pad), width: Math.ceil(Math.max(lockupW, subW) + 2 * pad) };
+}
+
 // Zone sizes Studio sets, by element: [width, height], or nothing to keep the template's.
 export function studioZoneSizes(layout, titleWidth) {
   if (!studioOn(layout)) return null;
   const home = studioScaleHome(layout), out = {};
+  if (layout.themeId === 'atlas') {
+    const t = atlasTitleRows(layout);
+    out.title = [Math.max(240, Math.min(titleWidth, t.width)), t.height];
+    if (atlasLockupLogo(layout)) out.logo = [0, 0];
+    out.scaleBar = [Math.max(160, Math.min(400, layout.scaleBarWidthPx || 220)), 48];
+    return out;
+  }
   out.title = [titleWidth, Math.max(studioTitleRows(layout).height, layout.titleHeightPx ?? 0)];
   if (home === 'title') { out.scaleBar = [0, 0]; out.northArrow = [0, 0]; }
   if (home === 'panel') { out.scaleBar = [Math.max(200, Math.min(400, layout.scaleBarWidthPx || STUDIO_PANEL.w)), STUDIO_PANEL.h]; out.northArrow = [0, 0]; }

@@ -253,6 +253,6 @@ export function scaleBarHeight(layout, base = 48) {
 
 export const FRAME_FONT = "'Courier New', Courier, monospace";
 // The Studio style sets its frame ticks in its mono numerals; every other look keeps Courier.
-export const frameFont = (layout) => (studioOn(layout) ? "'IBM Plex Mono', monospace" : FRAME_FONT);
+export const frameFont = (layout) => (!studioOn(layout) ? FRAME_FONT : layout.themeId === 'atlas' ? "'Inter', Arial, sans-serif" : "'IBM Plex Mono', monospace");
 export const FRAME_FONT_PX = 9;
 export const FRAME_TICK_PX = 8;

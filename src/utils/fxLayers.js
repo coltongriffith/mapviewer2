@@ -1,5 +1,5 @@
 import L from 'leaflet';
-import { fxScene, mapView, paintFxCanvas, washPrims } from './geoStyle.js';
+import { fxScene, mapView, paintFxCanvas, washPrims, pillsFor } from './geoStyle.js';
 import { panelObstacles } from './calloutLayout';
 import { getMapFrame } from './coordinateFrame.js';
 import { getFeatureStyle, canDissolve } from './featureStyle.js';
@@ -94,7 +94,7 @@ export function syncFx(map, state, editor) {
   const scene = () => {
     if (s.scene) return s.scene;
     const size = map.getSize();
-    const view = mapView(map, size.x, size.y, { obstacles: claimKeyObstacles(s.input.project, map, s.input.obstacles), family: s.input.family, frame: s.input.frameOf?.(size) });
+    const view = mapView(map, size.x, size.y, { obstacles: claimKeyObstacles(s.input.project, map, s.input.obstacles), family: s.input.family, frame: s.input.frameOf?.(size), pills: pillsFor(s.input.project?.layout) });
     s.scene = s.input.project?.layout?.claimKey ? claimKeyComposition(s.input.layers.map(s.input.entry), view, s.input.project) : fxScene(s.input.layers.map(s.input.entry), view);
     const boundary = propertyBoundaryScene(s.input.project,view,s.input.boundaryOptions);
     s.scene.boundary = boundary.primitives;

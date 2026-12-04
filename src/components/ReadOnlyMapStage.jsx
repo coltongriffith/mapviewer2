@@ -14,7 +14,7 @@ import TechnicalReportStrip from './TechnicalReportStrip.jsx';
 import { technicalStripHeight } from '../utils/technicalStripLayout.js';
 import { resolveSidePanelZones } from '../templates/sidePanelTemplate';
 import { getThemeTokens } from '../utils/themeTokens';
-import { studioOn } from '../utils/studioLayout.js';
+import { studioOn, atlasLockupLogo } from '../utils/studioLayout.js';
 import { applyLegendCustomization, groupLegendItems, noteInLegend } from '../utils/legendCustomization.js';
 import { getMapFrame, scaleBarHeight } from '../utils/coordinateFrame.js';
 import CoordinateFrameOverlay from './CoordinateFrameOverlay.jsx';
@@ -305,7 +305,7 @@ export default function ReadOnlyMapStage({ project, onExportReady, nearbyClaims 
       <ShadeOverlay map={map} ellipses={project.ellipses || []} polygons={project.polygons || []} />
 
       <CoordinateFrameOverlay map={map} frame={getMapFrame(layout, mapSize, { sidebarFrac: template?.sidebarFrac })} stage={mapSize} />
-      {(layout.themeId === 'studio' || layout.labelHalo) && sc('style')}
+      {(studio || layout.labelHalo) && sc('style')}
 
       {/* NI 43-101 template */}
       {layout.templateId === 'ni_43101_technical' && (() => {
@@ -453,7 +453,7 @@ export default function ReadOnlyMapStage({ project, onExportReady, nearbyClaims 
       )}
 
       {/* Logo */}
-      {layout.logo && (
+      {layout.logo && !atlasLockupLogo(layout) && (
         <div className="template-zone" style={zoneStyle(resolvedZones.logo)}>
           <div className={`template-card logo-card${layout.logoTransparent ? ' panel--transparent' : ''}`}>
             <img src={layout.logo} alt="Logo" style={{ opacity: layout.logoOpacity ?? 1 }} />

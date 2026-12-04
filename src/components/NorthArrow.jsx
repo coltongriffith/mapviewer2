@@ -76,6 +76,7 @@ export const NORTH_ARROW_STYLES = [
   { key: 'surveyor',   label: 'Surveyor'     },
   { key: 'rose',       label: 'Studio Rose'  },
   { key: 'split',      label: 'Split Arrow'  },
+  { key: 'badge',      label: 'Badge'        },
 ];
 
 export default function NorthArrow({ scale = 100, style: arrowStyle = 'classic' }) {
