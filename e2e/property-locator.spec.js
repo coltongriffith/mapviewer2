@@ -33,7 +33,8 @@ for (const mobile of [false, true]) {
     await page.getByRole('tab', { name: 'Style', exact: true }).click();
     await page.getByRole('radio', { name: /Property & Neighbours/ }).check();
     await expect(page.getByText('British Columbia', { exact: true })).toBeVisible();
-    const circle = page.locator('svg.inset-svg circle');
+    // The classic inset's marker, or the Studio/Atlas card's marker ring (the first circle it draws).
+    const circle = page.locator('svg.inset-svg circle, .studio-card--inset svg circle').first();
     const marker = await circle.evaluate((node) => [node.getAttribute('cx'), node.getAttribute('cy')]);
     await page.getByRole('tab', { name: 'Data', exact: true }).click();
     const chooserEvent = page.waitForEvent('filechooser');

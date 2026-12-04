@@ -72,7 +72,11 @@ export function createAgentMapProject(input, {
 
   const mappedLayer = applyRoleToLayer(baseLayer, role, 0);
   const brand = input.branding || {};
-  const primaryColor = brand.primary_color || '#2563eb';
+  const themeId = input.style || type.themeId;
+  // Atlas (the default look): the company name rides in the title lockup's dark tab, the project in its pill;
+  // unbranded, the claims take Atlas's deep teal and the pill its teal.
+  const atlas = themeId === 'atlas';
+  const primaryColor = brand.primary_color || (atlas ? '#0f4c55' : '#2563eb');
   const onDark = Boolean(input.basemap?.startsWith('satellite') || input.basemap === 'dark');
   mappedLayer.style = { ...mappedLayer.style, stroke: primaryColor, fill: primaryColor, fillOpacity: input.basemap?.startsWith('satellite') ? 0.25 : 0.22, strokeWidth: 2.5 };
   const neighbourLayer = neighbours?.features?.length ? applyRoleToLayer({
@@ -139,10 +143,13 @@ export function createAgentMapProject(input, {
     layout: {
       ...project.layout,
       title: input.title,
-      subtitle: input.subtitle || (input.company?.name ? `${input.company.name} — ${jurisdiction?.label || input.jurisdiction}` : 'Mineral exploration project'),
+      subtitle: input.subtitle || (atlas
+        ? `Mineral claims · ${jurisdiction?.label || input.jurisdiction}`
+        : input.company?.name ? `${input.company.name} — ${jurisdiction?.label || input.jurisdiction}` : 'Mineral exploration project'),
       templateId: type.templateId,
       mode: type.mode,
-      themeId: input.style || type.themeId,
+      themeId,
+      ...(atlas && input.company?.name ? { companyName: input.company.name, studio: { kicker: input.company.name } } : {}),
       basemap: input.basemap === 'white' ? 'white' : input.basemap,
       basemapOpacity: input.basemap_opacity,
       insetEnabled: input.inset?.show !== false,
@@ -152,7 +159,7 @@ export function createAgentMapProject(input, {
       // page and export all key on.
       insetMode: (input.inset?.basemap || input.basemap) === 'white' ? 'province_state' : 'satellite_locator',
       logo: brand.logo_data_uri || null,
-      accentColor: brand.accent_color || primaryColor,
+      accentColor: brand.accent_color || (atlas && !brand.primary_color ? '#2f8f95' : primaryColor),
       fonts: brand.font && FONT_OPTIONS[brand.font]
         ? { ...project.layout.fonts, title: brand.font, legend: brand.font, callout: brand.font, label: brand.font, footer: brand.font }
         : project.layout.fonts,

@@ -94,7 +94,7 @@ import { cleanLayerName } from './utils/cleanLayerName';
 import regionsNA from './assets/regionsIndex.json';
 import { fitProjectToTemplate } from './utils/frameMapForTemplate';
 import { getThemeTokens } from './utils/themeTokens';
-import { studioOn } from './utils/studioLayout.js';
+import { studioOn, atlasLockupLogo } from './utils/studioLayout.js';
 import { saveLead, getLastLeadEmail } from './utils/leadCapture';
 import { trackSearch, trackEvent, trackEventOnce } from './utils/track';
 import { isPhoneDevice } from './utils/device';
@@ -3185,7 +3185,9 @@ export default function App({ initialAction = null }) {
     setMapTypeNudge(false);
     saveCoordRef.current.switchWorkspace();
     resetHistory();
-    setProject(createInitialProjectState());
+    // The sample and gallery demos were made in the Clean theme; a recipe that names its own theme still wins.
+    const demoBase = createInitialProjectState();
+    setProject({ ...demoBase, layout: { ...demoBase.layout, themeId: 'investor_clean' } });
     // A demo is its own, unowned workspace. It used to keep the id and name of
     // whatever project was open, so the autosave that followed wrote the demo
     // over that project's draft — and Save wrote it over the cloud copy —
@@ -6253,7 +6255,7 @@ export default function App({ initialAction = null }) {
           <section className="control-section">
             <h2 className="ins-group-title">Theme</h2>
             <ThemePicker value={project.layout.themeId || 'investor_clean'} onChange={(themeId) => updateLayout({ themeId, onboardingLayoutSelected: true })} />
-            {project.layout.themeId === 'studio' && <React.Suspense fallback={null}><StudioControls layout={project.layout} updateLayout={updateLayout} /></React.Suspense>}
+            {(project.layout.themeId === 'studio' || project.layout.themeId === 'atlas') && <React.Suspense fallback={null}><StudioControls layout={project.layout} updateLayout={updateLayout} /></React.Suspense>}
           </section>
           <section className="control-section">
             <h2 className="ins-group-title">Frame shape</h2>
@@ -8038,7 +8040,7 @@ export default function App({ initialAction = null }) {
         />
 
         <CoordinateFrameOverlay map={leafletMapRef.current} frame={mapFrame} stage={mapSize} />
-        {(project.layout.themeId === 'studio' || project.layout.labelHalo) && sc('style')}
+        {(studio || project.layout.labelHalo) && sc('style')}
 
         {project.layout.templateId === 'ni_43101_technical' && (() => {
           const STRIP_H = technicalStripHeight(project.layout, mapSize?.width || 1000);
@@ -8232,7 +8234,7 @@ export default function App({ initialAction = null }) {
             })}
           </div>
         ) : null}
-        {project.layout.logo ? (
+        {project.layout.logo && !atlasLockupLogo(project.layout) ? (
           <div className="template-zone" style={{ ...zoneStyle(resolvedZones.logo), opacity: dragging?.id === 'logo' ? 0.3 : 1, cursor: 'grab' }} onMouseDown={makeDragHandler('logo', project.layout.logoWidthPx ?? 168, project.layout.logoHeightPx ?? 74)}>
             <div className={`template-card logo-card${project.layout.logoTransparent ? ' panel--transparent' : ''}`}><img src={project.layout.logo} alt="Logo" style={{ opacity: project.layout.logoOpacity ?? 1 }} /></div>
             <button className="panel-delete-btn" aria-label="Remove logo" title="Remove logo" onClick={() => updateLayout({ logo: null })}>×</button>

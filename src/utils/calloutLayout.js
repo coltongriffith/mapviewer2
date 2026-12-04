@@ -1,4 +1,7 @@
+import { tagBoxSize } from './tagCallout.js';
+
 export function estimateBox(callout) {
+  if (callout.type === 'tag') return tagBoxSize(callout);
   if (callout.type === 'badge') {
     const chipChars = (callout.badgeValue || '').length;
     const chipW = Math.max(44, chipChars * 8 + 20);
@@ -35,7 +38,7 @@ export function estimateBox(callout) {
  */
 export function calloutLogoSize(callout, innerWidth) {
   const logo = callout?.logo;
-  if (!logo?.image || callout.type === 'badge') return null;
+  if (!logo?.image || callout.type === 'badge' || callout.type === 'tag') return null;
   const w = Math.max(10, Math.min(Number(logo.width) || 70, innerWidth));
   return { w, h: w * (Number(logo.aspect) || 1), gap: 6 };
 }

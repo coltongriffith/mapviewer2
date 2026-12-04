@@ -13,7 +13,8 @@ import { getMapFrame, frameFont, FRAME_FONT } from '../src/utils/coordinateFrame
 // The opt-in 2D Studio style: the /3d figure look (rounded cards, one accent, caps kicker, mono numerals,
 // scale bar beside the north arrow, dark locator card, label halos). Every other theme is untouched.
 
-const base = () => ({ ...createInitialProjectState().layout, legendItems: [] });
+// Another theme on the standard template (new maps start in Atlas, which draws with these cards too).
+const base = () => ({ ...createInitialProjectState().layout, themeId: 'investor_clean', legendItems: [] });
 const studio = (extra = {}) => ({ ...base(), themeId: 'studio', title: 'Rabbit North · Geology & Gold Trends', subtitle: 'New Blue Sky holes 077 & 078', companyName: 'Tower Resources Ltd.', mapDate: 'October 2026', ...extra });
 const inside = (b, x, y, pad = 0.5) => x >= b.x - pad && x <= b.x + b.w + pad && y >= b.y - pad && y <= b.y + b.h + pad;
 // Every point a primitive puts ink on (text by its anchor), to check it stays in its card.
@@ -36,8 +37,8 @@ describe('Studio theme tokens and picker', () => {
     expect(Object.keys(THEME_TOKENS.studio).sort()).toEqual(Object.keys(THEME_TOKENS.investor_clean).sort());
   });
 
-  it('leaves the existing themes and the new-map default as they were', () => {
-    expect(createInitialProjectState().layout.themeId).toBe('investor_clean');
+  it('leaves the existing themes as they were (new maps start in Atlas)', () => {
+    expect(createInitialProjectState().layout.themeId).toBe('atlas');
     expect(THEME_TOKENS.investor_clean.panelRadius).toBe(3);
     expect(THEME_TOKENS.investor_clean.titleFill).toBe('#0c1a35');
     expect(THEME_TOKENS.technical_sharp.panelRadius).toBe(0);

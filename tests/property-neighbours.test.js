@@ -86,6 +86,9 @@ describe('Property & Neighbours explicit template application', () => {
     const next = applyPropertyNeighbours(project());
     next.layout.logo = 'data:image/png;base64,example';
     const resolve = () => resolveTemplateZones(technicalResultsTemplate, next.layout, { width: 1600, height: 900 }, []);
+    // Atlas (the new-map default) carries the logo in its title lockup, so the logo zone is empty.
+    expect(resolve().logo.width).toBe(0);
+    next.layout.themeId = 'investor_clean';
     expect(resolve().logo.width).toBe(120);
     next.layout.logo = null;
     expect(resolve().logo.width).toBe(0);

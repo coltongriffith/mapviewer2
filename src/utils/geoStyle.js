@@ -49,6 +49,8 @@ export function fxOf(layer) {
       minSize: clamp(l.minSize, 4, 24, 7), per: l.per === 'feature' ? 'feature' : 'layer',
       side: ['left', 'right', 'on'].includes(l.side) ? l.side : 'left', offset: clamp(l.offset, -40, 60, 4),
       start: clamp(l.start, 0, 100, 50), flip: l.flip !== false, nudge: l.nudge !== false,
+      // An area's name as a pill in the layer's stroke colour (true / false; null: the theme decides).
+      pill: typeof l.pill === 'boolean' ? l.pill : null,
     } : null,
   };
 }
@@ -246,13 +248,22 @@ function textOf(lab, layer, feature, which) {
  * The projection the layout works in: pt(lng, lat) → container px; world(lng, lat) → a zoom-free plane (Web
  * Mercator px at zoom 0) and k px per world unit, so a label's fit is found once per shape and only scaled.
  */
-export function mapView(map, width, height, { obstacles = [], family = 'Inter', frame = null } = {}) {
+export function mapView(map, width, height, { obstacles = [], family = 'Inter', frame = null, pills = null } = {}) {
   const z = map.getZoom();
   return {
     pt: (lng, lat) => { const p = map.latLngToContainerPoint([lat, lng]); return [p.x, p.y]; },
     world: (lng, lat) => { const p = map.project([lat, lng], 0); return [p.x, p.y]; },
-    k: map.getZoomScale(z, 0), W: width, H: height, obstacles, family, frame,
+    k: map.getZoomScale(z, 0), W: width, H: height, obstacles, family, frame, pills,
   };
+}
+
+/**
+ * The theme's default for area-label pills, for mapView's `pills`: Atlas draws the names of claim layers other
+ * than the map's primary one (neighbours, partners) as pills; other themes leave labels as printed text.
+ */
+export function pillsFor(layout = {}) {
+  if (layout.themeId !== 'atlas') return null;
+  return (layer) => layer?.role === 'claims' && layer.id !== layout.primaryLayerId;
 }
 
 function partsOf(geometry) {
@@ -333,15 +344,17 @@ function areaCandidates(entry, fx, view) {
     const f0 = group[0];
     const linked = entry.labelForFeature?.(f0);
     if (entry.labelForFeature && !linked) return null;
-    const text = linked ? linked.text : textOf(lab, layer, f0, 'text'), sub = linked ? '' : textOf(lab, layer, f0, 'sub');
-    if (!text || !group.some((f) => partsOf(f.geometry).polys.length)) return null;
     const st = styleOf(f0) || {};
-    const color = lab.color || shade(HEX.test(st.fill || '') ? st.fill : '#93c5fd');
+    // A pill: white bold caps on a rounded plate in the layer's stroke colour, one line, level.
+    const pill = !linked && (lab.pill ?? !!view.pills?.(layer)) ? (HEX.test(st.stroke || '') ? st.stroke : HEX.test(st.fill || '') ? shade(st.fill) : '#4b5563') : null;
+    const text = linked ? linked.text : textOf(lab, layer, f0, 'text'), sub = linked || pill ? '' : textOf(lab, layer, f0, 'sub');
+    if (!text || !group.some((f) => partsOf(f.geometry).polys.length)) return null;
+    const color = pill ? '#ffffff' : lab.color || shade(HEX.test(st.fill || '') ? st.fill : '#93c5fd');
     // The block at size 1: the caps line, and under it the italic line at 0.62.
-    const c1 = Array.from(text), a1 = advances(c1, 100, lab.weight, view.family).map((w) => w / 100);
+    const c1 = Array.from(text), a1 = advances(c1, 100, pill ? Math.max(800, lab.weight) : lab.weight, view.family).map((w) => w / 100);
     const c2 = Array.from(sub), a2 = advances(c2, 100, 400, view.family, true).map((w) => w / 100);
     const w1 = a1.reduce((s, w) => s + w, 0) + lab.ls * Math.max(0, c1.length - 1), w2 = a2.reduce((s, w) => s + w, 0) * 0.62 + 0.03 * Math.max(0, c2.length - 1);
-    const H = sub ? CAP + 0.36 + 0.62 * CAP + 0.62 * 0.24 : CAP, W = Math.max(w1, w2), pad = 0.3;
+    const H = sub ? CAP + 0.36 + 0.62 * CAP + 0.62 * 0.24 : CAP, W = Math.max(w1, w2), pad = pill ? 0.9 : 0.3;
     const aspect = (W + 2 * pad) / (H + 2 * pad);
     const key = `${aspect.toFixed(4)}|${lab.rotate}`;
     const rots = lab.rotate === 'auto' ? [0, -15, 15, -30, 30, -45, 45, -60, 60] : [lab.rotate];
@@ -362,14 +375,19 @@ function areaCandidates(entry, fx, view) {
       spots = spots.concat(byKey.get(key));
     }
     spots.sort((p, q) => q.half - p.half);
-    return { kind: 'area', lab, text, sub, c1, a1, c2, a2, w1, w2, H, pad, color, spots, parts, aspect, rots, link: linked?.link };
+    // A pill that does not fit inside at its size sits just above the area, else just below (world plane).
+    const xs = parts.flat(2).map((p) => p[0]), ys = parts.flat(2).map((p) => p[1]);
+    const ext = pill && xs.length ? { x: (Math.min(...xs) + Math.max(...xs)) / 2, top: Math.min(...ys), bottom: Math.max(...ys) } : null;
+    return { kind: 'area', lab, text, sub, c1, a1, c2, a2, w1, w2, H, pad, color, pill, ext, spots, parts, aspect, rots, link: linked?.link };
   }).filter(Boolean);
 }
 
 // The glyphs of an area label at one spot, or null when it would be smaller than allowed.
 function areaGlyphs(c, spot, view) {
   const { lab } = c;
-  const fitSize = ((2 * spot.half) / (c.H + 2 * c.pad)) * view.k;
+  const fitSize = spot.outside ? lab.size : ((2 * spot.half) / (c.H + 2 * c.pad)) * view.k;
+  // A pill inside its area keeps near its full size; otherwise it goes outside (pillOutside).
+  if (c.pill && !spot.outside && fitSize < lab.size * 0.85) return null;
   if (lab.fit === 'hide' && fitSize < lab.size) return null;
   const size = Math.min(lab.size, fitSize);
   if (size < lab.minSize) return null;
@@ -386,15 +404,18 @@ function areaGlyphs(c, spot, view) {
   const line1 = run(c.c1, c.a1, size, c.lab.ls * size, top + CAP * size);
   const s2 = size * 0.62;
   const line2 = c.sub ? run(c.c2, c.a2, s2, 0.03 * size, top + (CAP + 0.36 + 0.62 * CAP) * size) : [];
-  const hw = (Math.max(c.w1, c.w2) / 2 + c.pad * 0.5) * size, hh = (c.H / 2 + c.pad * 0.5) * size;
+  // A pill's plate: the caps line plus 0.8 em each side and 0.5 em above and below.
+  const plate = c.pill ? { w: c.w1 * size + 1.6 * size, h: (CAP + 1) * size } : null;
+  const hw = plate ? plate.w / 2 + 2 : (Math.max(c.w1, c.w2) / 2 + c.pad * 0.5) * size, hh = plate ? plate.h / 2 + 2 : (c.H / 2 + c.pad * 0.5) * size;
   const box = boxOfPts([at(-hw, -hh), at(hw, -hh), at(hw, hh), at(-hw, hh)]);
-  const halo = c.lab.halo ? { color: '#ffffff', width: Math.max(2, size * 0.22), opacity: 0.75 * c.lo } : null;
-  const common = { family: view.family, fill: c.color, opacity: c.lab.opacity * c.lo, halo };
+  const halo = c.lab.halo && !c.pill ? { color: '#ffffff', width: Math.max(2, size * 0.22), opacity: 0.75 * c.lo } : null;
+  const common = { family: view.family, fill: c.color, opacity: c.pill ? c.lo : c.lab.opacity * c.lo, halo };
   const boxes = [...line1.map((g, i) => boxOfPts(glyphCorners(g, c.a1[i] * size, size))), ...line2.map((g, i) => boxOfPts(glyphCorners(g, c.a2[i] * s2, s2)))];
   return {
     box, boxes,
     prims: [
-      { t: 'glyphs', glyphs: line1, size, weight: c.lab.weight, ...common, s: c.text, role: 'area-label' },
+      ...(plate ? [{ t: 'pill', cx, cy, w: plate.w, h: plate.h, rot: spot.rot, fill: c.pill, stroke: '#ffffff', sw: 2.5, opacity: c.lo, role: 'area-label-pill' }] : []),
+      { t: 'glyphs', glyphs: line1, size, weight: c.pill ? Math.max(800, c.lab.weight) : c.lab.weight, ...common, s: c.text, role: 'area-label' },
       ...(line2.length ? [{ t: 'glyphs', glyphs: line2, size: s2, weight: 400, italic: true, ...common, s: c.sub, role: 'area-label-sub' }] : []),
     ],
   };
@@ -471,6 +492,13 @@ function segHitsBox([x0, y0], [x1, y1], b) {
   return true;
 }
 
+// A pill's spots just outside its area, above then below, clear of the outline by 8 px.
+function pillOutside(c, view) {
+  if (!c.ext) return [];
+  const dy = ((CAP + 1) * c.lab.size / 2 + 8) / view.k;
+  return [{ x: c.ext.x, y: c.ext.top - dy, half: 0, rot: 0, outside: true }, { x: c.ext.x, y: c.ext.bottom + dy, half: 0, rot: 0, outside: true }];
+}
+
 /**
  * Everything the fx layers draw: band (fills, outlines and strokes, in layer order, drawn under plain data
  * layers), labels (over every data layer) and the labels that still overlap a panel or another label.
@@ -505,7 +533,7 @@ export function fxScene(entries, view) {
     return c.parts.flatMap((rings) => c.rots.flatMap((rot) => largestBox(rings, c.aspect, rot, { blocked, keep: 2 }).map((b) => ({ ...b, rot })))).sort((p, q) => q.half - p.half);
   };
   for (const c of cands) {
-    const tries = c.kind === 'area' ? c.spots : LINE_STEPS.map((dx) => c.lab.start + dx).filter((s, i) => i === 0 || (s >= 0 && s <= 100));
+    const tries = c.kind === 'area' ? [...c.spots, ...pillOutside(c, v)] : LINE_STEPS.map((dx) => c.lab.start + dx).filter((s, i) => i === 0 || (s >= 0 && s <= 100));
     let first = null, chosen = null;
     const attempt = (list) => {
       for (const t of list) {
@@ -614,6 +642,14 @@ export function paintFxCanvas(ctx, prims, s = 1) {
     } else if (p.t === 'poly') {
       tracePath(ctx, [p.pts], true);
       ctx.fillStyle = rgba(p.fill, p.opacity ?? 1); ctx.fill();
+    } else if (p.t === 'pill') {
+      ctx.translate(p.cx, p.cy); ctx.rotate((p.rot * Math.PI) / 180);
+      const r = p.h / 2;
+      ctx.beginPath(); ctx.moveTo(-p.w / 2 + r, -r); ctx.lineTo(p.w / 2 - r, -r); ctx.arc(p.w / 2 - r, 0, r, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(-p.w / 2 + r, r); ctx.arc(-p.w / 2 + r, 0, r, Math.PI / 2, (3 * Math.PI) / 2); ctx.closePath();
+      ctx.globalAlpha = p.opacity ?? 1;
+      ctx.lineWidth = p.sw; ctx.strokeStyle = p.stroke; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.fillStyle = p.fill; ctx.fill();
     } else if (p.t === 'glyphs') {
       ctx.font = `${p.italic ? 'italic ' : ''}${p.weight} ${p.size}px ${fam(p.family)}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -671,6 +707,11 @@ export function paintFxSvg(prims, s = 1, defs = [], { prefix = 'em-fx', W = 1e5,
       return `<path d="${pathD(p.lines, p.closed, s)}" fill="none"${paint('stroke', p.stroke, p.opacity)} stroke-width="${f2(p.sw * s)}" stroke-linejoin="round" stroke-linecap="${p.cap || 'round'}"${dash}${p.blur ? ` filter="url(#${filterId(p.blur)})"` : ''} />`;
     }
     if (p.t === 'poly') return `<path d="${pathD([p.pts], true, s)}"${paint('fill', p.fill, p.opacity ?? 1)} />`;
+    if (p.t === 'pill') {
+      // The outline under the fill (paint-order), as the canvas strokes before it fills.
+      const rot = p.rot ? ` transform="rotate(${f2(p.rot)} ${f2(p.cx * s)} ${f2(p.cy * s)})"` : '';
+      return `<rect${p.role ? ` class="em-fx-${p.role}"` : ''} x="${f2((p.cx - p.w / 2) * s)}" y="${f2((p.cy - p.h / 2) * s)}" width="${f2(p.w * s)}" height="${f2(p.h * s)}" rx="${f2((p.h / 2) * s)}"${paint('fill', p.fill, p.opacity ?? 1)}${paint('stroke', p.stroke, p.opacity ?? 1)} stroke-width="${f2(p.sw * s)}" paint-order="stroke"${rot} />`;
+    }
     if (p.t === 'glyphs') {
       const xs = p.glyphs.map((g) => f2(g.x * s)).join(' '), ys = p.glyphs.map((g) => f2(g.y * s)).join(' '), rs = p.glyphs.map((g) => f2(g.rot)).join(' ');
       const halo = p.halo ? `${paint('stroke', p.halo.color, p.halo.opacity)} stroke-width="${f2(p.halo.width * s)}" stroke-linejoin="round" paint-order="stroke"` : '';

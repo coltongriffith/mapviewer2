@@ -3,7 +3,7 @@ import { LegendPointSwatch } from './LegendSwatches.jsx';
 import NameDialog from './NameDialog.jsx';
 import {
   LEGEND_SYMBOLS, DEFAULT_LEGEND_SYMBOL, DEFAULT_LEGEND_COLOR, DEFAULT_LEGEND_GROUP,
-  customLegendItem, nextCustomLegendId, applyLegendCustomization, moveLegendItem, orderLegendItems, overrideFor, renameLegendHeading,
+  customLegendItem, nextCustomLegendId, applyLegendCustomization, moveLegendItem, orderLegendItems, overrideFor, renameLegendHeading, legendGroupedOf,
 } from '../utils/legendCustomization.js';
 
 // Editing the legend without letting it drift from the map.
@@ -36,7 +36,7 @@ export default function LegendEditor({ derivedItems, layout, updateLayout }) {
   const overrides = layout?.legendOverrides || {};
   const customItems = layout?.legendCustomItems || [];
 
-  const grouped = !!layout?.legendGrouped;
+  const grouped = legendGroupedOf(layout);
   // The entry waiting for a new heading's name (asked in a dialog, not prompt()).
   const [newHeadingFor, setNewHeadingFor] = useState(null);
 

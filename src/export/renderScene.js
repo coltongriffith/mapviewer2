@@ -29,7 +29,8 @@ import { getMapFrame, scaleFrame, computeGridTicks, projectionLabel, frameFont, 
 import { fillPatternSpec, hasFillPattern } from '../../shared/fillPattern.js';
 import { diagnostic } from '../../shared/figureDiagnostics.js';
 import { CREDIT_TEXT, creditUrl } from './creditLink.js';
-import { studioOn, studioScaleHome, studioCard, cardShell, titleCardPrims, scaleCardPrims, northCardPrims, insetCardPrims, insetArea, paintCanvas, paintSvg, studioMetresPerPx, labelHalo, studioFontFamilies, studioFontQuery, loadStudioFonts, STUDIO_WEIGHTS } from '../utils/studioCards.js';
+import { studioOn, studioScaleHome, studioCard, cardShell, titleCardPrims, scaleCardPrims, northCardPrims, insetCardPrims, insetArea, paintCanvas, paintSvg, studioMetresPerPx, labelHalo, studioFontFamilies, studioFontQuery, loadStudioFonts, STUDIO_WEIGHTS, atlasPalette, tint } from '../utils/studioCards.js';
+import { tagCalloutPrims } from '../utils/tagCallout.js';
 
 // One export's findings: the warning strings the export status line has always
 // shown, and the same findings as structured diagnostics (shared/
@@ -525,7 +526,7 @@ export function titleTextSizes(scene) {
 }
 function drawTitleBlockCanvas(ctx, scene, scale) {
   if (scene.project.layout?.showTitle === false) return;
-  if (studioOn(scene.project.layout)) { drawStudioCanvas(ctx, scene, scale, 'title'); return; }
+  if (studioOn(scene.project.layout)) return drawStudioCanvas(ctx, scene, scale, 'title');
   const theme = getTheme(scene);
   const layout = scene.project.layout || {};
   const { title } = getOverlayMetrics(scene);
@@ -742,8 +743,9 @@ async function drawLegendCanvas(ctx, scene, scale) {
   if (hiddenRows) warn(scene, 'legend-truncated', `${hiddenRows} legend row${hiddenRows === 1 ? '' : 's'} did not fit the legend panel`, 'enlarge it or switch the legend to compact', { bounds: legend });
   rowsLaidOut.forEach(({ heading, item, y: rowY }) => {
     if (heading) {
+      if (st?.strip) paintCanvas(ctx, st.strip(legend, rowY, scale), scale);
       ctx.fillStyle = theme.mutedText || theme.bodyText;
-      ctx.font = `${st ? 600 : 700} ${LEGEND_ROW.headingFont * scale * lfs}px ${legendFont}`;
+      ctx.font = `${st ? st.headingWeight : 700} ${LEGEND_ROW.headingFont * scale * lfs}px ${legendFont}`;
       ctx.textBaseline = 'middle';
       if (st && 'letterSpacing' in ctx) ctx.letterSpacing = `${st.headingLs * scale * lfs}px`;
       ctx.fillText(String(heading).toUpperCase(), x + lp, rowY + (LEGEND_ROW.headingPitch / 2) * scale);
@@ -1265,11 +1267,17 @@ const haloSvg = (halo, scale) => (halo ? ` stroke="${escapeXml(halo.color)}" str
 function studioLegend(scene) {
   const layout = scene.project.layout || {};
   if (!studioOn(layout)) return null;
-  const c = studioCard(layout, 'legend');
+  const c = studioCard(layout, 'legend'), atlas = layout.themeId === 'atlas', pal = atlas ? atlasPalette(layout) : null;
   return {
-    theme: { ...getTheme(scene), panelTitle: c.head, bodyText: c.ink, mutedText: c.muted, panelAccentLeft: c.accent === 'left' ? c.accentColor : null },
-    headingLs: LEGEND_ROW.headingFont * 0.08,
+    theme: { ...getTheme(scene), panelTitle: c.head, bodyText: c.ink, mutedText: atlas ? pal.deep : c.muted, panelAccentLeft: c.accent === 'left' ? c.accentColor : null },
+    headingLs: LEGEND_ROW.headingFont * (atlas ? 0.12 : 0.08),
+    headingWeight: atlas ? 700 : 600,
     shell: (z) => cardShell(c, z.left, z.top, z.width, z.height),
+    // Atlas: each group heading sits on a small strip in the accent's tint, as the editor's CSS draws it.
+    strip: atlas ? (z, rowY, scale) => {
+      const pitch = LEGEND_ROW.headingPitch * (layout.legendCompact ? 0.75 : 1);
+      return [{ t: 'rect', x: z.left + 10, y: rowY / scale + 1, w: z.width - 20, h: pitch - 2, r: 3, fill: tint(pal.accent, 0.26), opacity: 1 }];
+    } : null,
   };
 }
 // Studio's results cards (boxed and leader callouts): the card's radius, shadow and accent bar on the callout's
@@ -1319,6 +1327,7 @@ async function fxFor(scene) {
     const view = mod.mapView(scene.map, scene.width, scene.height, {
       obstacles: keyMod ? keyMod.claimKeyObstacles(scene.project, scene.map, panels) : panels, family: layout.fonts?.label || 'Inter',
       frame: getMapFrame(layout, { width: scene.width, height: scene.height }, { sidebarFrac: scene.template?.sidebarFrac }),
+      pills: mod.pillsFor(layout),
     });
     const entries = layers.map((layer) => ({ layer, features: featureCollectionFeatures(getLayerGeojson(layer)), styleOf: (f) => getFeatureStyle(scene.template, layer, f) }));
     Object.assign(out, keyMod ? keyMod.claimKeyComposition(entries, view, scene.project) : mod.fxScene(entries, view));
@@ -1426,6 +1435,10 @@ export function placeCallouts(scene, scale) {
     anchorPx: { x: c.anchorPx.x * scale, y: c.anchorPx.y * scale },
   }));
 }
+// A placed callout back in composition px (placeCallouts scales them for the canvas and the SVG).
+function unscaleBox(c, scale) {
+  return { ...c, left: c.left / scale, top: c.top / scale, width: c.width / scale, height: c.height / scale, anchorPx: { x: c.anchorPx.x / scale, y: c.anchorPx.y / scale } };
+}
 export function fitText(ctx, text, maxWidth) {
   if (!text || ctx.measureText(text).width <= maxWidth) return text;
   let t = text;
@@ -1436,7 +1449,7 @@ export function fitText(ctx, text, maxWidth) {
 // The leader path, arrowhead and anchor mark come from shared/leaderGeometry.js,
 // the same geometry the editor overlay and the SVG draw.
 function drawCalloutLeaderCanvas(ctx, c, scale) {
-  if (c.type !== 'leader' && c.type !== 'boxed' && !c.pushLeader) return;
+  if (c.type === 'tag' || (c.type !== 'leader' && c.type !== 'boxed' && !c.pushLeader)) return;
   const g = leaderGeometry(c.anchorPx, c, c.style?.leaderShape, scale);
   const color = c.style?.border || '#102640';
   ctx.beginPath(); ctx.moveTo(g.start.x, g.start.y);
@@ -1487,6 +1500,9 @@ export async function drawCalloutsCanvas(ctx, scene, scale) {
   // Every leader first, then every card — as the editor layers them — so a
   // leader never runs across another callout's box or text.
   placed.forEach((c) => drawCalloutLeaderCanvas(ctx, c, scale));
+  // Tag callouts (utils/tagCallout.js): leaders first, then cards, painted from the editor's own primitives.
+  const tags = placed.filter((c) => c.type === 'tag').map((c) => tagCalloutPrims(unscaleBox(c, scale), scene.project.layout));
+  tags.forEach((t) => paintCanvas(ctx, t.leader, scale));
   // Callout logos (optional, per callout) are loaded up front so the cards
   // can then be drawn in order.
   const logoImgs = new Map();
@@ -1494,8 +1510,10 @@ export async function drawCalloutsCanvas(ctx, scene, scale) {
     const img = await new Promise((resolve) => { const el = new Image(); el.onload = () => resolve(el); el.onerror = () => resolve(null); el.src = c.logo.image; });
     if (img) logoImgs.set(c.id, img); else warn(scene, 'asset-missing', 'a callout logo could not be embedded', '', { elementId: c.id });
   }));
+  tags.forEach((t) => paintCanvas(ctx, t.card, scale));
   const sc = studioCallout(scene), halo = labelHalo(scene.project.layout);
   placed.forEach((c) => {
+    if (c.type === 'tag') return;
     const theme = getTheme(scene);
     const radius = sc ? sc.c.radius * scale : Math.max(0, (theme.panelRadius ?? 10) - 4) * scale;
 
@@ -2341,7 +2359,8 @@ async function drawNotesCanvas(ctx, scene, scale, plan, isNI, isSP) {
   if (plan) await paintCanvas(ctx, plan.over, scale);
   await drawCalloutsCanvas(ctx, scene, scale); drawDistanceLinesCanvas(ctx, scene, scale);
   if (isSP) { drawSidebarPanelCanvas(ctx, scene, scale); }
-  if (!isNI) { drawTitleBlockCanvas(ctx, scene, scale); drawFooterCanvas(ctx, scene, scale); }
+  // Awaited: Atlas's title lockup paints the logo (an image) in its badge.
+  if (!isNI) { await drawTitleBlockCanvas(ctx, scene, scale); drawFooterCanvas(ctx, scene, scale); }
   drawScaleBarCanvas(ctx, scene, scale);
   await drawLegendCanvas(ctx, scene, scale); drawNorthArrowCanvas(ctx, scene, scale); await drawInsetCanvas(ctx, scene, scale); await drawLogoCanvas(ctx, scene, scale);
   drawDistanceTicksCanvas(ctx, scene, scale);
@@ -2577,7 +2596,8 @@ async function drawVectorsCanvas(ctx, scene, scale) {
 }
 async function drawLogoCanvas(ctx, scene, scale) {
   const logo = scene.project.layout?.logo; if (!logo) return;
-  const zone = getOverlayMetrics(scene).logo; const x = zone.left * scale, y = zone.top * scale, w = zone.width * scale, h = zone.height * scale, padding = 10 * scale;
+  const zone = getOverlayMetrics(scene).logo; if (!zone?.width || !zone?.height) return;
+  const x = zone.left * scale, y = zone.top * scale, w = zone.width * scale, h = zone.height * scale, padding = 10 * scale;
   const theme = getTheme(scene);
   // In the technical rail the logo belongs to the title block, so it gets no
   // plate and hangs off the rail's left rule — the same rule the on-screen
@@ -2884,7 +2904,8 @@ export function renderLegendSvg(scene, scale, svgDefs) {
   const lp = (theme.panelAccentLeft ? 20 : 16) * scale;
   const rows = legendRowLayout(items, scene.project.layout, y, scale).map(({ heading, item, y: rowY }, index) => {
     if (heading) {
-      return `<text class="em-legend-heading" x="${x + lp}" y="${rowY + (LEGEND_ROW.headingPitch / 2) * scale}" dominant-baseline="middle" fill="${theme.mutedText || theme.bodyText}" font-family="${legendFont}" font-size="${LEGEND_ROW.headingFont * scale * lfs}" font-weight="${st ? `600" letter-spacing="${st.headingLs * scale * lfs}` : 700}">${escapeXml(String(heading).toUpperCase())}</text>`;
+      const strip = st?.strip ? paintSvg(st.strip(legend, rowY, scale), scale, svgDefs) : '';
+      return `${strip}<text class="em-legend-heading" x="${x + lp}" y="${rowY + (LEGEND_ROW.headingPitch / 2) * scale}" dominant-baseline="middle" fill="${theme.mutedText || theme.bodyText}" font-family="${legendFont}" font-size="${LEGEND_ROW.headingFont * scale * lfs}" font-weight="${st ? `${st.headingWeight}" letter-spacing="${st.headingLs * scale * lfs}` : 700}">${escapeXml(String(heading).toUpperCase())}</text>`;
     }
     // Canvas centres the label on the row; matching that with the same y and an
     // explicit middle baseline keeps the two in step at any legendFontScale.
@@ -3100,6 +3121,11 @@ export function renderCalloutsSvg(scene, scale, svgDefs) {
     const safeId = String(c.id || '').replace(/[^a-zA-Z0-9]/g, '');
     const leaderColor = c.style?.border || '#102640';
     const dot = `<circle cx="${c.anchorPx.x}" cy="${c.anchorPx.y}" r="${4 * scale}" fill="${leaderColor}" />`;
+    if (c.type === 'tag') {
+      const t = tagCalloutPrims(unscaleBox(c, scale), scene.project.layout);
+      leaders.push(paintSvg(t.leader, scale, svgDefs));
+      return `<g id="em-callout-${safeId}" class="em-callout em-callout-tag">${paintSvg(t.card, scale, svgDefs)}</g>`;
+    }
 
     if (c.type === 'badge') {
       const chipChars = (c.badgeValue || '').length;

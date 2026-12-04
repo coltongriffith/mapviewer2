@@ -237,6 +237,41 @@ THEME_TOKENS.studio = {
   insetMuted: 'rgba(255,255,255,0.75)',
 };
 
+// Atlas — the default for new maps: white rounded cards with a thin grey edge, a dark company tab and an accent
+// pill in the title lockup, tinted legend group strips, a badge north arrow. Its cards are drawn by
+// utils/studioCards.js (atlas branches); these tokens colour everything else (callouts, footer).
+THEME_TOKENS.atlas = {
+  ...THEME_TOKENS.investor_clean,
+  panelRadius: 10,
+  panelFill: 'rgba(255,255,255,0.96)',
+  panelBorder: 'rgba(24,36,43,0.2)',
+  panelShadow: 'none',
+  titleRadius: 10,
+  // The dark tab and accent pill of the lockup, for templates that keep their own title block.
+  titleFill: '#18242b',
+  titleBorder: 'rgba(24,36,43,0.2)',
+  titleAccent: '#2f8f95',
+  titleAccentStyle: 'top',
+  titleText: '#ffffff',
+  subtitleText: 'rgba(255,255,255,0.78)',
+  panelTitle: '#18242b',
+  bodyText: '#18242b',
+  mutedText: '#5f6e72',
+  footerFill: 'rgba(255,255,255,0.92)',
+  footerText: '#3d4a50',
+  calloutFill: '#ffffff',
+  calloutBorder: '#18242b',
+  calloutText: '#18242b',
+  northArrowFill: '#ffffff',
+  northArrowText: '#18242b',
+  scaleFill: 'rgba(255,255,255,0.86)',
+  scaleStroke: '#18242b',
+  insetFill: 'rgba(255,255,255,0.96)',
+  insetBorder: 'rgba(24,36,43,0.2)',
+  insetTitle: '#18242b',
+  insetMuted: '#5f6e72',
+};
+
 // Fallback aliases — keep old stored themeIds rendering correctly
 THEME_TOKENS.technical_report   = THEME_TOKENS.ni_43101;
 THEME_TOKENS.midnight_blueprint = THEME_TOKENS.forest_dark;

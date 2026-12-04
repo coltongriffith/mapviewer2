@@ -15,9 +15,9 @@ import { northArrowShapes, NORTH_ARROW_FONT } from './northArrowGeometry.js';
 import { SCALE_STEPS, formatScaleLength, formatScaleHalf } from './scaleBar.js';
 import { haversineMeters } from './coordinateFrame.js';
 import { escapeXml } from './svg.js';
-import { studioOn, studioPad, studioKicker, studioInfo, studioScaleHome, studioTitleRows, STUDIO_SCALE_ROW } from './studioLayout.js';
+import { studioOn, atlasOn, studioPad, studioKicker, studioInfo, studioScaleHome, studioTitleRows, STUDIO_SCALE_ROW, ATLAS_TITLE, atlasTitleRows, atlasTitleTitle, atlasSubtitle } from './studioLayout.js';
 
-export { studioOn, studioScaleHome };
+export { studioOn, atlasOn, studioScaleHome };
 
 export const STUDIO = { ink: '#142126', muted: '#5f6e72', paper: '#ffffff', dark: '#14262e', accent: '#c65322', marker: '#e5483b' };
 export const STUDIO_MONO = 'IBM Plex Mono';
@@ -34,6 +34,15 @@ const CARD_DEFAULTS = {
   callout: { tone: 'light', accent: 'left' },
 };
 export const STUDIO_CARD_KINDS = Object.keys(CARD_DEFAULTS);
+// Atlas: white rounded cards with a thin grey edge and no shadow or accent bar, the locator light too.
+const ATLAS_DEFAULTS = {
+  title: { tone: 'light', accent: 'none', shadow: false, radius: 10 },
+  legend: { tone: 'light', accent: 'none', shadow: false, radius: 10 },
+  inset: { tone: 'light', accent: 'none', shadow: false, radius: 10 },
+  scale: { tone: 'light', accent: 'none', shadow: false, radius: 4, opacity: 0.86 },
+  callout: { tone: 'light', accent: 'none', shadow: false, radius: 6 },
+};
+export const ATLAS = { ink: '#18242b', edge: 'rgba(24,36,43,0.2)', accent: '#2f8f95', muted: '#5f6e72' };
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -47,13 +56,27 @@ const lum = (hex) => {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
 export const textOn = (hex) => (lum(hex) > 0.45 ? STUDIO.ink : '#ffffff');
+// A colour mixed toward black (t = 0..1): the dark accent of Atlas's legend strips and figure name.
+export function darken(hex, t) {
+  const h = hex6(hex) || '#000000';
+  return `#${[1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('')}`;
+}
+// The same colour at alpha a, for a tint over white paper.
+export const tint = (hex, a) => { const h = hex6(hex) || '#000000'; return `rgba(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(',')},${a})`; };
+// Atlas's colours: the accent (pill, strips), the dark tab (the title background when the brand sets one),
+// and the dark accent for text on a tint.
+export function atlasPalette(layout = {}) {
+  const accent = hex6(layout.accentColor) || ATLAS.accent, tab = hex6(layout.titleBgColor);
+  return { accent, tab: tab && lum(tab) < 0.25 ? tab : ATLAS.ink, ink: hex6(layout.panelFgColor) || ATLAS.ink, deep: lum(accent) > 0.12 ? darken(accent, lum(accent) > 0.35 ? 0.55 : 0.35) : accent };
+}
 
 // The brand's colours as Studio uses them: the accent for kickers, bars and pills; the primary (the title
 // block colour) for titles on light cards and as the dark cards' paper when it is dark; ink and paper.
 export function studioPalette(layout = {}) {
-  const ink = hex6(layout.panelFgColor) || STUDIO.ink, primary = hex6(layout.titleBgColor);
+  const atlas = layout.themeId === 'atlas';
+  const ink = hex6(layout.panelFgColor) || (atlas ? ATLAS.ink : STUDIO.ink), primary = hex6(layout.titleBgColor);
   return {
-    accent: hex6(layout.accentColor) || STUDIO.accent,
+    accent: hex6(layout.accentColor) || (atlas ? ATLAS.accent : STUDIO.accent),
     ink,
     primary: primary || ink,
     paper: hex6(layout.panelBgColor) || STUDIO.paper,
@@ -65,7 +88,8 @@ export function studioPalette(layout = {}) {
 // panel, recorded when a kit is applied), else 8 px and soft.
 export function studioCard(layout = {}, kind = 'title') {
   const pal = studioPalette(layout), fs = layout.brandStyle?.style?.panel || {};
-  const o = { ...CARD_DEFAULTS[kind], ...(layout.studio?.cards?.[kind] || {}) };
+  const atlas = layout.themeId === 'atlas';
+  const o = { ...CARD_DEFAULTS[kind], ...(atlas ? ATLAS_DEFAULTS[kind] : {}), ...(layout.studio?.cards?.[kind] || {}) };
   // "Title box" and "Legend box" off leave the text on the map, as in every theme.
   const bare = (kind === 'title' && layout.titleTransparent) || (kind === 'legend' && layout.legendTransparent);
   const dark = o.tone === 'dark', opacity = bare ? 0 : clamp(num(o.opacity) ?? 0.96, 0, 1);
@@ -78,7 +102,7 @@ export function studioCard(layout = {}, kind = 'title') {
     shadow: opacity > 0 && (typeof o.shadow === 'boolean' ? o.shadow : fs.shadow !== 'none'),
     pad: studioPad(layout),
     fill: dark ? pal.dark : pal.paper,
-    edge: dark ? null : 'rgba(20,33,38,0.12)',
+    edge: dark ? null : atlas ? ATLAS.edge : 'rgba(20,33,38,0.12)',
     ink: dark ? '#ffffff' : pal.ink,
     muted: dark ? 'rgba(255,255,255,0.74)' : STUDIO.muted,
     rule: dark ? 'rgba(255,255,255,0.22)' : 'rgba(20,33,38,0.16)',
@@ -90,7 +114,7 @@ export function studioCard(layout = {}, kind = 'title') {
 // The outline drawn round map labels and callout text: layout.labelHalo, on by default in Studio only.
 export function labelHalo(layout = {}) {
   const h = layout.labelHalo;
-  if (h === false || h?.enabled === false || (!h && layout.themeId !== 'studio')) return null;
+  if (h === false || h?.enabled === false || (!h && layout.themeId !== 'studio' && layout.themeId !== 'atlas')) return null;
   return { color: hex6(h?.color) || '#ffffff', width: clamp(num(h?.width) ?? 3, 0, 12), opacity: clamp(num(h?.opacity) ?? 0.9, 0, 1) };
 }
 
@@ -167,14 +191,15 @@ export function cardShell(c, x, y, w, h) {
 
 // The north arrow's own geometry (northArrowGeometry.js) in a card's colours. Studio draws the classic
 // choice as its designed rose.
-export const studioNorthStyle = (layout = {}) => { const s = layout.northArrowStyle || 'classic'; return s === 'classic' ? 'rose' : s; };
+export const studioNorthStyle = (layout = {}) => { const s = layout.northArrowStyle || 'classic'; return s === 'classic' ? (layout.themeId === 'atlas' ? 'badge' : 'rose') : s; };
 function northPrims(layout, c, x, y, w, h) {
   const paint = (k) => (k === 'bg' ? c.fill : c.ink);
+  const css = layout.themeId === 'atlas' ? null : NORTH_ARROW_FONT;
   return northArrowShapes(studioNorthStyle(layout), w, h).map((s) => {
     if (s.kind === 'polygon') return { t: 'poly', pts: s.points.map(([px, py]) => [x + px, y + py]), fill: s.fill && paint(s.fill), opacity: s.opacity ?? 1, stroke: s.stroke && paint(s.stroke), sw: s.strokeWidth };
     if (s.kind === 'circle') return { t: 'circle', cx: x + s.cx, cy: y + s.cy, r: s.r, fill: s.fill && paint(s.fill), stroke: s.stroke && paint(s.stroke), sw: s.strokeWidth, opacity: s.opacity ?? 1 };
     if (s.kind === 'line') return { t: 'line', x1: x + s.x1, y1: y + s.y1, x2: x + s.x2, y2: y + s.y2, stroke: paint(s.stroke), sw: s.strokeWidth, opacity: s.opacity ?? 1 };
-    return text(x + s.x, y + s.y, s.value, s.size, s.weight, null, c.ink, { anchor: s.anchor, css: NORTH_ARROW_FONT });
+    return text(x + s.x, y + s.y, s.value, s.size, s.weight, null, c.ink, { anchor: s.anchor, css, ...(css ? {} : { halo: { color: '#ffffff', width: 2, opacity: 0.85 } }) });
   });
 }
 
@@ -242,6 +267,7 @@ function scaleRow(layout, c, r, opts, { stacked, north, scale }) {
 // The title card: caps kicker in the accent, the title (shrunk to fit its width, never wrapped), subtitle,
 // muted info line, and (studio.titleScale) a rule over the scale and north row.
 export function titleCardPrims(layout, box, opts = {}) {
+  if (layout.themeId === 'atlas') return atlasTitlePrims(layout, box);
   const c = studioCard(layout, 'title'), tf = layout.fonts?.title || 'Inter';
   const x0 = box.x + c.pad + (c.accent === 'left' ? 9 : 0), maxW = box.x + box.w - c.pad - x0;
   const out = cardShell(c, box.x, box.y, box.w, box.h);
@@ -273,6 +299,7 @@ export function titleCardPrims(layout, box, opts = {}) {
 // The scale card: the bar with its datum note, and the north arrow beside it when they share the card,
 // as tall as the card less 5 px top and bottom (its N included), so it reads at the bar's weight.
 export function scaleCardPrims(layout, box, opts = {}) {
+  if (layout.themeId === 'atlas') return atlasScalePrims(layout, box, opts);
   const c = studioCard(layout, 'scale'), p = Math.min(c.pad, 12);
   return [...cardShell(c, box.x, box.y, box.w, box.h), ...scaleRow(layout, c, { x: box.x + p, y: box.y + p, w: box.w - 2 * p, h: box.h - 2 * p }, opts,
     { stacked: true, north: studioScaleHome(layout) === 'panel' && box.h - 10, scale: true })];
@@ -281,6 +308,11 @@ export function scaleCardPrims(layout, box, opts = {}) {
 // The north arrow on its own card (when the scale bar is off, or kept apart).
 export function northCardPrims(layout, box) {
   const c = studioCard(layout, 'scale'), p = Math.min(c.pad, 10), h = box.h - 2 * p, w = Math.min(box.w - 2 * p, h * 0.9);
+  // Atlas's badge is its own white plate: no card behind it.
+  if (layout.themeId === 'atlas') {
+    const bh = box.h - 4, bw = Math.min(box.w - 4, bh * 0.9);
+    return northPrims(layout, { ...c, fill: '#ffffff', ink: atlasPalette(layout).ink }, box.x + (box.w - bw) / 2, box.y + 2, bw, bh);
+  }
   return [...cardShell(c, box.x, box.y, box.w, box.h), ...northPrims(layout, c, box.x + (box.w - w) / 2, box.y + p, w, h)];
 }
 
@@ -292,14 +324,14 @@ export function insetArea(layout, box) {
 
 const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 // The jurisdiction drawn to fit the area, and where the project's centre falls on it.
-function regionPrims(region, bounds, a) {
+function regionPrims(region, bounds, a, look = { fill: '#ffffff', opacity: 0.16, stroke: 'rgba(255,255,255,0.8)' }) {
   const [w0, s0, e0, n0] = region.bbox, pad = 0.06, dx = (e0 - w0) * pad, dy = (n0 - s0) * pad;
   const [w, s, e, n] = [w0 - dx, s0 - dy, e0 + dx, n0 + dy];
   const tw = ((e - w) * Math.PI) / 180, th = mercY(n) - mercY(s), k = Math.min((a.w - 12) / tw, (a.h - 12) / th);
   const ox = a.x + (a.w - tw * k) / 2, oy = a.y + (a.h - th * k) / 2;
   const at = (lng, lat) => [ox + ((lng - w) * Math.PI / 180) * k, oy + (mercY(n) - mercY(lat)) * k];
   const prims = (region.coordinates || []).filter((ring) => ring.length > 2).map((ring) => ({
-    t: 'poly', pts: ring.map(([lng, lat]) => at(lng, lat)), fill: '#ffffff', opacity: 0.16, stroke: 'rgba(255,255,255,0.8)', sw: 0.9,
+    t: 'poly', pts: ring.map(([lng, lat]) => at(lng, lat)), fill: look.fill, opacity: look.opacity, stroke: look.stroke, sw: 0.9,
   }));
   const point = bounds ? at((bounds.minLng + bounds.maxLng) / 2, (bounds.minLat + bounds.maxLat) / 2) : null;
   return { prims, point };
@@ -322,7 +354,9 @@ export function insetCardPrims(layout, box, opts = {}) {
   const heading = String(layout.insetTitle || 'Project location').toUpperCase();
   out.push(text(box.x + p, box.y + p + 9, fitTo(heading, headRoom, 9.5, 650, lf, 1.1), 9.5, 650, lf, c.head, { ls: 1.1, role: 'heading' }));
   out.push({ t: 'rect', x: a.x, y: a.y, w: a.w, h: a.h, r: ar, fill: c.tone === 'dark' ? '#0b161b' : '#eef2f3', opacity: 1 });
-  const region = opts.region?.bbox && opts.region?.coordinates?.length ? regionPrims(opts.region, opts.bounds, a) : null;
+  const atlas = layout.themeId === 'atlas', apal = atlas ? atlasPalette(layout) : null;
+  const look = c.tone === 'dark' ? undefined : { fill: apal?.accent || c.accentColor, opacity: 0.22, stroke: 'rgba(24,36,43,0.45)' };
+  const region = opts.region?.bbox && opts.region?.coordinates?.length ? regionPrims(opts.region, opts.bounds, a, look) : null;
   let point = null;
   if (opts.mode === 'image' && opts.image) out.push({ t: 'image', href: opts.image, x: a.x, y: a.y, w: a.w, h: a.h, r: ar });
   else if (opts.mode === 'satellite') {
@@ -333,7 +367,13 @@ export function insetCardPrims(layout, box, opts = {}) {
     const [mx, my] = [clamp(point[0], a.x + 6, a.x + a.w - 6), clamp(point[1], a.y + 6, a.y + a.h - 6)];
     out.push({ t: 'circle', cx: mx, cy: my, r: 10, stroke: 'rgba(255,255,255,0.6)', sw: 1.3 });
     out.push({ t: 'circle', cx: mx, cy: my, r: 4.6, fill: hex6(layout.insetMarkerColor) || STUDIO.marker, stroke: '#ffffff', sw: 1.6 });
-    if (s.projectLabel) {
+    if (atlas && (s.projectLabel ?? layout.title)) {
+      // Atlas: the project's name as a pill in the accent, beside the marker.
+      const t = fitTo(String(s.projectLabel ?? layout.title).toUpperCase(), a.w * 0.6, 8.5, 700, lf, 0.7), tw = measureText(t, 8.5, 700, lf, 0.7) + 14;
+      const left = mx - 14 - tw >= a.x + 2, px = left ? mx - 14 - tw : Math.min(mx + 14, a.x + a.w - tw - 2);
+      out.push({ t: 'rect', x: px, y: my - 8, w: tw, h: 16, r: 8, fill: apal.accent, opacity: 1, stroke: '#ffffff', sw: 1.5 });
+      out.push(text(px + 7, my + 3.1, t, 8.5, 700, lf, '#ffffff', { ls: 0.7, role: 'project' }));
+    } else if (s.projectLabel) {
       const t = String(s.projectLabel).toUpperCase(), tw = measureText(t, 9, 700, lf, 0.6), left = mx - 14 - tw >= a.x + 2;
       out.push(text(left ? mx - 14 - tw : mx + 14, my + 3.2, t, 9, 700, lf, '#ffffff', { ls: 0.6, halo: { color: '#0b161b', width: 3, opacity: 0.7 }, role: 'project' }));
     }
@@ -343,8 +383,102 @@ export function insetCardPrims(layout, box, opts = {}) {
   return out;
 }
 
+// ── Atlas ────────────────────────────────────────────────────────────────────────────────────────────
+// A word set lighter after the name in the project pill ("KESTREL" bold, "PROJECT" regular).
+const ATLAS_SUFFIX = /^(PROJECT|PROPERTY|PROPERTIES|DISTRICT|CLAIMS|CAMP|DEPOSIT|TREND|AREA|PROSPECT|BELT|MINE)$/;
+// A simple mountain glyph in a circle of radius r at (cx, cy), for a badge with no logo.
+function mountain(cx, cy, r, fill) {
+  return [
+    { t: 'poly', pts: [[cx - r * 0.62, cy + r * 0.34], [cx - r * 0.12, cy - r * 0.3], [cx + r * 0.12, cy], [cx + r * 0.24, cy - r * 0.14], [cx + r * 0.62, cy + r * 0.34]], fill, opacity: 1 },
+    { t: 'circle', cx: cx + r * 0.3, cy: cy - r * 0.42, r: r * 0.09, fill },
+  ];
+}
+// The lockup: a round badge holding the logo (circle-clipped, white ring), butted to a dark tab with the company
+// in spaced white caps, then a fully rounded pill in the accent with the project in white caps. Under it, on the
+// same white card, the figure name in spaced accent caps and the muted info line.
+export function atlasTitlePrims(layout, box) {
+  const c = studioCard(layout, 'title'), pal = atlasPalette(layout), tf = layout.fonts?.title || 'Inter';
+  const k = layout.titleFontScale ?? 1, A = ATLAS_TITLE, out = cardShell(c, box.x, box.y, box.w, box.h);
+  const { rows } = atlasTitleRows(layout);
+  const x0 = box.x + c.pad, maxW = box.w - 2 * c.pad;
+  for (const r of rows) {
+    const top = box.y + r.top;
+    if (r.kind === 'lockup') {
+      const D = A.badge * k, barH = A.bar * k, cy = top + D / 2, barY = cy - barH / 2;
+      const kicker = studioKicker(layout), title = atlasTitleTitle(layout);
+      const words = title.split(/\s+/), light = words.length > 1 && ATLAS_SUFFIX.test(words.at(-1)) ? words.at(-1) : '';
+      const head = light ? words.slice(0, -1).join(' ') : title;
+      // The type shrinks until the lockup fits the card's width.
+      let size = r.size;
+      const widths = (sz) => {
+        const kls = sz * 0.14, tls = sz * 0.12;
+        const kw = kicker ? measureText(kicker, sz, 800, tf, kls) : 0;
+        const hw = measureText(head, sz, 800, tf, tls), lw = light ? measureText(` ${light}`, sz, 400, tf, tls) : 0;
+        return { kw, hw, lw, kls, tls, total: D + (kicker ? 14 * k + kw + 18 * k : 0) + 16 * k + hw + lw + 16 * k + 4 };
+      };
+      let m = widths(size);
+      while (size > 8 && m.total > maxW) { size -= 0.5; m = widths(size); }
+      const cx = x0 + D / 2;
+      let pillX = x0 + D - 4;
+      if (kicker) {
+        const tabEnd = x0 + D + 14 * k + m.kw + 18 * k;
+        out.push({ t: 'rect', x: cx, y: barY, w: tabEnd - cx, h: barH, r: 3, fill: pal.tab, opacity: 1 });
+        out.push(text(x0 + D + 10 * k, cy + size * 0.36, kicker, size, 800, tf, '#ffffff', { ls: m.kls, role: 'kicker' }));
+        pillX = tabEnd - 8 * k;
+      }
+      const pillW = Math.min(box.x + box.w - c.pad - pillX, 16 * k + m.hw + m.lw + 16 * k);
+      out.push({ t: 'rect', x: pillX, y: barY, w: pillW, h: barH, r: barH / 2, fill: pal.accent, opacity: 1, stroke: '#ffffff', sw: 2 });
+      out.push(text(pillX + 16 * k, cy + size * 0.36, head, size, 800, tf, '#ffffff', { ls: m.tls, role: 'title' }));
+      // Placed after the measured space (SVG drops a leading space in a text run).
+      if (light) out.push(text(pillX + 16 * k + m.hw + (m.lw - measureText(light, size, 400, tf, m.tls)), cy + size * 0.36, light, size, 400, tf, '#ffffff', { ls: m.tls, role: 'title-suffix' }));
+      // The badge over the tab's end: white ring, the logo clipped to the circle, or a mark on the dark tab colour.
+      out.push({ t: 'circle', cx, cy, r: D / 2, fill: '#ffffff', stroke: 'rgba(24,36,43,0.18)', sw: 1 });
+      const inner = D / 2 - 3.5;
+      if (layout.logo) {
+        out.push({ t: 'circle', cx, cy, r: inner, fill: '#ffffff' });
+        out.push({ t: 'image', href: layout.logo, x: cx - inner, y: cy - inner, w: inner * 2, h: inner * 2, r: inner, fit: 'contain', inset: inner * 0.3, role: 'logo' });
+      } else {
+        out.push({ t: 'circle', cx, cy, r: inner, fill: pal.tab });
+        out.push(...mountain(cx, cy + inner * 0.05, inner, '#ffffff'));
+      }
+    } else if (r.kind === 'subtitle') {
+      const ls = r.size * 0.2, t = atlasSubtitle(layout);
+      out.push(text(x0 + 4, top + r.size * 0.86, fitTo(t, maxW - 4, r.size, 800, tf, ls), r.size, 800, tf, pal.deep, { ls, role: 'subtitle' }));
+    } else if (r.kind === 'info') {
+      out.push(text(x0 + 4, top + r.size * 0.86, fitTo(studioInfo(layout), maxW - 4, r.size, 400, tf), r.size, 400, tf, c.muted, { role: 'info' }));
+    }
+  }
+  return out;
+}
+
+// The scale bar on a white translucent plate: four segments alternating dark and white under 0 · middle · end,
+// the unit on the last label.
+export function atlasScalePrims(layout, box, opts = {}) {
+  const c = studioCard(layout, 'scale'), ink = atlasPalette(layout).ink, lf = layout.fonts?.legend || 'Inter';
+  const p = 12, unitRoom = 34;
+  const step = scaleStep(opts.metresPerPx, box.w - 2 * p - unitRoom / 2);
+  if (!step) return cardShell(c, box.x, box.y, box.w, box.h);
+  // The plate hugs the bar and its end label, from the zone's left edge.
+  const endW = measureText(step.label, 11, 600, lf) - measureText(String(step.label).split(' ')[0], 11, 600, lf) / 2;
+  const out = cardShell(c, box.x, box.y, Math.min(box.w, step.px + 2 * p + endW), box.h);
+  const x = box.x + p, ly = box.y + p + 9, by = ly + 6, h = 6, seg = step.px / 4;
+  for (let i = 0; i < 4; i += 1) out.push({ t: 'rect', x: x + i * seg, y: by, w: seg, h, fill: i % 2 ? '#ffffff' : ink, opacity: 1 });
+  out.push({ t: 'rect', x, y: by, w: step.px, h, stroke: ink, sw: 1 });
+  out.push(text(x, ly, '0', 11, 600, lf, ink, { anchor: 'middle', role: 'scale-label' }));
+  out.push(text(x + step.px / 2, ly, step.half, 11, 600, lf, ink, { anchor: 'middle', role: 'scale-label' }));
+  const [num, ...unit] = String(step.label).split(' ');
+  out.push(text(x + step.px - measureText(num, 11, 600, lf) / 2, ly, `${num}${unit.length ? ` ${unit.join(' ')}` : ''}`, 11, 600, lf, ink, { role: 'scale-label' }));
+  return out;
+}
+
 // ── Painters ─────────────────────────────────────────────────────────────────────────────────────────
 const fontCss = (p) => p.css || fam(p.family);
+// Where an image primitive's picture goes: covering its box, or (fit 'contain') inside it less p.inset a side.
+export function imageBox(p, iw, ih) {
+  const i = p.fit === 'contain' ? p.inset || 0 : 0, w = p.w - 2 * i, h = p.h - 2 * i;
+  const k = p.fit === 'contain' ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih);
+  return { x: p.x + i + (w - iw * k) / 2, y: p.y + i + (h - ih * k) / 2, w: iw * k, h: ih * k };
+}
 function rrect(ctx, x, y, w, h, r) {
   const rr = Math.min(r, w / 2, h / 2);
   ctx.beginPath(); ctx.moveTo(x + rr, y); ctx.arcTo(x + w, y, x + w, y + h, rr); ctx.arcTo(x + w, y + h, x, y + h, rr); ctx.arcTo(x, y + h, x, y, rr); ctx.arcTo(x, y, x + w, y, rr); ctx.closePath();
@@ -392,8 +526,8 @@ export async function paintCanvas(ctx, prims, s, opts = {}) {
       const img = await opts.loadImage?.(p.href).catch(() => null);
       if (img) {
         rrect(ctx, p.x * s, p.y * s, p.w * s, p.h * s, (p.r || 0) * s); ctx.clip();
-        const iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1, k = Math.max(p.w / iw, p.h / ih);
-        ctx.drawImage(img, (p.x + (p.w - iw * k) / 2) * s, (p.y + (p.h - ih * k) / 2) * s, iw * k * s, ih * k * s);
+        const iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1, b = imageBox(p, iw, ih);
+        ctx.drawImage(img, b.x * s, b.y * s, b.w * s, b.h * s);
       } else opts.onMissing?.(p);
     } else if (p.t === 'slot') {
       ctx.restore();
@@ -454,7 +588,8 @@ export function paintSvg(prims, s, defs = [], opts = {}) {
       if (!href) return p.fallback ? paintSvg(p.fallback, s, defs, opts) : '';
       const id = `em-studio-clip-${defs.length}`;
       defs.push(`<clipPath id="${id}"><rect x="${f2(p.x * s)}" y="${f2(p.y * s)}" width="${f2(p.w * s)}" height="${f2(p.h * s)}" rx="${f2((p.r || 0) * s)}" /></clipPath>`);
-      return `<image href="${escapeXml(href)}" x="${f2(p.x * s)}" y="${f2(p.y * s)}" width="${f2(p.w * s)}" height="${f2(p.h * s)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})" />`;
+      const i = p.fit === 'contain' ? p.inset || 0 : 0;
+      return `<image href="${escapeXml(href)}" x="${f2((p.x + i) * s)}" y="${f2((p.y + i) * s)}" width="${f2((p.w - 2 * i) * s)}" height="${f2((p.h - 2 * i) * s)}" preserveAspectRatio="xMidYMid ${p.fit === 'contain' ? 'meet' : 'slice'}" clip-path="url(#${id})" />`;
     }
     return '';
   }).join('');

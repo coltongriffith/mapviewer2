@@ -21,7 +21,7 @@ export const VERSION = 1;
 // Kept here rather than imported, so the API does not load the lazy modules that own them (geoStyle.js, the
 // drill plan, the PDF exporter); tests/emap-api.test.js checks each list against its owner.
 export const LINE_TYPES = ['plain', 'zone', 'trend', 'fault', 'thrust'];
-export const NORTH_STYLES = ['classic', 'arrow', 'decorative', 'surveyor', 'rose', 'split'];
+export const NORTH_STYLES = ['classic', 'arrow', 'decorative', 'surveyor', 'rose', 'split', 'badge'];
 export const SHAPES = ['circle', 'square', 'triangle', 'triangle_down', 'diamond', 'cross', 'star', 'hexagon', 'pin', 'drillhole'];
 export const PDF_SIZES = ['ppt_169', 'letter_landscape', 'letter_portrait', 'a4_landscape', 'a4_portrait', 'news_release'];
 export const PLAN_KINDS = ['collars', 'surveys', 'assays', 'published', 'ignore'];
@@ -137,7 +137,7 @@ export function fxPatch(o, kind, name = 'the layer') {
 
 const LABEL_BOTH = ['text', 'field', 'size', 'weight', 'ls', 'caps', 'color', 'opacity', 'halo', 'nudge'];
 const LABEL_LINE = ['side', 'offset', 'start', 'flip'];
-const LABEL_AREA = ['sub', 'subField', 'rotate', 'fit', 'minSize', 'per'];
+const LABEL_AREA = ['sub', 'subField', 'rotate', 'fit', 'minSize', 'per', 'pill'];
 /** A layer.fx.label patch for a layer of this geometry, checked; fields: the property names its features have. */
 export function labelPatch(o, kind, fields = []) {
   opts(o, 'setLayerLabel', [...LABEL_BOTH, ...LABEL_LINE, ...LABEL_AREA]);
@@ -170,6 +170,7 @@ export function labelPatch(o, kind, fields = []) {
   if (has(o, 'fit')) p.fit = oneOf(o.fit, 'fit', ['shrink', 'hide']);
   if (has(o, 'minSize')) p.minSize = num(o.minSize, 'minSize', 4, 24);
   if (has(o, 'per')) p.per = oneOf(o.per, 'per', ['layer', 'feature']);
+  if (has(o, 'pill')) p.pill = o.pill === null ? null : bool(o.pill, 'pill');
   return p;
 }
 

@@ -92,7 +92,7 @@ describe('argument checks say what is allowed', () => {
   });
   it('callouts and map labels', () => {
     expect(calloutPatch({ text: 'RN-001', type: 'boxed', at: [50.6, -120.7], offset: { x: 40 } })).toEqual({ text: 'RN-001', type: 'boxed', anchor: { lat: 50.6, lng: -120.7 }, offset: { x: 40, y: 0 } });
-    expect(() => calloutPatch({ type: 'bubble' })).toThrow('type must be one of "plain", "leader", "boxed", "badge".');
+    expect(() => calloutPatch({ type: 'bubble' })).toThrow('type must be one of "plain", "leader", "boxed", "badge", "tag".');
     expect(() => calloutPatch({ style: { colour: '#fff' } })).toThrow('style does not take "colour"');
     expect(mapLabelPatch({ text: 'THUNDER VALLEY', at: { lat: 50.6, lng: -120.7 }, size: 30 })).toEqual({ label: 'THUNDER VALLEY', lat: 50.6, lng: -120.7, size: 30 });
   });
@@ -156,7 +156,7 @@ describe('setters write the editor\'s project through its actions', () => {
     await api.setCard('scale', { tone: 'dark', radius: 12 });
     expect(b.project.layout.studio.cards.scale).toEqual({ tone: 'dark', radius: 12 });
     await expect(api.setCard('compass', {})).rejects.toThrow('kind must be one of "title", "legend", "inset", "scale", "callout".');
-    await expect(api.setTheme({ theme: 'neon' })).rejects.toThrow('theme must be one of "investor_clean"');
+    await expect(api.setTheme({ theme: 'neon' })).rejects.toThrow('theme must be one of "atlas", "investor_clean"');
   });
   it('the wash, the export settings and the basemap', async () => {
     const b = bridge(), api = createApi(() => b, null);

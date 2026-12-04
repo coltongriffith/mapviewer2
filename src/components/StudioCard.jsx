@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { lazyGuarded } from '../utils/preloadGuard';
 import {
   studioOn, studioCard, titleCardPrims, scaleCardPrims, northCardPrims, insetCardPrims, studioScaleHome,
-  studioMetresPerPx, labelHalo, loadStudioFonts, STUDIO_SHADOW,
+  studioMetresPerPx, labelHalo, loadStudioFonts, STUDIO_SHADOW, atlasPalette, tint,
 } from '../utils/studioCards.js';
 import { projectionLabel } from '../utils/coordinateFrame.js';
 import { locatorBounds } from '../utils/locatorBounds.js';
@@ -43,7 +43,7 @@ export function Prim({ p, shadowId, clipId }) {
       return (
         <>
           <clipPath id={clipId}><rect x={p.x} y={p.y} width={p.w} height={p.h} rx={p.r || 0} /></clipPath>
-          <image href={p.href} x={p.x} y={p.y} width={p.w} height={p.h} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clipId})`} />
+          <image href={p.href} x={p.x + (p.fit === 'contain' ? p.inset || 0 : 0)} y={p.y + (p.fit === 'contain' ? p.inset || 0 : 0)} width={p.w - (p.fit === 'contain' ? 2 * (p.inset || 0) : 0)} height={p.h - (p.fit === 'contain' ? 2 * (p.inset || 0) : 0)} preserveAspectRatio={`xMidYMid ${p.fit === 'contain' ? 'meet' : 'slice'}`} clipPath={`url(#${clipId})`} />
         </>
       );
     default:
@@ -53,7 +53,7 @@ export function Prim({ p, shadowId, clipId }) {
 
 function Layer({ prims, w, h, id }) {
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }}>
+    <svg aria-hidden="true" width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }}>
       <defs>
         <filter id={`${id}-shadow`} x="-20%" y="-20%" width="140%" height="160%">
           <feDropShadow dx="0" dy={STUDIO_SHADOW.dy} stdDeviation={STUDIO_SHADOW.blur / 2} floodColor="#101820" floodOpacity="0.2" />
@@ -85,7 +85,7 @@ function StudioStyle({ layout }) {
     css.push(`.map-stage .map-callout.plain .map-callout-title,.map-stage .map-callout.plain .map-callout-subtext{text-shadow:${ring}}`);
   }
   if (studioOn(layout)) {
-    const st = '.map-stage[data-theme="studio"]', drop = `0 ${STUDIO_SHADOW.dy}px ${STUDIO_SHADOW.blur}px ${STUDIO_SHADOW.color}`;
+    const st = `.map-stage[data-theme="${layout.themeId}"]`, drop = `0 ${STUDIO_SHADOW.dy}px ${STUDIO_SHADOW.blur}px ${STUDIO_SHADOW.color}`;
     const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
     // A card's radius, accent bar (an inset shadow, under the text) and soft shadow; its paper unless the
     // element keeps its own (a callout's colours).
@@ -97,6 +97,12 @@ function StudioStyle({ layout }) {
     ].filter(Boolean).join(';');
     const lg = studioCard(layout, 'legend'), co = studioCard(layout, 'callout'), dark = co.tone === 'dark';
     css.push(`${st} .legend-card{${shell(lg, true)}}${st} .legend-card h3{font-weight:650;color:${lg.head}}${st} .legend-group-title{font-weight:600;letter-spacing:0.08em;color:${lg.muted}}${st} .legend-item,${st} .legend-note{color:${lg.ink}}`);
+    if (layout.themeId === 'atlas') {
+      // Atlas's group headings: a small strip in the accent's tint, dark accent bold spaced caps (the exporters
+      // draw the same strip, renderScene atlasHeadingStrip).
+      const pal = atlasPalette(layout);
+      css.push(`${st} .legend-card{border-width:1px!important;border-style:solid!important}${st} .legend-group-title{background:${tint(pal.accent, 0.26)};color:${pal.deep};font-weight:700;letter-spacing:0.12em;border-radius:3px;padding:2px 6px;margin:-2px -6px -7px}${st} .legend-group+.legend-group{margin-top:0}`);
+    }
     // Light results cards keep each callout's own colour (--co-bg, set by CalloutsOverlay) at the card's opacity,
     // as the exporters fill them.
     const coPaper = dark ? '' : `;background:${co.opacity ? `color-mix(in srgb, var(--co-bg) ${Math.round(co.opacity * 100)}%, transparent)` : 'transparent'}!important`;
@@ -157,6 +163,8 @@ export default function StudioCard({ kind, layout, zones, map, layers }) {
   const at = prims.findIndex((p) => p.t === 'slot');
   return (
     <div className={`studio-card studio-card--${kind}`} style={{ position: 'absolute', inset: 0 }}>
+      {/* The card is drawn in SVG; keep the title a real heading for screen readers and the page outline. */}
+      {kind === 'title' && layout.title ? <h2 className="studio-sr-only">{layout.title}</h2> : null}
       <Layer prims={at < 0 ? prims : prims.slice(0, at)} w={zone.width} h={zone.height} id={id} />
       {at >= 0 && (
         <>

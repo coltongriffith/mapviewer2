@@ -5,7 +5,7 @@ import { studioCard, labelHalo, studioNorthStyle } from '../utils/studioCards.js
 // while Studio is the theme. Loaded only then.
 
 const CARDS = [['title', 'Title'], ['legend', 'Legend'], ['inset', 'Locator'], ['scale', 'Scale & north'], ['callout', 'Results']];
-const NORTH = [['rose', 'Studio rose'], ['split', 'Split arrow'], ['arrow', 'Simple arrow'], ['surveyor', 'Surveyor'], ['decorative', 'Decorative']];
+const NORTH = [['badge', 'Badge'], ['rose', 'Studio rose'], ['split', 'Split arrow'], ['arrow', 'Simple arrow'], ['surveyor', 'Surveyor'], ['decorative', 'Decorative']];
 const CORNERS = [['tl', 'Top left'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['br', 'Bottom right']];
 
 function Text({ label, value, placeholder, onChange }) {

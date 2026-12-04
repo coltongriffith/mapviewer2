@@ -3,6 +3,16 @@ import { resolveCalloutBoxes, panelObstacles, arrowheadPoints, calloutLogoSize }
 import { leaderGeometry, leaderTangentFrom, leaderSvgD, anchorMark } from '../../shared/leaderGeometry.js';
 import { computeSnap } from '../utils/layout';
 import { screenScale } from '../utils/stageScale.js';
+import { tagCalloutPrims } from '../utils/tagCallout.js';
+
+// A tag callout's primitives (utils/tagCallout.js) as SVG, the shapes the exporters paint.
+function TagPrim({ p }) {
+  if (p.t === 'rect') return <rect x={p.x} y={p.y} width={p.w} height={p.h} rx={p.r || 0} fill={p.fill || 'none'} fillOpacity={p.opacity ?? 1} stroke={p.stroke || undefined} strokeWidth={p.stroke ? p.sw || 1 : undefined} />;
+  if (p.t === 'pline') return <polyline points={p.pts.map(([x, y]) => `${x},${y}`).join(' ')} fill="none" stroke={p.stroke} strokeOpacity={p.opacity ?? 1} strokeWidth={p.sw || 1} strokeLinecap={p.cap || 'round'} strokeLinejoin="round" />;
+  if (p.t === 'circle') return <circle cx={p.cx} cy={p.cy} r={p.r} fill={p.fill || 'none'} stroke={p.stroke || undefined} strokeWidth={p.stroke ? p.sw || 1 : undefined} />;
+  if (p.t === 'text') return <text x={p.x} y={p.y} fontFamily={`'${p.family || 'Inter'}', Arial, sans-serif`} fontSize={p.size} fontWeight={p.weight} fill={p.fill} letterSpacing={p.ls || undefined}>{p.s}</text>;
+  return null;
+}
 
 export default function CalloutsOverlay({ map, callouts, selectedCalloutId, onSelect, onMove, onUpdate, onConflicts, fontFamily, zones, layout }) {
   const [tick, setTick] = useState(0);
@@ -89,6 +99,9 @@ export default function CalloutsOverlay({ map, callouts, selectedCalloutId, onSe
         <div key={i} style={{ position: 'absolute', pointerEvents: 'none', zIndex: 9999, background: 'rgba(80,180,255,0.7)', ...(g.type === 'v' ? { left: g.pos, top: 0, width: 1, height: '100%' } : { top: g.pos, left: 0, height: 1, width: '100%' }) }} />
       ))}
       <svg className="callout-leader-svg">
+        {placed.filter((c) => c.type === 'tag').map((callout) => (
+          <g key={`${callout.id}-tag-leader`}>{tagCalloutPrims(callout, layout).leader.map((p, i) => <TagPrim key={i} p={p} />)}</g>
+        ))}
         {placed.map((callout) => {
           const style = callout.style || {};
           return (
@@ -131,7 +144,13 @@ export default function CalloutsOverlay({ map, callouts, selectedCalloutId, onSe
               width: callout.width,
               minHeight: callout.height,
               fontFamily: `${fontFamily || 'Inter'}, Arial, Helvetica, sans-serif`,
-              ...(callout.type === 'badge' ? {
+              ...(callout.type === 'tag' ? {
+                background: 'transparent',
+                padding: 0,
+                overflow: 'visible',
+                border: 'none',
+                boxShadow: 'none',
+              } : callout.type === 'badge' ? {
                 background: 'transparent',
                 padding: 0,
                 overflow: 'hidden',
@@ -170,7 +189,14 @@ export default function CalloutsOverlay({ map, callouts, selectedCalloutId, onSe
               };
             }}
           >
-            {callout.type === 'badge' ? (
+            {callout.type === 'tag' ? (
+              // The card drawn from the shared primitives, offset to the box (the tag rides over its top edge).
+              <svg className="tag-callout" width={callout.width} height={callout.height} style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible', pointerEvents: 'none' }}>
+                <g transform={`translate(${-callout.left} ${-callout.top})`}>
+                  {tagCalloutPrims(callout, layout).card.map((p, i) => <TagPrim key={i} p={p} />)}
+                </g>
+              </svg>
+            ) : callout.type === 'badge' ? (
               <div className="badge-callout" style={{ fontFamily: `${fontFamily || 'Inter'}, Arial, Helvetica, sans-serif`, fontSize: style.fontSize || 12 }}>
                 <div className="badge-chip" style={{ background: callout.badgeColor || '#d97706' }}>
                   {callout.badgeValue || '—'}
