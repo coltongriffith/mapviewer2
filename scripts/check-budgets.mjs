@@ -443,7 +443,8 @@ const BUDGETS = {
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 1143.3.
   // Editor map-type prompt and export-sizes line (both lazy; the first-layer effect lives in App): measured 1144.6.
   // Tenure Monitor deadline timeline, basemap switch and Pro benefits list (lazy tenure chunk): measured 1147.7.
-  totalJsGzipKb: 1148.1,
+  // Dec 2026, registry search progress line (RegistrySearch) and dompurify 3.4.17 -> 3.5.1 for a high-severity advisory: measured 1149.0.
+  totalJsGzipKb: 1149.5,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
   worldMapPageJsGzipKb: 60,
 
