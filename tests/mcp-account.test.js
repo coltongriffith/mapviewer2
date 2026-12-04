@@ -381,7 +381,8 @@ describe('MCP account connector', () => {
     expect(db.created.at(-1).args.p_state.layout.themeId).toBe('modern_dark');
     res = await call({ token: 'free-k', body: { ...previewBody, params: { ...previewBody.params, arguments: { ...previewBody.params.arguments, use_brand_kit: false } } } });
     expect(res.body.result.structuredContent.branding_applied.source).toBeNull();
-    expect(db.created.at(-1).args.p_state.layout.themeId).toBe('investor_clean');
+    // No kit and no style: the default look, Atlas.
+    expect(db.created.at(-1).args.p_state.layout.themeId).toBe('atlas');
   });
 
   it('applies no kit when there are several and none is the default, and says so', async () => {

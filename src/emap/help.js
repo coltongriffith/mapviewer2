@@ -117,33 +117,42 @@ Example:
             line), flip (keep upright, default true)
     Areas:  sub (an italic second line), subField, rotate ("auto" to turn with the unit, or -90 to 90),
             fit ("shrink" | "hide" when it does not fit), minSize (4-24 px), per ("layer": one, in the
-            largest clear spot | "feature": one per shape)
+            largest clear spot | "feature": one per shape), pill (true: the name as a rounded pill in
+            the layer's stroke colour, white bold caps, white outline; false: printed text; null: the
+            theme decides, Atlas pills claim layers other than the primary one, e.g. neighbours)
   EMAP.addMapLabel({text, at: {lat, lng}, size (8-120), color, opacity (0-1), rotation (-180-180),
                     bold, tracking (0-1)})   Promise of the id: a free label written on the map, as
                                   "Place Map Label" (a region or valley name)
   EMAP.updateMapLabel(id, {...})  EMAP.removeMapLabel(id)
   EMAP.setLabelHalo({color, width (0-8), opacity (0-1)} | false)   the halo round map labels and callout
-                                  text (Studio theme; on there by default)
+                                  text (Studio and Atlas themes; on there by default)
 Example:
   await EMAP.setLayerLabel('Thunder trend', {text: 'THUNDER TREND', side: 'left', offset: 6, start: 60})
   await EMAP.setLayerLabel('Durand Stock', {sub: 'diorite', rotate: 'auto'})`,
 
   cards: `Cards and panels
   EMAP.setTheme({theme, accent, titleBg, titleText, panelBg, panelText, fonts: {title, legend, callout,
-                 label, footer}})   theme: "investor_clean" | "technical_sharp" | "modern_dark" |
-                                  "warm_terrain" | "studio" (rounded cards, as /3d). Colours hex or null;
+                 label, footer}})   theme: "atlas" (the default for new maps: a title lockup of the
+                                  logo in a round badge, the company (kicker) on a dark tab and the project
+                                  (title) in an accent pill, the subtitle in spaced accent caps under it;
+                                  legend groups on tinted strips; a badge north arrow; a plate scale bar) |
+                                  "investor_clean" | "technical_sharp" | "modern_dark" | "warm_terrain" |
+                                  "studio" (rounded cards, as /3d). Colours hex or null (accent: Atlas's
+                                  pill and strips; titleBg: its dark tab);
                                   fonts "Inter" | "Roboto" | "Open Sans" | "Montserrat" | "Lato"
   EMAP.setMapType(type)           "investor" | "claims" | "drill" | "infrastructure" | "ni_43101": the Style
                                   step's cards (template, mode and theme together)
-  EMAP.setTitle({title, subtitle, kicker (the caps line over the title, Studio), date, projectNumber,
+  EMAP.setTitle({title, subtitle, kicker (the caps line over the title, Studio; the company tab, Atlas), date, projectNumber,
                  scaleNote, show, box (true | false: the card behind it), corner})
   EMAP.setLegend({show, title, corner, box, items: {itemId: {label, hidden}}})   item ids from
                                   getState().legend.items; a renamed or hidden entry stays derived from
                                   its layer
   EMAP.setInset({enabled, style: "standard" | "satellite", title, label (caption), corner, pill
-                 (Studio: a pill such as "TSXV: TICK"), projectLabel (Studio: the name at the marker)})
+                 (Studio: a pill such as "TSXV: TICK"), projectLabel (Studio: the name at the marker;
+                 Atlas: an accent pill at the marker, the title by default)})
   EMAP.setScaleNorth({scaleBar, northArrow, northStyle: "classic" | "arrow" | "decorative" |
-                      "surveyor" | "rose" | "split", home: "panel" (one card, the bar left of the
+                      "surveyor" | "rose" | "split" | "badge" (round white badge, Atlas's own), home:
+                      "panel" (one card, the bar left of the
                       arrow) | "title" (in the title card) | "apart", datumNote, datumSub, corner,
                       northCorner})   home, datumNote and datumSub are Studio's
   EMAP.setCard(kind, {tone: "light" | "dark", accent: "left" | "top" | "none", radius (0-24),
@@ -152,17 +161,21 @@ Example:
   EMAP.setFooter({text, show})
   Corners are "tl" | "tr" | "bl" | "br"; a moved card goes to the outside of its new corner.
 Example:
+  await EMAP.setTheme({theme: 'atlas', accent: '#2f8f95'})
+  await EMAP.setTitle({kicker: 'Demo Uranium', title: 'Kestrel Project', subtitle: 'Surface samples'})
   await EMAP.setTheme({theme: 'studio', accent: '#2f9e44'})
   await EMAP.setTitle({title: 'Rabbit North Project', subtitle: 'Geology and drilling', kicker: 'SAMPLE CORP · TSXV: SMP'})
   await EMAP.setInset({style: 'satellite', title: 'Project location', label: 'British Columbia, Canada'})
   await EMAP.setScaleNorth({home: 'panel', northStyle: 'rose'})`,
 
   callouts: `Callouts and markers
-  EMAP.addCallout({text, subtext, type: "plain" | "leader" | "boxed" | "badge", at: {lat, lng} | layer:
+  EMAP.addCallout({text, subtext, type: "plain" | "leader" | "boxed" | "badge" | "tag", at: {lat, lng} | layer:
                    idOrName, offset: {x, y} (px from the anchor), boxWidth (80-480), badgeValue,
                    badgeColor, style: {background, border, textColor, subtextColor, fontSize (6-40)}})
                                   Promise of the id. layer: anchored on its largest block, as "Add From
-                                  Selected Layer"
+                                  Selected Layer". "tag": a result card, text large and bold
+                                  ("5.38% U₃O₈"), subtext (an ID such as "KS-1070") in a small dark tag over
+                                  its top-left edge, leader with a white casing, one elbow and a dot
   EMAP.updateCallout(id, {...})   the same fields; EMAP.removeCallout(id)
   EMAP.arrangeCallouts()          Promise. "Auto-arrange": places every callout clear of the panels
   EMAP.addMarker({at: {lat, lng}, type: "circle" | "square" | "triangle" | "triangle_down" | "diamond" |

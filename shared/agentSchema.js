@@ -34,7 +34,7 @@ export const AGENT_OVERLAYS = Object.freeze({
 export const AGENT_SEARCH_TYPES = Object.freeze(['company', 'number', 'name']);
 export const AGENT_DATA_ROLES = Object.freeze(['claims', 'drillholes', 'target_areas', 'anomalies', 'faults_structures', 'roads_access', 'rivers_water', 'labels']);
 export const AGENT_MAP_TYPES = Object.freeze(Object.keys(MAP_TYPES));
-export const AGENT_STYLES = Object.freeze(['investor_clean', 'technical_sharp', 'modern_dark', 'warm_terrain', 'ni_43101']);
+export const AGENT_STYLES = Object.freeze(['atlas', 'investor_clean', 'technical_sharp', 'modern_dark', 'warm_terrain', 'ni_43101']);
 export const AGENT_BASEMAPS = Object.freeze(['white', 'light_grey', 'dark', 'terrain', 'topo', 'satellite', 'satellite_hybrid', 'hillshade', 'geology']);
 
 const MAX_TITLE = 160;
@@ -244,6 +244,6 @@ export function capabilities() {
     data_roles: AGENT_DATA_ROLES,
     styles: AGENT_STYLES,
     basemaps: AGENT_BASEMAPS,
-    anonymous_mcp_preview: { map_types: ['claims', 'investor', 'infrastructure'], styles: ['investor_clean', 'technical_sharp', 'modern_dark', 'warm_terrain'], note: 'Drill and NI 43-101 templates require user-supplied data and review in the editor.' },
+    anonymous_mcp_preview: { map_types: ['claims', 'investor', 'infrastructure'], styles: ['atlas', 'investor_clean', 'technical_sharp', 'modern_dark', 'warm_terrain'], default_style: 'atlas', note: 'Drill and NI 43-101 templates require user-supplied data and review in the editor.' },
   };
 }

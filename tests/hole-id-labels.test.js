@@ -17,7 +17,8 @@ beforeAll(() => { vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturn
 
 const map = planMap();
 // legendFit off: the hashes below were recorded with the legend sized as before new maps fitted it (a saved map).
-const layout = { ...createInitialProjectState().layout, legendFit: undefined, legendItems: [{ id: 'collars', label: 'Drill collars' }] };
+// Saved before Atlas became the new-map default, so it carries the theme it was recorded in.
+const layout = { ...createInitialProjectState().layout, themeId: 'investor_clean', legendFit: undefined, legendItems: [{ id: 'collars', label: 'Drill collars' }] };
 const obstacles = panelObstacles(resolveTemplateZones(technicalResultsTemplate, layout, STAGE), layout);
 const collarPx = collars.map((c) => ({ id: c.hole_id, ...map.latLngToContainerPoint([c.lat, c.lng]) }));
 const NEAR = 20; // px: a label's edge this close to its collar needs no leader

@@ -126,9 +126,9 @@ const PREVIEW_INPUT_SCHEMA = {
     },
     style: {
       type: 'string',
-      enum: ['investor_clean', 'technical_sharp', 'modern_dark', 'warm_terrain'],
-      default: 'investor_clean',
-      description: 'ExplorationMaps visual theme.',
+      enum: ['atlas', 'investor_clean', 'technical_sharp', 'modern_dark', 'warm_terrain'],
+      default: 'atlas',
+      description: 'ExplorationMaps visual theme. "atlas" (default): a title lockup with the logo in a round badge, the company name on a dark tab and the project title in an accent pill, grouped legend, badge north arrow. "investor_clean": navy title block. "technical_sharp": hard-edged technical panels. "modern_dark": dark panels. "warm_terrain": cream and brown.',
     },
     company: {
       type: 'object',
@@ -591,7 +591,7 @@ async function createPreview(req, args) {
     search: args?.search,
     location: args?.location,
     include: args?.include ?? 'all',
-    style: args?.style || 'investor_clean',
+    style: args?.style || 'atlas',
     company: args?.company,
     claim_numbers: args?.claim_numbers,
     branding: args?.branding,
