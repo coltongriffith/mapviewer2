@@ -122,7 +122,7 @@ const PREVIEW_INPUT_SCHEMA = {
         { type: 'array', uniqueItems: true, maxItems: 8, items: { type: 'string', enum: ['claims', 'roads', 'settlements', 'labels', 'rail', 'geology'] } },
       ],
       default: 'all',
-      description: 'Reference overlays. "all" enables those that suit the basemap: labels and rail always, roads/settlements only on white or light_grey, geology except on satellite. Pass a list to choose exactly.',
+      description: 'Reference overlays. "all" enables those that suit the basemap: labels and rail always, roads/settlements only on white or light_grey, geology except on satellite and claims maps. Pass a list to choose exactly.',
     },
     style: {
       type: 'string',
