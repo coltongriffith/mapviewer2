@@ -90,7 +90,9 @@ export function createAgentMapProject(input, {
     legend: { enabled: true, label: 'Neighbouring claims' },
     style: { stroke: onDark ? '#ffffff' : '#8b95a3', fill: '#a9b0bb', fillOpacity: onDark ? 0 : 0.06, strokeWidth: 1, dashArray: '4 4' },
   }, 'claims', 1) : null;
-  const anchor = claimCentroid(featureCollection.features[0]);
+  // Point the project callout at the property's eastern-most claim and set the box out to the east, so the
+  // leader reaches the claims and the box sits beside them rather than over them.
+  const anchor = featureCollection.features.map(claimCentroid).filter(Boolean).reduce((best, c) => (!best || c.lng > best.lng ? c : best), null);
   const sourceLabel = source || input.data?.source_name || jurisdiction?.registry || 'Map data';
   const facts = input.facts_panel || {};
   const callout = input.claims_callout || { show: true };
@@ -136,7 +138,7 @@ export function createAgentMapProject(input, {
       id: id(), type: 'boxed', priority: 1,
       text: String(callout.fields?.project || facts.project || input.title),
       subtext: [...factLines, ...fieldText, callout.source_note].filter(Boolean).join('\n'),
-      anchor, offset: { x: 28, y: -100 }, boxWidth: 250,
+      anchor, offset: { x: 90, y: -60 }, boxWidth: 250,
       style: { background: '#ffffff', border: callout.style === 'technical' ? '#111827' : primaryColor, textColor: '#17212f', fontSize: callout.style === 'minimal' ? 11 : 12 },
     }] : []), ...neighbourLabels],
     markers: (input.annotations || []).map((annotation) => ({ id: id(), lat: annotation.lat, lng: annotation.lng, type: 'pin', label: annotation.label, color: primaryColor, size: 18 })),

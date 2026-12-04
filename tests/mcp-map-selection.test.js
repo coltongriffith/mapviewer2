@@ -73,10 +73,12 @@ describe('MCP map selection', () => {
 
   it("fits 'all' overlays to the basemap and honours an explicit list", () => {
     const include = (body) => validateCreateMapInput({ jurisdiction: 'bc', claim_numbers: ['71071'], include: 'all', ...body }).value.include;
-    // The roads/settlements overlay is an opaque street map: never over imagery, relief or topo by default.
+    // Roads only on a flat base by default; geology never over imagery, nor on a claims (tenure) map.
     expect(include({ basemap: 'satellite' })).toEqual(['claims', 'labels', 'rail']);
-    expect(include({ basemap: 'terrain' })).toEqual(['claims', 'labels', 'rail', 'geology']);
-    expect(include({ basemap: 'white' })).toEqual(['claims', 'roads', 'settlements', 'labels', 'rail', 'geology']);
+    expect(include({ basemap: 'terrain' })).toEqual(['claims', 'labels', 'rail']);
+    expect(include({ basemap: 'white' })).toEqual(['claims', 'roads', 'settlements', 'labels', 'rail']);
+    expect(include({ map_type: 'investor', basemap: 'terrain' })).toEqual(['claims', 'labels', 'rail', 'geology']);
+    expect(include({ map_type: 'investor', basemap: 'white' })).toEqual(['claims', 'roads', 'settlements', 'labels', 'rail', 'geology']);
     expect(include({ basemap: 'satellite', include: ['claims', 'roads'] })).toEqual(['claims', 'roads']);
   });
 
@@ -89,6 +91,8 @@ describe('MCP map selection', () => {
     const project = createAgentMapProject(checked.value, { featureCollection: { type: 'FeatureCollection', features: [primary] } });
     expect(project.layout.factsPanel).toBeUndefined();
     expect(project.callouts[0].text).toBe('Star');
+    // The box sits east of the property, its leader on the eastern-most claim.
+    expect(project.callouts[0].offset.x).toBeGreaterThan(0);
     expect(project.callouts[0].subtext).toBe('Commodity: Copper\nClaims: 1 (1,234 ha)\nTSXV: STR\nCompany release, 2026');
   });
 

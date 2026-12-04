@@ -168,12 +168,13 @@ export function validateCreateMapInput(body) {
   const defaultBasemap = mapType === 'investor' ? 'satellite' : mapType === 'infrastructure' ? 'terrain' : 'white';
   const basemap = cleanString(body.basemap, 40) || defaultBasemap;
   if (!AGENT_BASEMAPS.includes(basemap)) errors.push(`Unsupported basemap '${basemap}'.`);
-  // The default and 'all' fit the overlays to the basemap. Roads/settlements is
-  // an opaque street map drawn over the basemap, so it would wash out imagery,
-  // relief, topo or a dark canvas; geology would hide satellite imagery. An
-  // explicit list is honoured as given.
+  // The default and 'all' fit the overlays to the basemap. Roads are a
+  // transparent overlay, but their grey casings still muddy imagery, relief,
+  // topo or a dark canvas; geology would hide satellite imagery and, on a
+  // claims (tenure) map, tints the whole frame and competes with the claims.
+  // An explicit list is honoured as given.
   if (body.include == null || body.include === 'all') {
-    const drop = new Set(basemap.startsWith('satellite') ? ['geology'] : []);
+    const drop = new Set(basemap.startsWith('satellite') || mapType === 'claims' ? ['geology'] : []);
     if (!['white', 'light_grey'].includes(basemap)) { drop.add('roads'); drop.add('settlements'); }
     for (let i = include.length - 1; i >= 0; i--) if (drop.has(include[i])) include.splice(i, 1);
   }

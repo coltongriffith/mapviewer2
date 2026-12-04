@@ -31,13 +31,14 @@ export const REFERENCE_OVERLAY_CONFIG = {
     zIndex: 345,
   },
   context: {
-    // Esri World Street Map. It replaced CARTO's light_all, which — like every
-    // other basemaps.cartocdn.com layer — now answers with "API KEY REQUIRED"
-    // watermarked across the tile.
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    // Esri World Transportation: roads only, on a transparent tile, so it
+    // annotates the chosen basemap instead of covering it (World_Street_Map,
+    // used before, is a full opaque basemap that turned every base beige).
+    // Settlement names come from the labels overlay.
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
     parties: ['Esri', 'HERE', 'Garmin', 'OpenStreetMap contributors'],
-    creditLabel: 'Roads and settlements',
-    opacityFactor: 0.95,
+    creditLabel: 'Roads',
+    opacityFactor: 0.9,
     maxNativeZoom: 19,
     zIndex: 350,
   },
