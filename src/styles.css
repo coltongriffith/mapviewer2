@@ -3881,3 +3881,6 @@ button.admx-ladder-seg { border: 0; font: inherit; padding: 0; }
 .pkg-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
 .pkg-stage { position: fixed; left: -20000px; top: 0; width: 1600px; height: 1000px; pointer-events: none; }
 .ins-export-layers { display: grid; gap: 6px; margin-top: 4px; }
+
+/* Visually hidden text that stays in the accessibility tree (StudioCard's title heading). */
+.studio-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

@@ -53,7 +53,7 @@ export function Prim({ p, shadowId, clipId }) {
 
 function Layer({ prims, w, h, id }) {
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }}>
+    <svg aria-hidden="true" width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }}>
       <defs>
         <filter id={`${id}-shadow`} x="-20%" y="-20%" width="140%" height="160%">
           <feDropShadow dx="0" dy={STUDIO_SHADOW.dy} stdDeviation={STUDIO_SHADOW.blur / 2} floodColor="#101820" floodOpacity="0.2" />
@@ -163,6 +163,8 @@ export default function StudioCard({ kind, layout, zones, map, layers }) {
   const at = prims.findIndex((p) => p.t === 'slot');
   return (
     <div className={`studio-card studio-card--${kind}`} style={{ position: 'absolute', inset: 0 }}>
+      {/* The card is drawn in SVG; keep the title a real heading for screen readers and the page outline. */}
+      {kind === 'title' && layout.title ? <h2 className="studio-sr-only">{layout.title}</h2> : null}
       <Layer prims={at < 0 ? prims : prims.slice(0, at)} w={zone.width} h={zone.height} id={id} />
       {at >= 0 && (
         <>
