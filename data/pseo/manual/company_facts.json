@@ -781,5 +781,22 @@
     ],
     "source_url": "https://www.gridmetalscorp.com/properties/other/east-bull-lake-palladium-project/",
     "checked": "2026-12-02"
+  },
+  "DLP": {
+    "website": "https://dlpresourcesinc.com/",
+    "bc_projects": [
+      "Copper Creek",
+      "Hungry Creek",
+      "Aldridge 1 & 2",
+      "Moby Dick"
+    ],
+    "commodities": [
+      "copper",
+      "cobalt",
+      "lead",
+      "zinc"
+    ],
+    "source_url": "https://dlpresourcesinc.com/properties/",
+    "checked": "2026-12-05"
   }
 }
