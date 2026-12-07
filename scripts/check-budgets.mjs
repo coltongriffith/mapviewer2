@@ -451,7 +451,8 @@ const BUDGETS = {
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 1153.5 locally, 1154.3 in CI (Dec 2026).
   // Dec 2026, homepage "Example maps" drawer (lazy LandingExamples chunk, 1.4 kB gzip; homepage initial JS unchanged): +1.4.
   // Dec 2026, admin Sessions tab (lazy admin chunk) and the sign-in link relay fallback: measured 1156.4 locally; CI runs ~0.6 higher.
-  totalJsGzipKb: 1158.0,
+  // Dec 2026, workspace "Download drill data (.xlsx)" (lazy drillExport chunk, loaded on click): measured 1159.9 locally; CI runs ~0.6 higher.
+  totalJsGzipKb: 1161.0,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
   worldMapPageJsGzipKb: 60,
 
