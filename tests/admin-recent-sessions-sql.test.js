@@ -29,12 +29,23 @@ afterAll(async () => { await db?.close(); });
 describe('admin_recent_sessions heartbeat recency', () => {
   it('uses the latest visible-page heartbeat for recency and duration', async () => {
     await db.exec("set test.admin = 'yes'");
-    await db.query("insert into public.page_views (session_id, path, created_at) values ('active','/','2026-12-07T10:00:00Z')");
-    await db.query("insert into public.live_pings (session_id, created_at) values ('active','2026-12-07T10:05:00Z')");
+    const { rows: fixtureRows } = await db.query(`
+      with fixture as (
+        select now() - interval '10 minutes' as page_at,
+               now() - interval '5 minutes' as ping_at
+      ),
+      page_insert as (
+        insert into public.page_views (session_id, path, created_at)
+        select 'active', '/', page_at from fixture
+      )
+      insert into public.live_pings (session_id, created_at)
+      select 'active', ping_at from fixture
+      returning created_at
+    `);
 
     const { rows } = await db.query("select * from public.admin_recent_sessions(90, 10) where session_id='active'");
     expect(rows).toHaveLength(1);
-    expect(new Date(rows[0].last_seen).toISOString()).toBe('2026-12-07T10:05:00.000Z');
+    expect(new Date(rows[0].last_seen).toISOString()).toBe(new Date(fixtureRows[0].created_at).toISOString());
     expect(rows[0].duration_s).toBe(300);
   });
 
