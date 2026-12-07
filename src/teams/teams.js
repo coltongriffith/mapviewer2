@@ -10,9 +10,9 @@
 //   price:    e.g. 'From $2,000 / month'
 //   terms:    e.g. 'Up to 6 updated figures a month · 2 business days from clean data'
 const PLANS = {
-  managed_maps: { price: '', terms: '' },
-  maps_presentation: { price: '', terms: '' },
-  corporate: { price: '', terms: '' },
+  managed_maps: { price: 'From $1,500 USD / month', terms: '' },
+  maps_presentation: { price: 'From $2,500 USD / month', terms: '' },
+  corporate: { price: 'From $3,500 USD / month', terms: '' },
 };
 
 const MAX_FILES = 5;
