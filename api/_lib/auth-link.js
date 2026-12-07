@@ -24,7 +24,7 @@ const REDIRECT_HOSTS = new Set(['explorationmaps.com', 'www.explorationmaps.com'
 export function safeRedirect(raw) {
   try {
     const u = new URL(String(raw || ''));
-    const okHost = REDIRECT_HOSTS.has(u.hostname) || /^[a-z0-9-]+-coltongriffiths-projects\.vercel\.app$/.test(u.hostname);
+    const okHost = REDIRECT_HOSTS.has(u.hostname);
     if (!okHost) return null;
     if (u.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(u.hostname)) return null;
     return u.href;
