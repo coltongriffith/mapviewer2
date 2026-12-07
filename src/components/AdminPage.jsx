@@ -16,7 +16,7 @@ import {
   useThreeDUsage, useRecentSessions,
 } from './admin/useDashboardData';
 import { pacificDate, addCalendarDays } from './admin/dateWindow';
-import { parseTimelineDetail } from './admin/sessions';
+import { parseTimelineDetail } from './admin/timelineDetail';
 import { markInternalBrowser } from '../utils/attribution';
 
 // ── Formatting helpers ─────────────────────────────────────────────────────────

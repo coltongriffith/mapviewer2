@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  filterSessions, hasProblems, sessionPlace, sessionEntry, sessionActions, formatDuration, parseTimelineDetail,
+  filterSessions, hasProblems, sessionPlace, sessionEntry, sessionActions, formatDuration,
 } from '../src/components/admin/sessions';
+import { parseTimelineDetail } from '../src/components/admin/timelineDetail';
 
 const rows = [
   { session_id: 'a', problems: ['export failed'] },
