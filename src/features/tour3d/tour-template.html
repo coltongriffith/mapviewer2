@@ -323,7 +323,7 @@ for(const e of D.envelopes||[]){const g=new THREE.BufferGeometry();g.setAttribut
 if(D.envelopes?.some(e=>e.kind==='estimated'))document.querySelector('.foot').textContent+=' · Exploratory envelope, not a mineral resource';
 /* ---------- views ---------- */
 const cbox=new THREE.Box3();for(const r of D.claims)for(let k=0;k<r.length;k+=2)cbox.expandByPoint(new THREE.Vector3(r[k],0,r[k+1]));
-if(cbox.isEmpty()){cbox.expandByPoint(new THREE.Vector3(X0,0,Z0));cbox.expandByPoint(new THREE.Vector3(X1,0,Z1));document.querySelector('[data-k="claims"]').remove();$('claims-toggle').hidden=true}
+if(cbox.isEmpty()){cbox.expandByPoint(new THREE.Vector3(X0,0,Z0));cbox.expandByPoint(new THREE.Vector3(X1,0,Z1));document.querySelectorAll('[data-k="claims"]').forEach(d=>d.remove());$('claims-toggle').hidden=true}
 const collarBox=new THREE.Box3();for(const c of D.collars)if(c[3])collarBox.expandByPoint(new THREE.Vector3(c[0],c[1],c[2]));
 const V=[ // district / Drilling / below
   {box:null,yaw:-.55,pitch:.88,room:1.04,reveal:0,shell:0},
@@ -380,7 +380,7 @@ tabSize.observe($('tabs'));
 function setPlaying(p){playing=p;$('tour').setAttribute('aria-pressed',p);$('tlabel').textContent=p?'Pause':'Play';
   $('ticon').innerHTML=p?'<rect x="1.5" y="1" width="2" height="8"/><rect x="6.5" y="1" width="2" height="8"/>':'<path d="M2 1l7 4-7 4z"/>';needs=true;kick()}
 $('tour').onclick=()=>setPlaying(!playing);
-$('claims-toggle').onclick=()=>{claimsVisible=!claimsVisible;$('claims-toggle').textContent=claimsVisible?'Claims on':'Claims off';$('claims-toggle').setAttribute('aria-pressed',String(claimsVisible));const legend=document.querySelector('[data-k="claims"]');if(legend)legend.style.display=claimsVisible?'':'none';if(terrain){const old=terrainMat.uniforms.uOver.value;terrainMat.uniforms.uOver.value=overlayTexture(!!IMG);old?.dispose()}needs=true;kick()};
+$('claims-toggle').onclick=()=>{claimsVisible=!claimsVisible;$('claims-toggle').textContent=claimsVisible?'Claims on':'Claims off';$('claims-toggle').setAttribute('aria-pressed',String(claimsVisible));document.querySelectorAll('[data-k="claims"]').forEach(d=>d.style.display=claimsVisible?'':'none');if(terrain){const old=terrainMat.uniforms.uOver.value;terrainMat.uniforms.uOver.value=overlayTexture(!!IMG);old?.dispose()}needs=true;kick()};
 $('envelopes-toggle').hidden=!D.envelopes?.length;
 $('envelopes-toggle').onclick=()=>{envelopeGroup.visible=!envelopeGroup.visible;const on=envelopeGroup.visible;$('envelopes-toggle').textContent=on?'Envelopes on':'Envelopes off';$('envelopes-toggle').setAttribute('aria-pressed',String(on));needs=true;kick()};
 tabs.forEach((b,i)=>b.onclick=()=>{if(presenting){goStop(i);return}tourT=[0,9,18][i];offPitch=0;offZoom=0;needs=true;kick()});
@@ -452,7 +452,13 @@ let raf=0,idle=true;function kick(){if(!raf){if(idle){last=performance.now();sdt
 function applyConfig(){document.title=(C.title||'Project')+' · Interactive 3D';root.setAttribute('aria-label',(C.title||'Project')+' interactive 3D tour');if(D.fpoly?.length){const note=document.createElement('div');note.textContent='Footprint: generalized illustration, not a resource estimate';$('legend').append(note)}for(const [t,c] of BINS){const sp=document.createElement('span');sp.style.background=c;$('ramp').append(sp);const tk=document.createElement('span');tk.textContent=t.split('–')[0];$('ticks').append(tk)}if(C.legend&&C.legend.grade)$('gunit').textContent=C.legend.grade;
   if(C.title)document.querySelector('.kicker').textContent=C.title+' · Interactive 3D';
   (C.tabs||[]).forEach((t,i)=>{const b=tabs[i];if(b){b.querySelector('b').textContent=t[0];b.querySelector('small').textContent=t[1]}});
-  const L=C.legend||{};document.querySelectorAll('#legend div').forEach(d=>{const k=d.dataset.k;if(L[k])d.lastChild.textContent=L[k]})}
+  const L=C.legend||{};document.querySelectorAll('#legend div').forEach(d=>{const k=d.dataset.k;if(L[k])d.lastChild.textContent=L[k]});
+  // swatches follow the drawn colours; one claims row per distinct outline colour
+  const hl=document.querySelector('#legend [data-k="holes"]');if(hl&&C.traceColor)hl.firstChild.style.borderColor=C.traceColor;
+  const cl=document.querySelector('#legend [data-k="claims"]'),cs=C.claimColors||[];if(!cl||!cs[0])return;cl.firstChild.style.borderColor=cs[0];
+  const seen=new Map();for(const c of cs)if(!seen.has(c.toLowerCase()))seen.set(c.toLowerCase(),c);if(seen.size<2)return;
+  const names=new Map((C.claimLegend||[]).map(e=>[String(e.color).toLowerCase(),e.label])),base=cl.lastChild.textContent;let at=cl;
+  [...seen].forEach(([k,c],i)=>{const row=i?cl.cloneNode(true):cl;row.firstChild.style.borderColor=c;row.lastChild.textContent=names.get(k)||base;if(i){at.after(row);at=row}})}
 applyConfig();
 for(const note of D.meta.warnings||[]){const li=document.createElement('li');li.textContent=note;$('data-notes').append(li)}
 (async()=>{

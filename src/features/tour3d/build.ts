@@ -80,10 +80,10 @@ export function buildTourPackage(inp: TourInput): TourPackage {
   const wToLL = (x: number, y: number) => proj4(W, 'EPSG:4326', [x, y]) as [number, number];
 
   // claims -> working CRS rings
-  const rings: Ring[] = [],claimColors:string[]=[];
+  const rings: Ring[] = [],claimColors:string[]=[],claimNames=new Map<string,{color:string;label:string}>();
   for (const f of inp.claims.features) {
     const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
-    for (const p of polys) for (const ring of p) { rings.push(ring.map(([lo, la]) => llToW(lo, la) as [number, number]));claimColors.push(f.style?.color||'#b35a2c'); }
+    for (const p of polys) for (const ring of p) { rings.push(ring.map(([lo, la]) => llToW(lo, la) as [number, number]));const color=f.style?.color||'#b35a2c';claimColors.push(color);const k=color.toLowerCase(),label=f.style?.label?.trim();if(!claimNames.has(k)||(!claimNames.get(k)!.label&&label))claimNames.set(k,{color,label:label||''}); }
   }
   const collarsW = valid.map(c => { const [x, y] = toW(c.x, c.y); return { ...c, x, y }; });
   const ids = new Set<string>(); collarsW.forEach(c => { if (ids.has(c.holeId)) warnings.push(`${c.holeId}: duplicate hole ID`); ids.add(c.holeId); });
@@ -194,7 +194,7 @@ export function buildTourPackage(inp: TourInput): TourPackage {
       tabs: inp.tabs || [['The district', 'Claims & terrain'], [main!, 'Drill collars'], ['Below the surface', 'Drilling']],
       legend: { claims: inp.claimsLegend || 'Claims', holes: 'Drill traces', grade: `${inp.grade.field} ${inp.grade.unit}` },
       bins: [...(below?[[`<${fmt(bins[0])}`,colors[0]] as [string,string]]:[]),...bins.map((b, i) => [i < bins.length - 1 ? `${fmt(b)}–${fmt(bins[i + 1])}` : `≥${fmt(b)}`, colors[i+(below?1:0)] || DEFAULT_COLORS[Math.min(i,3)]] as [string, string])],
-      labels, imagery: inp.imageryUrl,claimColors,traceColor:inp.appearance?.traceColor,primary:inp.appearance?.primary,accent:inp.appearance?.accent,
+      labels, imagery: inp.imageryUrl,claimColors,...(claimNames.size>1?{claimLegend:[...claimNames.values()].map(e=>({color:e.color,label:e.label||inp.claimsLegend||'Claims'}))}:{}),traceColor:inp.appearance?.traceColor,primary:inp.appearance?.primary,accent:inp.appearance?.accent,
       ...(inp.look?.theme==='night'?{theme:'night' as const}:{}),...(inp.look?.drillReveal===false?{drillReveal:false}:{}),
     },
     meta: { origin: [OX, OY, OZ], crs: W, holes: holes.length, built: new Date().toISOString(), warnings },

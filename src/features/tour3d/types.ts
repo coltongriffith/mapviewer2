@@ -5,7 +5,7 @@
 
 // ---------- INPUT ----------
 export type Ring = [number, number][];
-export interface ClaimsFC { type: 'FeatureCollection'; features: { type: 'Feature'; properties?: Record<string, unknown>; style?:{color:string}; geometry: { type: 'Polygon'; coordinates: Ring[] } | { type: 'MultiPolygon'; coordinates: Ring[][] } }[] }
+export interface ClaimsFC { type: 'FeatureCollection'; features: { type: 'Feature'; properties?: Record<string, unknown>; style?:{color:string;label?:string}; geometry: { type: 'Polygon'; coordinates: Ring[] } | { type: 'MultiPolygon'; coordinates: Ring[][] } }[] }
 
 export interface Collar {
   holeId: string;
@@ -75,6 +75,7 @@ export interface TourPackage {
     labels: { t: string; x?: number; z?: number; fp?: boolean; views: number[]; below?: boolean }[];
     imagery?: string;
     traceColor?:string;primary?:string;accent?:string;claimColors?:string[];
+    claimLegend?:{color:string;label:string}[]; // one entry per distinct claim outline colour, when there are several
     theme?:'light'|'night';            // viewer look; light when absent
     drillReveal?:boolean;              // holes drill down during the tour; on when absent
   };

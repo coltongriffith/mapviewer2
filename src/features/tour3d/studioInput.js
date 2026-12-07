@@ -83,7 +83,7 @@ export function studioInput({ files, state, project, provisional = [], appearanc
     for (const f of o.data?.features || []) {
       if (f.g !== 'A') continue;
       const coordinates = f.c.map(r => r.map(([x,y]) => crs === 'EPSG:4326' ? [x,y] : proj4(crs,'EPSG:4326',[x,y])));
-      claims.features.push({ type: 'Feature', properties: { ...f.p }, style:{color:o.color||'#b35a2c'}, geometry: { type: 'Polygon', coordinates } });
+      claims.features.push({ type: 'Feature', properties: { ...f.p }, style:{color:o.color||'#b35a2c',...(o.name?{label:String(o.name).replace(/\.(geo)?json$|\.(kml|kmz|zip|shp|gpkg|csv)$/i,'')}:{})}, geometry: { type: 'Polygon', coordinates } });
     }
   }
   if (!claims.features.length) warnings.push('No project claim boundaries loaded. This tour shows drilling and terrain only.');
