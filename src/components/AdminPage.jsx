@@ -10,11 +10,13 @@ const UsersTab = lazyGuarded(() => import('./admin/UsersTab'));
 const RevenueTab = lazyGuarded(() => import('./admin/RevenueTab'));
 const TenureTab = lazyGuarded(() => import('./admin/TenureTab'));
 const ThreeDTab = lazyGuarded(() => import('./admin/ThreeDTab'));
+const SessionsTab = lazyGuarded(() => import('./admin/SessionsTab'));
 import {
   useRpc, useDashboardWindow, useSummary, useUsersOverview, useUserDetail, useFeedback, useClaimRequests, useTeamEnquiries, useRevenue, useTenureOps,
-  useThreeDUsage,
+  useThreeDUsage, useRecentSessions,
 } from './admin/useDashboardData';
 import { pacificDate, addCalendarDays } from './admin/dateWindow';
+import { parseTimelineDetail } from './admin/timelineDetail';
 import { markInternalBrowser } from '../utils/attribution';
 
 // ── Formatting helpers ─────────────────────────────────────────────────────────
@@ -42,6 +44,7 @@ const EVENT_KIND_META = {
   product: { icon: '▸', label: 'Action' },
   // "Tell us the project" under an empty claim search (claim_search_requests).
   request: { icon: '✋', label: 'Search request' },
+  error: { icon: '⚠', label: 'Error' },
 };
 
 function SessionTimelineModal({ sessionId, events, error, onClose }) {
@@ -69,11 +72,13 @@ function SessionTimelineModal({ sessionId, events, error, onClose }) {
           <ul className="adm-timeline">
             {events.map((ev, i) => {
               const meta = EVENT_KIND_META[ev.kind] || { icon: '•', label: ev.kind };
+              const { text, props } = parseTimelineDetail(ev);
               return (
                 <li key={i} className={`adm-timeline-item adm-timeline-${ev.kind}`}>
                   <span className="adm-timeline-icon">{meta.icon}</span>
                   <span className="adm-timeline-time">{fmtTime(ev.event_time)}</span>
-                  <span className="adm-timeline-detail"><strong>{meta.label}</strong> — {ev.detail}</span>
+                  <span className="adm-timeline-detail"><strong>{meta.label}</strong> — {text}
+                    {props.map(([k, v]) => <span key={k} className="sum-step adm-timeline-prop">{k} {v}</span>)}</span>
                 </li>
               );
             })}
@@ -86,7 +91,7 @@ function SessionTimelineModal({ sessionId, events, error, onClose }) {
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 const TABS = [
-  ['overview', 'Overview'], ['three_d', '3D & sharing'], ['users', 'Users'], ['feedback', 'Feedback'],
+  ['overview', 'Overview'], ['three_d', '3D & sharing'], ['users', 'Users'], ['sessions', 'Sessions'], ['feedback', 'Feedback'],
   ['revenue', 'Revenue'], ['tenure', 'Tenure'],
 ];
 // Tabs that report on the chosen 7/30/90-day window.
@@ -110,6 +115,8 @@ export default function AdminPage({ onExit }) {
   const dashWindow = useDashboardWindow(range);
   const summary = useSummary(dashWindow, isAdmin && tab === 'overview');
   const threeD = useThreeDUsage(dashWindow, isAdmin && tab === 'three_d');
+  const [sessionDays, setSessionDays] = useState(7);
+  const sessions = useRecentSessions(sessionDays, isAdmin && tab === 'sessions');
   const usersOverview = useUsersOverview(isAdmin && tab === 'users');
   const [feedbackFilter, setFeedbackFilter] = useState('new');
   const feedback = useFeedback(isAdmin && tab === 'feedback', feedbackFilter);
@@ -118,7 +125,7 @@ export default function AdminPage({ onExit }) {
   const revenue = useRevenue(isAdmin && tab === 'revenue');
   const tenureOps = useTenureOps(isAdmin && tab === 'tenure');
   const userDetail = useUserDetail();
-  const active = { overview: summary, three_d: threeD, users: usersOverview, revenue, tenure: tenureOps, feedback }[tab];
+  const active = { overview: summary, three_d: threeD, users: usersOverview, sessions, revenue, tenure: tenureOps, feedback }[tab];
   const timeline = useRpc('admin_get_session_timeline', { p_session_id: openSessionId }, isAdmin && !!openSessionId);
   const openSession = id => setOpenSessionId(id);
   const openUser = id => { userDetail.load(id); setFocusedUser(id); setTab('users'); };
@@ -231,6 +238,9 @@ export default function AdminPage({ onExit }) {
             onLoadDetail={userDetail.load}
             onOpenSession={openSession}
           />
+        )}
+        {tab === 'sessions' && sessions.data && (
+          <SessionsTab rows={sessions.data} days={sessionDays} onDays={setSessionDays} onOpenSession={openSession} />
         )}
         {tab === 'feedback' && (
           <>

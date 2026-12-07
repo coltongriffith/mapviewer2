@@ -3884,3 +3884,5 @@ button.admx-ladder-seg { border: 0; font: inherit; padding: 0; }
 
 /* Visually hidden text that stays in the accessibility tree (StudioCard's title heading). */
 .studio-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.adm-timeline-error .adm-timeline-icon, .adm-timeline-error .adm-timeline-detail { color: var(--ui-danger); }
+.adm-timeline-prop { margin-left: 5px; }

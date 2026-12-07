@@ -10,6 +10,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { applyCors, handleMethods, rateLimited, rateLimitedShared } from './_lib/guard.js';
+import authLinkHandler from './_lib/auth-link.js';
 import { redact } from './_lib/redact.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
@@ -39,6 +40,7 @@ function boundedContext(value) {
 }
 
 export default async function handler(req, res) {
+  if (req.query?.action === 'auth-link') return authLinkHandler(req, res);
   applyCors(req, res);
   res.setHeader('Cache-Control', 'no-store');
   if (handleMethods(req, res, ['POST'])) return;

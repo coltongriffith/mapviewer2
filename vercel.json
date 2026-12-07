@@ -24,6 +24,10 @@
       "destination": "/api/agent?action=tour&id=:id"
     },
     {
+      "source": "/api/auth-link",
+      "destination": "/api/feedback?action=auth-link"
+    },
+    {
       "source": "/api/tour",
       "destination": "/api/agent?action=tour"
     },

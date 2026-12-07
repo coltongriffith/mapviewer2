@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { trackEvent } from '../utils/track';
 import { getAttribution, recordSignupOnce } from '../utils/attribution';
 import { authRedirectUrl } from '../utils/authRedirect';
+import { isUnreachable, sendLinkViaServer } from '../utils/authLinkRelay';
 import { isGrandfathered } from '../utils/pricing';
 import {
   resolveTier, entitlementsFor, rememberProGrace, clearProGrace, TIERS,
@@ -173,11 +174,21 @@ export function AuthProvider({ children }) {
     const target = redirectPath || (resumeEditor ? '/?intent=resume' : null);
     const emailRedirectTo = authRedirectUrl(target ? new URL(target, window.location.origin).href : window.location.href);
     const label = context || (resumeEditor ? 'export' : 'auth');
-    const { error } = await supabase.auth.signInWithOtp({ email, options: {
-      emailRedirectTo, data: { em_acquisition: getAttribution() },
-    } });
+    const data = { em_acquisition: getAttribution() };
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo, data } });
     if (error) {
-      trackEvent('signup_link_failed', { context: label, code: error.code || 'send_failed' });
+      const detail = { context: label, code: error.code || 'send_failed', name: error.name || null, status: error.status ?? null };
+      // No answer from Auth at all (blocked or unreachable from this browser):
+      // ask our own server to send it instead.
+      if (isUnreachable(error)) {
+        const relayed = await sendLinkViaServer({ email, redirectTo: emailRedirectTo, data });
+        if (relayed.ok) {
+          trackEvent('signup_link_sent', { context: label, via: 'server' });
+          return;
+        }
+        detail.relay = relayed.code;
+      }
+      trackEvent('signup_link_failed', detail);
       throw error;
     }
     trackEvent('signup_link_sent', { context: label });
