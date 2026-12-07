@@ -45,6 +45,11 @@
 .scale{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
 #sbar{height:5px;border:1px solid #2d332f;border-top:0;min-width:10px}
 .foot{position:absolute;left:14px;top:72px;right:14px;font-size:10px;color:#5c615b;pointer-events:none}
+/* Presenter mode: full screen, clicker or arrow keys step through the three views. */
+.s3d.presenting{height:100vh;min-height:0}
+.s3d.presenting .tour,.s3d.presenting .hint,.s3d.presenting #claims-toggle,.s3d.presenting #envelopes-toggle{display:none!important}
+.step{position:absolute;right:22px;bottom:calc(var(--tabs-height,88px) + 12px);padding:7px 11px;font-size:10.5px;letter-spacing:.14em;color:#2d332f;font-variant-numeric:tabular-nums;pointer-events:none}
+.night .step{color:#dfe4e2}
 /* Night look: config.theme "night". Dark ground, glowing drill traces, same layout. */
 .night,.night body{--bg:#070d0f;--ink:#f4f1ea;--mute:#9aa7a9;--line:rgba(244,241,234,.14);background:#070d0f;color:#f4f1ea}
 .night .s3d{background:radial-gradient(120% 90% at 55% 40%,#13262b 0%,#0a1315 55%,#070d0f 100%)}
@@ -63,7 +68,7 @@
   <div class="foot">Equal scale · reference terrain, not a site survey · Made with Exploration Maps</div>
   <div class="status" id="status">Loading terrain…</div>
   <div class="attr" id="attr">Elevation: AWS Terrain Tiles · Imagery (when loaded): © Esri, Maxar, Earthstar Geographics</div>
-  <div id="tags"></div><div class="tour-options" aria-label="Visible layers"><button class="glass" id="claims-toggle" type="button" aria-pressed="true">Claims on</button><button class="glass" id="envelopes-toggle" type="button" aria-pressed="true">Envelopes on</button></div>
+  <div id="tags"></div><div class="tour-options" aria-label="Visible layers"><button class="glass" id="claims-toggle" type="button" aria-pressed="true">Claims on</button><button class="glass" id="envelopes-toggle" type="button" aria-pressed="true">Envelopes on</button><button class="glass" id="present" type="button" aria-pressed="false" title="Full screen. Clicker, arrow keys or Page Up/Down step through the views; Esc exits.">Present</button></div><div class="step glass" id="step" hidden></div>
   <div class="hint" id="hint">Click the model to zoom with scroll</div>
   <div class="hud glass"><svg id="north" viewBox="0 0 16 20" aria-label="North"><path d="M8 19V3M3.5 8L8 2.5 12.5 8" fill="none" stroke="#2d332f" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>N</span><div class="scale"><div id="sbar"></div><span id="slab"></span></div></div>
   <div class="legend glass" id="legend">
@@ -378,7 +383,7 @@ $('tour').onclick=()=>setPlaying(!playing);
 $('claims-toggle').onclick=()=>{claimsVisible=!claimsVisible;$('claims-toggle').textContent=claimsVisible?'Claims on':'Claims off';$('claims-toggle').setAttribute('aria-pressed',String(claimsVisible));const legend=document.querySelector('[data-k="claims"]');if(legend)legend.style.display=claimsVisible?'':'none';if(terrain){const old=terrainMat.uniforms.uOver.value;terrainMat.uniforms.uOver.value=overlayTexture(!!IMG);old?.dispose()}needs=true;kick()};
 $('envelopes-toggle').hidden=!D.envelopes?.length;
 $('envelopes-toggle').onclick=()=>{envelopeGroup.visible=!envelopeGroup.visible;const on=envelopeGroup.visible;$('envelopes-toggle').textContent=on?'Envelopes on':'Envelopes off';$('envelopes-toggle').setAttribute('aria-pressed',String(on));needs=true;kick()};
-tabs.forEach((b,i)=>b.onclick=()=>{tourT=[0,9,18][i];offPitch=0;offZoom=0;needs=true;kick()});
+tabs.forEach((b,i)=>b.onclick=()=>{if(presenting){goStop(i);return}tourT=[0,9,18][i];offPitch=0;offZoom=0;needs=true;kick()});
 canvas.addEventListener('pointerdown',e=>{if(e.button)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);lastInput=performance.now()});
 canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=(e.clientX-drag.x)*.005,dy=e.pointerType==='touch'?0:(e.clientY-drag.y)*.003;drag.x=e.clientX;drag.y=e.clientY;
   yaw+=dx;offPitch=Math.max(-.6,Math.min(.6,offPitch+dy));lastInput=performance.now();needs=true;kick()});
@@ -391,6 +396,21 @@ canvas.addEventListener('wheel',e=>{if(!armed){const h=$('hint');h.style.opacity
   if(z>1){offZoom=Math.max(-.7,offZoom-(z-1)*2);z=1}else if(z<0){offZoom=Math.min(.35,offZoom+(-z)*2);z=0}else if(offZoom!==0){offZoom*=.6}
   tourT=tFromZ(z);lastInput=performance.now();needs=true;kick()},{passive:false});
 canvas.addEventListener('keydown',e=>{const m={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,-.08],ArrowDown:[0,.08]}[e.key];if(e.key===' '){e.preventDefault();setPlaying(!playing);return}if(!m)return;e.preventDefault();yaw+=m[0];offPitch=Math.max(-.6,Math.min(.6,offPitch+m[1]));lastInput=performance.now();needs=true;kick()});
+// Presenter mode for meetings and booths: full screen, auto-play off, and a
+// clicker (Page Up/Down), arrow keys, space or Enter step through the views.
+const STOPS=[0,9,18];let presenting=false,stop=0;
+function goStop(i){stop=Math.max(0,Math.min(STOPS.length-1,i));tourT=STOPS[stop];offPitch=0;offZoom=0;if(playing)setPlaying(false);$('step').textContent=(stop+1)+' / '+STOPS.length;needs=true;kick()}
+function setPresenting(on){if(on===presenting)return;presenting=on;root.classList.toggle('presenting',on);$('present').setAttribute('aria-pressed',String(on));$('present').textContent=on?'Exit':'Present';$('step').hidden=!on;armed=true;
+  if(on){goStop(0);const fs=root.requestFullscreen||root.webkitRequestFullscreen;if(fs&&!(document.fullscreenElement||document.webkitFullscreenElement)){try{const r=fs.call(root);if(r&&r.catch)r.catch(()=>{})}catch(e){}}canvas.focus({preventScroll:true})}
+  else{const fe=document.fullscreenElement||document.webkitFullscreenElement,ex=document.exitFullscreen||document.webkitExitFullscreen;if(fe&&ex){try{const r=ex.call(document);if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
+  resize()}
+$('present').onclick=()=>setPresenting(!presenting);
+const fsChange=()=>{if(presenting&&!(document.fullscreenElement||document.webkitFullscreenElement))setPresenting(false)};
+document.addEventListener('fullscreenchange',fsChange);document.addEventListener('webkitfullscreenchange',fsChange);
+const NEXT=new Set(['PageDown','ArrowRight','ArrowDown',' ','Enter']),PREV=new Set(['PageUp','ArrowLeft','ArrowUp','Backspace']);
+window.addEventListener('keydown',e=>{if(!presenting||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(NEXT.has(e.key))goStop(stop+1);else if(PREV.has(e.key))goStop(stop-1);else if(e.key==='Home')goStop(0);else if(e.key==='End')goStop(STOPS.length-1);else if(e.key==='Escape')setPresenting(false);else return;
+  e.preventDefault();e.stopImmediatePropagation()},true);
 new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible)kick()}).observe(root);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick()});
 function resize(){const w=root.clientWidth,h=root.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;const tb=document.getElementById('tabs').offsetHeight;camera.setViewOffset(w,h,0,tb*.5,w,h);tabFrac=Math.min(.3,(tb+40)/h);camera.updateProjectionMatrix();needs=true}
@@ -440,7 +460,7 @@ for(const note of D.meta.warnings||[]){const li=document.createElement('li');li.
   try{IMG=await loadImagery();$('attr').hidden=false}catch(e){IMG=null}
   buildTerrain();setBoxes();resize();ready=true;
   setPlaying(playing);
-  window.S3D={seek:t=>{tourT=t;cur=null;needs=true;kick()},grow:()=>GROW.value,holdGrow:v=>{holdGrow=v==null?null:Math.max(0,Math.min(1,v));needs=true;kick()},pose,cam:()=>cur,layers:()=>({claims:claimsVisible,envelopes:envelopeGroup.visible,envelopeCount:envelopeGroup.children.length})};
+  window.S3D={seek:t=>{tourT=t;cur=null;needs=true;kick()},grow:()=>GROW.value,holdGrow:v=>{holdGrow=v==null?null:Math.max(0,Math.min(1,v));needs=true;kick()},pose,cam:()=>cur,layers:()=>({claims:claimsVisible,envelopes:envelopeGroup.visible,envelopeCount:envelopeGroup.children.length}),present:on=>setPresenting(on!==false),presenter:()=>({on:presenting,stop,tourT,playing})};
 })();
 })();
 </script></body></html>
