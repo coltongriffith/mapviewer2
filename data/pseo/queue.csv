@@ -13,7 +13,7 @@ FEX,BC,"BC backlog by area: 9,505 ha, 13 claims; owner score 100, not yet hand-v
 AFF,BC,"BC backlog by area: 8,908 ha, 43 claims; owner score 100, not yet hand-verified",published
 DCOP,BC,"BC backlog by area: 6,158 ha, 22 claims; owner score 100, not yet hand-verified",published
 CASA,BC,"BC backlog by area: 3,546 ha, 4 claims; owner score 100, not yet hand-verified; hold 2026-12-02: company website shows unrelated casino spam links (possibly compromised); recheck before publishing; 2026-12-05 recheck: casino links still injected in the site footer, keep on hold",hold
-CASC,BC/ON,"10 claims, 5,753 ha across BC and ON; both owner rows must land on one page (merge check)",queued
+CASC,BC/ON,"10 claims, 5,753 ha across BC and ON; both owner rows must land on one page (merge check)",published
 LBC,BC,"27,098 ha, 21 claims; pulled from batch for JV/alias review",hold
 AMK,BC,"386 ha, 7 claims; pulled from batch for JV/alias review",hold
 JUGR,BC,"Search demand (misspelt query returned 0 results); no registry match yet, add an alias first",hold
