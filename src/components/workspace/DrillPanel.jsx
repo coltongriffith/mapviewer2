@@ -306,6 +306,15 @@ export default function DrillPanel({ property, perms }) {
   const [certificateBatch, setCertificateBatch] = useState(null);
   const [rolledBackBatchIds, setRolledBackBatchIds] = useState(() => new Set());
   const [revision, setRevision] = useState(0); // bumped by each import and roll-back, so Results reloads its assays
+  const [exporting, setExporting] = useState(false);
+  const download = async () => {
+    setExporting(true); setError(null);
+    try {
+      const [{ drillDataXlsx }, { downloadBlob }] = await Promise.all([import('../../utils/drillExport.js'), import('../../utils/svg.js')]);
+      const { blob, filename } = await drillDataXlsx(supabase, property);
+      downloadBlob(filename, blob);
+    } catch (e) { setError(e.message); } finally { setExporting(false); }
+  };
   const load = useCallback(async () => {
     try {
       if (!db) throw new Error('The drill database is not available on this site right now.');
@@ -322,7 +331,13 @@ export default function DrillPanel({ property, perms }) {
     <section aria-label="Drill data" className="ws-stack">
       <ErrorNote error={error} onDismiss={() => setError(null)} />
       <p className="dash-muted" style={{ margin: 0 }}>Drill data contains records, QA/QC comparisons and intercept results. Data library keeps source files and reports.</p>
-      <div className="dash-panel"><Summary s={s} /></div>
+      <div className="dash-panel">
+        <Summary s={s} />
+        {(s?.collars > 0 || s?.assays > 0 || s?.surveys > 0) && <div className="ws-row" style={{ marginTop: 10 }}>
+          <button type="button" className="btn" disabled={exporting} onClick={download}>{exporting ? 'Preparing…' : 'Download drill data (.xlsx)'}</button>
+          <span className="dash-muted">Collars, surveys, assays and logs, current imports only. Ready for a 3D modeller.</span>
+        </div>}
+      </div>
       {perms.edit && db && <div className="dash-panel"><Importer key={property.id} db={db} property={property} orgId={property.org_id} rolledBackBatchIds={rolledBackBatchIds} onStart={() => setCertificateBatch(null)} onDone={batch => { setCertificateBatch(batch); setRevision((v) => v + 1); load(); }} /></div>}
       {perms.edit && certificateBatch?.propertyId === property.id && !rolledBackBatchIds.has(`${property.id}:${certificateBatch.id}`) && <section className="dash-panel" aria-label="Import certificate step">
         <h3 style={{ margin: '0 0 8px', fontSize: 15 }}>Add supporting lab certificates (optional)</h3>
