@@ -453,12 +453,9 @@ function applyConfig(){document.title=(C.title||'Project')+' · Interactive 3D';
   if(C.title)document.querySelector('.kicker').textContent=C.title+' · Interactive 3D';
   (C.tabs||[]).forEach((t,i)=>{const b=tabs[i];if(b){b.querySelector('b').textContent=t[0];b.querySelector('small').textContent=t[1]}});
   const L=C.legend||{};document.querySelectorAll('#legend div').forEach(d=>{const k=d.dataset.k;if(L[k])d.lastChild.textContent=L[k]});
-  // swatches follow the drawn colours; one claims row per distinct outline colour
-  const hl=document.querySelector('#legend [data-k="holes"]');if(hl&&C.traceColor)hl.firstChild.style.borderColor=C.traceColor;
-  const cl=document.querySelector('#legend [data-k="claims"]'),cs=C.claimColors||[];if(!cl||!cs[0])return;cl.firstChild.style.borderColor=cs[0];
-  const seen=new Map();for(const c of cs)if(!seen.has(c.toLowerCase()))seen.set(c.toLowerCase(),c);if(seen.size<2)return;
-  const names=new Map((C.claimLegend||[]).map(e=>[String(e.color).toLowerCase(),e.label])),base=cl.lastChild.textContent;let at=cl;
-  [...seen].forEach(([k,c],i)=>{const row=i?cl.cloneNode(true):cl;row.firstChild.style.borderColor=c;row.lastChild.textContent=names.get(k)||base;if(i){at.after(row);at=row}})}
+  const hl=document.querySelector('#legend [data-k="holes"]'),cl=document.querySelector('#legend [data-k="claims"]'),cs=C.claimColors||[],sw=(d,c)=>d.firstChild.style.borderColor=c;if(hl&&C.traceColor)sw(hl,C.traceColor);if(!cl||!cs[0])return;
+  const seen=new Map(cs.map(c=>[c.toLowerCase(),c])),names=new Map((C.claimLegend||[]).map(e=>[e.color.toLowerCase(),e.label])),base=cl.lastChild.textContent;let at=cl;
+  [...seen].forEach(([k,c],i)=>{const row=i?cl.cloneNode(true):cl;sw(row,c);if(seen.size>1)row.lastChild.textContent=names.get(k)||base;if(i)at=at.after(row)||row})}
 applyConfig();
 for(const note of D.meta.warnings||[]){const li=document.createElement('li');li.textContent=note;$('data-notes').append(li)}
 (async()=>{
