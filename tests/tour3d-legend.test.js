@@ -7,13 +7,12 @@ import { parseTourPackage } from '../src/features/tour3d/package';
 // config.claimColors, drill traces use config.traceColor. This runs the
 // template's own legend markup and applyConfig() against a package config.
 const template = readFileSync('src/features/tour3d/tour-template.html', 'utf8');
-const legendHtml = template.match(/<div class="legend glass" id="legend">[\s\S]*?\n  <\/div>/)[0];
+const legendHtml = template.match(/<div class="legend glass" id="legend">[\s\S]*?\n {2}<\/div>/)[0];
 const applyConfigSrc = template.match(/function applyConfig\(\)\{[\s\S]*?\n(?=applyConfig\(\);)/)[0];
 
 function renderLegend(C) {
   document.body.innerHTML = `<div id="root"><div class="kicker"></div>${legendHtml}</div>`;
   const $ = (id) => document.getElementById(id), root = $('root');
-  // eslint-disable-next-line no-new-func
   new Function('C', 'D', 'BINS', '$', 'root', 'tabs', applyConfigSrc + '\napplyConfig();')(C, { claims: [] }, [], $, root, []);
   return [...document.querySelectorAll('#legend > div[data-k]')].map((d) => ({
     k: d.dataset.k, color: d.querySelector('i').style.borderColor, label: d.lastChild.textContent,
