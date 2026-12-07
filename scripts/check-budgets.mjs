@@ -343,7 +343,8 @@ const BUDGETS = {
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 1224.0 locally (Dec 2026).
   // Dec 2026, homepage "Example maps" drawer (lazy chunk): +1.4; CI measured 1226.4+.
   // Dec 2026, admin Sessions tab and sign-in link relay fallback, as totalJsGzipKb: +1.6.
-  totalAuthJsGzipKb: 1229.0,
+  // Dec 2026, workspace "Download drill data (.xlsx)" (lazy drillExport chunk), as totalJsGzipKb: CI measured 1231.8.
+  totalAuthJsGzipKb: 1232.5,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
