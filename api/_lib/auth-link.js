@@ -1,4 +1,5 @@
-// Sign-in link fallback.
+// Sign-in link fallback, served by api/feedback.js at /api/auth-link (vercel.json
+// rewrite): the Hobby plan allows 12 functions, so this is not its own file.
 //
 // The app asks Supabase Auth for a magic link straight from the browser. Some
 // visitors' networks or blockers stop the browser reaching *.supabase.co while
@@ -8,7 +9,7 @@
 // retries here and the request reaches Auth from the server instead.
 
 import { createClient } from '@supabase/supabase-js';
-import { applyCors, handleMethods, rateLimited, rateLimitedShared } from './_lib/guard.js';
+import { applyCors, handleMethods, rateLimited, rateLimitedShared } from './guard.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const ANON_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;

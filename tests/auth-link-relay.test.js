@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { isUnreachable, sendLinkViaServer } from '../src/utils/authLinkRelay.js';
-import { safeRedirect, validEmail, boundedAttribution } from '../api/auth-link.js';
+import { safeRedirect, validEmail, boundedAttribution } from '../api/_lib/auth-link.js';
 
 describe('isUnreachable', () => {
   it('treats fetch failures and 5xx as unreachable', () => {
