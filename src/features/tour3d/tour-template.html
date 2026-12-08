@@ -48,6 +48,7 @@
 /* Presenter mode: full screen, clicker or arrow keys step through the three views. */
 .s3d.presenting{height:100vh;min-height:0}
 .s3d.presenting .tour,.s3d.presenting .hint,.s3d.presenting #claims-toggle,.s3d.presenting #envelopes-toggle{display:none!important}
+.focus-btns{display:contents}
 .step{position:absolute;right:22px;bottom:calc(var(--tabs-height,88px) + 12px);padding:7px 11px;font-size:10.5px;letter-spacing:.14em;color:#2d332f;font-variant-numeric:tabular-nums;pointer-events:none}
 .night .step{color:#dfe4e2}
 /* Night look: config.theme "night". Dark ground, glowing drill traces, same layout. */
@@ -68,11 +69,12 @@
   <div class="foot">Equal scale · reference terrain, not a site survey · Made with Exploration Maps</div>
   <div class="status" id="status">Loading terrain…</div>
   <div class="attr" id="attr">Elevation: AWS Terrain Tiles · Imagery (when loaded): © Esri, Maxar, Earthstar Geographics</div>
-  <div id="tags"></div><div class="tour-options" aria-label="Visible layers"><button class="glass" id="claims-toggle" type="button" aria-pressed="true">Claims on</button><button class="glass" id="envelopes-toggle" type="button" aria-pressed="true">Envelopes on</button><button class="glass" id="present" type="button" aria-pressed="false" title="Full screen. Clicker, arrow keys or Page Up/Down step through the views; Esc exits.">Present</button></div><div class="step glass" id="step" hidden></div>
+  <div id="tags"></div><div class="tour-options" aria-label="Visible layers"><button class="glass" id="claims-toggle" type="button" aria-pressed="true">Claims on</button><button class="glass" id="envelopes-toggle" type="button" aria-pressed="true">Envelopes on</button><span id="focus-btns" class="focus-btns"></span><button class="glass" id="present" type="button" aria-pressed="false" title="Full screen. Clicker, arrow keys or Page Up/Down step through the views; Esc exits.">Present</button></div><div class="step glass" id="step" hidden></div>
   <div class="hint" id="hint">Click the model to zoom with scroll</div>
   <div class="hud glass"><svg id="north" viewBox="0 0 16 20" aria-label="North"><path d="M8 19V3M3.5 8L8 2.5 12.5 8" fill="none" stroke="#2d332f" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>N</span><div class="scale"><div id="sbar"></div><span id="slab"></span></div></div>
   <div class="legend glass" id="legend">
     <div data-k="claims"><i style="border-color:var(--copper)"></i>Project claims</div>
+    <div data-k="areas" hidden><i style="display:inline-block;width:16px;height:0;border:0;border-top:3px dotted #ffc21a;border-radius:0"></i>Drilled areas</div>
     <div data-k="holes"><i style="border-color:var(--teal)"></i>Drill traces</div>
     <div class="bins" id="bins"><small id="gunit">Cu %</small><div class="ramp" id="ramp"></div><div class="ticks" id="ticks"></div></div>
   </div>
@@ -211,6 +213,8 @@ function overlayTexture(sat){
   // claims
   if(claimsVisible){g.beginPath();for(const r of D.claims){for(let k=0;k<r.length;k+=2){const [a,b]=P(r[k],r[k+1]);k?g.lineTo(a,b):g.moveTo(a,b)}g.closePath()}
   g.fillStyle=sat?'rgba(255,255,255,.06)':'rgba(179,90,44,.05)';g.fill('evenodd');if(sat){g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=9;g.stroke()}g.lineWidth=5;if(NIGHT){g.shadowBlur=22;g.lineWidth=7}D.claims.forEach((r,i)=>{g.beginPath();for(let k=0;k<r.length;k+=2){const p=P(r[k],r[k+1]);k?g.lineTo(...p):g.moveTo(...p)}g.closePath();g.strokeStyle=C.claimColors?.[i]||(NIGHT?'#f07a3e':'#cc6628');g.shadowColor=g.strokeStyle;g.stroke()});g.shadowBlur=0;}
+  // drilled areas: dotted plan-view outline of where holes were drilled
+  for(const r of D.areas||[]){g.beginPath();for(let k=0;k<r.length;k+=2){const p=P(r[k],r[k+1]);k?g.lineTo(...p):g.moveTo(...p)}g.closePath();g.lineCap='round';g.setLineDash([1,17]);g.lineWidth=13;g.strokeStyle='rgba(20,20,20,.55)';g.stroke();g.lineWidth=9;g.strokeStyle=C.areaColor||'#ffc21a';g.stroke();g.setLineDash([])}
   const t=new THREE.CanvasTexture(cv);t.anisotropy=8;t.flipY=false;return t;
 }
 const terrainMat=new THREE.ShaderMaterial({transparent:true,extensions:{derivatives:true},
@@ -372,6 +376,12 @@ function fit(box,yaw,pitch,room){ // max over a full orbit -> constant distance,
 }
 
 /* ---------- state & interaction ---------- */
+// Focus: click a model envelope (or its button) to zoom to it; double-click anywhere to centre there.
+let FOCUS=null;
+function focusBox(box){const b=box.clone().expandByScalar(Math.max(60,box.getSize(new THREE.Vector3()).length()*.08)),pitch=.42,f=fitAt(b,yaw,pitch,1.3);setFocus({pitch,c:f.c,d:f.d,reveal:1,view:2})}
+function focusBody(i){const m=envelopeGroup.children[i];if(!m)return;if(!envelopeGroup.visible)$('envelopes-toggle').click();focusBox(m.geometry.boundingBox)}
+function focusAll(){const b=new THREE.Box3();envelopeGroup.children.forEach(m=>b.union(m.geometry.boundingBox));if(!b.isEmpty()){if(!envelopeGroup.visible)$('envelopes-toggle').click();focusBox(b)}}
+function setFocus(f){FOCUS=f;offPitch=0;offZoom=0;if(playing)setPlaying(false);lastInput=performance.now();needs=true;kick()}
 let playing=!reduce,tourT=0,yaw=-.55,offPitch=0,offZoom=0,lastInput=-1e9,drag=null,visible=true,last=performance.now(),ready=false,needs=true,cur=null;
 const tabs=[...document.querySelectorAll('#tabs button')];
 // Tab labels may wrap in a narrow preview. Keep playback above their actual height.
@@ -379,27 +389,36 @@ const tabSize=new ResizeObserver(()=>root.style.setProperty('--tabs-height',$('t
 tabSize.observe($('tabs'));
 function setPlaying(p){playing=p;$('tour').setAttribute('aria-pressed',p);$('tlabel').textContent=p?'Pause':'Play';
   $('ticon').innerHTML=p?'<rect x="1.5" y="1" width="2" height="8"/><rect x="6.5" y="1" width="2" height="8"/>':'<path d="M2 1l7 4-7 4z"/>';needs=true;kick()}
-$('tour').onclick=()=>setPlaying(!playing);
+$('tour').onclick=()=>{FOCUS=null;setPlaying(!playing)};
 $('claims-toggle').onclick=()=>{claimsVisible=!claimsVisible;$('claims-toggle').textContent=claimsVisible?'Claims on':'Claims off';$('claims-toggle').setAttribute('aria-pressed',String(claimsVisible));const legend=document.querySelector('[data-k="claims"]');if(legend)legend.style.display=claimsVisible?'':'none';if(terrain){const old=terrainMat.uniforms.uOver.value;terrainMat.uniforms.uOver.value=overlayTexture(!!IMG);old?.dispose()}needs=true;kick()};
 $('envelopes-toggle').hidden=!D.envelopes?.length;
 $('envelopes-toggle').onclick=()=>{envelopeGroup.visible=!envelopeGroup.visible;const on=envelopeGroup.visible;$('envelopes-toggle').textContent=on?'Envelopes on':'Envelopes off';$('envelopes-toggle').setAttribute('aria-pressed',String(on));needs=true;kick()};
-tabs.forEach((b,i)=>b.onclick=()=>{if(presenting){goStop(i);return}tourT=[0,9,18][i];offPitch=0;offZoom=0;needs=true;kick()});
+tabs.forEach((b,i)=>b.onclick=()=>{if(presenting){goStop(i);return}FOCUS=null;tourT=[0,9,18][i];offPitch=0;offZoom=0;needs=true;kick()});
 canvas.addEventListener('pointerdown',e=>{if(e.button)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);lastInput=performance.now()});
 canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=(e.clientX-drag.x)*.005,dy=e.pointerType==='touch'?0:(e.clientY-drag.y)*.003;drag.x=e.clientX;drag.y=e.clientY;
   yaw+=dx;offPitch=Math.max(-.6,Math.min(.6,offPitch+dy));lastInput=performance.now();needs=true;kick()});
 const end=e=>{if(drag&&drag.id===e.pointerId)drag=null};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
 const EMBED=window.self!==window.top||/[?&]embed=1/.test(location.search);let armed=!EMBED;
 canvas.addEventListener('pointerdown',()=>{armed=true;$('hint')&&($('hint').style.opacity=0)});root.addEventListener('mouseleave',()=>{if(EMBED)armed=false});
-canvas.addEventListener('wheel',e=>{if(!armed){const h=$('hint');h.style.opacity=1;clearTimeout(h._t);h._t=setTimeout(()=>h.style.opacity=0,1400);return}e.preventDefault();const dz=-Math.max(-1,Math.min(1,e.deltaY/120))*.06;
+canvas.addEventListener('wheel',e=>{if(!armed){const h=$('hint');h.style.opacity=1;clearTimeout(h._t);h._t=setTimeout(()=>h.style.opacity=0,1400);return}e.preventDefault();const dz=-Math.max(-1,Math.min(1,e.deltaY/120))*.06;if(FOCUS){FOCUS.d=Math.max(80,FOCUS.d*Math.exp(-dz*5));lastInput=performance.now();needs=true;kick();return}
   if(playing)setPlaying(false);
   let z=zFromT(tourT)+dz;
   if(z>1){offZoom=Math.max(-.7,offZoom-(z-1)*2);z=1}else if(z<0){offZoom=Math.min(.35,offZoom+(-z)*2);z=0}else if(offZoom!==0){offZoom*=.6}
   tourT=tFromZ(z);lastInput=performance.now();needs=true;kick()},{passive:false});
 canvas.addEventListener('keydown',e=>{const m={ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,-.08],ArrowDown:[0,.08]}[e.key];if(e.key===' '){e.preventDefault();setPlaying(!playing);return}if(!m)return;e.preventDefault();yaw+=m[0];offPitch=Math.max(-.6,Math.min(.6,offPitch+m[1]));lastInput=performance.now();needs=true;kick()});
+const RC=new THREE.Raycaster();let downAt=null;
+function pick(e,objs){const r=canvas.getBoundingClientRect();RC.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);return RC.intersectObjects(objs.filter(Boolean),false)[0]}
+canvas.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY]});
+canvas.addEventListener('click',e=>{if(!cur||!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>5||!envelopeGroup.visible||e.detail>1)return;const h=pick(e,envelopeGroup.children);if(h)focusBody(envelopeGroup.children.indexOf(h.object))});
+canvas.addEventListener('dblclick',e=>{if(!cur)return;const h=pick(e,[...(envelopeGroup.visible?envelopeGroup.children:[]),terrain]);if(h)setFocus({pitch:cur.pitch,c:h.point.clone(),d:Math.max(150,cur.d*.5),reveal:cur.reveal,view:cur.view})});
+{const box=$('focus-btns'),env=envelopeGroup.children,add=(t,title,fn)=>{const b=document.createElement('button');b.className='glass';b.type='button';b.textContent=t;b.title=title;b.onclick=fn;box.append(b)};
+  if(env.length&&env.length<=4){env.forEach((m,i)=>{const n=(m.name||'Model '+(i+1)).replace(/\.obj$/i,'');add(n.length>22?n.slice(0,21)+'…':n,'Zoom to '+n,()=>focusBody(i))});if(env.length>1)add('All models','Zoom to show every model',focusAll)}
+  document.querySelector('.foot').textContent=(env.length?'Click a model to zoom to it · ':'')+'Double-click to focus · '+document.querySelector('.foot').textContent}
+if(D.areas?.length)document.querySelector('[data-k="areas"]').hidden=false;
 // Presenter mode for meetings and booths: full screen, auto-play off, and a
 // clicker (Page Up/Down), arrow keys, space or Enter step through the views.
 const STOPS=[0,9,18];let presenting=false,stop=0;
-function goStop(i){stop=Math.max(0,Math.min(STOPS.length-1,i));tourT=STOPS[stop];offPitch=0;offZoom=0;if(playing)setPlaying(false);$('step').textContent=(stop+1)+' / '+STOPS.length;needs=true;kick()}
+function goStop(i){stop=Math.max(0,Math.min(STOPS.length-1,i));FOCUS=null;tourT=STOPS[stop];offPitch=0;offZoom=0;if(playing)setPlaying(false);$('step').textContent=(stop+1)+' / '+STOPS.length;needs=true;kick()}
 function setPresenting(on){if(on===presenting)return;presenting=on;root.classList.toggle('presenting',on);$('present').setAttribute('aria-pressed',String(on));$('present').textContent=on?'Exit':'Present';$('step').hidden=!on;armed=true;
   if(on){goStop(0);const fs=root.requestFullscreen||root.webkitRequestFullscreen;if(fs&&!(document.fullscreenElement||document.webkitFullscreenElement)){try{const r=fs.call(root);if(r&&r.catch)r.catch(()=>{})}catch(e){}}canvas.focus({preventScroll:true})}
   else{const fe=document.fullscreenElement||document.webkitFullscreenElement,ex=document.exitFullscreen||document.webkitExitFullscreen;if(fe&&ex){try{const r=ex.call(document);if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
@@ -438,10 +457,10 @@ function frame(now){
   raf=0;if(!ready||!visible||document.hidden){idle=true;return}
   const raw=Math.max(0,Math.min(.1,(now-last)/1000));last=now;sdt=sdt?sdt+(raw-sdt)*.15:raw;const dt=sdt;
   if(playing&&!drag){tourT+=dt;yaw+=dt*ORBIT;if(now-lastInput>2500){const k=Math.exp(-dt*1.1);offPitch*=k;offZoom*=k}}
-  const p=pose(tourT),tg={yaw,pitch:Math.max(.12,Math.min(1.35,p.pitch+offPitch)),c:p.c,d:p.d*Math.exp(offZoom),reveal:p.reveal,view:p.view};
+  const p=FOCUS||pose(tourT),tg={yaw,pitch:Math.max(.12,Math.min(1.35,p.pitch+offPitch)),c:p.c,d:p.d*Math.exp(offZoom),reveal:p.reveal,view:p.view};
   let s=tg;
   if(cur&&!reduce){const k=1-Math.exp(-dt*5);s={yaw:lerp(cur.yaw,tg.yaw,k),pitch:lerp(cur.pitch,tg.pitch,k),c:cur.c.clone().lerp(tg.c,k),d:Math.exp(lerp(Math.log(cur.d),Math.log(tg.d),k)),reveal:lerp(cur.reveal,tg.reveal,k),view:tg.view}}
-  const ph=((tourT%LOOP)+LOOP)%LOOP;tabs.forEach((b,i)=>{const a=[0,9,18][i],z=[9,18,29][i];b.style.setProperty('--p',(ph>=a&&ph<z?(ph-a)/(z-a)*100:0)+'%')});
+  const ph=((tourT%LOOP)+LOOP)%LOOP;tabs.forEach((b,i)=>{const a=[0,9,18][i],z=[9,18,29][i];b.style.setProperty('--p',FOCUS?'0%':(ph>=a&&ph<z?(ph-a)/(z-a)*100:0)+'%')});
   const growTo=holdGrow!=null?holdGrow:playing&&DRILL_REVEAL&&!reduce?growAt(ph):1;if(growTo<GROW.value-.5||playing||holdGrow!=null)GROW.value=growTo;else GROW.value+=(growTo-GROW.value)*(1-Math.exp(-dt*3));
   const moving=Math.abs(GROW.value-growTo)>.001||cur&&(Math.abs(cur.yaw-tg.yaw)+Math.abs(cur.pitch-tg.pitch)+Math.abs(Math.log(cur.d/tg.d))+Math.abs(cur.reveal-tg.reveal)+cur.c.distanceTo(tg.c)/500)>.0004;
   cur=s;if(s.view!==lastTab){tabs.forEach((b,i)=>b.classList.toggle('on',i===s.view));lastTab=s.view}
@@ -460,7 +479,7 @@ for(const note of D.meta.warnings||[]){const li=document.createElement('li');li.
   try{IMG=await loadImagery();$('attr').hidden=false}catch(e){IMG=null}
   buildTerrain();setBoxes();resize();ready=true;
   setPlaying(playing);
-  window.S3D={seek:t=>{tourT=t;cur=null;needs=true;kick()},grow:()=>GROW.value,holdGrow:v=>{holdGrow=v==null?null:Math.max(0,Math.min(1,v));needs=true;kick()},pose,cam:()=>cur,layers:()=>({claims:claimsVisible,envelopes:envelopeGroup.visible,envelopeCount:envelopeGroup.children.length}),present:on=>setPresenting(on!==false),presenter:()=>({on:presenting,stop,tourT,playing})};
+  window.S3D={seek:t=>{tourT=t;cur=null;needs=true;kick()},grow:()=>GROW.value,holdGrow:v=>{holdGrow=v==null?null:Math.max(0,Math.min(1,v));needs=true;kick()},pose,cam:()=>cur,layers:()=>({claims:claimsVisible,envelopes:envelopeGroup.visible,envelopeCount:envelopeGroup.children.length}),present:on=>setPresenting(on!==false),focus:i=>i==null?focusAll():focusBody(i),focused:()=>!!FOCUS,presenter:()=>({on:presenting,stop,tourT,playing})};
 })();
 })();
 </script></body></html>

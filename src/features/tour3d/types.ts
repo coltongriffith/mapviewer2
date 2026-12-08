@@ -45,6 +45,7 @@ export interface TourInput {
   look?:{theme?:'light'|'night';drillReveal?:boolean};
   footprintThreshold?: number;         // default = bins[1]
   footprintEnabled?: boolean;          // explicit opt-in; generalized illustration only
+  areasEnabled?: boolean;              // dotted plan outline around each cluster of drill traces
   mainTarget?: string;                 // default = target with most holes, else densest cluster
   labels?: { text: string; holeId?: string; lon?: number; lat?: number; views?: number[]; below?: boolean }[];
   tabs?: [string, string][];           // 3 view tabs [title, subtitle]
@@ -60,6 +61,7 @@ export interface TourPackage {
   runs: [number, number[], number][];      // [holeIndex, flat path, binIndex]
   claims: number[][];                      // rings, flat [x,z,...]
   fpoly: number[][];                       // footprint rings, flat [x,z,...]
+  areas?: number[][];                      // drilled-area outlines (plan view of traces), flat [x,z,...]
   collars: [number, number, number, number][]; // [x,y,z, inMainTarget 0|1]
   envelopes?:Envelope[]; // vertices in the same local metre frame as drilling
   terrain: {

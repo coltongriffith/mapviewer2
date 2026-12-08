@@ -33,7 +33,7 @@ export function parseTourPackage(json: string): TourPackage {
     if (points.length % dimension || (vertices += points.length/dimension) > 1000000) fail('geometry budget');
     points.forEach(p=>number(p,-1000000,1000000,field));
   };
-  const d = object(data,['v','holes','runs','claims','fpoly','collars','terrain','config','meta','envelopes'],'root');
+  const d = object(data,['v','holes','runs','claims','fpoly','areas','collars','terrain','config','meta','envelopes'],'root');
   if (d.v !== 1) fail('version');
   const holes = array(d.holes,1,5000,'holes');
   holes.forEach(h=>{
@@ -66,6 +66,7 @@ export function parseTourPackage(json: string): TourPackage {
     array(r,3,3,'run');integer(r[0],0,holes.length-1,'run hole');coordinates(r[1],3,2,'run path');integer(r[2],0,bins.length-1,'run bin');
   });
   for (const k of ['claims','fpoly']) array(d[k],0,10000,k).forEach(r=>coordinates(r,2,3,k));
+  if (d.areas != null) array(d.areas,0,1000,'areas').forEach(r=>coordinates(r,2,3,'areas'));
   if(config.claimColors!=null)array(config.claimColors,d.claims.length,d.claims.length,'claim colours').forEach(c=>colour(c,'claim colour'));
   let meshVertices=0,triangles=0;
   for(const e of array(d.envelopes??[],0,32,'envelopes')){
