@@ -42,6 +42,10 @@ The server exposes narrowly scoped mining tools rather than generic GIS primitiv
 Creates a registry-backed map from exact claim numbers or a holder search, with supported branding, basemap and context controls; returns a share URL and a PNG download link (`png_download_url`, which renders and downloads the PNG in the browser). It does not return image data or an export pack.
 Annotations: readOnlyHint=false, destructiveHint=false, idempotentHint=false, openWorldHint=true.
 
+### improve_exploration_map
+Rebuilds an existing ExplorationMaps map to the house standard. With review_only it returns the map's settings and a review (score out of 10 and a to_fix list) without making a map. Otherwise it applies the caller's verified facts and branding on top of the map's own settings, fixes layout issues that need no new facts, and saves a new map with a fresh review. Both map tools render an in-chat card with the review, an "Improve this map" button and an "Open map" button.
+Annotations: readOnlyHint=false, destructiveHint=false, idempotentHint=false, openWorldHint=true.
+
 ### search_mineral_claims
 Searches supported public mineral-claim registries and returns claim identifiers, holder, area and centroid where available.
 Annotations: readOnlyHint=true, destructiveHint=false, idempotentHint=true, openWorldHint=true.
@@ -57,6 +61,7 @@ Annotations: readOnlyHint=true, destructiveHint=false, idempotentHint=true, open
 - Find this mineral tenure number and map it.
 - What jurisdictions can ExplorationMaps search?
 - Make a branded investor map of this specific project using these claim numbers and show nearby holders.
+- Improve this map: https://www.explorationmaps.com/map/<id>
 
 ## Positive review cases
 

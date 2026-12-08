@@ -6,6 +6,8 @@ import { resolveMapClaims } from './_lib/map-claims.js';
 import { resolveBranding } from './_lib/branding.js';
 import { BRAND_KIT_SAVEABLE_KEYS, applyBrandKitConfig } from '../shared/brandKit.js';
 import { claimSummary } from '../shared/claimData.js';
+import { MAP_CARD_URI, MAP_CARD_MIME, MAP_CARD_META, MAP_CARD_HTML } from '../shared/mcpWidget.js';
+import { IMPROVE_PROMPTS, improvePromptMessages, shareIdFrom, storedRequest, recoverRequest, mergeRequest, finish, review } from '../shared/mcpImprove.js';
 import { serverSupabase, userSupabase } from './_lib/supabase-server.js';
 import { authenticateUserBearer } from './_lib/user-auth.js';
 import { clientIp, rateLimited, rateLimitedShared } from './_lib/guard.js';
@@ -29,8 +31,8 @@ const LIMIT_TEXT = {
 };
 
 const SERVER_NAME = 'ExplorationMaps';
-const SERVER_VERSION = '1.1.1'; // keep in step with server.json
-const SERVER_INSTRUCTIONS = `ExplorationMaps creates mineral exploration maps from public registry records. For a request naming a company or project, identify the specific project before mapping. Search its claims, group records geographically, and pass verified claim_numbers to preview_exploration_map so unrelated projects stay out. If the project cannot be identified reliably, ask the user. When available, pass the company's HTTPS website in branding and verified project facts in facts_panel and claims_callout; do not invent ownership, grades, targets or coordinates. Choose a map type and basemap that match the request. The preview defaults to supported context overlays, nearby claims, a locator inset and a claim callout. After the call, report claims_found_primary separately from claims_found_neighbours, describe only layers_applied, and give the share_url. For an image file, give png_download_url: opening it downloads the map as a PNG in the user's browser. This tool does not return image data itself. Public registry data is informational and is not a legal title opinion or survey.`;
+const SERVER_VERSION = '1.2.0'; // keep in step with server.json
+const SERVER_INSTRUCTIONS = `ExplorationMaps creates mineral exploration maps from public registry records. For a request naming a company or project, identify the specific project before mapping. Search its claims, group records geographically, and pass verified claim_numbers to preview_exploration_map so unrelated projects stay out. If the project cannot be identified reliably, ask the user. When available, pass the company's HTTPS website in branding and verified project facts in facts_panel and claims_callout; do not invent ownership, grades, targets or coordinates. Choose a map type and basemap that match the request. The preview defaults to supported context overlays, nearby claims, a locator inset and a claim callout. After the call, report claims_found_primary separately from claims_found_neighbours, describe only layers_applied, and give the share_url. For an image file, give png_download_url: opening it downloads the map as a PNG in the user's browser. This tool does not return image data itself. Public registry data is informational and is not a legal title opinion or survey. Each preview returns a review score; offer the user "Improve this map". When they accept, follow the improve_exploration_map prompt: call improve_exploration_map with review_only true, research verified facts and branding from the company's own website and latest release, then call it again with them.`;
 const LIMIT_INSTRUCTIONS = {
   anonymous: ` Free use allows ${PREVIEWS_PER_HOUR.anonymous} map previews per hour: tell the user how many remain after each preview, and if the limit is reached, give them the reset time and links from the error. This connection is anonymous: it cannot see the user's ExplorationMaps account, brand kit or saved maps. If the user wants their account branding or saved maps, tell them to add ${CONNECTOR_ORIGIN}/mcp/account as a custom connector (Settings, Connectors, Add custom connector) and sign in there.`,
   account: ` The user is signed in to ExplorationMaps: ${PREVIEWS_PER_HOUR.free} map previews per hour on the Free plan, ${PREVIEWS_PER_HOUR.pro} on Pro. Company uses 200 only when server support is confirmed; otherwise 30. Tell the user how many remain after each preview, and if the limit is reached, give them the reset time and links from the error. Previews use the user's default brand kit (logo, colours, fonts, layout), or their only kit, automatically; omit style so the kit's theme applies. If the user has several kits and none is the default, none is applied: call list_my_maps, pick the kit for the company being mapped and pass its id as brand_kit, and ask the user if it is unclear. To match one of the user's saved maps, pass its id as style_from_map. Previews are saved to the user's account.`,
@@ -287,6 +289,30 @@ const TOOLS = [
   },
 ];
 
+// "Improve this map": the same inputs as a preview, on top of the map's own.
+const IMPROVE_PROPERTIES = (() => {
+  const { search, location, ...rest } = PREVIEW_INPUT_SCHEMA.properties;
+  return rest;
+})();
+TOOLS.push({
+  name: 'improve_exploration_map',
+  title: 'Improve this map',
+  description: 'Rebuild an ExplorationMaps map to the house standard. Pass map (its share_url). With review_only true it returns the map\'s current settings and a review (score out of 10 and a to_fix list) without making a map. Without it, your arguments are applied on top of the map\'s own (same claims unless you pass claim_numbers), the server applies the fixes that need no new facts (quiet basemap, inset, subdued neighbours, callout), and a new map is saved with a fresh review. Research facts and branding from the company\'s own website and latest release first; never invent them. Follow the improve_exploration_map prompt. Counts as one preview.',
+  inputSchema: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['map'],
+    properties: {
+      map: { type: 'string', maxLength: 300, description: 'The map\'s share_url (https://www.explorationmaps.com/map/<id>) or its 32-character id.' },
+      review_only: { type: 'boolean', default: false, description: 'Return the settings and review without making a new map (no preview used).' },
+      ...IMPROVE_PROPERTIES,
+    },
+  },
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+});
+// Both map-making tools render the in-chat map card (review + "Improve this map").
+for (const tool of TOOLS) if (tool.name === 'preview_exploration_map' || tool.name === 'improve_exploration_map') tool._meta = MAP_CARD_META;
+
 // Signed in, previews take the account's look and the user's saved maps can
 // be listed; everything else is the same as the anonymous connector.
 const ACCOUNT_PREVIEW_PROPERTIES = {
@@ -313,7 +339,7 @@ const LIST_MY_MAPS_TOOL = {
 };
 
 const ACCOUNT_TOOLS = [
-  ...TOOLS.map((tool) => (tool.name === 'preview_exploration_map'
+  ...TOOLS.map((tool) => (tool.name === 'preview_exploration_map' || tool.name === 'improve_exploration_map'
     ? {
       ...tool,
       description: tool.description.replace(LIMIT_TEXT.anonymous, LIMIT_TEXT.account),
@@ -659,6 +685,9 @@ async function createPreview(req, args) {
     sourceMeta: claims.meta || null,
   });
   if (look) project.layout = applyAccountLook(project.layout, look, args);
+  // The request rides with the map so improve_exploration_map can rebuild it.
+  const request = storedRequest(args, claims);
+  project.agent = { v: 1, request };
 
   // Signed-in previews are created as the user, so the map is owned by the
   // account and does not expire; anonymous ones carry the caller's key.
@@ -732,7 +761,42 @@ async function createPreview(req, args) {
     expires_in_days: req.account ? null : 30,
     ...(allowance ? { allowance } : {}),
     warnings,
+    review: { ...review(request, { claimsCount: claims.features.length, logo: Boolean(project.layout.logo) }), improve: 'Offer "Improve this map": improve_exploration_map with this share_url.' },
   };
+}
+
+// ── Improve this map ────────────────────────────────────────────────────────
+// Rebuild a map to the house rules: the stored request, the caller's
+// researched facts and branding on top, then the fixes that need no new facts.
+async function improveMap(req, args) {
+  const id = shareIdFrom(args?.map);
+  if (!id) {
+    const error = new Error('map must be an ExplorationMaps share_url (…/map/<id>) or its 32-character id.');
+    error.code = 'INVALID_REQUEST';
+    throw error;
+  }
+  const { data: state, error: readError } = await serverSupabase().rpc('get_shared_map', { share_id: id });
+  if (readError || !state || typeof state !== 'object') {
+    const error = new Error('That map was not found. It may have expired (anonymous previews last 30 days) or been revoked.');
+    error.code = 'MAP_NOT_FOUND';
+    throw error;
+  }
+  const base = state.agent?.request || recoverRequest(state);
+  if (!base.claim_numbers?.length && !base.search?.query && !base.location?.bbox) {
+    const error = new Error('This map was not made from registry claims, so it cannot be rebuilt here. Open it in ExplorationMaps to edit it.');
+    error.code = 'MAP_NOT_REBUILDABLE';
+    throw error;
+  }
+  const primary = (state.layers || []).find((l) => l.id === state.layout?.primaryLayerId);
+  const claimsCount = primary?.geojson?.features?.length ?? base.claim_numbers?.length ?? null;
+  const before = review(base, { claimsCount, logo: Boolean(state.layout?.logo) });
+  if (args.review_only) {
+    return { status: 'review', map: `${siteUrl()}/map/${id}`, settings: base, claims_mapped: claimsCount, review: before };
+  }
+  const { map: _map, review_only: _ro, ...overrides } = args;
+  const { request, applied } = finish(mergeRequest(base, overrides), { claimsCount });
+  const result = await createPreview(req, request);
+  return { ...result, improved_from: `${siteUrl()}/map/${id}`, score_before: before.score, applied };
 }
 
 // ── Account look and saved maps (signed in only) ────────────────────────────
@@ -878,6 +942,7 @@ async function callTool(req, name, args) {
   if (name === 'search_mineral_claims') return searchClaims(req, args || {});
   if (name === 'get_mapping_capabilities') return capabilities();
   if (name === 'list_my_maps' && req.account) return listMyMaps(req);
+  if (name === 'improve_exploration_map') return improveMap(req, args || {});
   const error = new Error(`Unknown tool '${name}'.`);
   error.code = 'UNKNOWN_TOOL';
   throw error;
@@ -1063,7 +1128,7 @@ export default async function handler(req, res) {
     if (body.method === 'server/discover') {
       return res.status(200).json(jsonRpcResult(body.id, {
         supportedVersions: [MODERN_VERSION],
-        capabilities: { tools: { listChanged: false } },
+        capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { listChanged: false } },
         instructions: instructionsFor(req),
         ttlMs: 60_000,
         cacheScope: 'public',
@@ -1078,7 +1143,7 @@ export default async function handler(req, res) {
       res.setHeader('Mcp-Session-Id', issueSessionId());
       return res.status(200).json(jsonRpcResult(body.id, {
         protocolVersion: negotiated,
-        capabilities: { tools: { listChanged: false } },
+        capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { listChanged: false } },
         serverInfo: { name: SERVER_NAME, version: SERVER_VERSION },
         instructions: instructionsFor(req),
       }, false));
@@ -1112,11 +1177,29 @@ export default async function handler(req, res) {
     }
 
     if (body.method === 'resources/list') {
-      return res.status(200).json(jsonRpcResult(body.id, { resources: [], ...(modern ? { ttlMs: 60_000, cacheScope: 'public' } : {}) }, modern));
+      return res.status(200).json(jsonRpcResult(body.id, { resources: [{ uri: MAP_CARD_URI, name: 'map-card', title: 'Map card', description: 'In-chat card for a map preview: its review and an "Improve this map" button.', mimeType: MAP_CARD_MIME }], ...(modern ? { ttlMs: 60_000, cacheScope: 'public' } : {}) }, modern));
+    }
+
+    if (body.method === 'resources/read') {
+      if (body.params?.uri !== MAP_CARD_URI) {
+        return res.status(400).json(jsonRpcError(body.id, -32602, `Unknown resource '${String(body.params?.uri || '')}'.`));
+      }
+      return res.status(200).json(jsonRpcResult(body.id, { contents: [{ uri: MAP_CARD_URI, mimeType: MAP_CARD_MIME, text: MAP_CARD_HTML, _meta: { ui: { prefersBorder: false } } }] }, modern));
+    }
+
+    if (body.method === 'resources/templates/list') {
+      return res.status(200).json(jsonRpcResult(body.id, { resourceTemplates: [] }, modern));
     }
 
     if (body.method === 'prompts/list') {
-      return res.status(200).json(jsonRpcResult(body.id, { prompts: [], ...(modern ? { ttlMs: 60_000, cacheScope: 'public' } : {}) }, modern));
+      return res.status(200).json(jsonRpcResult(body.id, { prompts: IMPROVE_PROMPTS, ...(modern ? { ttlMs: 60_000, cacheScope: 'public' } : {}) }, modern));
+    }
+
+    if (body.method === 'prompts/get') {
+      if (body.params?.name !== IMPROVE_PROMPTS[0].name) {
+        return res.status(400).json(jsonRpcError(body.id, -32602, `Unknown prompt '${String(body.params?.name || '')}'.`));
+      }
+      return res.status(200).json(jsonRpcResult(body.id, improvePromptMessages(body.params?.arguments), modern));
     }
 
     return res.status(404).json(jsonRpcError(body.id, -32601, `Method not found: ${body.method}`));
