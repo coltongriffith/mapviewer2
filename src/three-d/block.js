@@ -79,6 +79,7 @@ function patch(b, o) {
   if (o.brackets !== undefined) { if (!['plain', 'callout', 'card'].includes(o.brackets)) throw new Error('brackets must be "plain" (a bracket and bold text), "callout" (a bracket, domain heading, hole-ID chip and bold result, holes on alternate sides) or "card".'); b.brackets = o.brackets; }
   if (o.units !== undefined) { if (!['auto', 'fixed'].includes(o.units)) throw new Error('units must be "auto" (a unit\'s wall label inside its band on the face) or "fixed" (where it was put).'); b.units = o.units; }
   if (o.surface !== undefined) { if (!['vivid', 'mix'].includes(o.surface)) throw new Error('surface must be "vivid" (a see-through terrain keeps its satellite colours) or "mix" (the plain transparent top).'); b.surface = o.surface; }
+  if (o.titleSize !== undefined) { if (!['large', 'medium'].includes(o.titleSize)) throw new Error('titleSize must be "large" or "medium" (the side title about two thirds the size).'); b.titleSize = o.titleSize; }
   if (o.fadeBottom !== undefined) { const v = +o.fadeBottom; if (!Number.isFinite(v)) throw new Error('fadeBottom must be 0 (off) to 1 (the share of the block\'s height fading toward its base).'); b.fadeBottom = Math.max(0, Math.min(1, v)); }
   if (o.page !== undefined) { if (!['bare', 'clean', 'full', 'side'].includes(o.page)) throw new Error('page must be "bare" (the block alone, credits only), "clean" (no title block while the block has a heading), "full" or "side" (a large title block at the left, the logo and legend at the right).'); b.page = o.page; }
   if (o.info !== undefined) { if (o.info === null) delete b.info; else b.info = String(o.info).slice(0, 160); }
@@ -119,7 +120,7 @@ export function setBlock(o) {
   const previous = S.block;
   if (o === null) S.block = null;
   else {
-    if (!o || typeof o !== 'object') throw new Error('setBlock takes { furniture, traces, brackets, page, info, hist, holes, units, surface, fadeBottom, colors, ticks, ends, pad, legend, inclFrom, scale, scaleNote }, or null to turn the block look off.');
+    if (!o || typeof o !== 'object') throw new Error('setBlock takes { furniture, traces, brackets, page, info, hist, holes, units, surface, fadeBottom, titleSize, colors, ticks, ends, pad, legend, inclFrom, scale, scaleNote }, or null to turn the block look off.');
     const b = structuredClone(S.block || BLOCK), was = S.block?.page; patch(b, o);
     if (o.holes !== undefined) S.holesShown = holeIds(o.holes);
     S.block = b;
@@ -411,9 +412,10 @@ function sideTitle(ctx, K) {
   const { u, m, font } = K, [W] = H.frame(), x = m + 18 * u, maxW = 0.55 * W, one = (t) => H.fitText(ctx, t, maxW);
   let y = m; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   if (S.company) { font(800, 13); H.setSpacing(ctx, 1.8 * u); ctx.fillStyle = S.accent; y += 13 * u; ctx.fillText(one(S.company.toUpperCase()), x, y); H.setSpacing(ctx, 0); y += 9 * u; }
-  let ts = 50; font(800, ts); while (ts > 24 && ctx.measureText(S.title).width > maxW) font(800, --ts);
+  const md = S.block?.titleSize === 'medium'; // medium: about two thirds the size, so the block leads
+  let ts = md ? 34 : 50; font(800, ts); while (ts > 24 && ctx.measureText(S.title).width > maxW) font(800, --ts);
   y += ts * 0.86 * u; ctx.fillStyle = H.pri(); ctx.fillText(one(S.title), x, y);
-  if (S.subtitle) { font(700, 21); ctx.fillStyle = H.INK; y += 31 * u; ctx.fillText(one(S.subtitle), x, y); }
+  if (S.subtitle) { font(700, md ? 17 : 21); ctx.fillStyle = H.INK; y += (md ? 25 : 31) * u; ctx.fillText(one(S.subtitle), x, y); }
   ctx.fillStyle = S.accent; ctx.fillRect(m, m, 5 * u, y + 7 * u - m);
   const info = infoLine(); if (info) { font(400, 13.5); ctx.fillStyle = H.MUTED; y += 27 * u; ctx.fillText(one(info), x, y); }
   return y + 14 * u;
@@ -477,7 +479,7 @@ export function releaseSecs(main, ext) {
   const dots = (ctx, x, cy, u) => ids.slice(0, 3).forEach((id, i) => { ctx.beginPath(); ctx.arc(x + (6 + i * 6) * u, cy, 4.5 * u, 0, Math.PI * 2); ctx.fillStyle = S.block.colors[id]; ctx.fill(); ctx.lineWidth = u; ctx.strokeStyle = H.paper(); ctx.stroke(); });
   const bracket = (ctx, x, cy, u) => { ctx.beginPath(); ctx.moveTo(x + 7 * u, cy - 7 * u); ctx.lineTo(x + 12 * u, cy - 7 * u); ctx.lineTo(x + 12 * u, cy + 7 * u); ctx.lineTo(x + 7 * u, cy + 7 * u); ctx.strokeStyle = H.INK; ctx.lineWidth = 1.8 * u; ctx.lineJoin = 'miter'; ctx.stroke(); };
   const holes = [...(ids.length ? [{ label: L.holes ?? `Hole${ids.length > 1 ? 's' : ''} ${joinAnd(shortIds(ids))} (this release)`, draw: dots }] : main.find((s) => s.key === 'holes')?.rows || []),
-    ...(H.shownCallouts().length ? [{ label: L.bracket ?? `${S.calloutMode === 'published' ? 'Published' : 'Reported'} interval (down-hole)`, draw: bracket }] : [])];
+    ...(H.shownCallouts().length && L.bracket !== '' ? [{ label: L.bracket ?? `${S.calloutMode === 'published' ? 'Published' : 'Reported'} interval (down-hole)`, draw: bracket }] : [])];
   return [...(pairs.length ? [{ key: 'assays', title: L.assay ?? `ASSAY · ${S.valueLabel}`, minW: 236, rows: pairs }] : []), ...ext.map((s) => (s.key === 'lithology' ? { ...s, title: L.geology ?? 'GEOLOGY' } : s)),
     ...main.filter((s) => s.key !== 'assays' && s.key !== 'holes'), ...(holes.length ? [{ key: 'holes', rows: holes }] : [])];
 }

@@ -158,7 +158,7 @@ function validatePlainData(root) {
   walk(root, 0);
 }
 const fieldNames = words => words.split(' ');
-const TEXT = fieldNames('title subtitle valueLabel terrain terrainSource collarFit blockStyle calloutMode coPlacement projection primary accent company footnote format view insetStyle');
+const TEXT = fieldNames('title subtitle valueLabel terrain terrainSource collarFit blockStyle calloutMode calloutCard coPlacement projection primary accent company footnote format view insetStyle');
 const BOOL = fieldNames('walls ids inset ribbons pendingLabels pendingNoAssays elevTicks grid lockView autoLabels dropShadow credit histograms');
 const NUM = fieldNames('coCount coMin coCut coIncl secAz secW surf traceWidth vex');
 const NULLNUM = fieldNames('displayCutoff blockMargin secActive');
@@ -173,7 +173,7 @@ const RECORDS = {
   geology: 'enabled title faces opacity strength hidden anisotropy search smooth texture section legend images note contacts labels clean fits blend fade fadeDir dash labelStyle',
   tags: 'at style status fadePrevious newLabel prevLabel plannedLabel groups autoGroup groupRadius emphasis highlight highlightNew idMode showId showTag hideRows pending',
   legend: 'merge pos',
-  block: 'furniture traces brackets page info hist units surface fadeBottom colors ticks ends pad legend inclFrom scale scaleNote',
+  block: 'furniture traces brackets page info hist units surface fadeBottom titleSize colors ticks ends pad legend inclFrom scale scaleNote',
   eq: 'base baseCol baseUnit basePrice baseRecovery metals'
 };
 const EXTRA = fieldNames('logo meshes labels wallLabels section sections holesShown blockExtent provisional pubOverrides coOverrides libRefs drillSource brandStyle designVersion designOptIn bins overlays shapes');
@@ -515,6 +515,7 @@ function validateSettings(s) {
     collarFit: ['collars', 'terrain'],
     blockStyle: ['glass', 'solid'],
     calloutMode: ['calculated', 'manual', 'published'],
+    calloutCard: ['bar', 'tab'],
     insetStyle: ['plan', 'satellite', 'topo', 'claims']
   };
   for (const [k, allowed] of Object.entries(enums)) if (s[k] !== undefined && !allowed.includes(s[k])) rejectBackup('setting-enum');

@@ -585,7 +585,9 @@ const BUDGETS = {
   // Simpler editor steps 4-6 (Dec 2026): click a callout on the preview to reword it in place (editCalloutAt and
   // its guards in studio.js) and getState().layout.calloutBoxes; measured 181.6.
   // Dec 2026: Show menu to hide legends, labels and callouts while viewing (studio.js) + landing idle pause: measured 182.3.
-  threeDJsGzipKb: 182.6,
+  // Dec 2026: callout card "tab" grammar shared with the legend, leader ends kept apart and off the block rim,
+  // side title size (studio.js, block.js): measured 182.9.
+  threeDJsGzipKb: 183.3,
   // /3d's own modules fetched on first use (the geology, geophysics and tag layers, the account
   // client). They never load with the page or the app, so they sit outside the page and app totals.
   // 32 → 34 (Oct 2026, round 4): per-hole tags, grouped pending tags, callouts beside or bracketed on their
@@ -761,7 +763,8 @@ const BUDGETS = {
   // Dec 2026, click-to-zoom on bodies + dotted drilled-area outlines (export-only): CI measured 210.2.
   // Dec 2026, auto result tags, side-column leaders, envelope labels and the Labels section (export-only): measured 212.9.
   // + below-surface trace fade and accent tab (export-only): CI measured 213.4.
-  threeDTourJsGzipKb: 213.8,
+  // + Layers menu, cased leaders, depth grid, point-fitted model view and notes in the legend (export-only): measured 214.5.
+  threeDTourJsGzipKb: 215.0,
   // 161.2 → 162.7 (P2-8, measured 162.2 plain / 162.4 configured): explicit
   // recipe selection, snapshot ownership, collision/edited-wording guards and
   // recipe-only update notices in property-data. No eager 3D page growth.

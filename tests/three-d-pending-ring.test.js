@@ -12,3 +12,35 @@ describe('pending holes as dashed collars', () => {
     expect(st).toContain('if (h.prov || h.planned || h.pendRing) ctx.setLineDash');
   });
 });
+
+describe('callout card styles', () => {
+  const codec = readFileSync('src/three-d/local-backup-codec.js', 'utf8');
+  it('offers a "tab" card with the hole ID on a primary header band, saved in backups', () => {
+    expect(st).toContain("calloutCard: 'bar'");
+    expect(st).toContain("['bar', 'tab'].includes(o.calloutCard)");
+    expect(st).toContain("const tab = S.calloutCard === 'tab' ? 20 * u : 0;");
+    expect(codec).toContain("calloutCard: ['bar', 'tab']");
+  });
+});
+
+describe('side title size', () => {
+  const bl = readFileSync('src/three-d/block.js', 'utf8');
+  it('takes titleSize "medium" for a smaller side title', () => {
+    expect(bl).toContain("['large', 'medium'].includes(o.titleSize)");
+    expect(bl).toContain("let ts = md ? 34 : 50;");
+  });
+});
+
+describe('release legend bracket row', () => {
+  it('can be hidden with legend.bracket ""', () => {
+    expect(readFileSync('src/three-d/block.js', 'utf8')).toContain("H.shownCallouts().length && L.bracket !== ''");
+  });
+});
+
+describe('callout leader ends', () => {
+  it('slide along their interval when closer than 48 px, and the tab grammar is shared with the legend card', () => {
+    expect(st).toContain('room(it.s, rest) >= 48 * u');
+    expect(st).toContain("const tab = S.calloutCard === 'tab' && secs[0]?.title;");
+    expect(st).toContain('function tabBand(ctx, u, x, y, w, h, tab)');
+  });
+});
