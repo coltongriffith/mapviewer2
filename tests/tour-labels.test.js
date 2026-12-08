@@ -44,6 +44,7 @@ describe('tour labels', () => {
     expect(parseTourPackage(JSON.stringify(p)).config.labels.some(l => l.res)).toBe(true);
     expect(buildTourPackage(input({ resultTags: 0 })).config.labels.some(l => l.res)).toBe(false);
     expect(t).toContain(".tag.res span");
+    expect(t).toContain('<svg id="leaders"');
     expect(s).toContain('Tag the best results below the surface');
   });
   it('lets viewers hide labels and the legend with a button or L', () => {

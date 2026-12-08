@@ -40,13 +40,14 @@
 .tag.below b{margin:0 0 -1px}
 .tag.deep span{color:#14212a;background:rgba(255,255,255,.94);padding:4px 9px;margin-bottom:6px;border-radius:3px;letter-spacing:.12em;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.18)}.tag.deep i{background:#14212a;box-shadow:none}.tag.deep b{border-color:#14212a;background:#fff}.tag.res span{text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:600;background:#fff;border-left:3px solid var(--accent,#c2261c)}
 .s3d.no-labels #tags,.s3d.no-labels .legend{display:none}
+#leaders{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}#leaders polyline{fill:none;stroke:#14212a;stroke-width:1.3}#leaders circle{fill:#fff;stroke:#14212a;stroke-width:1.5}.s3d.no-labels #leaders{display:none}.tag.side i,.tag.side b{display:none}.tag.side span{margin:0}
 .attr{position:absolute;right:22px;bottom:calc(var(--tabs-height,88px) + 54px);max-width:calc(100% - 260px);text-align:right;font-size:12px;color:#7a7d76;pointer-events:none}
 .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(29,36,33,.82);color:#fff;font-size:11px;letter-spacing:.06em;padding:8px 12px;border-radius:3px;pointer-events:none;opacity:0;transition:opacity .3s}
 .hud{position:absolute;left:22px;top:16px;display:flex;align-items:center;gap:12px;padding:7px 11px;pointer-events:none;font-size:12px;letter-spacing:.08em;color:#2d332f}
 .hud svg{width:16px;height:20px;overflow:visible}
 .scale{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
 #sbar{height:5px;border:1px solid #2d332f;border-top:0;min-width:10px}
-.foot{position:absolute;left:22px;top:72px;right:46%;font-size:12px;color:#4f544e;pointer-events:none;text-shadow:0 0 3px #f3f1ea,0 0 6px #f3f1ea}
+.foot{position:absolute;left:22px;top:66px;max-width:54%;padding:5px 9px;border-radius:3px;background:rgba(246,244,238,.9);font-size:12px;color:#4f544e;pointer-events:none}
 /* Presenter mode: full screen, clicker or arrow keys step through the three views. */
 .s3d.presenting{height:100vh;min-height:0}
 .s3d.presenting .tour,.s3d.presenting .hint,.s3d.presenting #claims-toggle,.s3d.presenting #envelopes-toggle{display:none!important}
@@ -68,10 +69,10 @@
 <section class="s3d" id="s3d" aria-label="Interactive project 3D tour">
   <canvas id="c" tabindex="0" role="img" aria-label="3D project claims, reference terrain and drilling. Drag to rotate, scroll to zoom, arrow keys to orbit."></canvas>
   <div class="kicker glass">Project · Interactive 3D</div>
-  <div class="foot">Equal scale · reference terrain, not a site survey · Made with Exploration Maps</div>
+  <div class="foot">Equal scale · reference terrain, not a site survey</div>
   <div class="status" id="status">Loading terrain…</div>
-  <div class="attr" id="attr">Elevation: AWS Terrain Tiles · Imagery (when loaded): © Esri, Maxar, Earthstar Geographics</div>
-  <div id="tags"></div><div class="tour-options" aria-label="Visible layers"><button class="glass" id="claims-toggle" type="button" aria-pressed="true">Claims on</button><button class="glass" id="envelopes-toggle" type="button" aria-pressed="true">Envelopes on</button><button class="glass" id="labels-toggle" type="button" aria-pressed="true" title="Show or hide the labels and legend (L)">Labels on</button><span id="focus-btns" class="focus-btns"></span><button class="glass" id="present" type="button" aria-pressed="false" title="Full screen. Clicker, arrow keys or Page Up/Down step through the views; Esc exits.">Present</button></div><div class="step glass" id="step" hidden></div>
+  <div class="attr" id="attr">Elevation: AWS Terrain Tiles · Imagery (when loaded): © Esri, Maxar, Earthstar Geographics · Made with Exploration Maps</div>
+  <svg id="leaders" aria-hidden="true"></svg><div id="tags"></div><div class="tour-options" aria-label="Visible layers"><button class="glass" id="claims-toggle" type="button" aria-pressed="true">Claims on</button><button class="glass" id="envelopes-toggle" type="button" aria-pressed="true">Envelopes on</button><button class="glass" id="labels-toggle" type="button" aria-pressed="true" title="Show or hide the labels and legend (L)">Labels on</button><span id="focus-btns" class="focus-btns"></span><button class="glass" id="present" type="button" aria-pressed="false" title="Full screen. Clicker, arrow keys or Page Up/Down step through the views; Esc exits.">Present</button></div><div class="step glass" id="step" hidden></div>
   <div class="hint" id="hint">Click the model to zoom with scroll</div>
   <div class="hud glass"><svg id="north" viewBox="0 0 16 20" aria-label="North"><path d="M8 19V3M3.5 8L8 2.5 12.5 8" fill="none" stroke="#2d332f" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>N</span><div class="scale"><div id="sbar"></div><span id="slab"></span></div></div>
   <div class="legend glass" id="legend">
@@ -341,7 +342,7 @@ function setBoxes(){
   V[2].box=dbox.clone().expandByScalar(30);
   // with a model, frame the model and the result tags rather than every trace end
   if(D.envelopes?.length){const eb=new THREE.Box3();for(const e of D.envelopes)for(let k=0;k<e.vertices.length;k+=3)eb.expandByPoint(new THREE.Vector3(e.vertices[k],e.vertices[k+1],e.vertices[k+2]));
-    for(const L of C.labels||[])if(L.res&&L.y!=null)eb.expandByPoint(new THREE.Vector3(L.x,L.y,L.z));if(!eb.isEmpty()){V[2].box=eb.expandByScalar(40);V[2].room=.95}}
+    for(const L of C.labels||[])if(L.res&&L.y!=null)eb.expandByPoint(new THREE.Vector3(L.x,L.y,L.z));if(!eb.isEmpty()){eb.union(collarBox);V[2].box=eb.expandByScalar(30);V[2].room=1}}
   for(const L of (C.labels||[{t:C.tag||'Drilling',fp:true,views:[0,1]}])){let x=L.x,z=L.z;
     if(L.fp&&D.fpoly&&D.fpoly[0]){const r=D.fpoly[0];x=0;z=0;for(let k=0;k<r.length;k+=2){x+=r[k];z+=r[k+1]}x/=r.length/2;z/=r.length/2}
     const el=document.createElement('div');el.className='tag'+(L.below?' below':'')+(L.deep?' deep':'')+(L.res?' res':'');el.style.opacity=0;el.innerHTML='<span></span><i></i><b></b>';el.firstChild.textContent=L.t;$('tags').append(el);
@@ -451,11 +452,19 @@ function apply(s){basis(s.yaw,s.pitch);camera.near=Math.max(2,s.d*.03);camera.fa
   for(const L of LABELS){const p=L.p.clone().project(camera),on=L.views.includes(s.view)&&p.z<1&&Math.abs(p.x)<1.1&&Math.abs(p.y)<1.1?(L.deep?1:1-rv):0;
     L.o+= (on-L.o)*.12;if(Math.abs(on-L.o)>.01)needs=true;L.el.style.opacity=L.o.toFixed(3);
     L.sx=(p.x+1)/2*W;L.sy=(1-p.y)/2*H;L.stem=L.deep?22:(s.view===0?26:64);}
-  // keep tags in the below-surface view apart: lowest anchor first, later tags lift above any they would cover
-  const placed=[];for(const L of LABELS.filter(L=>L.deep&&L.o>.02).sort((a,b)=>b.sy-a.sy)){const w=L.el.firstChild.offsetWidth+8,h=L.el.firstChild.offsetHeight+4;let st=L.stem;
-    for(let n=0;n<8;n++){const top=L.sy-st-h,hit=placed.find(r=>Math.abs(r.x-L.sx)<(r.w+w)/2&&top<r.b&&top+h>r.t);if(!hit)break;st=L.sy-hit.t+2}
-    L.stem=Math.min(st,320);placed.push({x:L.sx,w,t:L.sy-L.stem-h,b:L.sy-L.stem})}
-  for(const L of LABELS){if(L.sx==null)continue;L.el.children[1].style.height=L.stem+'px';
+  // below the surface: tags in side columns left and right of the drilling, on elbowed leaders
+  const deep=LABELS.filter(L=>L.deep&&L.o>.02);let svg='';for(const L of LABELS)L.side=false;
+  if(deep.length){const cx=deep.reduce((n,L)=>n+L.sx,0)/deep.length,minX=Math.min(...deep.map(L=>L.sx)),maxX=Math.max(...deep.map(L=>L.sx));
+    for(const side of [-1,1]){const g=deep.filter(L=>side<0?L.sx<cx:L.sx>=cx).sort((a,b)=>a.sy-b.sy);if(!g.length)continue;
+      const sz=g.map(L=>[L.el.firstChild.offsetWidth,L.el.firstChild.offsetHeight]),tot=sz.reduce((n,z)=>n+z[1]+14,-14);
+      let y=Math.max(112,Math.min(H-tot-24,g.reduce((n,L)=>n+L.sy,0)/g.length-tot/2));
+      g.forEach((L,i)=>{const [w,h]=sz[i],x=side<0?Math.max(w/2+18,minX-150-w/2):Math.min(W-w/2-18,maxX+150+w/2),a=x-side*w/2,ty=y+h/2;
+        L.side=true;L.tx=x;L.ty=ty;y+=h+14;const kx=a+side*28;
+        svg+=`<polyline points="${L.sx.toFixed(1)},${L.sy.toFixed(1)} ${kx.toFixed(1)},${ty.toFixed(1)} ${a.toFixed(1)},${ty.toFixed(1)}" opacity="${L.o.toFixed(2)}"/><circle cx="${L.sx.toFixed(1)}" cy="${L.sy.toFixed(1)}" r="3.5" opacity="${L.o.toFixed(2)}"/>`;});}}
+  $('leaders').innerHTML=svg;
+  for(const L of LABELS){if(L.sx==null)continue;L.el.classList.toggle('side',L.side);
+    if(L.side){L.el.style.transform=`translate(${L.tx.toFixed(1)}px,${L.ty.toFixed(1)}px) translate(-50%,-50%)`;continue}
+    L.el.children[1].style.height=L.stem+'px';
     L.el.style.transform=`translate(${L.sx.toFixed(1)}px,${L.sy.toFixed(1)}px) translate(-50%,${L.below?'-5px':'calc(-100% + 5px)'})`;}
   // north arrow + scale bar
   $('north').style.transform=`rotate(${(-s.yaw*180/Math.PI).toFixed(2)}deg)`;

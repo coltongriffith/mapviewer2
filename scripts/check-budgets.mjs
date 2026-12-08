@@ -584,7 +584,8 @@ const BUDGETS = {
   // caches: measured180.7KiB. Loader coordination itself remains first-use lazy.
   // Simpler editor steps 4-6 (Dec 2026): click a callout on the preview to reword it in place (editCalloutAt and
   // its guards in studio.js) and getState().layout.calloutBoxes; measured 181.6.
-  threeDJsGzipKb: 181.8,
+  // Dec 2026: Show menu to hide legends, labels and callouts while viewing (studio.js) + landing idle pause: measured 182.3.
+  threeDJsGzipKb: 182.6,
   // /3d's own modules fetched on first use (the geology, geophysics and tag layers, the account
   // client). They never load with the page or the app, so they sit outside the page and app totals.
   // 32 → 34 (Oct 2026, round 4): per-hole tags, grouped pending tags, callouts beside or bracketed on their
@@ -743,7 +744,8 @@ const BUDGETS = {
   // Dec 2026, simple editor runner (simple-run.js, after the page): measured 166.6.
   // Dec 2026: the landing's real terrain (setTerrain/loadTerrain and the satellite shader in landing-scene.js) and
   // the simple editor's plain labels (simple-run.js); measured 167.7.
-  threeDLazyJsGzipKb: 167.9,
+  // Dec 2026: landing idle pause (pauses the hero tour after 3 min without input): measured 167.9+.
+  threeDLazyJsGzipKb: 168.2,
   // Self-contained 3D Tour export: separate lazy Three global source plus
   // template/builder/dialog: measured 173.4. Not part of the maker's initial load.
   // Model palette/derived-field handoff, existing envelope geometry and layer toggles: ~176.2 KiB.
@@ -757,7 +759,8 @@ const BUDGETS = {
   // Dec 2026, tour drill-down reveal + night look (tour-template.html, export-only chunk): CI measured 208.3.
   // Dec 2026, legend swatches follow drawn claim/trace colours + per-colour claim rows (export-only): 208.9 -> 209.3 configured.
   // Dec 2026, click-to-zoom on bodies + dotted drilled-area outlines (export-only): CI measured 210.2.
-  threeDTourJsGzipKb: 210.6,
+  // Dec 2026, auto result tags, side-column leaders, envelope labels and the Labels section (export-only): measured 212.9.
+  threeDTourJsGzipKb: 213.3,
   // 161.2 → 162.7 (P2-8, measured 162.2 plain / 162.4 configured): explicit
   // recipe selection, snapshot ownership, collision/edited-wording guards and
   // recipe-only update notices in property-data. No eager 3D page growth.
