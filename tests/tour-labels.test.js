@@ -46,6 +46,7 @@ describe('tour labels', () => {
     expect(t).toContain(".tag.res span");
     expect(t).toContain('<svg id="leaders"');
     expect(s).toContain('Tag the best results below the surface');
+    expect(s).toContain('name="drillReveal"');
   });
   it('lets viewers hide labels and the legend with a button or L', () => {
     expect(t).toContain('id="labels-toggle"');
