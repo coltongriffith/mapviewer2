@@ -47,7 +47,11 @@ export interface TourInput {
   footprintEnabled?: boolean;          // explicit opt-in; generalized illustration only
   areasEnabled?: boolean;              // dotted plan outline around each cluster of drill traces
   mainTarget?: string;                 // default = target with most holes, else densest cluster
+  resultTags?: number; // best-intercept tags in the below-surface view (default 4, 0 hides)
   labels?: { text: string; holeId?: string; lon?: number; lat?: number; views?: number[]; below?: boolean }[];
+  mainLabel?: string; // the label over the drilling; '' hides it
+  envelopeLabels?: Record<string, string>; // envelope name -> label text; '' hides the label
+  legendNames?: { holes?: string; grade?: string };
   tabs?: [string, string][];           // 3 view tabs [title, subtitle]
   claimsLegend?: string;               // "Star Copper claims"
   imageryUrl?: string;                 // XYZ template {z}/{x}/{y}; default Esri World Imagery
@@ -74,7 +78,8 @@ export interface TourPackage {
     tabs: [string, string][];
     legend: { claims: string; holes: string; grade: string };
     bins: [string, string][];              // [label, colour]
-    labels: { t: string; x?: number; z?: number; fp?: boolean; views: number[]; below?: boolean }[];
+    labels: { t: string; x?: number; z?: number; y?: number; deep?: boolean; res?: boolean; fp?: boolean; views: number[]; below?: boolean }[];
+    envLegend?: { color: string; label: string }[]; // one legend row per envelope
     imagery?: string;
     traceColor?:string;primary?:string;accent?:string;claimColors?:string[];
     claimLegend?:{color:string;label:string}[]; // one entry per distinct claim outline colour, when there are several
