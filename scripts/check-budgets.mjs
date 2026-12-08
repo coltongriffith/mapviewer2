@@ -760,7 +760,8 @@ const BUDGETS = {
   // Dec 2026, legend swatches follow drawn claim/trace colours + per-colour claim rows (export-only): 208.9 -> 209.3 configured.
   // Dec 2026, click-to-zoom on bodies + dotted drilled-area outlines (export-only): CI measured 210.2.
   // Dec 2026, auto result tags, side-column leaders, envelope labels and the Labels section (export-only): measured 212.9.
-  threeDTourJsGzipKb: 213.3,
+  // + below-surface trace fade and accent tab (export-only): CI measured 213.4.
+  threeDTourJsGzipKb: 213.8,
   // 161.2 → 162.7 (P2-8, measured 162.2 plain / 162.4 configured): explicit
   // recipe selection, snapshot ownership, collision/edited-wording guards and
   // recipe-only update notices in property-data. No eager 3D page growth.
