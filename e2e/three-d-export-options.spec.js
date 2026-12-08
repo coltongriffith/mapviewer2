@@ -90,6 +90,7 @@ for (const [name,width,height] of [['desktop',1280,900],['mobile',390,844]]) {
     expect(packet.config.bins.map(b=>b[1])).toEqual(colours);
     expect(packet.envelopes[0]).toMatchObject({name:'envelope.obj',color:'#123456',opacity:.35,kind:'supplied'});
     await frame.locator('body').evaluate(()=>new Promise(resolve=>{const check=()=>window.S3D?resolve():requestAnimationFrame(check);check();}));
+    await frame.locator('details.layers > summary').click(); // the layer toggles sit in the Layers menu
     await frame.getByRole('button',{name:'Claims on',exact:true}).click();
     await expect(frame.getByRole('button',{name:'Claims off',exact:true})).toHaveAttribute('aria-pressed','false');
     expect(await frame.locator('body').evaluate(()=>window.S3D.layers().claims)).toBe(false);

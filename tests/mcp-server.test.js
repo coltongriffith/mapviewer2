@@ -102,6 +102,7 @@ describe('ExplorationMaps MCP endpoint', () => {
       'preview_exploration_map',
       'search_mineral_claims',
       'get_mapping_capabilities',
+      'improve_exploration_map',
     ]);
     expect(res.body.result.tools[0].annotations).toMatchObject({
       readOnlyHint: false,

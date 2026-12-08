@@ -159,7 +159,7 @@ const S = {              // style
   displayCutoff: null, eq: null, provisional: {},
   // legend: one card or several ("auto" merges three or more blocks), each card "auto", a corner or {x, y}.
   // coPlacement: where callouts go unless set per hole. Block: margin (m) around the drilling, extent limits.
-  legend: { merge: 'auto', pos: {} }, coPlacement: 'column', blockMargin: null, blockExtent: null,
+  legend: { merge: 'auto', pos: {} }, coPlacement: 'column', calloutCard: 'bar', blockMargin: null, blockExtent: null,
   // calloutMode: where the callouts come from (computeCallouts); pubOverrides: per published result, as coOverrides per hole.
   calloutMode: 'calculated', pubOverrides: {},
   // Files taken from the property's data library: { [file name]: { libFileId, version } } (library.js).
@@ -587,6 +587,12 @@ function shadeTerrain() {
     const nx = -hx / (2 * cell), ny = -hy / (2 * ry), l = Math.hypot(nx, ny, 1);
     shade[i] = Math.max(0, (nx * sv[0] + ny * sv[1] + sv[2]) / l);
   }
+  // soften (0-1): box-blur the hillshade a few passes (and from 0.5 drop the contour lines), so noisy elevation reads as quiet relief
+  const passes = Math.round((S.scene.soften || 0) * 6);
+  for (let k = 0, tmp = new Float32Array(shade.length); k < passes; k++) {
+    for (let py = 0; py < TH; py++) for (let px = 0; px < TW; px++) { let a = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = px + dx, y = py + dy; if (x >= 0 && y >= 0 && x < TW && y < TH) { a += shade[y * TW + x]; n++; } } tmp[py * TW + px] = a / n; }
+    shade.set(tmp);
+  }
   T.cast = S.scene.shadow > 0 ? castShadows(hs, TW, TH, cell, ry, sv, S.vex, T.hi) : null;
 }
 function castShadows(hs, TW, TH, cx, cy, sv, vex, hi) {
@@ -609,9 +615,9 @@ function paintTerrain() {
     G.topTex.dispose(); G.topTex = new THREE.CanvasTexture(G.topCanvas); G.topTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     if (G.top) { G.top.material.map = G.topTex; G.top.material.needsUpdate = true; }
   }
-  const ctx = G.topBase.getContext('2d'), out = ctx.createImageData(tw, th), d = out.data, { TW, TH, hs, shade, speck, lo, hi, hol, cast: C } = T, ao = 0.45 * S.scene.ao;
+  const ctx = G.topBase.getContext('2d'), out = ctx.createImageData(tw, th), d = out.data, { TW, TH, hs, shade, speck, lo, hi, hol, cast: C } = T, ao = 0.45 * S.scene.ao * (1 - 0.85 * (S.scene.soften || 0)); // soften damps the hollows (noisy relief reads as ripples)
   const castAt = (x, y) => (C ? C.soft[Math.min(C.h - 1, y >> 1) * C.w + Math.min(C.w - 1, x >> 1)] : 0); // cast shadow, 0-1
-  const step = Math.max(5, niceRound((hi - lo) / 14)), band = (v) => Math.floor(v / step);
+  const step = Math.max(5, niceRound((hi - lo) / 14)), band = (v) => Math.floor(v / step), quiet = (S.scene.soften || 0) >= 0.5; // soften from 0.5: no contour lines
   const natural = (i) => {
     const sh = shade[i], t = (hs[i] - lo) / ((hi - lo) || 1), right = hs[Math.min(i + 1, hs.length - 1)];
     const f = (0.42 + 0.8 * sh) * (speck[i] ? 0.9 : 1), contour = Math.floor(hs[i] / 25) !== Math.floor(right / 25) ? 0.82 : 1;
@@ -636,7 +642,7 @@ function paintTerrain() {
   } else {
     for (let i = 0; i < TW * TH; i++) {
       const sh = shade[i], t = (hs[i] - lo) / ((hi - lo) || 1), right = hs[Math.min(i + 1, hs.length - 1)], down = hs[Math.min(i + TW, hs.length - 1)];
-      const edge = band(hs[i]) !== band(right) || band(hs[i]) !== band(down), index = edge && (Math.floor(hs[i] / (step * 5)) !== Math.floor(right / (step * 5)) || Math.floor(hs[i] / (step * 5)) !== Math.floor(down / (step * 5)));
+      const edge = !quiet && (band(hs[i]) !== band(right) || band(hs[i]) !== band(down)), index = edge && (Math.floor(hs[i] / (step * 5)) !== Math.floor(right / (step * 5)) || Math.floor(hs[i] / (step * 5)) !== Math.floor(down / (step * 5)));
       let c;
       if (st === 'light') { const v = Math.min(1, 0.3 + 0.95 * sh) * (edge ? (index ? 0.9 : 0.955) : 1); c = [154 + 88 * v, 163 + 81 * v, 166 + 77 * v]; }
       else if (st === 'relief') { const v = Math.max(0, Math.min(1, 1.25 * sh - 0.1)) * (edge ? (index ? 0.82 : 0.92) : 1); c = [(70 + 182 * v) + 8 * (t - 0.5), 78 + 175 * v, (84 + 166 * v) - 8 * (t - 0.5)]; }
@@ -1307,24 +1313,34 @@ const calloutLines = (c) => (c.pub ? PR.pubLines(c, S.pubOverrides) : calloutTex
 // the callout panel and a one-click (undoable) recalculation on sampled metres.
 const gapCallouts = () => shownCallouts().filter((c) => c.ic.gap || c.ic.overlap);
 const gapText = (c) => `${c.h.id} callout spans ${c.ic.gap ? `a ${Math.round(c.ic.gap)} m unsampled gap` : 'overlapping samples'}`;
+// The "tab" card grammar (callouts and the legend): a pale accent band across the top with an accent rule under it.
+function tabBand(ctx, u, x, y, w, h, tab) {
+  ctx.save(); roundRect(ctx, x, y, w, h, 4 * u); ctx.clip(); ctx.globalAlpha = 0.13; ctx.fillStyle = S.accent; ctx.fillRect(x, y, w, tab); ctx.globalAlpha = 1; ctx.fillStyle = S.accent; ctx.fillRect(x, y + tab, w, 2 * u); ctx.restore();
+}
 function measureCallout(ctx, K, c) {
   const { font, u } = K, L = calloutLines(c);
   font(700, 15); const w1 = ctx.measureText(L.l1).width; font('italic 400', 13); const w1b = ctx.measureText(L.l1b).width; font(600, 13.5); const w2 = L.l2 ? ctx.measureText(L.l2).width : 0;
-  return { L, w1, bw: Math.max(w1 + w1b, w2) + 30 * u, bh: (L.l2 ? 50 : 31) * u };
+  const tab = S.calloutCard === 'tab' ? 20 * u : 0; // 'tab': a primary header band carries the hole ID
+  return { L, w1, tab, bw: Math.max(w1 + w1b, w2) + 30 * u, bh: (L.l2 ? 50 : 31) * u + tab };
 }
 function drawCallout(ctx, K, x, y, c, M, target) {
-  const { u, font } = K, { L, w1, bw, bh } = M;
+  const { u, font } = K, { L, w1, bw, bh, tab = 0 } = M;
   // The leader leaves the side facing the hole.
   const r = target[0] >= x + bw / 2, x0 = r ? x + bw : x, y0 = y + bh / 2, xm = r ? Math.max(x0 + 16 * u, Math.min(target[0] - 30 * u, x0 + 60 * u)) : Math.min(x0 - 16 * u, Math.max(target[0] + 30 * u, x0 - 60 * u));
   ctx.strokeStyle = pri(); ctx.lineWidth = 1.3 * u; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(xm, y0); ctx.lineTo(target[0], target[1]); ctx.stroke();
   M.leader = [[x0, y0, xm, y0], [xm, y0, target[0], target[1]]];
   if (!EXT.crew?.covers(target)) { ctx.beginPath(); ctx.arc(target[0], target[1], 3.6 * u, 0, Math.PI * 2); ctx.fillStyle = pri(); ctx.fill(); ctx.lineWidth = 1.2 * u; ctx.strokeStyle = '#fff'; ctx.stroke(); } // EXT hook: none over the drill crew
   ctx.fillStyle = paper(0.96); ctx.strokeStyle = RULE; ctx.lineWidth = u; roundRect(ctx, x, y, bw, bh, 4 * u); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = S.accent; ctx.fillRect(x + 7 * u, y + 7 * u, 4 * u, bh - 14 * u);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  font(700, 15); ctx.fillStyle = INK; ctx.fillText(L.l1, x + 18 * u, y + 20 * u);
-  if (L.l1b) { font('italic 400', 13); ctx.fillStyle = MUTED; ctx.fillText(L.l1b, x + 18 * u + w1, y + 20 * u); }
-  if (L.l2) { font(600, 13.5); ctx.fillStyle = INK; ctx.fillText(L.l2, x + 18 * u, y + 40 * u); }
+  if (tab) { // header band in the primary colour, hole ID on it, accent rule under it
+    tabBand(ctx, u, x, y, bw, bh, tab);
+    font(700, 12, true); ctx.fillStyle = pri(); ctx.fillText(c.h.id, x + 9 * u, y + 14.5 * u);
+  } else ctx.fillStyle = S.accent, ctx.fillRect(x + 7 * u, y + 7 * u, 4 * u, bh - 14 * u);
+  const tx = x + (tab ? 10 : 18) * u, ty = y + tab + (tab ? 2 * u : 0);
+  font(700, 15); ctx.fillStyle = INK; ctx.fillText(L.l1, tx, ty + 20 * u);
+  if (L.l1b) { font('italic 400', 13); ctx.fillStyle = MUTED; ctx.fillText(L.l1b, tx + w1, ty + 20 * u); }
+  if (L.l2) { font(600, 13.5); ctx.fillStyle = INK; ctx.fillText(L.l2, tx, ty + 40 * u); }
+  if (tab) return;
   font(600, 11, true); const tw = ctx.measureText(c.h.id).width + 12 * u;
   ctx.fillStyle = pri(); ctx.fillRect(x, y + bh + u, tw, 17 * u); ctx.fillStyle = textOn(pri()); ctx.fillText(c.h.id, x + 6 * u, y + bh + 13.5 * u);
 }
@@ -1356,17 +1372,20 @@ function cardSize(ctx, K, secs) {
     s.rows.forEach((r) => { h += ((r.h || 19) + (r.sep ? 6 : 0)) * u; if (r.label) { font(400, r.mono ? 12 : 13, r.mono); w = Math.max(w, ctx.measureText(r.label).width + 56 * u); } });
   });
   w = Math.min(Math.max(w, (secs.find((s) => s.minW)?.minW || 0) * u), 280 * u); if (uses(S, 'legendWrap')) secs.forEach((s) => s.rows.forEach((r) => { if (r.label) { font(400, r.mono ? 12 : 13, r.mono); h += (rowLines(ctx, r.label, w - 56 * u).length - 1) * 14 * u; } }));
-  return [w, h + 6 * u];
+  return [w, h + (S.calloutCard === 'tab' && secs[0]?.title ? 10 : 6) * u];
 }
 // A legend name in lines: cut short to fit, or (design version 5) wrapped to a second line first.
 const rowLines = (ctx, t, max) => { const L = uses(S, 'legendWrap') && ctx.measureText(t).width > max && wrapNotes([t], (x) => ctx.measureText(x).width, max, 99); return L?.length > 1 ? [fitText(ctx, L[0], max), fitText(ctx, L.slice(1).join(' '), max)] : [fitText(ctx, t, max)]; };
 function drawCard(ctx, K, x, y, w, h, secs) {
   const { u, font } = K; let yy = y + 12 * u;
   ctx.fillStyle = paper(0.96); ctx.strokeStyle = RULE; ctx.lineWidth = u; roundRect(ctx, x, y, w, h, 5 * u); ctx.fill(); ctx.stroke();
+  const tab = S.calloutCard === 'tab' && secs[0]?.title; // the first heading on the callouts' header band
+  if (tab) { tabBand(ctx, u, x, y, w, h, 27 * u); yy -= 4 * u; }
   secs.forEach((s, i) => {
     if (i) yy += 6 * u;
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    if (s.title) { font(700, 13); ctx.fillStyle = brandTone('head'); ctx.fillText(fitText(ctx, s.title, w - 24 * u), x + 12 * u, yy + 9.5 * u); yy += 19 * u; }
+    if (tab && !i) { font(700, 13); ctx.fillStyle = pri(); ctx.fillText(fitText(ctx, s.title, w - 24 * u), x + 12 * u, yy + 9.5 * u); yy += 27 * u; }
+    else if (s.title) { font(700, 13); ctx.fillStyle = brandTone('head'); ctx.fillText(fitText(ctx, s.title, w - 24 * u), x + 12 * u, yy + 9.5 * u); yy += 19 * u; }
     s.rows.forEach((r) => {
       if (r.sep) yy += 6 * u;
       if (r.full) r.full(ctx, K, x + 12 * u, yy, w - 24 * u);
@@ -1662,12 +1681,22 @@ function drawOverlayPass(ctx, k, forExport) {
   const gap = 30 * u, left = cardBoxes.filter((b) => b[0] < W * 0.3), tag = 18 * u, boxes = [];
   const maxY = Math.min(oy - 36 * u, ...left.filter((b) => b[1] > H / 2).map((b) => b[1] - 12 * u)), top = Math.max(headBottom + 18 * u, ...left.filter((b) => b[1] <= H / 2).map((b) => b[3] + 12 * u));
   let items = shownCallouts().map((c, rank) => { const p = c.h.posAt(c.ic.broad.mid); return { c, rank, s: proj(G.V(p.x, p.y, p.z)), M: measureCallout(ctx, K, c) }; });
+  // Leader ends closer than 48 px slide along their own interval (up to 35% either side of its middle), to the
+  // point farthest from the ends already placed, so converging leaders stay apart.
+  const endAt = (c, f) => { const b = c.ic.broad, p = c.h.posAt(b.from + b.len * f); return proj(G.V(p.x, p.y, p.z)); }, gapTo = (s, prev) => Math.min(...prev.map((o) => Math.hypot(o.s[0] - s[0], o.s[1] - s[1])));
+  // An end on the block's top edge (the terrain's rim on screen) moves off it the same way, so its leader does not read as that edge.
+  const rim = [[G.B.x0, G.B.y0], [G.B.x1, G.B.y0], [G.B.x1, G.B.y1], [G.B.x0, G.B.y1]].map(([x, y]) => proj(G.V(x, y, G.surf(x, y))));
+  const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+  const rimD = (p) => Math.min(...rim.map((a, i) => segD(p, a, rim[(i + 1) % 4]))), room = (s, rest) => Math.min(rest.length ? gapTo(s, rest) : Infinity, 2.4 * rimD(s));
+  for (let pass = 0; pass < 2; pass++) items.forEach((it) => { const rest = items.filter((o) => o !== it), b = it.c.ic.broad; if (!(b?.len > 0) || !Number.isFinite(b.from) || room(it.s, rest) >= 48 * u) return; let bd = room(it.s, rest); [0.5, 0.35, 0.65, 0.15, 0.85].forEach((f) => { const s = endAt(it.c, f), d = room(s, rest); if (d > bd + 1) { bd = d; it.s = s; } }); });
   // Callouts left off this drawing, and why (getState().layout.callouts; the layers ZIP's settings carry it).
   coHidden = items.filter(({ s }) => s[2] >= 1).map(({ c }) => [c, 'its interval is behind the camera']); items = items.filter(({ s }) => s[2] < 1).sort((a, b) => a.s[1] - b.s[1]);
   items = extGroups(ctx, K, items); // EXT hook: grouped intercept boxes
   let free = []; if (EXT.tags) ({ col: items, free } = EXT.tags.splitCallouts(items)); // EXT hook: beside, bracket or dragged
   for (;;) {
-    let y = top; items.forEach((it) => { it.y = Math.max(y, it.s[1] - it.M.bh / 2); y = it.y + it.M.bh + gap; });
+    // tab cards sit a little above their hole, so a leader never runs dead level along a block edge
+    const lift = S.calloutCard === 'tab' ? 18 * u : 0;
+    let y = top; items.forEach((it) => { it.y = Math.max(y, it.s[1] - it.M.bh / 2 - lift); y = it.y + it.M.bh + gap; });
     for (let i = items.length - 1; i >= 0; i--) items[i].y = Math.min(items[i].y, i === items.length - 1 ? maxY - tag - items[i].M.bh : items[i + 1].y - gap - items[i].M.bh);
     if (!items.length || items[0].y >= top - 1) break;
     const worst = items.reduce((a, b) => (b.rank > a.rank ? b : a)); items = items.filter((it) => it !== worst); (worst.members || [worst]).forEach((it) => coHidden.push([it.c, 'no room in the callout column']));
@@ -2199,6 +2228,7 @@ function setStyle(o = {}, render = true) {
   $('block-material-controls').hidden = !S.walls;
   extStyle(o); // EXT hook: histograms, insetStyle
   if (o.calloutMode !== undefined) { if (!['calculated', 'published', 'manual'].includes(o.calloutMode)) throw new Error('calloutMode must be "calculated", "published" or "manual".'); S.calloutMode = o.calloutMode; }
+  if (o.calloutCard !== undefined) { if (!['bar', 'tab'].includes(o.calloutCard)) throw new Error('calloutCard must be "bar" (accent bar, ID chip below) or "tab" (ID on a primary header band).'); S.calloutCard = o.calloutCard; }
   if (o.coPlacement !== undefined) { if (!['column', 'beside', 'bracket'].includes(o.coPlacement)) throw new Error('coPlacement must be "column" (left column), "beside" (a box beside each hole) or "bracket" (a bracket on the hole with the grade beside it).'); S.coPlacement = o.coPlacement; extScene(); }
   if (o.legend !== undefined) {
     const l = o.legend || {}, LG = S.legend;

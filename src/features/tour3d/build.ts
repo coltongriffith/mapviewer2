@@ -194,10 +194,11 @@ export function buildTourPackage(inp: TourInput): TourPackage {
 
   envelopes.forEach(e => {
     const t = envName(e); if (!t) return;
-    // On the body: the vertex nearest the centre of its bounding box, so the pin sits on the shape itself.
-    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < e.vertices.length; i++) { const k = i % 3; lo[k] = Math.min(lo[k], e.vertices[i]); hi[k] = Math.max(hi[k], e.vertices[i]); }
-    const c = lo.map((v, k) => (v + hi[k]) / 2); let best = 0, bd = Infinity;
+    // On the body: the vertex nearest its centre, so the pin sits on the shape itself
+    // (the mean of its vertices, so a lobed body pins on its main mass, not between lobes)
+    const c = [0, 0, 0], nv = e.vertices.length / 3;
+    for (let i = 0; i < e.vertices.length; i++) c[i % 3] += e.vertices[i] / nv;
+    let best = 0, bd = Infinity;
     for (let i = 0; i < e.vertices.length; i += 3) { const d = (e.vertices[i] - c[0]) ** 2 + (e.vertices[i + 1] - c[1]) ** 2 + (e.vertices[i + 2] - c[2]) ** 2; if (d < bd) { bd = d; best = i; } }
     labels.push({ t, x: r1(e.vertices[best]), y: r1(e.vertices[best + 1]), z: r1(e.vertices[best + 2]), deep: true, views: [2] });
   });

@@ -53,7 +53,7 @@ for(const [name,width,height] of [['desktop',1280,900],['mobile',390,844]]){
       const response=await viewer.goto(`${base}/tour/${id}`);
       expect(response.headers()['cache-control']).toBe('no-store');expect(response.headers()['content-security-policy']).toContain('sandbox allow-scripts');
       try{await viewer.waitForFunction(()=>!!window.S3D,undefined,{timeout:20000});}catch(e){throw new Error(`${e.message}\nViewer errors: ${viewerErrors.join('\n')}`);}expect(await viewer.evaluate(()=>!!window.INJECTED)).toBe(false);
-      await viewer.getByRole('button',{name:'Envelopes on',exact:true}).click();expect(await viewer.evaluate(()=>window.S3D.layers())).toMatchObject({envelopes:false,envelopeCount:1});
+      await viewer.locator('details.layers > summary').click();await viewer.getByRole('button',{name:'Envelopes on',exact:true}).click();expect(await viewer.evaluate(()=>window.S3D.layers())).toMatchObject({envelopes:false,envelopeCount:1});
       // HTTPS parent/child aliases proxy the real HTTP handler response so the
       // browser enforces its actual CSP frame-ancestors and opaque sandbox.
       await context.route('https://hosted-tour.test/**',async route=>{

@@ -128,12 +128,12 @@ export function haze() {
 }
 
 // ---------- the scene settings (EM3D.setScene), validated into S.scene ----------
-const LIM = { sunAz: [0, 360], sunAlt: [5, 85], shadow: [0, 1], ao: [0, 1], haze: [0, 1] };
+const LIM = { sunAz: [0, 360], sunAlt: [5, 85], shadow: [0, 1], ao: [0, 1], haze: [0, 1], soften: [0, 1] };
 export function patchScene(sc, o) {
   Object.entries(o).forEach(([k, v]) => {
     if (k === 'theme') { if (!['light', 'dark'].includes(v)) throw new Error('theme must be "light" or "dark".'); sc.theme = v; return; }
     if (k === 'edge') { if (!/^#[0-9a-f]{6}$/i.test(v)) throw new Error('edge must be a hex colour like #1e1d26.'); sc.edge = v.toLowerCase(); return; }
-    if (!LIM[k] || v === null || v === '' || !Number.isFinite(+v)) throw new Error('setScene takes sunAz (0-360), sunAlt (5-85), shadow, ao and haze (0-1) as numbers, theme: "light" | "dark" and edge: "#hex".');
+    if (!LIM[k] || v === null || v === '' || !Number.isFinite(+v)) throw new Error('setScene takes sunAz (0-360), sunAlt (5-85), shadow, ao, haze and soften (0-1) as numbers, theme: "light" | "dark" and edge: "#hex".');
     sc[k] = k === 'sunAz' ? (+v % 360 + 360) % 360 : Math.max(LIM[k][0], Math.min(LIM[k][1], +v));
   });
 }

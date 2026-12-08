@@ -50,6 +50,7 @@ The connector queries supported public mineral registries. Map previews create e
 
 ## Tool review
 - preview_exploration_map — creates an expiring share record; non-destructive write; open-world.
+- improve_exploration_map — reviews a saved map, or saves an improved copy; non-destructive write (the original is untouched); open-world. Also exposes the improve_exploration_map prompt and the ui://explorationmaps/map-card.html view.
 - search_mineral_claims — read-only; open-world registry lookup.
 - get_mapping_capabilities — read-only; closed-world/static capability data.
 
