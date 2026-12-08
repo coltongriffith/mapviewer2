@@ -152,6 +152,16 @@ export function buildTourPackage(inp: TourInput): TourPackage {
   const fpoly = inp.footprintEnabled ? footprintRings(intercepts).map(r => r.flatMap(([x, y]) => [r1(x - OX), r1(-(y - OY))])) : [];
   if (inp.footprintEnabled) warnings.push('Footprint is a generalized illustration of selected intercepts, not a resource estimate or geological boundary.');
 
+  // drilled areas: dotted plan outline around each cluster of drill traces (where holes are, not a geological boundary)
+  let areas: number[][] | undefined;
+  if (inp.areasEnabled) {
+    const traces = [...geo.values()].map(g => g.pts.map(p => [p[0], p[1]] as [number, number]));
+    const span = Math.max(...traces.flat().map(p => p[0])) - Math.min(...traces.flat().map(p => p[0])) + Math.max(...traces.flat().map(p => p[1])) - Math.min(...traces.flat().map(p => p[1]));
+    areas = footprintRings(traces, { cell: Math.max(10, Math.ceil(span / 1500)), stamp: 30, grow: 140, shrink: 80, minArea: 2e4, smooth: 3 })
+      .map(r => r.flatMap(([x, y]) => [r1(x - OX), r1(-(y - OY))]));
+    if (areas.length) warnings.push('Dotted outlines show where holes were drilled in plan view. They are not geological boundaries.');
+  }
+
   // terrain extent + tile zooms
   const size = Math.max(bb[2] - bb[0], bb[3] - bb[1]), M = Math.max(900, size * .08);
   const E = [bb[0] - M, bb[1] - M, bb[2] + M, bb[3] + M], ext = Math.max(E[2] - E[0], E[3] - E[1]);
@@ -183,6 +193,7 @@ export function buildTourPackage(inp: TourInput): TourPackage {
     v: 1, holes, runs,envelopes,
     claims: rings.map(r => r.flatMap(([x, y]) => [Math.round(x - OX), Math.round(-(y - OY))])),
     fpoly,
+    ...(areas?.length ? { areas } : {}),
     collars: collarsW.map(c => [...L(c.x, c.y, c.z), inMain(c) ? 1 : 0] as [number, number, number, number]),
     terrain: {
       utm: [Math.round(E[0] - OX), Math.round(-(E[3] - OY)), Math.round(E[2] - OX), Math.round(-(E[1] - OY))],
