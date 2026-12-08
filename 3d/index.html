@@ -192,6 +192,13 @@ ul.checks { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 3px; font-s
 .tab { font: inherit; font-size: 14px; font-weight: 600; color: var(--slate-600); background: none; border: 0; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
 .tab[aria-selected="true"] { background: var(--slate-950); color: #fff; }
 .toolbar > .btn { padding: 6px 11px; }
+.show-wrap { position: relative; pointer-events: auto; }
+.show-wrap > .btn { padding: 6px 11px; }
+.show-wrap > .btn.has-hidden { position: relative; }
+.show-wrap > .btn.has-hidden::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #e0a526; border: 1px solid #fff; }
+.show-menu { left: 0; right: auto; width: min(260px, calc(100vw - 32px)); gap: 6px; }
+.show-row { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; padding: 2px 0; }
+.show-note { margin: 2px 0 0; font-size: 12.5px; color: var(--slate-600); }
 .acct-menu.hist { left: 0; right: auto; width: min(320px, calc(100vw - 32px)); }
 .hist ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: min(360px, 50vh); overflow-y: auto; }
 .hist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; padding: 4px 6px; border-radius: 5px; }
@@ -948,6 +955,19 @@ html.em3d-landing .app { visibility: hidden; }
       <button class="btn" type="button" id="camera-fit" title="Return to the whole drilling model">Fit model</button>
       <button class="btn" type="button" id="camera-focus" aria-pressed="false" title="Choose a point on the model to orbit and zoom around">Pick focus</button>
       <button class="btn" type="button" id="lock-view" aria-pressed="false" title="Stop the mouse and trackpad from turning, zooming or panning the view">Lock view</button>
+      <div class="show-wrap" id="show-wrap">
+        <button class="btn" type="button" id="show-btn" aria-haspopup="true" aria-expanded="false" aria-controls="show-menu" aria-pressed="false" title="Hide legends, labels and callouts while you look. Only changes your view (key: H)">Show <span aria-hidden="true">&#9662;</span></button>
+        <div class="acct-menu show-menu" id="show-menu" role="group" aria-label="Show on the figure" hidden>
+          <label class="show-row"><input type="checkbox" id="show-title" checked> Title &amp; logo</label>
+          <label class="show-row"><input type="checkbox" id="show-legend" checked> Legend</label>
+          <label class="show-row"><input type="checkbox" id="show-labels" checked> Labels &amp; hole IDs</label>
+          <label class="show-row"><input type="checkbox" id="show-callouts" checked> Callouts</label>
+          <label class="show-row"><input type="checkbox" id="show-inset" checked> Inset map</label>
+          <label class="show-row"><input type="checkbox" id="show-compass" checked> Compass &amp; scale</label>
+          <button class="btn" type="button" id="show-all">Hide all</button>
+          <p class="show-note">Press H to hide or show all. Only changes your view. Saved figures and exports keep everything.</p>
+        </div>
+      </div>
       <div class="acct">
         <button class="btn" type="button" id="hist-btn" aria-haspopup="true" aria-expanded="false" aria-controls="hist" title="Recent changes (Ctrl/Cmd+Z to undo, Shift+Ctrl/Cmd+Z to redo)">History</button>
         <div class="acct-menu hist" id="hist" role="region" aria-label="History" hidden></div>

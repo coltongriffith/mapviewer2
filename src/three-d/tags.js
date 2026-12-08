@@ -707,7 +707,7 @@ export function set(o = {}) {
   if (o.style !== undefined) { if (!['dark', 'light', 'plain'].includes(o.style)) throw new Error('style must be "dark" (filled pills, white text), "light" (white pills, coloured text) or "plain" (bold IDs, no pill).'); t.style = o.style; }
   if (o.idMode !== undefined) { if (!['auto', 'all', 'key'].includes(o.idMode)) throw new Error('idMode must be "auto" (all holes up to 12, else key holes), "all" or "key" (the callout holes, the new and planned holes and any given a status or ticked by hand).'); t.idMode = o.idMode; }
   if (o.hideRows !== undefined) { if (!Array.isArray(o.hideRows) || o.hideRows.some((k) => !['new', 'previous'].includes(k))) throw new Error('hideRows must be a list of "new" and/or "previous" legend rows to leave out.'); t.hideRows = [...new Set(o.hideRows)]; }
-  if (o.pending !== undefined) { if (!['collar', 'trace'].includes(o.pending)) throw new Error('pending must be "collar" (a small tag per group of pending holes) or "trace" (along each hole).'); t.pending = o.pending; }
+  if (o.pending !== undefined) { if (!['collar', 'trace', 'ring'].includes(o.pending)) throw new Error('pending must be "collar" (a small tag per group of pending holes), "trace" (along each hole) or "ring" (dashed collars with an "Assays pending" legend row).'); t.pending = o.pending; }
   ['showId', 'showTag'].forEach((k) => {
     if (o[k] === undefined) return;
     if (!o[k] || typeof o[k] !== 'object') throw new Error(`${k} must be { holeId: true | false | null }.`);

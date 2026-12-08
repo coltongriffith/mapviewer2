@@ -404,7 +404,7 @@ function refreshTraces() {
   holes.forEach((h) => { h.planned = isPlanned(h); });
   computeCallouts();
   holes.forEach((h) => {
-    h.prov = isProvisional(h); if (!holeOn(h)) return;
+    h.prov = isProvisional(h); h.pendRing = S.pendingLabels && S.tags.pending === 'ring' && isPending(h); if (!holeOn(h)) return;
     const segs = traceSeg[h.planned ? 2 : h.prov ? 1 : extFade(h) ? 3 : 0];
     for (let i = 0; i + 1 < h.path.length; i++) segs.push(V(h.path[i].x, h.path[i].y, h.path[i].z), V(h.path[i + 1].x, h.path[i + 1].y, h.path[i + 1].z));
   });
@@ -1337,6 +1337,7 @@ const swLine = (c, w, dash) => (ctx, x, cy, u) => { ctx.strokeStyle = c; ctx.lin
 function legendSecs() {
   const holes = [{ label: 'Drill hole collar', draw: (ctx, x, cy, u) => { ctx.beginPath(); ctx.arc(x + 11 * u, cy, 5 * u, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4 * u; ctx.strokeStyle = '#142126'; ctx.stroke(); } }];
   if (project.holes.some((h) => h.prov)) holes.push({ label: 'Provisional position', draw: swLine('#59646a', 2, 4) });
+  if (project.holes.some((h) => h.pendRing && !h.prov)) holes.push({ label: 'Assays pending', draw: (ctx, x, cy, u) => { ctx.beginPath(); ctx.arc(x + 11 * u, cy, 5 * u, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4 * u; ctx.strokeStyle = '#142126'; ctx.setLineDash([2.5 * u, 2 * u]); ctx.stroke(); ctx.setLineDash([]); } });
   holes.push(...extLegendRows()); // EXT hook: planned, new and previous rows
   // EXT hook: the block's bar palette (block.js) in place of the grade colours
   const assays = (EXT.block?.assayRows() || legendRows()).map(([label, c]) => ({ label, mono: true, draw: (ctx, x, cy, u) => { ctx.fillStyle = c; roundRect(ctx, x, cy - 4 * u, 22 * u, 8 * u, 4 * u); ctx.fill(); } }));
@@ -1534,15 +1535,23 @@ function drawLabels(ctx, K, forExport, obst = [], area = [0, 0, W, H]) {
       }
     }
   });
-  if (!forExport) labelHits = hits;
+  if (!forExport) labelHits = VIEW.labels ? hits : []; // hidden labels cannot be grabbed
 }
 function drawOverlay(ctx, k, forExport) {
   const draw = () => drawOverlayPass(ctx, k, forExport);
   return EXT.tags ? EXT.tags.withDisplayPass(draw) : draw();
 }
+// View-only switches for the on-screen overlay (the Show menu). Never saved, never in S, never in history, and
+// never applied to an export: every gate below reads `forExport || VIEW.x`. Hidden items are still laid out (so
+// nothing else moves) but painted through an empty clip, and they register no hit boxes.
+const VIEW = { title: true, legend: true, labels: true, callouts: true, inset: true, compass: true };
+const VIEW_KEYS = Object.keys(VIEW);
 function drawOverlayPass(ctx, k, forExport) {
   ctx.save(); ctx.scale(k, k); if (!forExport) ctx.clearRect(0, 0, W, H);
   const K = kit(ctx, W, H), { u, m, font, narrow } = K;
+  const vis = (key) => forExport || VIEW[key];
+  const mute = () => { ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip(); };
+  const veil = (key, fn) => { if (vis(key)) return fn(); ctx.save(); mute(); try { return fn(); } finally { ctx.restore(); } };
   if (!G) { font(600, 18); ctx.fillStyle = MUTED; ctx.textAlign = 'center'; ctx.fillText('Add a collar file and an assay file to build the figure.', W / 2, H / 2); ctx.restore(); return; }
   // Collars and hole IDs. occ collects what is drawn, so the scale bar and new labels can keep clear of it.
   const placed = wallLabelBoxes(), idBoxes = [], occ = [], hits = [];
@@ -1552,7 +1561,7 @@ function drawOverlayPass(ctx, k, forExport) {
   project.holes.filter(holeOn).forEach((h) => {
     const cr = EXT.crew?.collar(h); if (cr === false) return; // EXT hook: collars under the drill crew's pad give way; its own at the rod
     const [cx, cy] = cr || proj(G.V(h.c.x, h.c.y, h.c.z)), e = h.path[h.path.length - 1], [ex, ey] = proj(G.V(e.x, e.y, e.z));
-    ctx.beginPath(); ctx.arc(cx, cy, 5 * u, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4 * u; ctx.strokeStyle = EXT.tags?.highlightOf(h) || '#142126'; if (h.prov || h.planned) ctx.setLineDash([2.5 * u, 2 * u]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(cx, cy, 5 * u, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4 * u; ctx.strokeStyle = EXT.tags?.highlightOf(h) || '#142126'; if (h.prov || h.planned || h.pendRing) ctx.setLineDash([2.5 * u, 2 * u]); ctx.stroke(); ctx.setLineDash([]);
     occ.push([cx - 8 * u, cy - 8 * u, cx + 8 * u, cy + 8 * u]); if (PV?.ids) return; // EXT hook: plan.js places them
     // EXT hook: key holes only (the default past 12 holes, when tags.js decides), and no ID where a pill is.
     if (!S.ids || (EXT.tags ? !EXT.tags.idShown(h) || (S.tags.at === 'collar' && EXT.tags.tagShown(h)) : S.tags.at === 'collar' || (S.tags.idMode !== 'all' && project.holes.length > 12))) return;
@@ -1562,7 +1571,7 @@ function drawOverlayPass(ctx, k, forExport) {
     if (placed.some((b) => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]))) return;
     if (placed.slice(0, G.wallLabelMeshes?.length || 0).some((b) => !(tbox[2] < b[0] || tbox[0] > b[2] || tbox[3] < b[1] || tbox[1] > b[3]))) return;
     placed.push(box);
-    ctx.save(); ctx.translate(ex + Math.cos(ang) * 6 * u, ey + Math.sin(ang) * 6 * u); ctx.rotate(flip ? ang + Math.PI : ang);
+    ctx.save(); if (!vis('labels')) mute(); ctx.translate(ex + Math.cos(ang) * 6 * u, ey + Math.sin(ang) * 6 * u); ctx.rotate(flip ? ang + Math.PI : ang);
     font(500, 11.5, true); ctx.fillStyle = INK; ctx.textBaseline = 'middle'; ctx.textAlign = flip ? 'right' : 'left';
     ctx.lineWidth = 3 * u; ctx.strokeStyle = paper(0.9); ctx.strokeText(h.id, 0, 0); ctx.fillText(h.id, 0, 0); ctx.restore();
     // The rotated text runs from 6u past the hole end along the trace direction.
@@ -1570,11 +1579,11 @@ function drawOverlayPass(ctx, k, forExport) {
     idBoxes.push([Math.min(x0, x1) - 8 * u, Math.min(y0, y1) - 8 * u, Math.max(x0, x1) + 8 * u, Math.max(y0, y1) + 8 * u]);
   });
   PV?.ids?.(ctx, K, placed, idBoxes);
-  EXT.shapes?.draw(ctx, K, occ); EXT.sections?.draw(ctx, K, occ); // EXT hook: shapes, over the collars; the letters on fences
-  const pend = S.pendingLabels && S.tags.pending !== 'collar' ? project.holes.filter(isPending) : []; // EXT hook: or one tag per group at the collars (tags.js)
+  EXT.shapes?.draw(ctx, K, occ); veil('labels', () => EXT.sections?.draw(ctx, K, occ)); // EXT hook: shapes, over the collars; the letters on fences
+  const pend = S.pendingLabels && S.tags.pending !== 'collar' && S.tags.pending !== 'ring' ? project.holes.filter(isPending) : []; // EXT hook: or one tag per group at the collars (tags.js)
   if (pend.length) {
     const scr = new Map(project.holes.map((h) => [h, h.path.filter((p, i) => i % 3 === 0).map((p) => proj(G.V(p.x, p.y, p.z))).filter((p) => p[2] < 1)]));
-    pend.forEach((h) => { const pts = scr.get(h).filter((p, i, a) => i > a.length * 0.06); if (pts.length > 2) alongLabel(ctx, K, 'ASSAYS PENDING', pts, project.holes.filter((o) => o !== h).flatMap((o) => scr.get(o))); });
+    pend.forEach((h) => { const pts = scr.get(h).filter((p, i, a) => i > a.length * 0.06); if (pts.length > 2) veil('labels', () => alongLabel(ctx, K, 'ASSAYS PENDING', pts, project.holes.filter((o) => o !== h).flatMap((o) => scr.get(o)))); });
   }
   // Section ends: above the terrain, nudged off the text labels; drawn after the pills, which keep their
   // leaders off them.
@@ -1583,19 +1592,19 @@ function drawOverlayPass(ctx, k, forExport) {
     const [x0, y0] = proj(G.V(p.x, p.y, G.surf(p.x, p.y) + G.diag * 0.035)), at = ([dx, dy]) => [x0 + dx * u, y0 + dy * u];
     const [x, y] = (uses(S, 'clearLeaders') ? [[0, 0], [0, -34], [-40, -10], [40, -10], [0, -68]] : [[0, 0]]).map(at).find(([a, b]) => !labBoxes.some((l) => boxHits([a - 22 * u, b - 14 * u, a + 22 * u, b + 14 * u], l))) || [x0, y0];
     occ.push([x - 22 * u, y - 14 * u, x + 22 * u, y + 14 * u]); if (uses(S, 'clearLeaders')) return [t, x, y];
-    tagLabel(ctx, K, t, x, y); return null; // figures before version 3: under the pills
+    veil('labels', () => tagLabel(ctx, K, t, x, y)); return null; // figures before version 3: under the pills
   }).filter(Boolean);
   // Frame furniture
-  const logo = BK?.logo ? { w: 0, bottom: m } : drawLogo(ctx, K, W, forExport);
-  const headBottom = BK?.title ? BK.title() : BK?.head ? m : drawHeader(ctx, K, W, S.title, S.subtitle, logo.w); // EXT hook: a block's side title
+  const logo = BK?.logo ? { w: 0, bottom: m } : veil('title', () => drawLogo(ctx, K, W, forExport));
+  const headBottom = BK?.title ? veil('title', () => BK.title()) : BK?.head ? m : veil('title', () => drawHeader(ctx, K, W, S.title, S.subtitle, logo.w)); // EXT hook: a block's side title
   // EXT hook: a standalone map's credits and notes go in the legend (mapuse.js), not the footer; a bare block section
   // keeps its credits alone, small (block.js).
-  const SA = EXT.mapuse?.on(), footTop = BK?.foot && !SA ? BK.foot(terrainCredits(true)) : drawFooter(ctx, K, W, H, SA ? [] : terrainCredits(true), SA ? [] : autoNotes('3d'), SA ? '' : S.footnote);
+  const SA = EXT.mapuse?.on(), footTop = BK?.foot && !SA ? veil('title', () => BK.foot(terrainCredits(true))) : veil('title', () => drawFooter(ctx, K, W, H, SA ? [] : terrainCredits(true), SA ? [] : autoNotes('3d'), SA ? '' : S.footnote));
   // The layout pass: everything below registers its box in occ; the text labels, placed by hand, first.
   occ.push(...idBoxes, [0, 0, W, headBottom], [0, footTop, W, H], ...labBoxes);
   const lay = makeLayout(W, H, 6 * u, occ);
   // Plan inset under the logo (EXT hook: or a map inset)
-  if (S.inset && !EXT.tags?.drawInset(ctx, K, { W, top: logo.bottom + 16 * u, occ })) {
+  if (S.inset) veil('inset', () => { if (!EXT.tags?.drawInset(ctx, K, { W, top: logo.bottom + 16 * u, occ })) {
     const iw = (narrow ? 118 : 150) * u, sc = iw / Math.max(G.bw, G.bh), bw = G.bw * sc, bh = G.bh * sc, ix = W - m - iw, iy = logo.bottom + 16 * u, P = (x, y) => [ix + (iw - bw) / 2 + (x - G.B.x0) * sc, iy + (G.B.y1 - y) * sc];
     ctx.fillStyle = paper(); ctx.strokeStyle = RULE; ctx.lineWidth = u; roundRect(ctx, ix - 8 * u, iy - 8 * u, iw + 16 * u, bh + 34 * u, 5 * u); ctx.fill(); ctx.stroke(); occ.push([ix - 8 * u, 0, W, iy + bh + 26 * u]);
     EXT.overlays?.inset(ctx, P, u, [ix + (iw - bw) / 2, iy, bw, bh]); // EXT hook: claims outlined
@@ -1605,10 +1614,10 @@ function drawOverlayPass(ctx, k, forExport) {
     ctx.setLineDash([5 * u, 3 * u]); ctx.strokeStyle = S.accent; ctx.lineWidth = 1.6 * u; ctx.beginPath(); ctx.moveTo(...P(A.x, A.y)); ctx.lineTo(...P(Bp.x, Bp.y)); ctx.stroke(); ctx.setLineDash([]);
     font(700, 11); ctx.fillStyle = pri(); ctx.fillText('N ↑', ix + (iw - bw) / 2 + 3 * u, iy + 12 * u);
     font(400, 11); ctx.fillStyle = MUTED; ctx.textAlign = 'center'; ctx.fillText('Plan of drilling', ix + iw / 2, iy + bh + 18 * u); ctx.textAlign = 'left';
-  }
+  } });
   // EXT hook: collar pills and pending tags, before the legends so those keep clear of them.
-  EXT.tags?.drawPills(ctx, K, { placed: placed.concat(labelHits.filter((h) => h.box).map((h) => h.box)), occ, W, H });
-  marks.forEach(([t, x, y]) => tagLabel(ctx, K, t, x, y));
+  veil('labels', () => { EXT.tags?.drawPills(ctx, K, { placed: placed.concat(labelHits.filter((h) => h.box).map((h) => h.box)), occ, W, H });
+    marks.forEach(([t, x, y]) => tagLabel(ctx, K, t, x, y)); });
   // Legends: one card (S.legend.merge "one", or "auto" with three or more blocks) or the main card and the
   // layers' cards (EXT hook: lithology, geophysics). A card docked to a corner or dragged stays put; the
   // others take the first spot clear of what is placed and, where they can, of the block itself.
@@ -1625,14 +1634,16 @@ function drawOverlayPass(ctx, k, forExport) {
     const corner = { br: at(W - m - w, footTop - 12 * u - h), tr: at(W - m - w, trTop), bl: at(m, footTop - 72 * u - h), tl: at(m, headBottom + 18 * u) };
     const cands = [...(prev ? [at(prev[0] - 10 * u - w, prev[3] - h), at(prev[2] - w, prev[1] - 10 * u - h)] : []), corner.br, corner.tr, corner.bl, corner.tl];
     const box = p?.x !== undefined ? lay.add(at(Math.max(0, Math.min(W - w, p.x * W)), Math.max(0, Math.min(H - h, p.y * H)))) : corner[p] ? lay.add(corner[p]) : lay.place(cands, Infinity, null, soft) || lay.add(cands[0]);
-    drawCard(ctx, K, box[0], box[1], w, h, secs); hits.push({ kind: 'legend', id: key, box }); cardBoxes.push(box); prev = box;
+    veil('legend', () => drawCard(ctx, K, box[0], box[1], w, h, secs)); if (vis('legend')) hits.push({ kind: 'legend', id: key, box }); cardBoxes.push(box); prev = box;
   });
-  BK?.draw(lay, footTop); if (!BK?.scale) drawScaleBar(ctx, K, footTop, lay); PV?.labels(ctx, K, lay); // after the legends, so it keeps clear of them; the grid's numbers clear of it
+  BK?.draw(lay, footTop); if (!BK?.scale) veil('compass', () => drawScaleBar(ctx, K, footTop, lay)); PV?.labels(ctx, K, lay); // after the legends, so it keeps clear of them; the grid's numbers clear of it
   // Orientation, bottom left: north arrow plus view direction
   occ.push([0, footTop - 60 * u, m + 160 * u, footTop]);
   const cam = getCam(), ox = m + 22 * u, oy = footTop - 34 * u, T = controls.target, n0 = proj(T), n1 = proj(T.clone().add(new THREE.Vector3(0, 0, -G.diag * 0.1)));
   const ang = Math.atan2(n1[1] - n0[1], n1[0] - n0[0]);
+  const hideCompass = !vis('compass');
   if (!BK?.bare) { // EXT hook: none on a bare block section
+  if (hideCompass) { ctx.save(); mute(); }
   ctx.beginPath(); ctx.arc(ox, oy, 21 * u, 0, Math.PI * 2); ctx.fillStyle = paper(); ctx.fill(); ctx.strokeStyle = RULE; ctx.lineWidth = u; ctx.stroke();
   ctx.save(); ctx.translate(ox, oy); ctx.rotate(ang + Math.PI / 2);
   ctx.beginPath(); ctx.moveTo(0, -15 * u); ctx.lineTo(6 * u, 7 * u); ctx.lineTo(0, 3 * u); ctx.closePath(); ctx.fillStyle = pri(); ctx.fill();
@@ -1642,7 +1653,8 @@ function drawOverlayPass(ctx, k, forExport) {
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   const [t1, t2] = PV?.foot || [`Looking ${pad3(cam.azimuth)}°`, `plunge ${cam.plunge}°${S.vex !== 1 ? ` · VE ${S.vex}×` : ''}`];
   font(600, 13); ctx.fillStyle = INK; ctx.fillText(t1, ox + 36 * u, oy - 2 * u);
-  font(400, 12, true); ctx.fillStyle = MUTED; ctx.fillText(t2, ox + 36 * u, oy + 14 * u); }
+  font(400, 12, true); ctx.fillStyle = MUTED; ctx.fillText(t2, ox + 36 * u, oy + 14 * u);
+  if (hideCompass) ctx.restore(); }
   // Intercept callouts, left column between the title and the orientation box
   // Each box goes level with its hole where it can: stacked downward, then pulled up from the bottom.
   // Only if they still do not fit is the lowest-ranked callout dropped (ranking: metal in the interval).
@@ -1661,7 +1673,7 @@ function drawOverlayPass(ctx, k, forExport) {
     const worst = items.reduce((a, b) => (b.rank > a.rank ? b : a)); items = items.filter((it) => it !== worst); (worst.members || [worst]).forEach((it) => coHidden.push([it.c, 'no room in the callout column']));
   }
   const leaders = [];
-  items.forEach((it) => { const { c, s, M, y } = it; if (it.group) EXT.tags.drawGroup(ctx, K, m, y, it); else { drawCallout(ctx, K, m, y, c, M, s); hits.push({ kind: 'callout', id: c.key, box: [m, y, m + M.bw, y + M.bh] }); } boxes.push([m, y, m + M.bw, y + M.bh + tag]); leaders.push(...M.leader); });
+  items.forEach((it) => { const { c, s, M, y } = it; veil('callouts', () => { if (it.group) EXT.tags.drawGroup(ctx, K, m, y, it); else drawCallout(ctx, K, m, y, c, M, s); }); if (!it.group && vis('callouts')) hits.push({ kind: 'callout', id: c.key, box: [m, y, m + M.bw, y + M.bh] }); boxes.push([m, y, m + M.bw, y + M.bh + tag]); leaders.push(...M.leader); });
   occ.push(...boxes.map((b) => [b[0], b[1], b[2] + 10 * u, b[3]]));
   EXT.crew?.draw(ctx, K, occ, leaders); // EXT hook: the true-scale drill rig's label, clear of the callouts and their leaders
   // Callouts beside or bracketed on their hole: placed clear of the column and of its leaders.
@@ -1669,13 +1681,13 @@ function drawOverlayPass(ctx, k, forExport) {
     // ...and of the text labels' arrows, so a box set beside its hole never sits on one.
     if (uses(S, 'clearLeaders')) S.labels.filter((L) => L.arrow).forEach((L) => leaders.push([L.x * W, L.y * H, ...tipAt(L).slice(0, 2)]));
     leaders.forEach(([x0, y0, x1, y1]) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (12 * u)); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; occ.push([x - 2 * u, y - 2 * u, x + 2 * u, y + 2 * u]); } });
-    EXT.tags.drawFree(ctx, K, free, { lay, W, H, hits });
+    veil('callouts', () => EXT.tags.drawFree(ctx, K, free, { lay, W, H, hits: vis('callouts') ? hits : [] }));
   }
   // Placed after the callouts so a tick never hides under a callout box; the deferred items (scale bar,
   // ticks) are drawn now, those pushed out by something more important left out.
-  BK?.late?.(lay); if (S.elevTicks && !BK?.ticks) drawElevTicks(ctx, K, headBottom, footTop, lay, leaders); // EXT hook: a block's elevation ticks
+  BK?.late?.(lay); if (S.elevTicks && !BK?.ticks) veil('compass', () => drawElevTicks(ctx, K, headBottom, footTop, lay, leaders)); // EXT hook: a block's elevation ticks
   lay.flush();
-  drawLabels(ctx, K, forExport, occ.filter((b) => b[2] - b[0] < W - 1 && (b[2] - b[0] > 18 * u || b[3] - b[1] > 18 * u)), [0, headBottom, W, footTop]);
+  veil('labels', () => drawLabels(ctx, K, forExport, occ.filter((b) => b[2] - b[0] < W - 1 && (b[2] - b[0] > 18 * u || b[3] - b[1] > 18 * u)), [0, headBottom, W, footTop]));
   if (!forExport) { overlayOcc = occ.slice(); labelHits = labelHits.concat(hits); } // legends and callouts drag too
   ctx.restore();
 }
@@ -2529,6 +2541,28 @@ frameEl.addEventListener('pointermove', (e) => {
 addEventListener('wheel', (e) => { if (e.target !== glCanvas) wheelOut = performance.now(); }, { capture: true, passive: true });
 frameEl.addEventListener('wheel', (e) => { const t = performance.now(); if (t - wheelOut < 400) wheelOut = t; if (S.lockView || wheelOut === t) e.stopPropagation(); }, { capture: true, passive: true }); // a stream that began elsewhere stays ignored until it pauses
 $('lock-view').addEventListener('click', () => { pickFocusMode(false); setStyle({ lockView: !S.lockView }, false); });
+// Show menu: view-only switches for the overlay (VIEW). Not in S, not saved, not in history; exports ignore them.
+const SHOW_BTN = $('show-btn'), SHOW_MENU = $('show-menu'), SHOW_ALL = $('show-all');
+function syncShowMenu() {
+  const hiddenAny = VIEW_KEYS.some((key) => !VIEW[key]);
+  VIEW_KEYS.forEach((key) => { const box = $('show-' + key); if (box) box.checked = VIEW[key]; });
+  SHOW_BTN.setAttribute('aria-pressed', String(hiddenAny)); SHOW_BTN.classList.toggle('has-hidden', hiddenAny);
+  SHOW_ALL.textContent = hiddenAny ? 'Show all' : 'Hide all';
+}
+function setShow(patch) { Object.assign(VIEW, patch); syncShowMenu(); previewRevision++; }
+function toggleAllView() { const on = VIEW_KEYS.every((key) => !VIEW[key]); setShow(Object.fromEntries(VIEW_KEYS.map((key) => [key, on]))); }
+function showMenu(open) { SHOW_MENU.hidden = !open; SHOW_BTN.setAttribute('aria-expanded', String(open)); }
+SHOW_BTN.addEventListener('click', (e) => { e.stopPropagation(); const open = SHOW_MENU.hidden; showMenu(open); if (open) SHOW_MENU.querySelector('input')?.focus(); });
+VIEW_KEYS.forEach((key) => $('show-' + key)?.addEventListener('change', (e) => setShow({ [key]: e.target.checked })));
+SHOW_ALL.addEventListener('click', toggleAllView);
+document.addEventListener('click', (e) => { if (!SHOW_MENU.hidden && !e.target.closest('#show-wrap')) showMenu(false); });
+SHOW_MENU.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); showMenu(false); SHOW_BTN.focus(); } });
+document.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'h' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.defaultPrevented) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return; // typing an H is not a command
+  e.preventDefault(); toggleAllView();
+});
+syncShowMenu();
 $('camera-fit').addEventListener('click', () => {
   if (!G) return; pickFocusMode(false); tween = null;
   const c = getCam(); stopOrbit(); frameView({ azimuth: c.azimuth, plunge: c.plunge, zoom: 100 }, true);
@@ -2660,7 +2694,7 @@ function renderExtUI() {
 }
 document.querySelectorAll('[data-ext]').forEach((el) => el.addEventListener('change', () => {
   const [g, k] = el.dataset.ext.split('.'), v = el.type === 'checkbox' ? el.checked : el.value;
-  Promise.resolve().then(() => (g === 'style' ? setStyle({ [k]: v }, false) : g === 'imagery' ? setStyle({ imagery: { [k]: +v } }, false) : g === 'scene' ? setScene({ [k]: el.type === 'range' ? +v : v }) : g === 'view' ? setView({ [k]: v }) : EXT_API[{ geology: 'setGeology', geophys: 'setGeophys', tags: 'setTags', mapInfo: 'setMapUse', crew: 'setCrew' }[g]]({ [k]: v }))).catch((e) => status(e.message));
+  Promise.resolve().then(() => (g === 'style' ? setStyle({ [k]: v }, false) : g === 'imagery' ? setStyle({ imagery: { [k]: +v } }, false) : g === 'scene' ? setScene({ [k]: el.type === 'range' ? +v : v }) : g === 'view' ? setShow({ [k]: v }) : EXT_API[{ geology: 'setGeology', geophys: 'setGeophys', tags: 'setTags', mapInfo: 'setMapUse', crew: 'setCrew' }[g]]({ [k]: v }))).catch((e) => status(e.message));
 }));
 $('stat-add').addEventListener('click', () => {
   const title = $('stat-title').value.trim(); if (!title) { status('Type the stat box title first.'); $('stat-title').focus(); return; }
@@ -2981,7 +3015,13 @@ function getThumbnail(width = 320) {
   const h = Math.max(1, Math.round(width * H / W)), c = document.createElement('canvas'); c.width = width; c.height = h;
   const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, h);
   if (S.view === 'section') ctx.drawImage(secCanvas, 0, 0, width, h);
-  else { renderer.render(scene, camera); ctx.drawImage(glCanvas, 0, 0, width, h); ctx.drawImage(ov, 0, 0, width, h); }
+  else {
+    // The saved thumbnail never shows the Show menu's hidden state: repaint with everything on, then put the view back.
+    const was = { ...VIEW }, hidden = VIEW_KEYS.some((key) => !was[key]);
+    if (hidden) { Object.assign(VIEW, Object.fromEntries(VIEW_KEYS.map((key) => [key, true]))); drawOverlay(ov.getContext('2d'), DPR, false); }
+    try { renderer.render(scene, camera); ctx.drawImage(glCanvas, 0, 0, width, h); ctx.drawImage(ov, 0, 0, width, h); }
+    finally { if (hidden) { Object.assign(VIEW, was); drawOverlay(ov.getContext('2d'), DPR, false); } }
+  }
   return c.toDataURL('image/jpeg', 0.8);
 }
 // Their API notes (whole projects) end #core-help, in the page.

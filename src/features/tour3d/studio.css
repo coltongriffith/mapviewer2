@@ -12,3 +12,8 @@ dialog.tour3d-dialog{width:min(1200px,calc(100vw - 24px));max-width:none;max-hei
 .tour3d-sharing{margin:14px 0;padding:12px;border:1px solid #d9d5c8;font-size:13px}
 .tour3d-sharing label{margin:10px 0}.tour3d-sharing input[readonly],.tour3d-sharing textarea{width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 @media(max-width:700px){.tour3d-grid{grid-template-columns:1fr}.tour3d-grid iframe{height:520px}.tour3d-grid .btn{margin-bottom:8px}}
+.tour3d-grid fieldset{border:1px solid #e3dfd3;border-radius:6px;padding:8px 10px 10px;margin:0;display:grid;gap:8px}
+.tour3d-grid legend{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#515950;padding:0 4px}
+.tour3d-envlabels,.tour3d-holelabels{display:grid;gap:8px}
+.tour3d-holelabel{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:6px;align-items:center}
+.tour3d-holelabel select{min-width:0}

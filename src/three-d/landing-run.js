@@ -66,6 +66,16 @@ async function startScene() {
   scene.onDrag(() => { hint.style.opacity = 0; if (!dragged) { dragged = true; track('three_d_landing', { action: 'drag' }); } });
   const label = () => { pp.textContent = scene.playing ? 'Pause' : 'Play'; pp.setAttribute('aria-pressed', String(!scene.playing)); };
   pp.onclick = () => { pausedByUser = scene.playing; scene.setPlaying(!scene.playing); label(); };
+  // Idle guard: after 3 minutes with no input the tour pauses (it stops drawing), and any input resumes it.
+  // A tab left open on the landing otherwise renders forever, which weak GPUs can run out of memory on.
+  let idleT = 0, idlePaused = false;
+  const wake = () => {
+    clearTimeout(idleT);
+    if (idlePaused && !pausedByUser) { idlePaused = false; scene.setPlaying(true); label(); }
+    idleT = setTimeout(() => { if (scene.playing) { idlePaused = true; scene.setPlaying(false); label(); } }, 180000);
+  };
+  for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, wake, { passive: true });
+  wake();
   chs.forEach((b, i) => { b.onclick = () => { scene.seek(mod.CHAPTERS[i] + 0.01); track('three_d_landing', { action: 'chapter', chapter: i }); }; });
   label();
 }

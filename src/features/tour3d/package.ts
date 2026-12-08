@@ -41,7 +41,7 @@ export function parseTourPackage(json: string): TourPackage {
     if (h.yr != null) integer(h.yr,0,9999,'year');
     bool(h.pv,'provisional');bool(h.sm,'target');coordinates(h.p,3,2,'hole path');
   });
-  const config = object(d.config,['title','tag','tabs','legend','bins','labels','imagery','traceColor','primary','accent','claimColors','claimLegend','theme','drillReveal'],'config');
+  const config = object(d.config,['title','tag','tabs','legend','bins','labels','imagery','traceColor','primary','accent','claimColors','claimLegend','envLegend','theme','drillReveal'],'config');
   if(config.theme!=null&&config.theme!=='light'&&config.theme!=='night')fail('theme');
   if(config.drillReveal!=null)bool(config.drillReveal,'drill reveal');
   for(const k of ['traceColor','primary','accent'])if(config[k]!=null)colour(config[k],k);
@@ -57,9 +57,9 @@ export function parseTourPackage(json: string): TourPackage {
   // Hosted viewers must not fetch arbitrary URLs supplied by an uploaded package.
   if (config.imagery != null && config.imagery !== 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}') fail('imagery source');
   array(config.labels,0,10000,'labels').forEach(l=>{
-    object(l,['t','x','z','fp','views','below'],'label');text(l.t,500,'label text');
-    for (const k of ['x','z']) if (l[k] != null) number(l[k],-1000000,1000000,'label position');
-    for (const k of ['fp','below']) if (l[k] != null) bool(l[k],'label option');
+    object(l,['t','x','z','y','deep','res','fp','views','below'],'label');text(l.t,500,'label text');
+    for (const k of ['x','z','y']) if (l[k] != null) number(l[k],-1000000,1000000,'label position');
+    for (const k of ['fp','below','deep','res']) if (l[k] != null) bool(l[k],'label option');
     array(l.views,1,3,'label views').forEach(v=>integer(v,0,2,'label view'));
   });
   array(d.runs,0,200000,'runs').forEach(r=>{
@@ -69,6 +69,7 @@ export function parseTourPackage(json: string): TourPackage {
   if (d.areas != null) array(d.areas,0,1000,'areas').forEach(r=>coordinates(r,2,3,'areas'));
   if(config.claimColors!=null)array(config.claimColors,d.claims.length,d.claims.length,'claim colours').forEach(c=>colour(c,'claim colour'));
   if(config.claimLegend!=null)array(config.claimLegend,0,d.claims.length,'claim legend').forEach(e=>{object(e,['color','label'],'claim legend entry');colour(e.color,'claim legend colour');text(e.label,500,'claim legend label')});
+  if(config.envLegend!=null)array(config.envLegend,0,32,'envelope legend').forEach(e=>{object(e,['color','label'],'envelope legend entry');colour(e.color,'envelope legend colour');text(e.label,500,'envelope legend label')});
   let meshVertices=0,triangles=0;
   for(const e of array(d.envelopes??[],0,32,'envelopes')){
     object(e,['name','vertices','indices','color','opacity','kind'],'envelope');text(e.name,500,'envelope name');

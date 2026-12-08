@@ -100,6 +100,9 @@ export function buildTourPackage(inp: TourInput): TourPackage {
     for(let i=0;i<e.vertices.length;i+=3){const xy=toW(e.vertices[i],e.vertices[i+1]),p=[xy[0]-OX,e.vertices[i+2]-OZ,-(xy[1]-OY)];if(p.some(v=>!Number.isFinite(v)||Math.abs(v)>200000))throw new Error('The model envelope is outside the tour coordinate extent.');vertices.push(...p);}
     return {...e,vertices};
   });
+  // Each envelope is named in the legend and labelled at its centre in the below-surface view.
+  const envName = (e: { name: string }) => { const k = inp.envelopeLabels?.[e.name]; return k != null ? k.trim().slice(0, 100) : cleanName(e.name); };
+  const envLegend = envelopes.map(e => ({ color: e.color, label: envName(e) || cleanName(e.name) }));
 
   // main target
   const counts = new Map<string, number>(); collarsW.forEach(c => c.target && counts.set(c.target, (counts.get(c.target) || 0) + 1));
@@ -179,6 +182,7 @@ export function buildTourPackage(inp: TourInput): TourPackage {
   // labels: main target on the footprint; other targets at their first collar
   const center = collarsW.filter(inMain);
   const labels: TourPackage['config']['labels'] = [{ t: main!, x: r1(center.reduce((n,c)=>n+c.x,0)/center.length-OX), z: r1(-(center.reduce((n,c)=>n+c.y,0)/center.length-OY)), views: [0] }];
+  if (inp.mainLabel != null) { const t = inp.mainLabel.trim().slice(0, 100); if (t) labels[0].t = t; else labels.shift(); }
   let flip = true;
   [...counts.keys()].filter(t => t !== main).forEach(t => { const c = collarsW.find(o => o.target === t)!; const p = L(c.x, c.y, c.z); labels.push({ t, x: p[0], z: p[2], views: [0], below: flip }); flip = !flip; });
   (inp.labels || []).forEach(l => {
@@ -188,6 +192,46 @@ export function buildTourPackage(inp: TourInput): TourPackage {
     labels.push({ t: l.text, x: r1(x - OX), z: r1(-(y - OY)), views: l.views || [0], below: l.below });
   });
 
+  envelopes.forEach(e => {
+    const t = envName(e); if (!t) return;
+    // On the body: the vertex nearest the centre of its bounding box, so the pin sits on the shape itself.
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < e.vertices.length; i++) { const k = i % 3; lo[k] = Math.min(lo[k], e.vertices[i]); hi[k] = Math.max(hi[k], e.vertices[i]); }
+    const c = lo.map((v, k) => (v + hi[k]) / 2); let best = 0, bd = Infinity;
+    for (let i = 0; i < e.vertices.length; i += 3) { const d = (e.vertices[i] - c[0]) ** 2 + (e.vertices[i + 1] - c[1]) ** 2 + (e.vertices[i + 2] - c[2]) ** 2; if (d < bd) { bd = d; best = i; } }
+    labels.push({ t, x: r1(e.vertices[best]), y: r1(e.vertices[best + 1]), z: r1(e.vertices[best + 2]), deep: true, views: [2] });
+  });
+  // result tags: the best composite intercept (contiguous assays at or above the threshold) on the top holes, pinned at its midpoint
+  const tagN = inp.resultTags ?? 4;
+  if (tagN > 0) {
+    const unit = String(inp.grade.unit || '').trim(), fld = inp.grade.field;
+    const best: { h: string; len: number; g: number; mid: V3; s: number }[] = [];
+    let run: { h: string; from: number; to: number; gl: number } | null = null;
+    const close = () => {
+      if (!run) return; const g = geo.get(run.h)!, len = run.to - run.from; if (len < 2) { run = null; return; }
+      const gr = run.gl / len, m = (run.from + run.to) / 2, p = slice(g.md, g.pts, m, m)[0], s = len * gr;
+      const prev = best.find(b => b.h === run!.h);
+      if (!prev) best.push({ h: run.h, len, g: gr, mid: p, s }); else if (s > prev.s) Object.assign(prev, { len, g: gr, mid: p, s });
+      run = null;
+    };
+    for (const a of sorted) {
+      const g = geo.get(a.holeId), v = a.values[fld];
+      if (!g || v == null || !Number.isFinite(v) || v < thr || a.from >= g.md[g.md.length - 1]) { close(); continue; }
+      const to = Math.min(a.to, g.md[g.md.length - 1]);
+      if (run && run.h === a.holeId && Math.abs(run.to - a.from) < 0.5) { run.gl += v * (to - a.from); run.to = to; }
+      else { close(); run = { h: a.holeId, from: a.from, to, gl: v * (to - a.from) }; }
+    }
+    close();
+    const picked: typeof best = [];
+    for (const b of best.sort((x, y) => y.s - x.s)) {
+      if (picked.length >= tagN) break;
+      const q = L(...b.mid); if (picked.some(o => { const r = L(...o.mid); return Math.hypot(r[0] - q[0], r[1] - q[1], r[2] - q[2]) < 70; })) continue;
+      picked.push(b);
+    }
+    const nm = (() => { const n = String(fld).replace(/[_\s-]*(pct|percent|ppm|ppb|gpt|g_?t)$/i, '').replace(/_+/g, ' ').trim(); return n.length <= 8 && !unit.toLowerCase().includes(n.toLowerCase()) ? n : ''; })();
+    const gf = (n: number) => n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2);
+    picked.forEach(b => { const q = L(...b.mid); labels.push({ t: `${b.h} · ${Math.round(b.len)} m @ ${gf(b.g)}${unit.startsWith('%') ? '' : ' '}${unit}${nm ? ' ' + nm : ''}`.trim(), x: q[0], y: q[1], z: q[2], deep: true, res: true, views: [2] }); });
+  }
   const fmt = (n: number) => n >= 10 ? String(n) : n.toFixed(2);
   return {
     v: 1, holes, runs,envelopes,
@@ -203,7 +247,8 @@ export function buildTourPackage(inp: TourInput): TourPackage {
     config: {
       title: inp.title, tag: main!,
       tabs: inp.tabs || [['The district', 'Claims & terrain'], [main!, 'Drill collars'], ['Below the surface', 'Drilling']],
-      legend: { claims: inp.claimsLegend || 'Claims', holes: 'Drill traces', grade: `${inp.grade.field} ${inp.grade.unit}` },
+      legend: { claims: inp.claimsLegend || 'Claims', holes: inp.legendNames?.holes?.trim() || 'Drill traces', grade: inp.legendNames?.grade?.trim() || `${inp.grade.field} ${inp.grade.unit}` },
+      ...(envLegend.length ? { envLegend } : {}),
       bins: [...(below?[[`<${fmt(bins[0])}`,colors[0]] as [string,string]]:[]),...bins.map((b, i) => [i < bins.length - 1 ? `${fmt(b)}–${fmt(bins[i + 1])}` : `≥${fmt(b)}`, colors[i+(below?1:0)] || DEFAULT_COLORS[Math.min(i,3)]] as [string, string])],
       labels, imagery: inp.imageryUrl,claimColors,...(claimNames.size>1?{claimLegend:[...claimNames.values()].map(e=>({color:e.color,label:e.label||inp.claimsLegend||'Claims'}))}:{}),traceColor:inp.appearance?.traceColor,primary:inp.appearance?.primary,accent:inp.appearance?.accent,
       ...(inp.look?.theme==='night'?{theme:'night' as const}:{}),...(inp.look?.drillReveal===false?{drillReveal:false}:{}),
@@ -212,6 +257,7 @@ export function buildTourPackage(inp: TourInput): TourPackage {
   };
 }
 const r1 = (v: number) => Math.round(v * 10) / 10;
+export const cleanName = (n: string) => String(n).replace(/\.(obj|ply|stl|dxf|ts|glb|gltf)$/i, '').replace(/[_]+/g, ' ').trim();
 
 function validateInput(inp: TourInput) {
   if (!inp?.crs || !Array.isArray(inp.claims?.features)) throw new Error('Set the collar CRS before making a tour.');
