@@ -164,7 +164,7 @@ const NUM = fieldNames('coCount coMin coCut coIncl secAz secW surf traceWidth ve
 const NULLNUM = fieldNames('displayCutoff blockMargin secActive');
 const NULLTEXT = fieldNames('valueCol valueCol2 crs');
 const RECORDS = {
-  scene: 'sunAz sunAlt shadow ao haze theme edge',
+  scene: 'sunAz sunAlt shadow ao haze soften theme edge',
   imagery: 'saturation contrast warmth relief',
   mapInfo: 'use what project date sources',
   geophys: 'mode lines ramp log min max opacity faces search width property label unit note',
@@ -183,7 +183,7 @@ const validateRecordKeys = (value, allowed) => {
 };
 const RECORD_TYPES = {
   scene: {
-    n: 'sunAz sunAlt shadow ao haze',
+    n: 'sunAz sunAlt shadow ao haze soften',
     s: 'theme edge'
   },
   imagery: {

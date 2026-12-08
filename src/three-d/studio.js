@@ -587,6 +587,12 @@ function shadeTerrain() {
     const nx = -hx / (2 * cell), ny = -hy / (2 * ry), l = Math.hypot(nx, ny, 1);
     shade[i] = Math.max(0, (nx * sv[0] + ny * sv[1] + sv[2]) / l);
   }
+  // soften (0-1): box-blur the hillshade a few passes (and from 0.5 drop the contour lines), so noisy elevation reads as quiet relief
+  const passes = Math.round((S.scene.soften || 0) * 6);
+  for (let k = 0, tmp = new Float32Array(shade.length); k < passes; k++) {
+    for (let py = 0; py < TH; py++) for (let px = 0; px < TW; px++) { let a = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = px + dx, y = py + dy; if (x >= 0 && y >= 0 && x < TW && y < TH) { a += shade[y * TW + x]; n++; } } tmp[py * TW + px] = a / n; }
+    shade.set(tmp);
+  }
   T.cast = S.scene.shadow > 0 ? castShadows(hs, TW, TH, cell, ry, sv, S.vex, T.hi) : null;
 }
 function castShadows(hs, TW, TH, cx, cy, sv, vex, hi) {
@@ -609,9 +615,9 @@ function paintTerrain() {
     G.topTex.dispose(); G.topTex = new THREE.CanvasTexture(G.topCanvas); G.topTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     if (G.top) { G.top.material.map = G.topTex; G.top.material.needsUpdate = true; }
   }
-  const ctx = G.topBase.getContext('2d'), out = ctx.createImageData(tw, th), d = out.data, { TW, TH, hs, shade, speck, lo, hi, hol, cast: C } = T, ao = 0.45 * S.scene.ao;
+  const ctx = G.topBase.getContext('2d'), out = ctx.createImageData(tw, th), d = out.data, { TW, TH, hs, shade, speck, lo, hi, hol, cast: C } = T, ao = 0.45 * S.scene.ao * (1 - 0.85 * (S.scene.soften || 0)); // soften damps the hollows (noisy relief reads as ripples)
   const castAt = (x, y) => (C ? C.soft[Math.min(C.h - 1, y >> 1) * C.w + Math.min(C.w - 1, x >> 1)] : 0); // cast shadow, 0-1
-  const step = Math.max(5, niceRound((hi - lo) / 14)), band = (v) => Math.floor(v / step);
+  const step = Math.max(5, niceRound((hi - lo) / 14)), band = (v) => Math.floor(v / step), quiet = (S.scene.soften || 0) >= 0.5; // soften from 0.5: no contour lines
   const natural = (i) => {
     const sh = shade[i], t = (hs[i] - lo) / ((hi - lo) || 1), right = hs[Math.min(i + 1, hs.length - 1)];
     const f = (0.42 + 0.8 * sh) * (speck[i] ? 0.9 : 1), contour = Math.floor(hs[i] / 25) !== Math.floor(right / 25) ? 0.82 : 1;
@@ -636,7 +642,7 @@ function paintTerrain() {
   } else {
     for (let i = 0; i < TW * TH; i++) {
       const sh = shade[i], t = (hs[i] - lo) / ((hi - lo) || 1), right = hs[Math.min(i + 1, hs.length - 1)], down = hs[Math.min(i + TW, hs.length - 1)];
-      const edge = band(hs[i]) !== band(right) || band(hs[i]) !== band(down), index = edge && (Math.floor(hs[i] / (step * 5)) !== Math.floor(right / (step * 5)) || Math.floor(hs[i] / (step * 5)) !== Math.floor(down / (step * 5)));
+      const edge = !quiet && (band(hs[i]) !== band(right) || band(hs[i]) !== band(down)), index = edge && (Math.floor(hs[i] / (step * 5)) !== Math.floor(right / (step * 5)) || Math.floor(hs[i] / (step * 5)) !== Math.floor(down / (step * 5)));
       let c;
       if (st === 'light') { const v = Math.min(1, 0.3 + 0.95 * sh) * (edge ? (index ? 0.9 : 0.955) : 1); c = [154 + 88 * v, 163 + 81 * v, 166 + 77 * v]; }
       else if (st === 'relief') { const v = Math.max(0, Math.min(1, 1.25 * sh - 0.1)) * (edge ? (index ? 0.82 : 0.92) : 1); c = [(70 + 182 * v) + 8 * (t - 0.5), 78 + 175 * v, (84 + 166 * v) - 8 * (t - 0.5)]; }

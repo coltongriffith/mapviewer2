@@ -47,7 +47,7 @@
 .hud svg{width:16px;height:20px;overflow:visible}
 .scale{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
 #sbar{height:5px;border:1px solid #2d332f;border-top:0;min-width:10px}
-.foot{position:absolute;left:22px;top:66px;max-width:54%;padding:5px 9px;border-radius:3px;background:rgba(246,244,238,.9);font-size:12px;color:#4f544e;pointer-events:none}.legend .foot{position:static;max-width:222px;padding:7px 0 0;margin-top:2px;border-top:1px solid rgba(29,36,33,.1);border-radius:0;background:none;font-size:12px;line-height:1.35;color:#5c615b}
+.foot{position:absolute;left:22px;top:66px;max-width:54%;padding:5px 9px;border-radius:3px;background:rgba(246,244,238,.9);font-size:12px;color:#4f544e;pointer-events:none}.legend .foot{pointer-events:auto;cursor:help;position:static;max-width:222px;padding:7px 0 0;margin-top:2px;border-top:1px solid rgba(29,36,33,.1);border-radius:0;background:none;font-size:12px;line-height:1.35;color:#5c615b}
 /* Presenter mode: full screen, clicker or arrow keys step through the three views. */
 .s3d.presenting{height:100vh;min-height:0}
 .s3d.presenting .tour,.s3d.presenting .hint,.s3d.presenting #claims-toggle,.s3d.presenting #envelopes-toggle{display:none!important}
@@ -216,7 +216,7 @@ function overlayTexture(sat){
   if(claimsVisible){g.beginPath();for(const r of D.claims){for(let k=0;k<r.length;k+=2){const [a,b]=P(r[k],r[k+1]);k?g.lineTo(a,b):g.moveTo(a,b)}g.closePath()}
   g.fillStyle=sat?'rgba(255,255,255,.06)':'rgba(179,90,44,.05)';g.fill('evenodd');if(sat){g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=9;g.stroke()}g.lineWidth=5;if(NIGHT){g.shadowBlur=22;g.lineWidth=7}D.claims.forEach((r,i)=>{g.beginPath();for(let k=0;k<r.length;k+=2){const p=P(r[k],r[k+1]);k?g.lineTo(...p):g.moveTo(...p)}g.closePath();g.strokeStyle=C.claimColors?.[i]||(NIGHT?'#f07a3e':'#cc6628');g.shadowColor=g.strokeStyle;g.stroke()});g.shadowBlur=0;}
   // drilled areas: dotted plan-view outline of where holes were drilled
-  for(const r of D.areas||[]){g.beginPath();for(let k=0;k<r.length;k+=2){const p=P(r[k],r[k+1]);k?g.lineTo(...p):g.moveTo(...p)}g.closePath();g.lineCap='round';g.setLineDash([1,22]);g.lineWidth=20;g.strokeStyle='rgba(20,20,20,.75)';g.stroke();g.lineWidth=14;g.strokeStyle=C.areaColor||'#ffc21a';g.stroke();g.setLineDash([])}
+  for(const r of D.areas||[]){g.beginPath();for(let k=0;k<r.length;k+=2){const p=P(r[k],r[k+1]);k?g.lineTo(...p):g.moveTo(...p)}g.closePath();g.lineCap='round';g.setLineDash([1,15]);g.lineWidth=11;g.strokeStyle='rgba(20,20,20,.55)';g.stroke();g.lineWidth=7;g.strokeStyle=C.areaColor||'#ffc21a';g.stroke();g.setLineDash([])}
   const t=new THREE.CanvasTexture(cv);t.anisotropy=8;t.flipY=false;return t;
 }
 const terrainMat=new THREE.ShaderMaterial({transparent:true,extensions:{derivatives:true},
@@ -334,8 +334,8 @@ const cbox=new THREE.Box3();for(const r of D.claims)for(let k=0;k<r.length;k+=2)
 if(cbox.isEmpty()){cbox.expandByPoint(new THREE.Vector3(X0,0,Z0));cbox.expandByPoint(new THREE.Vector3(X1,0,Z1));document.querySelectorAll('[data-k="claims"]').forEach(d=>d.remove());$('claims-toggle').hidden=true}
 const collarBox=new THREE.Box3();for(const c of D.collars)if(c[3])collarBox.expandByPoint(new THREE.Vector3(c[0],c[1],c[2]));
 // below the surface the terrain fades out: a faint grid at collar height keeps the ground and the depth readable
-const depthGrid=(()=>{if(collarBox.isEmpty())return null;const sz=collarBox.getSize(new THREE.Vector3()),span=Math.ceil(Math.max(sz.x,sz.z,200)*1.15/50)*50,g=new THREE.GridHelper(span,Math.round(span/50),0x52606a,0x52606a),c=collarBox.getCenter(new THREE.Vector3());
-  g.position.set(c.x,c.y,c.z);g.material.transparent=true;g.material.opacity=0;g.material.depthWrite=false;g.renderOrder=3;g.visible=false;scene.add(g);return g})();
+const depthGrid=(()=>{if(collarBox.isEmpty())return null;const sz=collarBox.getSize(new THREE.Vector3()),span=Math.ceil(Math.max(sz.x,sz.z,200)*1.05/50)*50,g=new THREE.GridHelper(span,Math.round(span/50),0x52606a,0x52606a),c=collarBox.getCenter(new THREE.Vector3());
+  g.position.set(c.x,collarBox.min.y-3,c.z);g.material.transparent=true;g.material.opacity=0;g.material.depthWrite=false;g.renderOrder=0;g.visible=false;scene.add(g);return g})();
 const V=[ // district / Drilling / below
   {box:null,yaw:-.55,pitch:.88,room:1.04,reveal:0,shell:0},
   {box:null,yaw:.35,pitch:.95,room:1.1,reveal:0,shell:0},
@@ -349,7 +349,7 @@ function setBoxes(){
   if(D.envelopes?.length){const eb=new THREE.Box3();for(const e of D.envelopes)for(let k=0;k<e.vertices.length;k+=3)eb.expandByPoint(new THREE.Vector3(e.vertices[k],e.vertices[k+1],e.vertices[k+2]));
     for(const L of C.labels||[])if(L.res&&L.y!=null)eb.expandByPoint(new THREE.Vector3(L.x,L.y,L.z));
     // the model and its tags only (the collars are in the Drilling view; the grid marks the surface), so the model fills the stage
-    if(!eb.isEmpty()){V[2].box=eb.expandByScalar(20);V[2].room=1.1;
+    if(!eb.isEmpty()){V[2].box=eb.expandByScalar(20);V[2].room=1.03;
       // fit to the model's own points (about 400 of them) and the tags, not its box corners: a plunging body's box is mostly air
       const P=[];for(const e of D.envelopes){const st=Math.max(1,Math.floor(e.vertices.length/3/400))*3;for(let k=0;k<e.vertices.length;k+=st)P.push(new THREE.Vector3(e.vertices[k],e.vertices[k+1],e.vertices[k+2]))}
       for(const L of C.labels||[])if(L.res&&L.y!=null)P.push(new THREE.Vector3(L.x,L.y,L.z));
@@ -443,7 +443,7 @@ canvas.addEventListener('dblclick',e=>{if(!cur)return;const h=pick(e,[...(envelo
 {const box=$('focus-btns'),env=envelopeGroup.children,add=(t,title,fn)=>{const b=document.createElement('button');b.className='glass';b.type='button';b.textContent=t;b.title=title;b.onclick=fn;box.append(b)};
   if(env.length&&env.length<=4){env.forEach((m,i)=>{const n=(C.envLegend?.[i]?.label||m.name||'Model '+(i+1)).replace(/\.obj$/i,'').replace(/_+/g,' ');add(n.length>22?n.slice(0,21)+'…':n,'Zoom to '+n,()=>focusBody(i))});if(env.length>1)add('All models','Zoom to show every model',focusAll)}
   document.querySelector('.foot').textContent=(env.length?'Click a model to zoom · ':'')+document.querySelector('.foot').textContent;
-  $('legend').append(document.querySelector('.foot'))} // the notes close the legend, off the scene
+  {const ft=document.querySelector('.foot'),full=ft.textContent,short=full.includes('not a mineral resource')?'Exploratory envelope, not a mineral resource':'';if(short){ft.title=full;ft.textContent=short+' ⓘ'}$('legend').append(ft)}} // the notes close the legend, off the scene
 {let at=document.querySelector('#legend [data-k="holes"]');for(const e of (D.envelopes?.length&&C.envLegend)||[]){const r=document.createElement('div');r.dataset.k='env';const i=document.createElement('i');i.style.cssText='width:12px;height:12px;border:0;border-radius:3px;opacity:.85;background:'+e.color;r.append(i,document.createTextNode(e.label));at?(at.after(r),at=r):$('legend').prepend(r)}}
 if(D.areas?.length){const r=document.createElement('div');r.dataset.k='areas';r.innerHTML='<i style="display:inline-block;width:16px;height:0;border:0;border-top:3px dotted '+(C.areaColor||'#ffc21a')+';border-radius:0"></i>Drilled areas';const h=document.querySelector('#legend [data-k="holes"]');h?h.before(r):$('legend').prepend(r)}
 // Presenter mode for meetings and booths: full screen, auto-play off, and a
@@ -481,7 +481,7 @@ function apply(s){basis(s.yaw,s.pitch);camera.near=Math.max(2,s.d*.03);camera.fa
     for(const side of [-1,1]){const g=deep.filter(L=>side<0?L.sx<cx:L.sx>=cx).sort((a,b)=>a.sy-b.sy);if(!g.length)continue;
       const sz=g.map(L=>[L.el.firstChild.offsetWidth,L.el.firstChild.offsetHeight]),tot=sz.reduce((n,z)=>n+z[1]+24,-24);
       let y=Math.max(112,Math.min(H-tot-24,g.reduce((n,L)=>n+L.sy,0)/g.length-tot/2));
-      const lg=$('legend'),lr=lg&&lg.offsetParent&&!root.classList.contains('no-labels')?lg.offsetLeft+lg.offsetWidth+16:18; // the left column keeps clear of the legend
+      const lg=$('legend'),lr=lg&&lg.offsetParent&&!root.classList.contains('no-labels')?lg.offsetLeft+lg.offsetWidth+28:18; // the left column keeps clear of the legend
       g.forEach((L,i)=>{const [w,h]=sz[i],x=side<0?Math.max(w/2+lr,minX-150-w/2):Math.min(W-w/2-18,maxX+150+w/2),a=x-side*w/2,ty=y+h/2;
         L.side=true;L.tx=x;L.ty=ty;y+=h+24;const kx=a+side*28;
         {const pts=`${L.sx.toFixed(1)},${L.sy.toFixed(1)} ${kx.toFixed(1)},${ty.toFixed(1)} ${a.toFixed(1)},${ty.toFixed(1)}`;svg+=`<polyline class="case" points="${pts}" opacity="${L.o.toFixed(2)}"/><polyline points="${pts}" opacity="${L.o.toFixed(2)}"/>`}svg+=`<circle cx="${L.sx.toFixed(1)}" cy="${L.sy.toFixed(1)}" r="3.5" opacity="${L.o.toFixed(2)}"/>`;});}}

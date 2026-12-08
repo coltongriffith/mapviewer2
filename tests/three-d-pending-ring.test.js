@@ -44,3 +44,12 @@ describe('callout leader ends', () => {
     expect(st).toContain('function tabBand(ctx, u, x, y, w, h, tab)');
   });
 });
+
+describe('scene soften', () => {
+  it('blurs the hillshade, damps the hollows and drops contours from 0.5', () => {
+    expect(readFileSync('src/three-d/look.js', 'utf8')).toContain('soften: [0, 1]');
+    expect(st).toContain('const passes = Math.round((S.scene.soften || 0) * 6);');
+    expect(st).toContain("quiet = (S.scene.soften || 0) >= 0.5;");
+    expect(st).toContain('ao = 0.45 * S.scene.ao * (1 - 0.85 * (S.scene.soften || 0));');
+  });
+});
