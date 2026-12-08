@@ -41,7 +41,7 @@
 .tag.deep span{color:#14212a;background:rgba(255,255,255,.94);padding:4px 9px;margin-bottom:6px;border-radius:3px;letter-spacing:.12em;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.18)}.tag.deep i{background:#14212a;box-shadow:none}.tag.deep b{border-color:#14212a;background:#fff}.tag.res span strong{font-weight:700;color:#0d151b}.tag.res.best span{border-left-width:7px}.tag.res span{text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:500;color:#4a5258;background:#fff;border-left:3px solid var(--accent,#c2261c)}
 .s3d.no-labels #tags,.s3d.no-labels .legend{display:none}
 #leaders{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}#leaders polyline{fill:none;stroke:#14212a;stroke-width:1.3}#leaders polyline.case{stroke:rgba(255,255,255,.9);stroke-width:4.5;stroke-linejoin:round}#leaders circle{fill:#fff;stroke:#14212a;stroke-width:1.5}.s3d.no-labels #leaders{display:none}.tag.side i,.tag.side b{display:none}.tag.side span{margin:0}
-.attr{position:absolute;right:22px;bottom:calc(var(--tabs-height,88px) + 54px);max-width:calc(100% - 260px);text-align:right;font-size:12px;color:#6f726b;pointer-events:none;padding:3px 8px;border-radius:3px;background:rgba(246,244,238,.9)}
+.attr{position:absolute;right:118px;bottom:calc(var(--tabs-height,88px) + 17px);max-width:calc(100% - 440px);text-align:right;font-size:11px;color:#6f726b;pointer-events:none;padding:3px 8px;border-radius:3px;background:rgba(246,244,238,.9)}
 .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(29,36,33,.82);color:#fff;font-size:11px;letter-spacing:.06em;padding:8px 12px;border-radius:3px;pointer-events:none;opacity:0;transition:opacity .3s}
 .hud{position:absolute;left:22px;top:16px;display:flex;align-items:center;gap:12px;padding:7px 11px;pointer-events:none;font-size:12px;letter-spacing:.08em;color:#2d332f}
 .hud svg{width:16px;height:20px;overflow:visible}
@@ -335,7 +335,10 @@ if(cbox.isEmpty()){cbox.expandByPoint(new THREE.Vector3(X0,0,Z0));cbox.expandByP
 const collarBox=new THREE.Box3();for(const c of D.collars)if(c[3])collarBox.expandByPoint(new THREE.Vector3(c[0],c[1],c[2]));
 // below the surface the terrain fades out: a faint grid at collar height keeps the ground and the depth readable
 const depthGrid=(()=>{if(collarBox.isEmpty())return null;const sz=collarBox.getSize(new THREE.Vector3()),span=Math.ceil(Math.max(sz.x,sz.z,200)*1.05/50)*50,g=new THREE.GridHelper(span,Math.round(span/50),0x52606a,0x52606a),c=collarBox.getCenter(new THREE.Vector3());
-  g.position.set(c.x,collarBox.min.y-3,c.z);g.material.transparent=true;g.material.opacity=0;g.material.depthWrite=false;g.renderOrder=0;g.visible=false;scene.add(g);return g})();
+  g.position.set(c.x,collarBox.min.y-3,c.z);g.material.transparent=true;g.material.opacity=0;g.material.depthWrite=false;g.renderOrder=0;g.visible=false;
+  // feather the outer 20% so the grid has no hard far edge
+  const half=span/2;g.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('void main() {','varying vec2 vG;\nvoid main() {\n vG=position.xz;');sh.fragmentShader=sh.fragmentShader.replace('void main() {','varying vec2 vG;\nvoid main() {').replace(/#include <(output|opaque)_fragment>/,m=>m+'\n gl_FragColor.a*=1.-smoothstep('+(half*.7).toFixed(1)+','+half.toFixed(1)+',max(abs(vG.x),abs(vG.y)));')};
+  scene.add(g);return g})();
 const V=[ // district / Drilling / below
   {box:null,yaw:-.55,pitch:.88,room:1.04,reveal:0,shell:0},
   {box:null,yaw:.35,pitch:.95,room:1.1,reveal:0,shell:0},
@@ -370,8 +373,8 @@ function setBoxes(){
 const LABELS=[];let tabFrac=.12;
 const _f=new THREE.Vector3(),_r=new THREE.Vector3(),_u=new THREE.Vector3(),_p=new THREE.Vector3();
 function basis(yaw,pitch){_f.set(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));_r.set(Math.cos(yaw),0,Math.sin(yaw));_u.crossVectors(_r,_f);}
-function fitAt(box,yaw,pitch,room,pts){ // distance so the box (or, given, its points) fills the frame at this orientation
-  basis(yaw,pitch);const c=box.getCenter(new THREE.Vector3()),tv=Math.tan(camera.fov*Math.PI/360),th=tv*camera.aspect;let d=0;
+function fitAt(box,yaw,pitch,room,pts,c0){ // distance so the box (or, given, its points) fills the frame at this orientation
+  basis(yaw,pitch);const c=c0?c0.clone():box.getCenter(new THREE.Vector3()),tv=Math.tan(camera.fov*Math.PI/360),th=tv*camera.aspect;let d=0;
   const one=()=>{_p.sub(c);const fz=_p.dot(_f);d=Math.max(d,Math.abs(_p.dot(_r))/th-fz,Math.abs(_p.dot(_u))/(tv*(1-tabFrac))-fz)};
   if(pts)for(const q of pts){_p.copy(q);one()}
   else for(let i=0;i<8;i++){_p.set(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z);one()}
@@ -396,7 +399,11 @@ const VT=[0,9,18];
 const fitCache=new Map();
 function fit(box,yaw,pitch,room,pts){ // max over a full orbit -> constant distance, no breathing while rotating
   const key=box.uuid||(box.uuid=Math.random().toString(36))+'',k2=key+'|'+pitch.toFixed(3)+'|'+room+'|'+camera.aspect.toFixed(3);let r=fitCache.get(k2);
-  if(!r){let d=0,c;for(let i=0;i<16;i++){const f=fitAt(box,i*Math.PI/8,pitch,room,pts);d=Math.max(d,f.d);c=f.c}r={c,d:d*.93};fitCache.set(k2,r);if(fitCache.size>4000)fitCache.clear()}
+  if(!r){let d=0,c=null;
+    if(pts){ // centre the points on screen, not the box: lift or drop the aim by the mean mid-height of their screen span over the orbit
+      const b=box.getCenter(new THREE.Vector3());let m=0;for(let i=0;i<16;i++){basis(i*Math.PI/8,pitch);let lo=1e9,hi=-1e9;for(const q of pts){const u=_p.copy(q).sub(b).dot(_u);if(u<lo)lo=u;if(u>hi)hi=u}m+=(lo+hi)/32}
+      c=b.add(new THREE.Vector3(0,m/Math.max(.2,_u.y),0))}
+    for(let i=0;i<16;i++){const f=fitAt(box,i*Math.PI/8,pitch,room,pts,c);d=Math.max(d,f.d);c=f.c}r={c,d:d*.93};fitCache.set(k2,r);if(fitCache.size>4000)fitCache.clear()}
   return {c:r.c.clone(),d:r.d};
 }
 
