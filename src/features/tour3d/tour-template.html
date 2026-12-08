@@ -15,7 +15,7 @@
 .legend div{display:flex;align-items:center;gap:9px}
 .legend i{display:inline-block;width:16px;height:0;border-top:1.5px solid}
 .legend .bins{display:block!important;margin-top:5px;padding-top:9px;border-top:1px solid rgba(29,36,33,.08)}
-.legend .bins small{display:block;font-size:12px;letter-spacing:.06em;color:#7b7f78;margin-bottom:6px}
+.legend [data-k=env] em{font-style:normal;color:#6b706a}.legend .bins small{display:block;font-size:12px;letter-spacing:.06em;color:#7b7f78;margin-bottom:6px}
 .legend .ramp{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px}.ramp span{display:block;height:5px}
 .legend .ticks{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;margin-top:4px;font-size:12px;color:#5c615b;font-variant-numeric:tabular-nums}
 .tour{position:absolute;right:22px;bottom:calc(var(--tabs-height,88px) + 12px);display:flex;align-items:center;gap:7px;padding:7px 11px;font:inherit;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#2d332f;cursor:pointer}
@@ -38,7 +38,7 @@
 .tag i{width:1px;height:28px;background:rgba(255,255,255,.9);box-shadow:0 0 3px rgba(0,0,0,.45)}
 .tag b{width:7px;height:7px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),inset 0 0 0 1px rgba(0,0,0,.15);margin-top:-1px}
 .tag.below b{margin:0 0 -1px}
-.tag.deep span{color:#14212a;background:rgba(255,255,255,.94);padding:4px 9px;margin-bottom:6px;border-radius:3px;letter-spacing:.12em;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.18)}.tag.deep i{background:#14212a;box-shadow:none}.tag.deep b{border-color:#14212a;background:#fff}.tag.res span strong{font-weight:700;color:#0d151b}.tag.res span{text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:500;color:#4a5258;background:#fff;border-left:3px solid var(--accent,#c2261c)}
+.tag.deep span{color:#14212a;background:rgba(255,255,255,.94);padding:4px 9px;margin-bottom:6px;border-radius:3px;letter-spacing:.12em;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.18)}.tag.deep i{background:#14212a;box-shadow:none}.tag.deep b{border-color:#14212a;background:#fff}.tag.res span strong{font-weight:700;color:#0d151b}.tag.res.best span{border-left-width:7px}.tag.res span{text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:500;color:#4a5258;background:#fff;border-left:3px solid var(--accent,#c2261c)}
 .s3d.no-labels #tags,.s3d.no-labels .legend{display:none}
 #leaders{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}#leaders polyline{fill:none;stroke:#14212a;stroke-width:1.3}#leaders polyline.case{stroke:rgba(255,255,255,.9);stroke-width:4.5;stroke-linejoin:round}#leaders circle{fill:#fff;stroke:#14212a;stroke-width:1.5}.s3d.no-labels #leaders{display:none}.tag.side i,.tag.side b{display:none}.tag.side span{margin:0}
 .attr{position:absolute;right:22px;bottom:calc(var(--tabs-height,88px) + 54px);max-width:calc(100% - 260px);text-align:right;font-size:12px;color:#6f726b;pointer-events:none;padding:3px 8px;border-radius:3px;background:rgba(246,244,238,.9)}
@@ -47,7 +47,7 @@
 .hud svg{width:16px;height:20px;overflow:visible}
 .scale{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
 #sbar{height:5px;border:1px solid #2d332f;border-top:0;min-width:10px}
-.foot{position:absolute;left:22px;top:66px;max-width:54%;padding:5px 9px;border-radius:3px;background:rgba(246,244,238,.9);font-size:12px;color:#4f544e;pointer-events:none}.legend .foot{pointer-events:auto;cursor:help;position:static;max-width:222px;padding:7px 0 0;margin-top:2px;border-top:1px solid rgba(29,36,33,.1);border-radius:0;background:none;font-size:12px;line-height:1.35;color:#5c615b}
+.foot{position:absolute;left:22px;top:66px;max-width:54%;padding:5px 9px;border-radius:3px;background:rgba(246,244,238,.9);font-size:12px;color:#4f544e;pointer-events:none}.layers-menu .foot{pointer-events:auto;cursor:help;position:static;max-width:222px;padding:7px 0 0;margin-top:2px;border-top:1px solid rgba(29,36,33,.1);border-radius:0;background:none;font-size:12px;line-height:1.35;color:#5c615b}
 /* Presenter mode: full screen, clicker or arrow keys step through the three views. */
 .s3d.presenting{height:100vh;min-height:0}
 .s3d.presenting .tour,.s3d.presenting .hint,.s3d.presenting #claims-toggle,.s3d.presenting #envelopes-toggle{display:none!important}
@@ -361,9 +361,10 @@ function setBoxes(){
       if(n>2){mx/=n;mz/=n;for(const e of D.envelopes)for(let k=0;k<e.vertices.length;k+=3){const a=e.vertices[k]-mx,b=e.vertices[k+2]-mz;xx+=a*a;zz+=b*b;xz+=a*b}
         const th=.5*Math.atan2(2*xz,xx-zz),l1=(xx+zz)/2+Math.hypot((xx-zz)/2,xz),l2=(xx+zz)/2-Math.hypot((xx-zz)/2,xz);
         if(l1>1.3*l2){const d=y=>Math.abs(Math.atan2(Math.sin(y-.95),Math.cos(y-.95)));V[2].yaw=d(th)<=d(th+Math.PI)?th:th+Math.PI}}}}
+  const gr=L=>{const m=/@ ([\d.]+)/.exec(L.t||'');return m?+m[1]:-1},best=Math.max(-1,...(C.labels||[]).filter(L=>L.res).map(gr)); // the best intercept gets a heavier rail
   for(const L of (C.labels||[{t:C.tag||'Drilling',fp:true,views:[0,1]}])){let x=L.x,z=L.z;
     if(L.fp&&D.fpoly&&D.fpoly[0]){const r=D.fpoly[0];x=0;z=0;for(let k=0;k<r.length;k+=2){x+=r[k];z+=r[k+1]}x/=r.length/2;z/=r.length/2}
-    const el=document.createElement('div');el.className='tag'+(L.below?' below':'')+(L.deep?' deep':'')+(L.res?' res':'');el.style.opacity=0;el.innerHTML='<span></span><i></i><b></b>';const k=L.res?L.t.indexOf(' · '):-1;if(k>0){const g=document.createElement('strong');g.textContent=L.t.slice(k+3);el.firstChild.append(L.t.slice(0,k)+' · ',g)}else el.firstChild.textContent=L.t;$('tags').append(el);
+    const el=document.createElement('div');el.className='tag'+(L.below?' below':'')+(L.deep?' deep':'')+(L.res?' res':'')+(L.res&&best>0&&gr(L)===best?' best':'');el.style.opacity=0;el.innerHTML='<span></span><i></i><b></b>';const k=L.res?L.t.indexOf(' · '):-1;if(k>0){const g=document.createElement('strong');g.textContent=L.t.slice(k+3);el.firstChild.append(L.t.slice(0,k)+' · ',g)}else el.firstChild.textContent=L.t;$('tags').append(el);
     LABELS.push({el,below:!!L.below,deep:!!L.deep,res:!!L.res,views:L.views||[0],p:new THREE.Vector3(x,L.y!=null?L.y:hAt(x,z)+5,z),o:0});}
 }
 const LABELS=[];let tabFrac=.12;
@@ -443,8 +444,8 @@ canvas.addEventListener('dblclick',e=>{if(!cur)return;const h=pick(e,[...(envelo
 {const box=$('focus-btns'),env=envelopeGroup.children,add=(t,title,fn)=>{const b=document.createElement('button');b.className='glass';b.type='button';b.textContent=t;b.title=title;b.onclick=fn;box.append(b)};
   if(env.length&&env.length<=4){env.forEach((m,i)=>{const n=(C.envLegend?.[i]?.label||m.name||'Model '+(i+1)).replace(/\.obj$/i,'').replace(/_+/g,' ');add(n.length>22?n.slice(0,21)+'…':n,'Zoom to '+n,()=>focusBody(i))});if(env.length>1)add('All models','Zoom to show every model',focusAll)}
   document.querySelector('.foot').textContent=(env.length?'Click a model to zoom · ':'')+document.querySelector('.foot').textContent;
-  {const ft=document.querySelector('.foot'),full=ft.textContent,short=full.includes('not a mineral resource')?'Exploratory envelope, not a mineral resource':'';if(short){ft.title=full;ft.textContent=short+' ⓘ'}$('legend').append(ft)}} // the notes close the legend, off the scene
-{let at=document.querySelector('#legend [data-k="holes"]');for(const e of (D.envelopes?.length&&C.envLegend)||[]){const r=document.createElement('div');r.dataset.k='env';const i=document.createElement('i');i.style.cssText='width:12px;height:12px;border:0;border-radius:3px;opacity:.85;background:'+e.color;r.append(i,document.createTextNode(e.label));at?(at.after(r),at=r):$('legend').prepend(r)}}
+  {const ft=document.querySelector('.foot'),full=ft.textContent;ft.title=full;ft.className='foot menu-note';document.querySelector('.layers-menu').append(ft)}} // the notes close the legend, off the scene
+{let at=document.querySelector('#legend [data-k="holes"]');for(const [k,e] of ((D.envelopes?.length&&C.envLegend)||[]).entries()){const r=document.createElement('div');r.dataset.k='env';const i=document.createElement('i');i.style.cssText='width:12px;height:12px;border:0;border-radius:3px;opacity:.85;background:'+e.color;r.append(i,document.createTextNode(e.label));if(D.envelopes[k]?.kind==='estimated'){const x=document.createElement('em');x.textContent=' · exploratory';r.append(x)}at?(at.after(r),at=r):$('legend').prepend(r)}}
 if(D.areas?.length){const r=document.createElement('div');r.dataset.k='areas';r.innerHTML='<i style="display:inline-block;width:16px;height:0;border:0;border-top:3px dotted '+(C.areaColor||'#ffc21a')+';border-radius:0"></i>Drilled areas';const h=document.querySelector('#legend [data-k="holes"]');h?h.before(r):$('legend').prepend(r)}
 // Presenter mode for meetings and booths: full screen, auto-play off, and a
 // clicker (Page Up/Down), arrow keys, space or Enter step through the views.
@@ -469,7 +470,7 @@ new ResizeObserver(resize).observe(root);
 function apply(s){basis(s.yaw,s.pitch);camera.near=Math.max(2,s.d*.03);camera.far=s.d*6+30000;camera.updateProjectionMatrix();camera.position.copy(s.c).addScaledVector(_f,-s.d);camera.up.copy(_u);camera.lookAt(s.c);
   const rv=s.reveal;terrainMat.uniforms.uReveal.value=rv;terrainMat.depthWrite=rv<.5;
   skirtMat.uniforms.uReveal.value=rv;skirtMat.depthWrite=rv<.5;
-  traceMat.opacity=1-.62*rv;traceMat.depthWrite=rv<.5;pvMat.opacity=.55*(1-.62*rv);if(depthGrid){depthGrid.material.opacity=.13*rv;depthGrid.visible=rv>.02}
+  traceMat.opacity=1-.75*rv;traceMat.depthWrite=rv<.5;pvMat.opacity=.55*(1-.62*rv);if(depthGrid){depthGrid.material.opacity=.1*rv;depthGrid.visible=rv>.02}
   // label over Drilling in the district view
   const W=root.clientWidth,H=root.clientHeight;
   for(const L of LABELS){const p=L.p.clone().project(camera),on=L.views.includes(s.view)&&p.z<1&&Math.abs(p.x)<1.1&&Math.abs(p.y)<1.1?(L.deep?1:1-rv):0;
