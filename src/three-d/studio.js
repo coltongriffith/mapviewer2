@@ -404,7 +404,7 @@ function refreshTraces() {
   holes.forEach((h) => { h.planned = isPlanned(h); });
   computeCallouts();
   holes.forEach((h) => {
-    h.prov = isProvisional(h); if (!holeOn(h)) return;
+    h.prov = isProvisional(h); h.pendRing = S.pendingLabels && S.tags.pending === 'ring' && isPending(h); if (!holeOn(h)) return;
     const segs = traceSeg[h.planned ? 2 : h.prov ? 1 : extFade(h) ? 3 : 0];
     for (let i = 0; i + 1 < h.path.length; i++) segs.push(V(h.path[i].x, h.path[i].y, h.path[i].z), V(h.path[i + 1].x, h.path[i + 1].y, h.path[i + 1].z));
   });
@@ -1337,6 +1337,7 @@ const swLine = (c, w, dash) => (ctx, x, cy, u) => { ctx.strokeStyle = c; ctx.lin
 function legendSecs() {
   const holes = [{ label: 'Drill hole collar', draw: (ctx, x, cy, u) => { ctx.beginPath(); ctx.arc(x + 11 * u, cy, 5 * u, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4 * u; ctx.strokeStyle = '#142126'; ctx.stroke(); } }];
   if (project.holes.some((h) => h.prov)) holes.push({ label: 'Provisional position', draw: swLine('#59646a', 2, 4) });
+  if (project.holes.some((h) => h.pendRing && !h.prov)) holes.push({ label: 'Assays pending', draw: (ctx, x, cy, u) => { ctx.beginPath(); ctx.arc(x + 11 * u, cy, 5 * u, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4 * u; ctx.strokeStyle = '#142126'; ctx.setLineDash([2.5 * u, 2 * u]); ctx.stroke(); ctx.setLineDash([]); } });
   holes.push(...extLegendRows()); // EXT hook: planned, new and previous rows
   // EXT hook: the block's bar palette (block.js) in place of the grade colours
   const assays = (EXT.block?.assayRows() || legendRows()).map(([label, c]) => ({ label, mono: true, draw: (ctx, x, cy, u) => { ctx.fillStyle = c; roundRect(ctx, x, cy - 4 * u, 22 * u, 8 * u, 4 * u); ctx.fill(); } }));
@@ -1560,7 +1561,7 @@ function drawOverlayPass(ctx, k, forExport) {
   project.holes.filter(holeOn).forEach((h) => {
     const cr = EXT.crew?.collar(h); if (cr === false) return; // EXT hook: collars under the drill crew's pad give way; its own at the rod
     const [cx, cy] = cr || proj(G.V(h.c.x, h.c.y, h.c.z)), e = h.path[h.path.length - 1], [ex, ey] = proj(G.V(e.x, e.y, e.z));
-    ctx.beginPath(); ctx.arc(cx, cy, 5 * u, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4 * u; ctx.strokeStyle = EXT.tags?.highlightOf(h) || '#142126'; if (h.prov || h.planned) ctx.setLineDash([2.5 * u, 2 * u]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(cx, cy, 5 * u, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4 * u; ctx.strokeStyle = EXT.tags?.highlightOf(h) || '#142126'; if (h.prov || h.planned || h.pendRing) ctx.setLineDash([2.5 * u, 2 * u]); ctx.stroke(); ctx.setLineDash([]);
     occ.push([cx - 8 * u, cy - 8 * u, cx + 8 * u, cy + 8 * u]); if (PV?.ids) return; // EXT hook: plan.js places them
     // EXT hook: key holes only (the default past 12 holes, when tags.js decides), and no ID where a pill is.
     if (!S.ids || (EXT.tags ? !EXT.tags.idShown(h) || (S.tags.at === 'collar' && EXT.tags.tagShown(h)) : S.tags.at === 'collar' || (S.tags.idMode !== 'all' && project.holes.length > 12))) return;
@@ -1579,7 +1580,7 @@ function drawOverlayPass(ctx, k, forExport) {
   });
   PV?.ids?.(ctx, K, placed, idBoxes);
   EXT.shapes?.draw(ctx, K, occ); veil('labels', () => EXT.sections?.draw(ctx, K, occ)); // EXT hook: shapes, over the collars; the letters on fences
-  const pend = S.pendingLabels && S.tags.pending !== 'collar' ? project.holes.filter(isPending) : []; // EXT hook: or one tag per group at the collars (tags.js)
+  const pend = S.pendingLabels && S.tags.pending !== 'collar' && S.tags.pending !== 'ring' ? project.holes.filter(isPending) : []; // EXT hook: or one tag per group at the collars (tags.js)
   if (pend.length) {
     const scr = new Map(project.holes.map((h) => [h, h.path.filter((p, i) => i % 3 === 0).map((p) => proj(G.V(p.x, p.y, p.z))).filter((p) => p[2] < 1)]));
     pend.forEach((h) => { const pts = scr.get(h).filter((p, i, a) => i > a.length * 0.06); if (pts.length > 2) veil('labels', () => alongLabel(ctx, K, 'ASSAYS PENDING', pts, project.holes.filter((o) => o !== h).flatMap((o) => scr.get(o)))); });

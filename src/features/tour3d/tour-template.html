@@ -26,11 +26,11 @@
 .tabs{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:rgba(243,241,234,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .tabs button{position:relative;text-align:left;background:none;border:0;border-right:1px solid var(--line);padding:14px 22px 16px;font:inherit;color:var(--ink);cursor:pointer;display:flex;gap:14px;align-items:baseline}
 .tabs button:last-child{border-right:0}
-.tabs button .n{font-size:10.5px;color:var(--mute);font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.tabs button .n{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;letter-spacing:.06em}
 .tabs button b{display:block;font-weight:600;font-size:13.5px;letter-spacing:-.005em}
 .tabs button small{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
 .tabs button:after{content:"";position:absolute;left:0;top:-1px;height:2px;width:var(--p,0%);background:var(--copper)}
-.tabs button.on b{color:var(--ink)}.tabs button.on .n{color:var(--copper)}
+.tabs button.on b{color:var(--ink)}.tabs button.on .n{color:var(--copper)}.accented .tabs button:after{background:var(--teal)}.accented .tabs button.on .n{color:var(--teal)}
 .tag{position:absolute;left:0;top:0;will-change:transform;pointer-events:none;white-space:nowrap;display:flex;flex-direction:column;align-items:center}
 .tag.below{flex-direction:column-reverse}
 .tag span{font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 10px rgba(0,0,0,.35);padding:0 0 7px}
@@ -41,7 +41,7 @@
 .tag.deep span{color:#14212a;background:rgba(255,255,255,.94);padding:4px 9px;margin-bottom:6px;border-radius:3px;letter-spacing:.12em;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.18)}.tag.deep i{background:#14212a;box-shadow:none}.tag.deep b{border-color:#14212a;background:#fff}.tag.res span{text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:600;background:#fff;border-left:3px solid var(--accent,#c2261c)}
 .s3d.no-labels #tags,.s3d.no-labels .legend{display:none}
 #leaders{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}#leaders polyline{fill:none;stroke:#14212a;stroke-width:1.3}#leaders circle{fill:#fff;stroke:#14212a;stroke-width:1.5}.s3d.no-labels #leaders{display:none}.tag.side i,.tag.side b{display:none}.tag.side span{margin:0}
-.attr{position:absolute;right:22px;bottom:calc(var(--tabs-height,88px) + 54px);max-width:calc(100% - 260px);text-align:right;font-size:12px;color:#7a7d76;pointer-events:none}
+.attr{position:absolute;right:22px;bottom:calc(var(--tabs-height,88px) + 54px);max-width:calc(100% - 260px);text-align:right;font-size:12px;color:#6f726b;pointer-events:none;padding:3px 8px;border-radius:3px;background:rgba(246,244,238,.9)}
 .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(29,36,33,.82);color:#fff;font-size:11px;letter-spacing:.06em;padding:8px 12px;border-radius:3px;pointer-events:none;opacity:0;transition:opacity .3s}
 .hud{position:absolute;left:22px;top:16px;display:flex;align-items:center;gap:12px;padding:7px 11px;pointer-events:none;font-size:12px;letter-spacing:.08em;color:#2d332f}
 .hud svg{width:16px;height:20px;overflow:visible}
@@ -97,7 +97,7 @@ let claimsVisible=!!D.claims?.length;
 const NIGHT=C.theme==='night',DRILL_REVEAL=C.drillReveal!==false;
 if(NIGHT)document.documentElement.classList.add('night');
 if(C.primary)document.documentElement.style.setProperty('--copper',C.primary);
-if(C.accent)document.documentElement.style.setProperty('--teal',C.accent);
+if(C.accent){document.documentElement.style.setProperty('--teal',C.accent);document.documentElement.classList.add('accented')}
 /* Project-agnostic: everything below is driven by the data package (claims, holes, runs, fp, terrain extent, config).
    ExplorationMaps can emit the same package from a saved 2D/3D map and reuse this renderer unchanged. */
 const root=document.getElementById('s3d'),canvas=document.getElementById('c'),$=id=>document.getElementById(id);
@@ -312,8 +312,10 @@ function merge(geos){geos=geos.filter(Boolean);let nv=0,ni=0;for(const g of geos
 const drill=new THREE.Group();scene.add(drill);
 const dbox=new THREE.Box3();
 const holeG=i=>[0,1,stagger[i]],TRACE=C.traceColor||(NIGHT?'#6b7b80':'#59646a');
-drill.add(new THREE.Mesh(merge(D.holes.map((h,i)=>!h.pv&&tubeGeo(h.p,1.8,holeG(i)))),growable(new THREE.MeshLambertMaterial({color:TRACE,emissive:NIGHT?new THREE.Color(TRACE).multiplyScalar(.35):0}))));
-drill.add(new THREE.Mesh(merge(D.holes.map((h,i)=>h.pv&&tubeGeo(h.p,1.8,holeG(i)))),growable(new THREE.MeshLambertMaterial({color:TRACE,transparent:true,opacity:.55}))));
+// traces fade below the surface so the graded intervals and models lead
+const traceMat=new THREE.MeshLambertMaterial({color:TRACE,transparent:true,opacity:1,emissive:NIGHT?new THREE.Color(TRACE).multiplyScalar(.35):0}),pvMat=new THREE.MeshLambertMaterial({color:TRACE,transparent:true,opacity:.55});
+drill.add(new THREE.Mesh(merge(D.holes.map((h,i)=>!h.pv&&tubeGeo(h.p,1.8,holeG(i)))),growable(traceMat)));
+drill.add(new THREE.Mesh(merge(D.holes.map((h,i)=>h.pv&&tubeGeo(h.p,1.8,holeG(i)))),growable(pvMat)));
 for(const h of D.holes)if(h.sm)for(let k=0;k<h.p.length;k+=3)dbox.expandByPoint(new THREE.Vector3(h.p[k],h.p[k+1],h.p[k+2]));
 const collars=new THREE.InstancedMesh(new THREE.CylinderGeometry(5,5,4,12),new THREE.MeshLambertMaterial({color:0x1d2421}),D.holes.length);
 D.holes.forEach((h,i)=>collars.setMatrixAt(i,new THREE.Matrix4().makeTranslation(h.p[0],h.p[1]+2,h.p[2])));drill.add(collars);
@@ -447,6 +449,7 @@ new ResizeObserver(resize).observe(root);
 function apply(s){basis(s.yaw,s.pitch);camera.near=Math.max(2,s.d*.03);camera.far=s.d*6+30000;camera.updateProjectionMatrix();camera.position.copy(s.c).addScaledVector(_f,-s.d);camera.up.copy(_u);camera.lookAt(s.c);
   const rv=s.reveal;terrainMat.uniforms.uReveal.value=rv;terrainMat.depthWrite=rv<.5;
   skirtMat.uniforms.uReveal.value=rv;skirtMat.depthWrite=rv<.5;
+  traceMat.opacity=1-.62*rv;traceMat.depthWrite=rv<.5;pvMat.opacity=.55*(1-.62*rv);
   // label over Drilling in the district view
   const W=root.clientWidth,H=root.clientHeight;
   for(const L of LABELS){const p=L.p.clone().project(camera),on=L.views.includes(s.view)&&p.z<1&&Math.abs(p.x)<1.1&&Math.abs(p.y)<1.1?(L.deep?1:1-rv):0;
