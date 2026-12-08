@@ -764,7 +764,8 @@ const BUDGETS = {
   // Dec 2026, auto result tags, side-column leaders, envelope labels and the Labels section (export-only): measured 212.9.
   // + below-surface trace fade and accent tab (export-only): CI measured 213.4.
   // + Layers menu, cased leaders, depth grid, point-fitted model view and notes in the legend (export-only): measured 214.5.
-  threeDTourJsGzipKb: 215.0,
+  // + model-centred below-surface view, feathered depth grid, attribution beside Play (export-only): CI measured 215.1.
+  threeDTourJsGzipKb: 215.6,
   // 161.2 → 162.7 (P2-8, measured 162.2 plain / 162.4 configured): explicit
   // recipe selection, snapshot ownership, collision/edited-wording guards and
   // recipe-only update notices in property-data. No eager 3D page growth.
