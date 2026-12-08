@@ -31,7 +31,7 @@ describe('drilled-area outlines', () => {
   it('draws the outlines dotted and shows them in the legend', () => {
     expect(t).toContain('D.areas||[]');
     expect(t).toContain('setLineDash([1,17])');
-    expect(t).toContain('data-k="areas"');
+    expect(t).toContain("r.dataset.k='areas'");
   });
 });
 

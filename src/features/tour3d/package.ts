@@ -41,7 +41,7 @@ export function parseTourPackage(json: string): TourPackage {
     if (h.yr != null) integer(h.yr,0,9999,'year');
     bool(h.pv,'provisional');bool(h.sm,'target');coordinates(h.p,3,2,'hole path');
   });
-  const config = object(d.config,['title','tag','tabs','legend','bins','labels','imagery','traceColor','primary','accent','claimColors','theme','drillReveal'],'config');
+  const config = object(d.config,['title','tag','tabs','legend','bins','labels','imagery','traceColor','primary','accent','claimColors','claimLegend','theme','drillReveal'],'config');
   if(config.theme!=null&&config.theme!=='light'&&config.theme!=='night')fail('theme');
   if(config.drillReveal!=null)bool(config.drillReveal,'drill reveal');
   for(const k of ['traceColor','primary','accent'])if(config[k]!=null)colour(config[k],k);
@@ -68,6 +68,7 @@ export function parseTourPackage(json: string): TourPackage {
   for (const k of ['claims','fpoly']) array(d[k],0,10000,k).forEach(r=>coordinates(r,2,3,k));
   if (d.areas != null) array(d.areas,0,1000,'areas').forEach(r=>coordinates(r,2,3,'areas'));
   if(config.claimColors!=null)array(config.claimColors,d.claims.length,d.claims.length,'claim colours').forEach(c=>colour(c,'claim colour'));
+  if(config.claimLegend!=null)array(config.claimLegend,0,d.claims.length,'claim legend').forEach(e=>{object(e,['color','label'],'claim legend entry');colour(e.color,'claim legend colour');text(e.label,500,'claim legend label')});
   let meshVertices=0,triangles=0;
   for(const e of array(d.envelopes??[],0,32,'envelopes')){
     object(e,['name','vertices','indices','color','opacity','kind'],'envelope');text(e.name,500,'envelope name');
