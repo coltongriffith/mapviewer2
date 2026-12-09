@@ -195,3 +195,56 @@ describe('sell-back opportunities', () => {
     }
   });
 });
+
+describe('sell-back deal context', () => {
+  const ctx = (over = {}) => ({
+    finances: 'tight', finances_note: 'market cap about C$4.1M, C$3.1M debt',
+    other_buyers: [{ company: 'STINGER RESOURCES INC.', live_claims: 29 }],
+    staking_12mo: { companies: ['EAGLE PLAINS RESOURCES LTD.'], company_claims: 1, individual_claims: 24 },
+    holder_next: { date: '2026-12-31', claims: 26, ha: 2237 },
+    work_on_claim: 'one 2019 magnetic traverse', nearby_work: 'Big Chief drilling 0.45 km S', ...over,
+  });
+
+  it('prices holding a mineral cell at BC rates: stake, then cash in lieu at double the work requirement', async () => {
+    const { holdCosts, holdCap } = await import('../scripts/lapse-watch/run.mjs');
+    expect(holdCosts('Mineral', 20.9, 3).map((r) => [r.cost, r.total])).toEqual([[37, 37], [209, 246], [209, 455], [418, 873]]);
+    expect(holdCap('Mineral', 20.9)).toBe(455);
+    expect(holdCosts('Placer', 20.9)).toBeNull();
+  });
+
+  it('picks the deal route from the holder\'s money, whether it needs the ground, and other buyers', async () => {
+    const { dealRoute } = await import('../scripts/lapse-watch/run.mjs');
+    const sb = (score, over = {}) => ({ score, company: 'XIMEN MINING CORP', touching: 1, research: 'none', ...over });
+    expect(dealRoute(sb(8.5), ctx({ finances: 'cash' })).tier).toBe('best');
+    expect(dealRoute(sb(5.5), ctx({ finances: 'cash' })).tier).toBe('cash');
+    const shares = dealRoute(sb(5.5), ctx());
+    expect(shares.tier).toBe('shares');
+    expect(shares.text).toContain('shares plus a 1-2% NSR');
+    expect(shares.text).toContain('Second buyer: STINGER RESOURCES INC.');
+    expect(dealRoute(sb(5.5, { touching: 0 }), ctx()).tier).toBe('second');
+    expect(dealRoute(sb(5.5, { touching: 0 }), ctx({ other_buyers: [] })).tier).toBe('weak');
+    expect(dealRoute(sb(5.5), ctx({ finances: 'unknown', other_buyers: [] })).tier).toBe('unknown');
+  });
+
+  it('lists cheap holds with a buyer route under the sell-back list, with costs and what to watch', async () => {
+    const { sellbackSection } = await import('../scripts/lapse-watch/run.mjs');
+    const linfred = lapsedRow({
+      company: 'XIMEN MINING CORP', tenure_id: 'l1', tenure_number: '1032756', tenure_name: 'LINFRED1', area_ha: 20.9,
+      good_to_date: '2026-12-02', restaked_pct: null, restaked_by: null, likely_mistake: false,
+      sellback: { score: 5.5, company: 'XIMEN MINING CORP', touching: 1, research: 'none', in_budget: true, reasons: ['a lone claim running out, not a block drop'] },
+      context: ctx(),
+    });
+    const g = groupByCompany([linfred]);
+    expect(sellbackSection(g)).toHaveLength(0);
+    const holds = sellbackSection(g, { holds: true });
+    expect(holds).toHaveLength(1);
+    expect(holds[0].context.join('\n')).toMatch(/Hold cost: stake \(first year\) \$37, year 2 \(cash in lieu\) \$209/);
+    expect(holds[0].context.join('\n')).toContain('good to 2026-12-31');
+    const m = renderEmail({ lapsed: g });
+    expect(m.text).toContain('== HOLD CANDIDATES');
+    expect(m.html).toContain('Hold candidates');
+    // a claim rated under 5, or with no buyer route, is not a hold candidate
+    expect(sellbackSection(groupByCompany([{ ...linfred, sellback: { ...linfred.sellback, score: 4 } }]), { holds: true })).toHaveLength(0);
+    expect(sellbackSection(groupByCompany([{ ...linfred, context: ctx({ finances: 'unknown', other_buyers: [] }) }]), { holds: true })).toHaveLength(0);
+  });
+});
