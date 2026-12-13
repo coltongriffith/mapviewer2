@@ -33,5 +33,11 @@ describe('/3d WebGL guard', () => {
     const html = readFileSync('3d/index.html', 'utf8');
     expect(html).toContain('src="/src/three-d/studio-entry.js"');
     expect(html).not.toContain('src="/src/three-d/studio.js"');
+    expect(html).not.toContain('src="/src/three-d/account.js"');
+  });
+
+  it('loads account.js only after the studio has set window.EM3D', () => {
+    const entry = readFileSync('src/three-d/studio-entry.js', 'utf8');
+    expect(entry).toMatch(/import\('\.\/studio\.js'\)\.then\(\(\) => import\('\.\/account\.js'\)\)/);
   });
 });
