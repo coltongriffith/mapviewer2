@@ -29,15 +29,18 @@ describe('/3d WebGL guard', () => {
     expect(document.querySelector('#stage .no-webgl').textContent).toMatch(/needs WebGL/);
   });
 
-  it('/3d loads the studio through the guarded entry', () => {
-    const html = readFileSync('3d/index.html', 'utf8');
-    expect(html).toContain('src="/src/three-d/studio-entry.js"');
-    expect(html).not.toContain('src="/src/three-d/studio.js"');
-    expect(html).not.toContain('src="/src/three-d/account.js"');
+  it('the studio stops before its renderer when WebGL is missing, and does not report that as a fault', () => {
+    const studio = readFileSync('src/three-d/studio.js', 'utf8');
+    const guard = studio.indexOf('if (!webglAvailable()) { showNoWebGL');
+    expect(guard).toBeGreaterThan(0);
+    expect(guard).toBeLessThan(studio.indexOf('new THREE.WebGLRenderer'));
+    expect(studio).toMatch(/=== NO_WEBGL\) return;/);
   });
 
-  it('loads account.js only after the studio has set window.EM3D', () => {
-    const entry = readFileSync('src/three-d/studio-entry.js', 'utf8');
-    expect(entry).toMatch(/import\('\.\/studio\.js'\)\.then\(\(\) => import\('\.\/account\.js'\)\)/);
+  it('/3d keeps the studio and account.js as script tags, in that order', () => {
+    const html = readFileSync('3d/index.html', 'utf8');
+    const s = html.indexOf('src="/src/three-d/studio.js"'), a = html.indexOf('src="/src/three-d/account.js"');
+    expect(s).toBeGreaterThan(0);
+    expect(a).toBeGreaterThan(s);
   });
 });

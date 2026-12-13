@@ -12,6 +12,7 @@ import { intercept, calloutText, avgOver, ribbonPieces, gradeText } from './inte
 import { fitLine, lineThrough, secFrame, toSection, lerp, clipSlab, clipPath, cleanSection } from './section-geometry.js';
 import { watchVersion } from './version-check.js';
 import { isChunkLoadError } from '../../shared/chunkErrors.js';
+import { webglAvailable, showNoWebGL, NO_WEBGL } from './webgl-guard.js';
 
 const $ = (id) => document.getElementById(id);
 // Uncaught errors and rejections reach Admin's error_events as the 2D app's do (src/utils/errorReporter.js
@@ -20,6 +21,7 @@ const $ = (id) => document.getElementById(id);
 const sentErrs = new Map();
 function reportError(err, kind) {
   try {
+    if (String(err?.message || err) === NO_WEBGL) return; // the page already says so; not a fault
     if (isChunkLoadError(err)) kind = 'stale_chunk';
     const message = String(err?.message || err || '').slice(0, 500), now = Date.now(), key = `${kind}:${message}`;
     if (!message || sentErrs.size >= 25 || now - (sentErrs.get(key) || 0) < 6e4) return;
@@ -32,6 +34,9 @@ function reportError(err, kind) {
 // A failed image or script load has no message and is not a fault of the page.
 addEventListener('error', (e) => { if (e.message) reportError(e.error || e.message, 'error'); });
 addEventListener('unhandledrejection', (e) => reportError(e.reason, 'unhandledrejection'));
+// No WebGL (switched off, blocked, or no context left): say so in the stage and stop here, before the renderer
+// throws. account.js then finds no window.EM3D and wires nothing.
+if (!webglAvailable()) { showNoWebGL($('stage')); throw new Error(NO_WEBGL); }
 // ============================================================
 // 1. Reading files: CSV parsing, column matching, file roles
 // ============================================================

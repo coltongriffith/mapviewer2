@@ -453,8 +453,7 @@ const BUDGETS = {
   // Dec 2026, homepage "Example maps" drawer (lazy LandingExamples chunk, 1.4 kB gzip; homepage initial JS unchanged): +1.4.
   // Dec 2026, admin Sessions tab (lazy admin chunk) and the sign-in link relay fallback: measured 1156.4 locally; CI runs ~0.6 higher.
   // Dec 2026, workspace "Download drill data (.xlsx)" (lazy drillExport chunk, loaded on click): measured 1159.9 locally; CI runs ~0.6 higher.
-  // Dec 2026, /3d WebGL check: the studio and account.js load behind it, which moves a little shared code; CI measured 1161.1.
-  totalJsGzipKb: 1161.5,
+  totalJsGzipKb: 1161.0,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
   worldMapPageJsGzipKb: 60,
 
@@ -588,10 +587,8 @@ const BUDGETS = {
   // Dec 2026: Show menu to hide legends, labels and callouts while viewing (studio.js) + landing idle pause: measured 182.3.
   // Dec 2026: callout card "tab" grammar shared with the legend, leader ends kept apart and off the block rim,
   // side title size (studio.js, block.js): measured 182.9.
-  // Dec 2026: WebGL check before the studio loads (webgl-guard.js, studio-entry.js); the studio is now a dynamic
-  // import counted as page JS, which adds the probe and one chunk boundary: measured 184.5; account.js then loads
-  // after the studio (it wires to window.EM3D), one more chunk boundary: measured 185.1.
-  threeDJsGzipKb: 185.4,
+  // Dec 2026: WebGL check at the top of studio.js and its plain message (webgl-guard.js): measured 183.5.
+  threeDJsGzipKb: 183.6,
   // /3d's own modules fetched on first use (the geology, geophysics and tag layers, the account
   // client). They never load with the page or the app, so they sit outside the page and app totals.
   // 32 → 34 (Oct 2026, round 4): per-hole tags, grouped pending tags, callouts beside or bracketed on their
@@ -751,8 +748,7 @@ const BUDGETS = {
   // Dec 2026: the landing's real terrain (setTerrain/loadTerrain and the satellite shader in landing-scene.js) and
   // the simple editor's plain labels (simple-run.js); measured 167.7.
   // Dec 2026: landing idle pause (pauses the hero tour after 3 min without input): measured 167.9+.
-  // Dec 2026: account.js split out to load after the studio (WebGL check) moves ~0.05 kB of shared code: measured 168.2.
-  threeDLazyJsGzipKb: 168.5,
+  threeDLazyJsGzipKb: 168.2,
   // Self-contained 3D Tour export: separate lazy Three global source plus
   // template/builder/dialog: measured 173.4. Not part of the maker's initial load.
   // Model palette/derived-field handoff, existing envelope geometry and layer toggles: ~176.2 KiB.
@@ -958,15 +954,6 @@ const standaloneOnly = new Set();
 for (const [name, entry, limit] of STANDALONE) {
   if (!manifest[entry]) throw new Error(`Missing standalone entry: ${entry}`);
   const files = reachable(entry);
-  // /3d loads its studio through a WebGL check (src/three-d/studio-entry.js): a dynamic import that runs on
-  // every visit with WebGL, so the studio and its statics (three.js) are the page's own JS, not lazy.
-  if (name === '3d') {
-    const studio = (manifest[entry].dynamicImports || []).find((k) => k === 'src/three-d/studio.js' || manifest[k]?.name === 'studio');
-    if (!studio) throw new Error('3d: the studio chunk is missing from the page\'s imports');
-    reachable(studio, files);
-    const account = (manifest[entry].dynamicImports || []).find((k) => k === 'src/three-d/account.js' || manifest[k]?.name === 'account');
-    if (account) reachable(account, files); // loaded right after the studio, as its script tag was
-  }
   if ([...files].some((file) => /\/(App-|vendor-leaflet-|vendor-export-)/.test(`/${file}`))) failures.push(`${name} page loads the editor`);
   let size = 0;
   for (const file of files) {

@@ -2,6 +2,9 @@
 // context (GPU blocklist, too many tabs). Check before loading the studio, and say so plainly instead of
 // leaving a blank page and an uncaught renderer error.
 
+// The studio stops loading with this message when WebGL is missing; its error reporter skips it.
+export const NO_WEBGL = 'EM3D: WebGL is not available';
+
 export function webglAvailable(doc = document) {
   try {
     const c = doc.createElement('canvas');
