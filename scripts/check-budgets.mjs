@@ -453,7 +453,8 @@ const BUDGETS = {
   // Dec 2026, homepage "Example maps" drawer (lazy LandingExamples chunk, 1.4 kB gzip; homepage initial JS unchanged): +1.4.
   // Dec 2026, admin Sessions tab (lazy admin chunk) and the sign-in link relay fallback: measured 1156.4 locally; CI runs ~0.6 higher.
   // Dec 2026, workspace "Download drill data (.xlsx)" (lazy drillExport chunk, loaded on click): measured 1159.9 locally; CI runs ~0.6 higher.
-  totalJsGzipKb: 1161.0,
+  // Dec 2026, /3d WebGL check: the studio and account.js load behind it, which moves a little shared code; CI measured 1161.1.
+  totalJsGzipKb: 1161.5,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
   worldMapPageJsGzipKb: 60,
 
