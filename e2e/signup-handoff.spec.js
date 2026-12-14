@@ -40,7 +40,7 @@ async function setup(page) {
     }
     if (fn === 'peek_signup_handoff') {
       calls.claims.push(request.postDataJSON());
-      return reply(calls.acks.length ? null : { payload: calls.stashes[0].p_payload, project_name: 'Goliath claims', extras: null });
+      return reply(calls.acks.length ? null : { payload: calls.stashes[0].p_payload, project_name: 'Goliath claims', extras: calls.stashes[0].p_extras });
     }
     if (fn === 'ack_signup_handoff') {
       calls.acks.push(request.postDataJSON());
@@ -118,6 +118,7 @@ test('an export sign-in link saves a map held in the same browser exactly once',
   await expect.poll(() => calls.creates.length).toBe(1);
   await expect.poll(() => calls.acks).toEqual([{ p_token: handoffToken }]);
   await expect.poll(() => calls.tracks.filter((x) => x?.event === 'project_saved').length).toBe(1);
+  await page.reload();
   await page.waitForTimeout(300);
   expect(calls.creates).toHaveLength(1);
 });
