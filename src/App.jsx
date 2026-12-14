@@ -5019,7 +5019,12 @@ export default function App({ initialAction = null }) {
   // even when the email opens in a different browser from this one.
   const linkTarget = async (email, extras = null) => {
     const { stashSignupHandoff, handoffRedirectPath } = await import('./utils/signupHandoff');
-    return handoffRedirectPath(await stashSignupHandoff({ email, payload: project, projectName, extras }));
+    return handoffRedirectPath(await stashSignupHandoff({
+      email,
+      payload: project,
+      projectName,
+      extras: { ...(extras || {}), migrationSource: projectId || 'draft' },
+    }));
   };
 
   const sendExportLink = async (email) => {
@@ -5101,6 +5106,23 @@ export default function App({ initialAction = null }) {
           saved = await saveCloudProject({ id: null, name, payload: claimed.payload, silent: true });
         } catch (err) { saveError = err; }
         if (saved) {
+          const source = claimed.extras?.migrationSource;
+          if (source) {
+            const { recordCloudMigrationSource } = await import('./utils/cloudMigration');
+            recordCloudMigrationSource(user.id, source, saved.id);
+            // Point the anonymous draft at the cloud row too. This preserves
+            // edits made after the link was sent and prevents a reload from
+            // treating that draft as another map to migrate.
+            const draft = loadDraft();
+            if (draft?.payload && (source === 'draft' ? !draft.projectId : draft.projectId === source)) {
+              saveDraft({
+                payload: draft.payload,
+                projectId: saved.id,
+                projectName: draft.projectName || name,
+                baseRevision: saved.revision ?? null,
+              });
+            }
+          }
           // This is a real account save even though the low-level create stays
           // silent to avoid double-counting it as a fresh editor project.
           trackEventOnce('project_saved', saved.id, { project_id: saved.id, source: 'signup_handoff' });
