@@ -28,6 +28,18 @@ function writeMigrationState(userId, state) {
   try { localStorage.setItem(stateKey(userId), JSON.stringify(state)); } catch { /* best-effort */ }
 }
 
+/**
+ * A different save flow persisted one of this browser's migration sources.
+ * Record the association so a later migration pass does not upload it again.
+ */
+export function recordCloudMigrationSource(userId, sourceId, cloudId) {
+  if (!userId || !sourceId || !cloudId) return false;
+  const state = readMigrationState(userId);
+  state.projects[String(sourceId)] = { status: 'done', cloudId: String(cloudId), at: new Date().toISOString() };
+  writeMigrationState(userId, state);
+  return true;
+}
+
 function legacyFlagSet(userId) {
   try { return Boolean(localStorage.getItem(`${LEGACY_FLAG_PREFIX}${userId}`)); } catch { return false; }
 }
