@@ -1,6 +1,9 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { normalizeClaims, summarize, commonHolder, daysLeftText } from '../utils/mobileClaims';
 import { trackEvent } from '../utils/track';
+import { getLastLeadEmail } from '../utils/leadCapture';
+import EmailMapLink from './EmailMapLink';
+import ClaimRequestForm from './ClaimRequestForm';
 
 // Desktop landing for a visitor who came from an article or company page to
 // look a claim up. Analytics (Nov 2026): of 51 sessions that clicked a blog
@@ -35,13 +38,28 @@ export function lookupSummary(layers) {
   };
 }
 
-export default function ClaimLookupCard({ project, layerIds, returnTo = null, onExport, onSearchAgain, onDismiss }) {
+// Visitors who came to look something up leave with their answer after about
+// a minute, and the export gate was the only place an email was asked for
+// (Dec 2026: 620 sessions, 10 saw that gate). The result state offers to
+// email a link that reopens this map; the empty state puts "tell us the
+// project" on the card for the search that found nothing.
+//   signedIn      → no email capture (nothing new for an account holder)
+//   onEmailLink   → (email, title) => Promise; rejects when the link failed
+//   emptySearch   → { query, province, provinceLabel, mode } of the last
+//                   search that found nothing, or null
+export default function ClaimLookupCard({
+  project, layerIds, returnTo = null, signedIn = false, onEmailLink = null, emptySearch = null,
+  onExport, onSearchAgain, onDismiss,
+}) {
   const layers = useMemo(() => {
     const keep = new Set(layerIds);
     return (project.layers || []).filter((l) => keep.has(l.id) && l.geojson?.features?.length);
   }, [project.layers, layerIds]);
   const summary = useMemo(() => lookupSummary(layers), [layers]);
   const state = summary ? 'results' : 'empty';
+
+  // Read once per card: an email left after it opened is the one just used.
+  const [knownEmail] = useState(() => getLastLeadEmail() || '');
 
   const shownRef = useRef(null);
   useEffect(() => {
@@ -54,6 +72,7 @@ export default function ClaimLookupCard({ project, layerIds, returnTo = null, on
   if (layerIds.length > 0 && !summary) return null;
 
   const act = (action, fn) => () => { trackEvent('lookup_card_action', { action, state }); fn?.(); };
+  const title = layers[layers.length - 1]?.name || summary?.headline || '';
 
   return (
     <section className="lookup-card" aria-label={summary ? 'Claim lookup result' : 'Look up a claim'}>
@@ -92,6 +111,25 @@ export default function ClaimLookupCard({ project, layerIds, returnTo = null, on
         <button type="button" className="lookup-card-close" aria-label={summary ? 'Close and keep editing the map' : 'Close'}
           title="Keep editing" onClick={act('dismiss', onDismiss)}>✕</button>
       </div>
+      {summary && !signedIn && onEmailLink && (
+        <EmailMapLink
+          className="lookup-card-keep"
+          title="Keep this map"
+          helper="We’ll email you a sign-in link that reopens it. Free."
+          knownHelper={(address) => `We’ll email ${address} a sign-in link that reopens it. Free.`}
+          buttonLabel="Email me the link"
+          sentMessage="Check your inbox — the link opens this map."
+          knownEmail={knownEmail}
+          onSend={(address) => onEmailLink(address, title)}
+          onEvent={(action) => trackEvent('lookup_card_action', { action, state })}
+        />
+      )}
+      {!summary && emptySearch?.query && emptySearch.province && (
+        <div className="lookup-card-request">
+          <ClaimRequestForm query={emptySearch.query} province={emptySearch.province}
+            provinceLabel={emptySearch.provinceLabel} mode={emptySearch.mode} />
+        </div>
+      )}
     </section>
   );
 }

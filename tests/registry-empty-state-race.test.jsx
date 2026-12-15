@@ -63,8 +63,8 @@ describe('empty-state guidance follows the submitted search', () => {
     expect(screen.getByRole('link',{name:/Yukon mining resources/})).toHaveAttribute('href','https://yukon.ca/en/mining');
     fireEvent.click(screen.getByRole('button',{name:'Try a grant number'}));
     expect(screen.getByRole('textbox',{name:'Grant number'})).toHaveValue('');
-    fireEvent.change(screen.getByRole('textbox'),{target:{value:'YA12345'}});
-    fireEvent.submit(screen.getByRole('textbox').closest('form'));
+    fireEvent.change(screen.getByRole('textbox',{name:'Grant number'}),{target:{value:'YA12345'}});
+    fireEvent.submit(screen.getByRole('textbox',{name:'Grant number'}).closest('form'));
     expect(useClaimsState.search).toHaveBeenLastCalledWith('YA12345','number','yt');
   });
 

@@ -404,20 +404,25 @@ describe('adding results without ticking any', () => {
 describe('an empty search asks what they were looking for', () => {
   it('sends a project name the registry does not know to the request inbox', async () => {
     useClaimsState.results = { features: [], meta: {} };
-    await renderRegistry(false, { initialProvince: 'on', initialQuery: 'Torrance', autoSearch: true });
+    const onEmptySearch = vi.fn();
+    await renderRegistry(false, { initialProvince: 'on', initialQuery: 'Torrance', autoSearch: true, onEmptySearch });
 
-    expect(screen.getByText(/Searching a project name\? Try the company that holds it/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'tell us the project' }));
-    expect(screen.getByLabelText('Project or company')).toHaveValue('Torrance');
+    // Open under the empty result, with what was searched already filled in.
+    expect(screen.getByText(/Tell us the company or project\. We’ll look up the claims and email you the map\./)).toBeInTheDocument();
+    expect(screen.getByLabelText('Company or project')).toHaveValue('Torrance');
+    expect(screen.getByLabelText('Your email')).toHaveAttribute('autocomplete', 'email');
+    // The lookup card gets the same search to carry the form after the dialog closes.
+    expect(onEmptySearch).toHaveBeenLastCalledWith({ query: 'Torrance', province: 'on', provinceLabel: 'Ontario', mode: 'company' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Enter your email');
     expect(sendClaimRequest).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'reader@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a detail (optional)' }));
     fireEvent.change(screen.getByLabelText(/Anything that helps/), { target: { value: 'Neotech Metals' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('look up “Torrance” in Ontario and reply to reader@example.com'));
+    await waitFor(() => expect(screen.getAllByRole('status').some((el) => /look up “Torrance” in Ontario and email reader@example.com/.test(el.textContent))).toBe(true));
     expect(sendClaimRequest).toHaveBeenCalledWith({ email: 'reader@example.com', query: 'Torrance', province: 'on', mode: 'company', note: 'Neotech Metals' });
   });
 });
