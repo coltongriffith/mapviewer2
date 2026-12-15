@@ -9,10 +9,12 @@
 """GeoJSON claims -> styled memory layers. No GUI dependencies."""
 
 from qgis.core import (
+    Qgis,
     QgsFeature,
     QgsFillSymbol,
     QgsGeometry,
     QgsLinePatternFillSymbolLayer,
+    QgsMessageLog,
     QgsPalLayerSettings,
     QgsProject,
     QgsRuleBasedRenderer,
@@ -309,8 +311,9 @@ def _decorate(layer, role, meta):
         abstract = "Mineral claims loaded by the ExplorationMaps plugin. %s" % (meta.get("disclaimer") or "")
         md.setAbstract(abstract.strip())
         layer.setMetadata(md)
-    except Exception:  # metadata is best effort
-        pass
+    except (AttributeError, RuntimeError) as error:
+        # Metadata is best effort; the layer is usable without it.
+        QgsMessageLog.logMessage("Could not set layer metadata: %s" % error, "ExplorationMaps", Qgis.MessageLevel.Info)
 
 
 def build_layers(collection, title=None, holder=None):

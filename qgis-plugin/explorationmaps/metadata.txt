@@ -11,9 +11,9 @@ about=ExplorationMaps loads mineral claim / tenure layers into QGIS by company n
     Privacy and network use: the plugin calls the explorationmaps.com web API. Loading claims needs no account. Exporting a figure needs a free API key (get one at https://www.explorationmaps.com/qgis#api-key). What is sent: your search terms, the map extent, the layers you choose to export (their features inside the extent), the plugin and QGIS version, and a random install ID. Nothing else from your project is uploaded.
     .
     Claims data comes from public provincial registries and is informational only; it is not a legal title opinion or survey.
-version=0.1.0
+version=0.1.1
 author=ExplorationMaps
-email=support@explorationmaps.com
+email=hello@explorationmaps.com
 homepage=https://www.explorationmaps.com/qgis
 repository=https://github.com/coltongriffith/mapviewer2/tree/main/qgis-plugin
 tracker=https://github.com/coltongriffith/mapviewer2/issues
@@ -23,6 +23,8 @@ icon=icon.png
 experimental=True
 deprecated=False
 hasProcessingProvider=no
-changelog=0.1.0
+changelog=0.1.1
+    - No functional change: narrower error handling and tidy-ups for the plugin repository's code scan.
+    0.1.0
     - First experimental release: claims search by company / holder / ticker / map extent,
       claims and neighbouring-claims layers with expiry flagging, and PNG / PDF figure export.

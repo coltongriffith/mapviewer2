@@ -8,6 +8,7 @@
 
 """Plugin class: toolbar / menu integration and orchestration."""
 
+import contextlib
 import os
 
 from qgis.core import Qgis, QgsCoordinateTransform, QgsMessageLog, QgsProject
@@ -61,10 +62,9 @@ class ExplorationMapsPlugin:
 
     def unload(self):
         for task in list(self._tasks):
-            try:
+            # A task QGIS has already deleted raises RuntimeError; nothing to cancel.
+            with contextlib.suppress(RuntimeError):
                 task.cancel()
-            except Exception:
-                pass
         self._tasks.clear()
         if self.action is not None:
             self.iface.removePluginWebMenu(MENU, self.action)
