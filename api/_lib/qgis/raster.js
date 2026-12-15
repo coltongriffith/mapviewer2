@@ -53,6 +53,15 @@ export function svgToPng(svg, pixelWidth) {
   return Buffer.from(resvg.render().asPng());
 }
 
+// A fresh parse per document: PDFKit subsets the font object it is given.
+function pdfFonts() {
+  return {
+    regular: fontkit.create(readFileSync(FONT_FILES.regular)),
+    bold: fontkit.create(readFileSync(FONT_FILES.bold)),
+    italic: fontkit.create(readFileSync(FONT_FILES.italic)),
+  };
+}
+
 export function svgToPdf(svg, { width, height, pdfScale, title }) {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
@@ -64,16 +73,25 @@ export function svgToPdf(svg, { width, height, pdfScale, title }) {
     doc.on('data', (chunk) => chunks.push(chunk));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
-    doc.registerFont('Inter', FONT_FILES.regular);
-    doc.registerFont('Inter-Bold', FONT_FILES.bold);
-    doc.registerFont('Inter-Italic', FONT_FILES.italic);
+    // Parsed font objects, not paths: PDFKit accepts a path only after an
+    // `instanceof Uint8Array` check on the bytes it reads, which fails when
+    // the buffer comes from another realm (seen under jsdom on Node 24) and
+    // silently drops the text to Helvetica.
+    const fonts = pdfFonts();
+    doc.registerFont('Inter', fonts.regular);
+    doc.registerFont('Inter-Bold', fonts.bold);
+    doc.registerFont('Inter-Italic', fonts.italic);
+    const warnings = [];
     try {
       SVGtoPDF(doc, svg, 0, 0, {
         width: width * pdfScale,
         height: height * pdfScale,
         preserveAspectRatio: 'xMinYMin meet',
         fontCallback: (family, bold, italic) => (bold ? 'Inter-Bold' : italic ? 'Inter-Italic' : 'Inter'),
+        warningCallback: (message) => warnings.push(message),
       });
+      const fontFailure = warnings.find((message) => /failed to open font/i.test(message));
+      if (fontFailure) throw new Error(fontFailure);
       doc.end();
     } catch (error) { reject(error); }
   });

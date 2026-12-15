@@ -314,6 +314,10 @@ describe('export endpoint', () => {
     expect(out.headers['content-type']).toBe('application/pdf');
     expect(out.headers['x-em-footer']).toBe('0');
     expect(out.body.subarray(0, 5).toString()).toBe('%PDF-');
+    // The bundled typeface is embedded; a fallback to Helvetica means the fonts did not load.
+    const text = out.body.toString('latin1');
+    expect(text).toMatch(/\/FontName \/[A-Z]{6}\+Inter/);
+    expect(text).not.toContain('Helvetica');
   });
 
   it('decides the footer from the account, not from the request', () => {

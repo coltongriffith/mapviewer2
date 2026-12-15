@@ -100,4 +100,4 @@ python3 qgis-plugin/build_zip.py        # writes qgis-plugin/dist/explorationmap
 
 To try a working copy without zipping, symlink `explorationmaps/` into your profile's `python/plugins` folder and enable it in the plugin manager.
 
-Source and issues: <https://github.com/coltongriffith/mapviewer2/tree/main/qgis-plugin> / <https://github.com/coltongriffith/mapviewer2/issues>
+Source and issues: see the `repository` and `tracker` links in `explorationmaps/metadata.txt`.

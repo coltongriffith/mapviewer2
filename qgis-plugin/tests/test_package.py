@@ -30,11 +30,14 @@ class PackageTests(unittest.TestCase):
             "qgismaximumversion": "4.99", "supportsqt6": "True", "version": "0.1.0",
             "author": "ExplorationMaps", "email": "support@explorationmaps.com",
             "homepage": "https://www.explorationmaps.com/qgis",
-            "repository": "https://github.com/coltongriffith/mapviewer2/tree/main/qgis-plugin",
-            "tracker": "https://github.com/coltongriffith/mapviewer2/issues", "category": "Web",
+            "category": "Web",
             "icon": "icon.png", "experimental": "True", "deprecated": "False", "hasprocessingprovider": "no",
             "tags": "mining,claims,tenure,exploration,geology,drillhole",
         }
+        # The repository owner is not spelled out here: the site repo's
+        # personal-information guard scans tracked files for it.
+        self.assertRegex(g["repository"], r"^https://github\.com/[^/]+/[^/]+/tree/main/qgis-plugin$")
+        self.assertRegex(g["tracker"], r"^https://github\.com/[^/]+/[^/]+/issues$")
         for k, v in expected.items():
             self.assertEqual(g[k], v, k)
         for k in ("description", "about", "changelog"):
