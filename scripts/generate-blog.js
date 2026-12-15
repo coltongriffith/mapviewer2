@@ -5,7 +5,7 @@
  * Outputs static HTML to public/blog/[slug]/index.html
  */
 
-import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -1280,6 +1280,14 @@ function buildRedirects() {
   // `_canonical_comment` in redirects.json for why no `{/}?` is appended.
   for (const c of redirectMap.canonical || []) {
     out.push({ source: c.source, destination: c.destination, permanent: true });
+  }
+  // Renamed company map images (written by scripts/pseo/07_generate_pages.mjs). Exact file paths, so verbatim.
+  const assetFile = join(__dirname, 'blog-data', 'company-asset-redirects.json');
+  if (existsSync(assetFile)) {
+    for (const [ticker, moves] of Object.entries(JSON.parse(readFileSync(assetFile, 'utf8')))) {
+      if (ticker.startsWith('_')) continue;
+      for (const [source, destination] of Object.entries(moves)) out.push({ source, destination, permanent: true });
+    }
   }
   return out;
 }
