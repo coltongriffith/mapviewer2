@@ -50,7 +50,7 @@ stays on every figure, paid or not.
 
 ### Usage log
 
-`qgis_plugin_events` (migration `20261215120000_qgis_plugin_events.sql`) gets a
+`qgis_plugin_events` (migration `20261215180500_qgis_plugin_events.sql`) gets a
 row per registry search, key check and render: install ID, plugin and QGIS
 version, province, and for keyed requests the account, tier and email domain
 (never the address). The export limit counts rows in this table; if the table
@@ -115,7 +115,7 @@ the live public registries.
 
 ## Before the API goes live
 
-1. Apply `supabase/migrations/20261215120000_qgis_plugin_events.sql`.
+1. Apply `supabase/migrations/20261215180500_qgis_plugin_events.sql`.
 2. Deploy. Check `/api/qgis/v1/companies?q=GOT` and an export on the preview
    deployment: the PNG and PDF renderers load native and font files that only a
    real Vercel build proves are bundled.

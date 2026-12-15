@@ -438,7 +438,7 @@ describe('deployment wiring', () => {
   });
 
   it('keeps the usage log private', () => {
-    const sql = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261215120000_qgis_plugin_events.sql'), 'utf8');
+    const sql = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261215180500_qgis_plugin_events.sql'), 'utf8');
     expect(sql).toMatch(/alter table public\.qgis_plugin_events enable row level security/);
     expect(sql).toMatch(/revoke all on table public\.qgis_plugin_events from anon, authenticated/);
     expect(sql).not.toMatch(/\bemail text\b/);
