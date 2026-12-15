@@ -66,7 +66,7 @@ SCRIPT = textwrap.dedent('''
     import explorationmaps
     assert os.path.dirname(explorationmaps.__file__).startswith(plugins_dir), explorationmaps.__file__
     md = qgis.utils.pluginMetadata("explorationmaps", "version")
-    assert md == "0.1.0", md
+    assert md == "0.1.1", md
     assert qgis.utils.unloadPlugin("explorationmaps")
     assert not iface.actions and not iface.docks and not iface.menu
     print("SMOKE_OK")

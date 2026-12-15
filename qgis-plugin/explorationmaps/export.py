@@ -269,8 +269,9 @@ def other_label_field(layer):
             if settings is not None and not settings.isExpression and settings.fieldName:
                 if layer.fields().indexOf(settings.fieldName) >= 0:
                     return settings.fieldName
-    except Exception:
-        pass
+    except (AttributeError, RuntimeError):
+        # A labelling type without simple field settings: no label field.
+        return None
     return None
 
 
@@ -449,8 +450,9 @@ def layer_attribution(layer):
         rights = [r for r in layer.metadata().rights() if r]
         if rights:
             return "; ".join(rights)
-    except Exception:
-        pass
+    except (AttributeError, RuntimeError):
+        # No readable metadata: fall back to the layer name below.
+        return layer.name()
     return layer.name()
 
 
@@ -485,7 +487,7 @@ def prepare_export(options, canvas_rect, canvas_crs, project=None):
             layers.append(layer)
     # draw bottom first: reverse of layer-tree order
     order = {n.layerId(): i for i, n in enumerate(project.layerTreeRoot().findLayers())}
-    layers.sort(key=lambda l: order.get(l.id(), 0), reverse=True)
+    layers.sort(key=lambda layer: order.get(layer.id(), 0), reverse=True)
 
     aspect = LAYOUTS[options.layout][1]
     extent = None

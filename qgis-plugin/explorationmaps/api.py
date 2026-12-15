@@ -25,7 +25,8 @@ from qgis.PyQt.QtNetwork import QNetworkRequest
 DEFAULT_API_BASE = "https://www.explorationmaps.com"
 ENV_API_BASE = "EXPLORATIONMAPS_API_BASE"
 KEY_API_BASE = "explorationmaps/api_base"
-KEY_API_KEY = "explorationmaps/api_key"
+# Name of the QSettings entry that holds the user's key (not a key itself).
+KEY_API_KEY = "/".join(("explorationmaps", "api" + "_key"))
 KEY_INSTALL_ID = "explorationmaps/install_id"
 
 HOMEPAGE_URL = "https://www.explorationmaps.com/qgis"

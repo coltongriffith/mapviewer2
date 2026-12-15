@@ -2,7 +2,7 @@
 
 Load mineral claim / tenure layers for **British Columbia, Ontario and Quebec** into QGIS by company name, holder or ticker, and export investor-ready figures (PNG / PDF) rendered by the [ExplorationMaps](https://www.explorationmaps.com/qgis) API.
 
-> **Experimental, v0.1.0.** Free plugin, licensed GPL-2.0-or-later.
+> **Experimental, v0.1.1.** Free plugin, licensed GPL-2.0-or-later.
 
 ![ExplorationMaps dock](docs/screenshot-dock.png)
 
