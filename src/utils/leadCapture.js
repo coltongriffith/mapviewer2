@@ -1,4 +1,3 @@
-import { supabase } from '../lib/supabase';
 import { trackLead } from './track';
 
 const LEAD_KEY = 'mapviewer.hdLeadCaptures';
@@ -25,17 +24,8 @@ export function saveLead({ email, projectTitle = '' }) {
   // Mirror to the backend for admin dashboard visibility (fire-and-forget).
   // Goes through /api/track, which validates the email format, normalizes
   // fields, and rate-limits — the leads table accepts no direct anon inserts.
-  const recorded = trackLead({ email: entry.email, projectTitle: entry.projectTitle });
-  if (supabase) {
-    // Trigger the welcome email. Ships inert: the send-welcome function no-ops
-    // without a RESEND_API_KEY, and if it isn't deployed yet the invoke just
-    // errors and is swallowed — nothing sends until email is configured.
-    // It only sends to addresses that exist in `leads`, so the invoke waits
-    // for the /api/track write above to land first.
-    Promise.resolve(recorded)
-      .then(() => supabase.functions?.invoke('send-welcome', { body: { email: entry.email } }))
-      .then(() => {}, () => {});
-  }
+  // The server also sends the welcome email when it stores the lead (api/track.js).
+  trackLead({ email: entry.email, projectTitle: entry.projectTitle });
   return entry;
 }
 

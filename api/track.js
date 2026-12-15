@@ -16,6 +16,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { redact } from './_lib/redact.js';
+import { welcomeLead } from './_lib/lifecycle.js';
 import { enquirySpamReason } from './_lib/enquiry-spam.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
@@ -410,6 +411,10 @@ export default async function handler(req, res) {
         captured_at: new Date().toISOString(),
       });
       if (error) throw error;
+      // Welcome them now, while the tab is still open. welcomeLead never
+      // throws and sends at most once per address; the scheduled job retries
+      // anything that fails here.
+      await welcomeLead(sb, email);
       return res.status(204).end();
     }
 

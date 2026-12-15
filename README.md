@@ -188,8 +188,9 @@ verification queries are embedded in `...000005`.
 `20260901000001_shared_rate_limit.sql` is additive and can be applied any
 time, but until it is, the cross-instance rate limiter in `api/_lib/guard.js`
 has nothing to call and fails open (only the per-instance limiter applies).
-The `send-welcome` edge function must also be redeployed
-(`supabase functions deploy send-welcome`) to pick up its lead-row check.
+The welcome email is no longer an edge function: `api/track.js` sends it when
+it stores a lead, and `.github/workflows/lifecycle-emails.yml` sends the
+follow-ups (see `scripts/lifecycle-emails/run.mjs`).
 
 ## Deployment & rollback
 

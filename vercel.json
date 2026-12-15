@@ -28,6 +28,10 @@
       "destination": "/api/feedback?action=auth-link"
     },
     {
+      "source": "/api/unsubscribe",
+      "destination": "/api/feedback?action=unsubscribe"
+    },
+    {
       "source": "/api/tour",
       "destination": "/api/agent?action=tour"
     },
