@@ -9,7 +9,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSites, stats, isOperatingReactor } from './build.mjs';
 import { STAGES, iconSvg } from './icons.mjs';
-import { seriesHtml, quizHtml, QUIZ_CSS } from '../lib.mjs';
+import { seriesHtml, quizHtml, QUIZ_CSS, ctaHtml, navCtaHtml, CTA_CSS } from '../lib.mjs';
+
+const CTA = { intent: 'claims', heading: 'Look up the claims behind a project', text: 'Exploration Maps searches public mineral claim registries by company, claim number or area, and puts the claims on a map you can export.', label: 'Search claims' };
 import { renderVariants, downloadsHtml, downloadFaq, downloadSchema, DOWNLOAD_CSS } from '../variants.mjs';
 import { mapParts } from './render.mjs';
 
@@ -287,6 +289,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
 @media(max-width:560px){.chain,.numbers,.series{grid-template-columns:1fr}.fact{grid-template-columns:1fr;padding:26px 22px}section{padding:34px 0}.ex-bar select{min-width:0;flex:1}.ex-bar label{flex:1 1 100%}}
 ${DOWNLOAD_CSS}
 ${QUIZ_CSS}
+${CTA_CSS}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
@@ -298,6 +301,7 @@ ${QUIZ_CSS}
 <nav class="nav">
   <a class="nav-brand" href="/">${logo} Exploration Maps</a>
   <a class="nav-link" href="#explore">Explore the map</a>
+  ${navCtaHtml('nuclear-fuel-cycle', CTA)}
 </nav>
 
 <main>
@@ -405,6 +409,8 @@ ${downloadsHtml(parts, OUT)}
     ${SOURCES.map(([n, u]) => `<li><a href="${u}" rel="noopener">${esc(n)}</a></li>`).join('\n    ')}
   </ul>
 </div></section>
+
+${ctaHtml('nuclear-fuel-cycle', CTA)}
 
 ${seriesHtml('nuclear-fuel-cycle')}
 </main>

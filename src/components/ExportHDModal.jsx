@@ -132,7 +132,7 @@ export default function ExportHDModal({
                 autoFocus
               />
               {error && <div className="export-hd-error" role="alert">{error}</div>}
-              <p className="export-hd-small">Free account. No card required.</p>
+              <p className="export-hd-small">Free account. No card required. We'll also send a few tips; unsubscribe anytime.</p>
             </div>
 
             <div className="export-hd-actions">

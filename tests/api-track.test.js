@@ -383,7 +383,7 @@ describe('api/track claim search requests', () => {
 });
 
 describe('api/track team enquiries', () => {
-  const ask = (body, headers = {}) => req({ kind: 'team_enquiry', session_id: SID, email: 'geo@example.com', company: 'Star Copper', ...body }, { ip: uniqueIp(), 'user-agent': 'Mozilla/5.0', ...headers });
+  const ask = (body, headers = {}) => req({ kind: 'team_enquiry', session_id: SID, email: 'geo@example.com', company: 'Star Copper', elapsed_ms: 45000, ...body }, { ip: uniqueIp(), 'user-agent': 'Mozilla/5.0', ...headers });
 
   it('stores the enquiry and returns a signed upload URL per declared file', async () => {
     const res = mockRes();
@@ -420,5 +420,22 @@ describe('api/track team enquiries', () => {
     await handler(ask({ service_level: 'platinum', deadline: 'next week', ref: '<script>' }), res);
     expect(res.statusCode).toBe(200);
     expect(inserts[0].row).toMatchObject({ service_level: null, deadline: null, ref: null, files: [] });
+  });
+
+  it('answers success but stores nothing for honeypot, too-fast, missing-timing and generated submissions', async () => {
+    const spam = [
+      { website_url: 'http://spam.example' },
+      { elapsed_ms: 800 },
+      { elapsed_ms: undefined },
+      { company: 'Bsqmdzpxn LLC', message: 'EzGYwgWfuURBgfbYO', service_level: 'not_sure' },
+    ];
+    for (const body of spam) {
+      const res = mockRes();
+      await handler(ask(body), res);
+      expect(res.statusCode, JSON.stringify(body)).toBe(200);
+      expect(res.body.id).toBeTruthy();
+      expect(res.body.uploads).toEqual([]);
+    }
+    expect(inserts).toHaveLength(0);
   });
 });

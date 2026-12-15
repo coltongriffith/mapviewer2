@@ -3500,8 +3500,10 @@
     "publishedDate": "2026-10-20",
     "updatedDate": "2026-12-02",
     "ctaTop": {
-      "text": "Calculate CuEq from your own assays.",
-      "sub": "The 3D maker adds a CuEq column from your prices and recoveries and writes the formula into the footnote."
+      "text": "Plot your drill results on a map.",
+      "sub": "Upload collars and assays as a CSV, label the intercepts that matter and export the figure.",
+      "href": "/?intent=drill-results&utm_source=blog&utm_medium=cta&utm_campaign=copper-equivalent-cueq-formula-calculator",
+      "label": "Plot my drill results →"
     },
     "ctaBottom": {
       "text": "Put the formula on the figure.",
