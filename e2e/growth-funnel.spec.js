@@ -122,7 +122,8 @@ test('Yukon empty searches offer grant lookup and an optional help request', asy
   await expect(page.getByText(/No quartz claims matched/)).toBeVisible();
   await page.getByRole('button', { name: 'Need help finding this claim?' }).click();
   await expect(page.getByRole('dialog').getByLabel('Your message')).toContainText('Yukon');
-  await page.getByRole('dialog').getByRole('button', { name: 'Send', exact: true }).click();
+  // The empty search now shows the claim-request form open beside it, which has its own Send button.
+  await page.getByLabel('Send feedback').getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Thanks — got it' })).toBeVisible();
   expect(submitted.context).toMatchObject({ province: 'yt', outcome: 'empty' });
   expect(submitted.message).not.toContain('Example holder');
