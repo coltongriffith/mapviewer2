@@ -11,7 +11,8 @@ name: Lifecycle emails — welcome and follow-ups
 # Mail goes out through the database (public.send_lifecycle_email), which holds
 # the Resend key in Vault, so this job needs no RESEND_API_KEY.
 #
-# Repository variables (Settings → Secrets and variables → Actions → Variables):
+# The mailing address and the pause switch normally live in the database
+# (public.lifecycle_settings). Repository variables override them:
 #   LIFECYCLE_MAILING_ADDRESS  postal address for the footer. The two follow-ups
 #                              are held until it is set; the welcome is not.
 #   LIFECYCLE_EMAILS_PAUSED    set to 1 to stop all sending without editing code.

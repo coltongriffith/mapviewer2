@@ -22,6 +22,7 @@
 //                               footer. The two follow-ups are commercial
 //                               messages and are HELD until this is set.
 //   LIFECYCLE_EMAILS_PAUSED=1   send nothing (reconcile still runs)
+// Both can instead be set in the database, in public.lifecycle_settings.
 
 import { pathToFileURL } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
@@ -81,8 +82,11 @@ export async function reconcile(sb, { now = new Date() } = {}) {
 
 export async function run({ sb, now = new Date(), dryRun = false, env = process.env, log = console.log } = {}) {
   const since = env.LIFECYCLE_START || DEFAULT_START;
-  const mailingAddress = (env.LIFECYCLE_MAILING_ADDRESS || '').trim() || null;
-  const paused = env.LIFECYCLE_EMAILS_PAUSED === '1';
+  // Settings live in the database (public.lifecycle_settings); the job's own
+  // variables win when set.
+  const { data: settings } = await sb.from('lifecycle_settings').select('mailing_address, paused').maybeSingle();
+  const mailingAddress = (env.LIFECYCLE_MAILING_ADDRESS || settings?.mailing_address || '').trim() || null;
+  const paused = env.LIFECYCLE_EMAILS_PAUSED === '1' || Boolean(settings?.paused);
 
   if (!dryRun) {
     const r = await reconcile(sb, { now });

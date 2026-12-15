@@ -124,8 +124,8 @@ describe('templates', () => {
 });
 
 // ── A small in-memory stand-in for the Supabase client ──────────────────────
-function fakeDb({ recipients = [], rows = [], prefs = [], replies = {}, rpcError = null } = {}) {
-  const tables = { lifecycle_emails: rows, email_preferences: prefs, leads: [] };
+function fakeDb({ recipients = [], rows = [], prefs = [], replies = {}, rpcError = null, settings = [] } = {}) {
+  const tables = { lifecycle_emails: rows, email_preferences: prefs, leads: [], lifecycle_settings: settings };
   const rpcCalls = [];
   let nextRequest = 100;
   const table = (name) => {
@@ -243,6 +243,15 @@ describe('the scheduled run', () => {
     expect(await run({ sb: db.sb, now: at(3), env: { LIFECYCLE_MAILING_ADDRESS: 'x', LIFECYCLE_EMAILS_PAUSED: '1' }, log: quiet })).toMatchObject({ queued: 0 });
     expect(db.sends()).toHaveLength(0);
   });
+  it('takes the mailing address and the pause switch from the database', async () => {
+    const welcomed = () => [{ id: 'a', email: 'geo@example.com', step: 'welcome', status: 'sent', attempts: 1 }];
+    const on = fakeDb({ recipients: [person()], rows: welcomed(), settings: [{ mailing_address: '9 Database Road', paused: false }] });
+    expect(await run({ sb: on.sb, now: at(3), env: {}, log: quiet })).toMatchObject({ queued: 1, held: 0 });
+    expect(on.sends()[0].args.p_text).toContain('9 Database Road');
+    const off = fakeDb({ recipients: [person()], rows: welcomed(), settings: [{ mailing_address: '9 Database Road', paused: true }] });
+    expect(await run({ sb: off.sb, now: at(3), env: {}, log: quiet })).toMatchObject({ queued: 0 });
+    expect(off.sends()).toHaveLength(0);
+  });
   it('a dry run renders but changes nothing', async () => {
     const db = fakeDb({ recipients: [person()] });
     const log = vi.fn();
@@ -308,6 +317,7 @@ describe('wiring', () => {
   it('keeps the mail tables and functions private to the service role', () => {
     const sql = read('supabase/migrations/20261215100000_lifecycle_emails.sql');
     expect(sql.match(/enable row level security/g)).toHaveLength(2);
+    expect(read('supabase/migrations/20261215120000_lifecycle_settings.sql')).toMatch(/enable row level security/);
     expect(sql).not.toMatch(/create policy/i);
     expect(sql.match(/from public, anon, authenticated/g)).toHaveLength(2);
   });
