@@ -1606,7 +1606,9 @@ async function searchUsCompany(cfg, company, res, { layerUrl, fields, scoping })
 // Postgres, independent of BLM's uptime and of its 13-20 s name scans — and
 // every response says so (meta.source = 'mirror', with the copy's date). When
 // it is empty, stale, unconfigured or failing, the live BLM path below answers
-// instead (meta.source = 'live'). The mirror never makes a search fail.
+// instead (meta.source = 'live'). The mirror never makes a search fail. If the
+// copy is stale AND live BLM is down, the stale copy answers and says so
+// (meta.mirrorStale = true, with its date and age).
 //
 // Rows carry the states each claim is in and how that was known, computed at
 // load time by the same shared/usClaimStates.js the live path uses, so both
@@ -1652,7 +1654,24 @@ async function usMirrorStatus() {
 }
 
 function usMirrorMeta(status) {
-  return { source: 'mirror', mirrorRetrievedAt: status.retrievedAt, mirrorAgeDays: status.ageDays };
+  return {
+    source: 'mirror',
+    mirrorRetrievedAt: status.retrievedAt,
+    mirrorAgeDays: status.ageDays,
+    ...(status.usable ? {} : { mirrorStale: true }),
+  };
+}
+
+/**
+ * The copy that is past its freshness limit but still holds claims, or null.
+ * Live BLM is preferred over it; it answers only when live BLM cannot, so a
+ * missed weekly refresh plus a BLM outage is an older answer, not a 502.
+ * Reads the status usMirrorStatus() just cached.
+ */
+function usStaleMirror() {
+  if (process.env.US_CLAIMS_MIRROR === 'off') return null;
+  const cached = cacheGet('us-mirror-status');
+  return cached && !cached.usable && cached.retrievedAt ? cached : null;
 }
 
 /** A mirror row as the raw BLM attributes normalizeProps already knows. */
@@ -3384,6 +3403,31 @@ function withExtraMeta(res, extra) {
   return wrapped;
 }
 
+/**
+ * A response that, when about to send a 5xx, first lets `fallback` answer on
+ * the real response instead. `fallback` resolves true when it answered; false
+ * or a throw sends the original failure. json() returns a promise here, so
+ * callers must return/await it.
+ */
+function withFallbackOnFailure(res, fallback) {
+  let code = 200;
+  const wrapped = {
+    status(c) { code = c; return wrapped; },
+    setHeader: (...a) => res.setHeader?.(...a),
+    async json(body) {
+      if (code >= 500) {
+        try {
+          if (await fallback()) return undefined;
+        } catch (e) {
+          console.warn('[claims] fallback failed too:', e?.message);
+        }
+      }
+      return res.status(code).json(body);
+    },
+  };
+  return wrapped;
+}
+
 export default async function handler(req, res) {
   applyCors(req, res);
   res.setHeader('Cache-Control', 'no-store');
@@ -3426,6 +3470,14 @@ export default async function handler(req, res) {
         }
       }
     }
+    // Live BLM answers. If it fails, a US copy past its freshness limit
+    // answers instead and says how old it is.
+    const staleUs = cfg.provider === 'blm-mlrs' ? usStaleMirror() : null;
+    const liveRes = !staleUs ? res : withFallbackOnFailure(res, async () => {
+      console.warn(`[claims] live BLM bbox failed, answering from the ${staleUs.ageDays}-day-old mirror`);
+      await searchUsMirrorBbox(cfg, minLng, minLat, maxLng, maxLat, withExtraMeta(res, usMirrorMeta(staleUs)));
+      return true;
+    });
     try {
       // 'number' resolves for every jurisdiction (US has no owner fields);
       // the bbox path only needs a valid layer URL + field list.
@@ -3438,7 +3490,7 @@ export default async function handler(req, res) {
       try {
         scoping = resolveUsScoping(cfg, fields);
       } catch (e) {
-        return res.status(502).json({ error: e.message });
+        return await liveRes.status(502).json({ error: e.message });
       }
       // A bbox is already geographic, so a per-row US scope does not narrow it
       // by serial prefix in SQL — rows are placed by their own location only.
@@ -3453,7 +3505,7 @@ export default async function handler(req, res) {
         returnGeometry: 'true',
         outSR: '4326',
       }, { scoping, narrow: false });
-      return res.status(200).json({
+      return await liveRes.status(200).json({
         type: 'FeatureCollection',
         features: features.map((f) => ({ ...f, properties: normalizeProps(f.properties || {}, cfg) })),
         // The nearby-claims overlay is a claim set like any other — it declares
@@ -3461,7 +3513,7 @@ export default async function handler(req, res) {
         meta: { ...withScopingMeta(meta, scoping), ...(cfg.provider === 'blm-mlrs' ? { source: 'live' } : {}) },
       });
     } catch (e) {
-      return upstreamErrorResponse(res, e, 'Failed to reach the provincial registry.');
+      return await upstreamErrorResponse(liveRes, e, 'Failed to reach the provincial registry.');
     }
   }
 
@@ -3636,7 +3688,18 @@ export default async function handler(req, res) {
           console.warn('[claims] US mirror search failed, answering from live BLM:', e?.message);
         }
       }
-      return await searchArcgis(cfg, term, type, withExtraMeta(out, { source: 'live' }), { numberList });
+      // Live BLM answers. If it fails, a copy past its freshness limit answers
+      // instead and says how old it is; with no copy the failure stands.
+      const stale = usStaleMirror();
+      const liveOut = !stale ? out : withFallbackOnFailure(out, async () => {
+        console.warn(`[claims] live BLM failed, answering from the ${stale.ageDays}-day-old mirror`);
+        return (await searchUsMirror(cfg, term, type, withExtraMeta(out, usMirrorMeta(stale)), { numberList })) !== null;
+      });
+      try {
+        return await searchArcgis(cfg, term, type, withExtraMeta(liveOut, { source: 'live' }), { numberList });
+      } catch (e) {
+        return await upstreamErrorResponse(liveOut, e, 'Failed to reach the provincial registry.');
+      }
     }
     return await searchArcgis(cfg, term, type, out, { numberList });
   } catch (e) {
