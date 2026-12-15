@@ -36,8 +36,10 @@ describe('hosted tour deployment routes and trusted assets',()=>{
     expect(global.headers.find(h=>h.key==='X-Frame-Options').value).toBe('DENY');
   });
   it('renders from a relocated server bundle with only the explicitly included assets',async()=>{
-    const files=config.functions['api/agent.js'].includeFiles.slice(1,-1).split(',');
-    expect(files).toEqual(['src/features/tour3d/tour-template.html','node_modules/three/build/three.min.js']);
+    const included=config.functions['api/agent.js'].includeFiles.slice(1,-1).split(',');
+    // The QGIS figure renderer shares this function and adds its fonts; the tour needs only the first two.
+    expect(included).toEqual(['src/features/tour3d/tour-template.html','node_modules/three/build/three.min.js','api/_lib/qgis/fonts/*.ttf','node_modules/pdfkit/js/data/*']);
+    const files=included.slice(0,2);
     const dir=mkdtempSync(join(tmpdir(),'tour-bundle-'));
     try{
       for(const file of files){const dest=join(dir,file);mkdirSync(join(dest,'..'),{recursive:true});copyFileSync(file,dest);}

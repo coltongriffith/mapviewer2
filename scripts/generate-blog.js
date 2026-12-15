@@ -1220,6 +1220,7 @@ function buildSitemap(allUrls, landingUrls = []) {
     [`${SITE}/agent/`, '2026-11-30'],
     [`${SITE}/muse/`, '2026-11-30'],
     [`${SITE}/mcp/`, '2026-11-30'],
+    [`${SITE}/qgis/`, '2026-12-15'],
     // Standalone Vite pages. /teams/ was last revised in #275; /3d became
     // indexable, with its About section, on the same date.
     [`${SITE}/teams/`, '2026-10-20'],
@@ -1335,7 +1336,7 @@ function writeRedirectsToVercelConfig() {
 async function main() {
   // Static product/API docs live outside the generated blog tree but belong in
   // the primary sitemap alongside the generated content pages.
-  const allUrls = [`${SITE}/agent/`, `${SITE}/muse/`, `${SITE}/mcp/`, `${SITE}/blog/`];
+  const allUrls = [`${SITE}/agent/`, `${SITE}/muse/`, `${SITE}/mcp/`, `${SITE}/qgis/`, `${SITE}/blog/`];
   const allPosts = [...howToPosts, ...compPosts];
 
   console.log('🗺  Generating blog...');

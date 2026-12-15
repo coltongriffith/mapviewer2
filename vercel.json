@@ -3,7 +3,7 @@
   "functions": {
     "api/agent.js": {
       "maxDuration": 60,
-      "includeFiles": "{src/features/tour3d/tour-template.html,node_modules/three/build/three.min.js}"
+      "includeFiles": "{src/features/tour3d/tour-template.html,node_modules/three/build/three.min.js,api/_lib/qgis/fonts/*.ttf,node_modules/pdfkit/js/data/*}"
     },
     "api/claims.js": {
       "maxDuration": 60
@@ -66,6 +66,22 @@
     {
       "source": "/api/agent/v1/maps",
       "destination": "/api/agent?action=maps"
+    },
+    {
+      "source": "/api/qgis/v1/companies",
+      "destination": "/api/agent?action=qgis-companies"
+    },
+    {
+      "source": "/api/qgis/v1/claims",
+      "destination": "/api/agent?action=qgis-claims"
+    },
+    {
+      "source": "/api/qgis/v1/key",
+      "destination": "/api/agent?action=qgis-key"
+    },
+    {
+      "source": "/api/qgis/v1/export",
+      "destination": "/api/agent?action=qgis-export"
     },
     {
       "source": "/api/agent/openapi.json",
@@ -664,7 +680,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(mining-map-software|bc-mineral-claims-map|bc-placer-claims-map|mining-claim-search-by-company-name|shapefile-to-map|drill-results-map|mineral-tenure-monitoring|data-coverage|agent|muse|mcp|about|contact|privacy|terms|refunds|companies|teams|nuclear-fuel-cycle|earthquakes|volcanoes|copper-deposits|ring-of-fire)",
+      "source": "/:page(mining-map-software|bc-mineral-claims-map|bc-placer-claims-map|mining-claim-search-by-company-name|shapefile-to-map|drill-results-map|mineral-tenure-monitoring|data-coverage|agent|muse|mcp|qgis|about|contact|privacy|terms|refunds|companies|teams|nuclear-fuel-cycle|earthquakes|volcanoes|copper-deposits|ring-of-fire)",
       "destination": "/:page/",
       "permanent": true
     },

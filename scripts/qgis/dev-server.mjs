@@ -1,0 +1,98 @@
+// Local stand-in for the QGIS plugin API, for plugin development and QA.
+//
+//   node scripts/qgis/dev-server.mjs            # http://127.0.0.1:8787
+//   EXPLORATIONMAPS_API_BASE=http://127.0.0.1:8787 qgis
+//
+// The real handlers run unchanged, so claim searches go to the live public
+// registries. Only Supabase is faked (an in-process PostgREST lookalike), with
+// two test keys printed at start: one on the Free plan, one on Pro. No
+// production data or credentials are involved.
+import http from 'node:http';
+import { createHash } from 'node:crypto';
+
+const API_PORT = Number(process.env.PORT || 8787);
+const DB_PORT = API_PORT + 1;
+export const TEST_KEYS = {
+  free: 'em_live_devfree_0000000000000000000000000000',
+  pro: 'em_live_devpro_00000000000000000000000000000',
+};
+const sha = (token) => createHash('sha256').update(token, 'utf8').digest('hex');
+const KEYS = [
+  { id: '00000000-0000-4000-8000-000000000001', user_id: '00000000-0000-4000-8000-0000000000f1', name: 'QGIS (dev, free)', scopes: ['claims:search'], token_hash: sha(TEST_KEYS.free), revoked_at: null, expires_at: null },
+  { id: '00000000-0000-4000-8000-000000000002', user_id: '00000000-0000-4000-8000-0000000000f2', name: 'QGIS (dev, pro)', scopes: ['claims:search'], token_hash: sha(TEST_KEYS.pro), revoked_at: null, expires_at: null },
+];
+const PLANS = { [KEYS[1].user_id]: 'pro' };
+const events = [];
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    req.on('data', (chunk) => chunks.push(chunk));
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+  });
+}
+
+const db = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://db');
+  const eq = (name) => String(url.searchParams.get(name) || '').replace(/^eq\./, '');
+  const send = (status, body, headers = {}) => { res.writeHead(status, { 'Content-Type': 'application/json', ...headers }); res.end(body === undefined ? '' : JSON.stringify(body)); };
+  const raw = await readBody(req);
+  if (url.pathname === '/rest/v1/agent_api_keys') {
+    if (req.method !== 'GET') return send(204);
+    return send(200, KEYS.filter((k) => k.token_hash === eq('token_hash')));
+  }
+  if (url.pathname === '/rest/v1/user_plans') {
+    const plan = PLANS[eq('user_id')];
+    return send(200, plan ? [{ plan }] : []);
+  }
+  if (url.pathname === '/rest/v1/qgis_plugin_events') {
+    if (req.method === 'POST') { events.push({ ...JSON.parse(raw || '{}'), created_at: new Date().toISOString() }); return send(201); }
+    const used = events.filter((e) => e.user_id === eq('user_id') && e.event === 'export' && e.status === 'ok').length;
+    return send(200, req.method === 'HEAD' ? undefined : [], { 'Content-Range': `*/${used}` });
+  }
+  if (url.pathname === '/rest/v1/rpc/check_rate_limit') return send(200, false);
+  if (url.pathname.startsWith('/auth/v1/admin/users/')) return send(200, { id: url.pathname.split('/').pop(), email: 'geologist@example.com' });
+  if (url.pathname === '/__events') return send(200, events);
+  return send(404, { message: 'not faked' });
+});
+
+process.env.SUPABASE_URL = `http://127.0.0.1:${DB_PORT}`;
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'dev-only-not-a-real-key';
+process.env.QGIS_ENABLED_PROVINCES ||= 'bc';
+const { default: agent } = await import('../../api/agent.js');
+
+const api = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://api');
+  if (url.pathname === '/__events') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(events)); }
+  const match = url.pathname.match(/^\/api\/qgis\/v1\/(companies|claims|key|export)$/);
+  if (!match) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end('{"error":{"code":"NOT_FOUND","message":"Not found."}}'); }
+  const raw = await readBody(req);
+  let body;
+  try { body = raw ? JSON.parse(raw) : undefined; } catch { body = raw; }
+  const shim = {
+    setHeader(name, value) { res.setHeader(name, value); return shim; },
+    status(code) { res.statusCode = code; return shim; },
+    json(value) { if (!res.getHeader('Content-Type')) res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(value)); return shim; },
+    end(value) { res.end(value); return shim; },
+  };
+  const started = Date.now();
+  try {
+    await agent({
+      method: req.method,
+      url: req.url,
+      headers: { ...req.headers, 'x-real-ip': req.socket.remoteAddress || '127.0.0.1' },
+      query: { ...Object.fromEntries(url.searchParams), action: `qgis-${match[1]}` },
+      body,
+    }, shim);
+  } catch (error) {
+    console.error(error);
+    if (!res.writableEnded) { res.statusCode = 500; res.end('{"error":{"code":"INTERNAL_ERROR","message":"Dev server error."}}'); }
+  }
+  console.log(`${req.method} ${req.url.slice(0, 90)} → ${res.statusCode} (${Date.now() - started} ms)`);
+});
+
+db.listen(DB_PORT, '127.0.0.1', () => api.listen(API_PORT, '127.0.0.1', () => {
+  console.log(`QGIS plugin API on http://127.0.0.1:${API_PORT}  (provinces: ${process.env.QGIS_ENABLED_PROVINCES})`);
+  console.log(`  free test key: ${TEST_KEYS.free}`);
+  console.log(`  pro test key:  ${TEST_KEYS.pro}`);
+}));

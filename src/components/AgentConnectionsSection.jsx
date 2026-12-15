@@ -55,7 +55,7 @@ export default function AgentConnectionsSection({ onError }) {
         <h2>Agent Connections</h2>
       </div>
       <p className="acct-section-hint">
-        Connect ExplorationMaps to AI agents such as Muse. An agent key lets the named service create maps in your account; you can revoke it at any time.
+        Connect ExplorationMaps to AI agents such as Muse. An agent key lets the named service create maps in your account; you can revoke it at any time. The same key works in the ExplorationMaps QGIS plugin: name it QGIS and paste it into the plugin settings.
       </p>
 
       <div className="acct-settings-actions" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
