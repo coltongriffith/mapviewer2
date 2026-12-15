@@ -442,7 +442,14 @@ function connect() {
   return {
     rpc: (name, args) => call(`rpc/${name}`, { method: 'POST', body: JSON.stringify(args) }, name),
     readRunId: async () => (await call('us_import_state?select=run_id', { method: 'GET' }, 'us_import_state'))[0]?.run_id || null,
+    mirrorDate: async () => (await call('us_claims?select=source_updated_at&limit=1', { method: 'GET' }, 'us_claims'))[0]?.source_updated_at || null,
   };
+}
+
+/** Whole days since the mirror's date (YYYY-MM-DD), or null when there is none. */
+export function mirrorAgeDays(date, now = Date.now()) {
+  const t = date ? Date.parse(`${date}T00:00:00Z`) : NaN;
+  return Number.isFinite(t) ? Math.floor((now - t) / 86400000) : null;
 }
 
 async function main() {
@@ -452,6 +459,17 @@ async function main() {
     const { rpc, readRunId } = connect();
     await abortStaleImport(rpc, readRunId);
     return;
+  }
+  // Catch-up runs: skip when the copy is already newer than N days, so a
+  // daily retry only does the full load after the weekly one failed.
+  const onlyIfOlder = Number(flag('only-if-older-than') || 0);
+  if (onlyIfOlder > 0) {
+    const age = mirrorAgeDays(await connect().mirrorDate());
+    if (age != null && age < onlyIfOlder) {
+      console.log(`Mirror is ${age} day(s) old (under ${onlyIfOlder}); nothing to do.`);
+      return;
+    }
+    console.log(`Mirror is ${age == null ? 'empty' : `${age} day(s) old`}; refreshing.`);
   }
   const dryRun = argv.includes('--dry-run');
   const sample = Number(flag('sample') || 0);
