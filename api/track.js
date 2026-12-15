@@ -16,6 +16,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { redact } from './_lib/redact.js';
+import { enquirySpamReason } from './_lib/enquiry-spam.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -451,6 +452,11 @@ export default async function handler(req, res) {
       const ref = str(body.ref, 40);
       const declared = teamFiles(body.files);
       const id = globalThis.crypto.randomUUID();
+      // Bots get the same success shape and nothing is stored (so the insert
+      // trigger never emails the owner). Real people are never told apart.
+      if (enquirySpamReason({ honeypot: body.website_url, elapsedMs: body.elapsed_ms, company, message: body.message })) {
+        return res.status(200).json({ id, uploads: declared.map((f) => ({ name: f.name, url: null })) });
+      }
       const files = declared.map((f) => ({ name: f.name, size: f.size, type: f.type, path: `${id}/${f.file}` }));
       const { error } = await sb.from('team_enquiries').insert({
         id,
