@@ -18,6 +18,7 @@ import path from 'node:path';
 import { resolvePaths, SITE, SITE_NAME, PAGES } from './config.mjs';
 import { readCsv, esc, fmtHa, centroidOf, haversineKm, todayIso, isExpired, geojsonBounds } from './lib.mjs';
 import { loadCompanyFacts, aboutLine, projectsFor, loadSnapshots, recordSnapshot, changeLine } from './companyExtras.mjs';
+import { mapAssetFiles, legacyAssetFiles, adoptRenderedAssets, loadMapNeighbours, mapWording, MAP_SIZE, OG_SIZE } from './companyImages.mjs';
 import { claimsAtAGlance, checkLinks, companyStats, hubTable, REGISTRY_GUIDE, companyFacts, buildTitle, buildDescription, directAnswer, buildFaq, shortName } from './companyCopy.mjs';
 
 const args = process.argv.slice(2);
@@ -53,6 +54,7 @@ h1{font-size:clamp(22px,3.4vw,32px);line-height:1.15;letter-spacing:-.02em;margi
 .updated{font-size:12px;color:#5f6e72;margin-bottom:22px}
 .map-card{background:#fff;border:1px solid #dde3e3;border-radius:14px;overflow:hidden;box-shadow:0 10px 32px -14px rgba(15,27,45,.15);margin-bottom:14px}
 .map-card img,.map-card object{display:block;width:100%;height:auto}
+figure.map-card figcaption{padding:10px 16px 12px;font-size:13px;color:#45566a;border-top:1px solid #eef2f7}
 .map-actions{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 30px}
 .btn{display:inline-flex;align-items:center;gap:7px;border-radius:9px;font-weight:640;font-size:13.5px;padding:9px 16px;border:1px solid transparent}
 .btn-primary{background:#142126;color:#fff}.btn-primary:hover{background:#2c3d42;text-decoration:none}
@@ -98,7 +100,15 @@ table.facts th[scope=row]{width:34%;background:#f3f6fa;border-bottom:1px solid #
 @media(max-width:700px){.hub-list{columns:1}}
 `;
 
-function shell({ title, description, canonical, ogImage, schema, body, noindex }) {
+// ogMeta: { width, height, alt, type } for a page-specific share image; the site default carries none.
+function shell({ title, description, canonical, ogImage, ogMeta = null, schema, body, noindex }) {
+  const ogExtra = ogImage && ogMeta ? `
+<meta property="og:image:type" content="${esc(ogMeta.type)}">
+<meta property="og:image:width" content="${ogMeta.width}">
+<meta property="og:image:height" content="${ogMeta.height}">
+<meta property="og:image:alt" content="${esc(ogMeta.alt)}">` : '';
+  const twExtra = ogImage && ogMeta ? `
+<meta name="twitter:image:alt" content="${esc(ogMeta.alt)}">` : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -113,11 +123,11 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : ''}
 <meta property="og:url" content="${esc(canonical)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(SITE_NAME)}">
-<meta property="og:image" content="${esc(ogImage || `${SITE}/og-image.png`)}">
+<meta property="og:image" content="${esc(ogImage || `${SITE}/og-image.png`)}">${ogExtra}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
-<meta name="twitter:image" content="${esc(ogImage || `${SITE}/og-image.png`)}">
+<meta name="twitter:image" content="${esc(ogImage || `${SITE}/og-image.png`)}">${twExtra}
 ${schema ? `<script type="application/ld+json">${JSON.stringify(schema)}</script>` : ''}
 <style>${CSS}</style>
 <!-- Google tag (gtag.js) — the config lives in /gtag-init.js rather than inline
@@ -144,7 +154,7 @@ ${body}
 </html>`;
 }
 
-function companyPage({ iss, claims, neighbours, updated, owners = [], bounds = null, facts = null, change = null }) {
+function companyPage({ iss, claims, neighbours, updated, owners = [], bounds = null, facts = null, change = null, drawn = null }) {
   const provs = [...new Set(claims.map((c) => c.province))];
   const provNames = provs.map((p) => PROV_NAME[p] || p).join(' and ');
   // Some registries (Ontario MLAS) don't publish a claim area and the polygon
@@ -160,18 +170,23 @@ function companyPage({ iss, claims, neighbours, updated, owners = [], bounds = n
   const url = `${SITE}/companies/${iss.ticker.toLowerCase()}/`;
   const mapSvg = `/companies-assets/${iss.ticker}.svg`;
   // The relief map from 06b_render_company_maps.py when it exists (1600x1000 + an 800 px srcset), else the plain SVG from 06.
-  const hasReliefMap = fs.existsSync(path.join(PATHS.assetsOut, `${iss.ticker}-map.webp`))
-    && fs.existsSync(path.join(PATHS.assetsOut, `${iss.ticker}-map-800.webp`));
-  const mapAlt = hasReliefMap
-    ? `${iss.company} mineral claims on a relief map with neighbouring holders, ${provNames}`
-    : `Map of ${iss.company} mineral claims`;
+  // 06b writes [TICKER]-map.webp; the published files carry descriptive names (company, ticker, province).
+  const files = mapAssetFiles(iss, provs);
+  adoptRenderedAssets(PATHS.assetsOut, iss.ticker, files);
+  const has = (name) => fs.existsSync(path.join(PATHS.assetsOut, name));
+  const hasReliefMap = has(files.map) && has(files.map800);
+  const wording = mapWording({ iss, provs, drawn: hasReliefMap ? drawn : [], projects: projectsFor(facts, provs), registryNames: registries.map((r) => r.name).join(' and '), dataDate: updated });
+  const mapAlt = wording.alt;
+  // The page column is 960 px wide with 22 px side padding, so the map never shows wider than 916 px.
   const mapImg = hasReliefMap
-    ? `<img src="/companies-assets/${iss.ticker}-map.webp" srcset="/companies-assets/${iss.ticker}-map-800.webp 800w, /companies-assets/${iss.ticker}-map.webp 1600w" sizes="(max-width: 1100px) 100vw, 1100px" width="1600" height="1000" alt="${esc(mapAlt)}" loading="eager" fetchpriority="high">`
+    ? `<img src="/companies-assets/${files.map}" srcset="/companies-assets/${files.map800} 800w, /companies-assets/${files.map} 1600w" sizes="(max-width: 960px) calc(100vw - 44px), 916px" width="${MAP_SIZE.width}" height="${MAP_SIZE.height}" alt="${esc(mapAlt)}" loading="eager" fetchpriority="high" decoding="async">`
     : `<img src="${mapSvg}" alt="${esc(mapAlt)}" loading="eager">`;
-  // OG-image rendering (06 --skip-og) is optional — fall back to the site
-  // default so pages never link a 404'd image when Playwright isn't set up.
-  const ogPngPath = path.join(PATHS.assetsOut, `${iss.ticker}-og.png`);
-  const ogPng = fs.existsSync(ogPngPath) ? `${SITE}/companies-assets/${iss.ticker}-og.png` : `${SITE}/og-image.png`;
+  const captionHtml = `${esc(wording.lead)}${wording.projectLines.length ? ` ${esc(wording.projectLines.join(' '))}` : ''}${wording.shown.length ? ` Neighbouring claim holders shown: ${wording.shown.map((n) => `<a href="/companies/${n.ticker.toLowerCase()}/">${esc(shortName(n.company))} claims map</a>`).join(', ')}${wording.more ? ` and ${wording.more} other${wording.more === 1 ? '' : 's'}` : ''}.` : ''}${esc(wording.src)}`;
+  // Share image: the 1200x630 version of the same map (06b). Falls back to the older 06 raster, then the
+  // site default, so a page never links a missing image.
+  const ogPng = has(files.og) ? `${SITE}/companies-assets/${files.og}`
+    : has(`${iss.ticker}-og.png`) ? `${SITE}/companies-assets/${iss.ticker}-og.png` : null;
+  const ogMeta = ogPng ? { ...OG_SIZE, alt: mapAlt, type: ogPng.endsWith('.jpg') ? 'image/jpeg' : 'image/png' } : null;
   const f = companyFacts(claims);
   const registryNames = registries.map((r) => r.name).join(' and ');
   const title = buildTitle(iss, f);
@@ -182,7 +197,7 @@ function companyPage({ iss, claims, neighbours, updated, owners = [], bounds = n
   for (const r of registries) answerHtml = answerHtml.replace(esc(r.name), `<a href="${esc(r.url)}" rel="nofollow noopener">${esc(r.name)}</a>`);
   const faq = buildFaq(iss, f, registryNames, updated, bounds);
   const short = shortName(iss.company);
-  const mapUrl = hasReliefMap ? `${SITE}/companies-assets/${iss.ticker}-map.webp` : `${SITE}${mapSvg}`;
+  const mapUrl = hasReliefMap ? `${SITE}/companies-assets/${files.map}` : `${SITE}${mapSvg}`;
   const provHubs = provs.map((p) => (p === 'BC' ? { href: '/companies/bc/', label: 'BC claim holders' } : p === 'ON' ? { href: '/companies/#ontario', label: 'Ontario claim holders' } : null)).filter(Boolean);
   const nearest = neighbours[0];
   const expiryLine = f.earliest
@@ -219,7 +234,7 @@ ${keyFacts.map(([k, v]) => `      <tr><th scope="row">${esc(k)}</th><td>${v}</td
   const neighHtml = neighbours.length ? `
   <h2>Who holds neighbouring claims?</h2>
   <div class="neigh">
-    ${neighbours.map((n) => `<a href="/companies/${n.ticker.toLowerCase()}/"><b>${esc(n.company)}</b><span>${esc(n.exchange)}: ${esc(n.ticker)} · ~${Math.round(n.km)} km away</span></a>`).join('\n    ')}
+    ${neighbours.map((n) => `<a href="/companies/${n.ticker.toLowerCase()}/"><b>${esc(n.company)} claims map</b><span>${esc(n.exchange)}: ${esc(n.ticker)} · ~${Math.round(n.km)} km away</span></a>`).join('\n    ')}
   </div>` : '';
 
   const schema = {
@@ -231,6 +246,11 @@ ${keyFacts.map(([k, v]) => `      <tr><th scope="row">${esc(k)}</th><td>${v}</td
         '@type': 'Corporation', '@id': `${url}#company`, name: iss.company, tickerSymbol: `${iss.exchange}:${iss.ticker}`,
         ...(facts?.website && !facts.websiteIsSuccessor ? { url: facts.website, sameAs: [facts.website] } : {}),
         ...(facts?.logo ? { logo: `${SITE}${facts.logo}` } : {}),
+      },
+      {
+        '@type': 'WebPage', '@id': url, url, name: title, dateModified: updated,
+        about: { '@id': `${url}#company` },
+        primaryImageOfPage: { '@id': `${url}#map` },
       },
       {
         '@type': 'Dataset',
@@ -255,9 +275,14 @@ ${keyFacts.map(([k, v]) => `      <tr><th scope="row">${esc(k)}</th><td>${v}</td
         '@id': `${url}#map`,
         contentUrl: mapUrl,
         url: mapUrl,
-        name: `${iss.company} mineral claims map`,
-        caption: mapAlt,
-        ...(hasReliefMap ? { width: 1600, height: 1000, encodingFormat: 'image/webp' } : { encodingFormat: 'image/svg+xml' }),
+        name: wording.title,
+        caption: wording.caption,
+        description: mapAlt,
+        representativeOfPage: true,
+        ...(hasReliefMap ? { ...MAP_SIZE, encodingFormat: 'image/webp', thumbnailUrl: `${SITE}/companies-assets/${files.map800}` } : { encodingFormat: 'image/svg+xml' }),
+        creditText: SITE_NAME,
+        creator: { '@type': 'Organization', name: SITE_NAME, url: SITE },
+        contentLocation: { '@type': 'Place', name: provNames },
       },
       {
         '@type': 'FAQPage',
@@ -275,7 +300,7 @@ ${keyFacts.map(([k, v]) => `      <tr><th scope="row">${esc(k)}</th><td>${v}</td
   <p class="updated">Claims updated <time datetime="${esc(updated)}">${esc(updated)}</time></p>
 ${statusHtml}${aboutHtml}
   <h2>Where are ${esc(short)}'s claims?</h2>
-  <div class="map-card">${mapImg}</div>
+  <figure class="map-card">${mapImg}<figcaption>${captionHtml}</figcaption></figure>
   <div class="map-actions">
     <a class="btn btn-primary" href="/?claims=${encodeURIComponent(iss.ticker)}&amp;company=${encodeURIComponent(iss.company)}&amp;region=${encodeURIComponent((provs[0] || '').toLowerCase())}&amp;utm_source=companies&amp;utm_campaign=${encodeURIComponent(iss.ticker)}">Open this company's claims map →</a>
     <a class="btn btn-ghost" href="/?claims=${encodeURIComponent(iss.ticker)}&amp;company=${encodeURIComponent(iss.company)}&amp;region=${encodeURIComponent((provs[0] || '').toLowerCase())}&amp;utm_source=companies&amp;utm_campaign=${encodeURIComponent(iss.ticker)}-export">${esc(exportCopy)}</a>
@@ -334,7 +359,10 @@ ${statusHtml}${aboutHtml}
   </div>
 </div>`;
 
-  return shell({ title, description, canonical: url, ogImage: ogPng, schema, body, noindex: FIXTURE || claims.length < PAGES.minIndexableClaims });
+  return {
+    html: shell({ title, description, canonical: url, ogImage: ogPng, ogMeta, schema, body, noindex: FIXTURE || claims.length < PAGES.minIndexableClaims }),
+    image: hasReliefMap ? { loc: mapUrl, title: wording.title, caption: wording.caption, files } : null,
+  };
 }
 
 // The directory hub (/companies/) and the BC hub. The exchange and Ontario lists are
@@ -438,6 +466,13 @@ function main() {
       ownerStrings.get(m.ticker).add(m.owner_raw);
     }
   }
+  // The other directory companies 06b drew on each map, for the alt text and caption.
+  const mapNeighbours = loadMapNeighbours(path.join(PATHS.root || process.cwd(), 'data', 'pseo', 'map_neighbours.json'));
+  // Pages that were live before this run: their old [TICKER]-map.webp addresses get a redirect when renamed.
+  const hadLegacyMap = new Set(fs.existsSync(PATHS.pagesOut) ? fs.readdirSync(PATHS.pagesOut).filter((d) => {
+    const f = path.join(PATHS.pagesOut, d, 'index.html');
+    return fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes(`/companies-assets/${d.toUpperCase()}-map.webp`);
+  }).map((d) => d.toUpperCase()) : []);
   const geoFile = (ticker) => path.join(FROM_ASSETS ? PATHS.assetsOut : PATHS.geo, `${ticker}.geojson`);
 
   // Publish allowlist (rollout batching). --all / --fixture bypasses.
@@ -563,7 +598,10 @@ function main() {
     try { bounds = geojsonBounds(JSON.parse(fs.readFileSync(gf, 'utf8'))); } catch { /* no geometry bounds */ }
     const tickerDate = dataDateByTicker.get(ticker) || updated;
     const snap = FIXTURE ? null : recordSnapshot(snapshots, ticker, tickerDate, claims);
-    const html = companyPage({ iss, claims, neighbours, updated: tickerDate, owners: [...(ownerStrings.get(ticker) || [])], bounds, facts: factsByTicker.get(ticker.toUpperCase()) || null, change: changeLine(snap) });
+    // Neighbours on the image that still have a page, in the order 06b recorded them (largest first).
+    const drawnTickers = FIXTURE ? null : mapNeighbours.get(ticker.toUpperCase());
+    const drawn = drawnTickers ? drawnTickers.filter((t) => publishable.includes(t) && issuerByTicker.get(t)).map((t) => ({ ticker: t, company: issuerByTicker.get(t).company })) : null;
+    const { html, image } = companyPage({ iss, claims, neighbours, updated: tickerDate, owners: [...(ownerStrings.get(ticker) || [])], bounds, facts: factsByTicker.get(ticker.toUpperCase()) || null, change: changeLine(snap), drawn });
     const dir = path.join(PATHS.pagesOut, ticker.toLowerCase());
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'index.html'), html);
@@ -571,7 +609,7 @@ function main() {
     // can deep-link into the editor (/?claims=TICKER fetches this file).
     fs.mkdirSync(PATHS.assetsOut, { recursive: true });
     if (!FROM_ASSETS) fs.copyFileSync(gf, path.join(PATHS.assetsOut, `${ticker}.geojson`));
-    published.push({ ...iss, claims, stats: companyStats(claims), dataDate: tickerDate });
+    published.push({ ...iss, claims, stats: companyStats(claims), dataDate: tickerDate, image });
     console.log(`  ✓ /companies/${ticker.toLowerCase()}/ (${claims.length} claims)`);
   }
 
@@ -593,14 +631,31 @@ function main() {
   // Prune map assets for tickers that didn't publish this run — an orphaned
   // /companies-assets/[TICKER].svg would otherwise keep deploying with no page.
   if (fs.existsSync(PATHS.assetsOut)) {
-    const keep = new Set(published.map((p) => p.ticker));
+    const keep = new Set(published.flatMap((p) => [
+      `${p.ticker}.geojson`, `${p.ticker}.svg`, `${p.ticker}.png`, `${p.ticker}-og.png`,
+      ...(p.image ? [p.image.files.map, p.image.files.map800, p.image.files.og] : []),
+    ]));
     for (const f of fs.readdirSync(PATHS.assetsOut)) {
-      const ticker = f.replace(/-map-800\.webp$|-map\.webp$|-og\.png$|\.svg$|\.png$|\.geojson$/, '');
-      if (!keep.has(ticker)) {
-        fs.rmSync(path.join(PATHS.assetsOut, f), { force: true });
-        console.log(`  ✂ pruned orphaned asset ${f}`);
-      }
+      if (keep.has(f) || fs.statSync(path.join(PATHS.assetsOut, f)).isDirectory()) continue;
+      fs.rmSync(path.join(PATHS.assetsOut, f), { force: true });
+      console.log(`  ✂ pruned orphaned asset ${f}`);
     }
+  }
+
+  // Old image addresses ([TICKER]-map.webp) that were live keep working: generate-blog.js writes these into
+  // vercel.json. Destinations follow the current file names; a company that left the directory drops out.
+  if (!FIXTURE) {
+    const file = path.join(PATHS.root || process.cwd(), 'scripts', 'blog-data', 'company-asset-redirects.json');
+    const prev = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+    const tickers = new Set([...Object.keys(prev).filter((k) => !k.startsWith('_')), ...hadLegacyMap]);
+    const out = { _about: 'Generated by scripts/pseo/07_generate_pages.mjs. Old company map image addresses and where they moved. Do not edit by hand.' };
+    for (const t of [...tickers].sort()) {
+      const p = published.find((x) => x.ticker === t);
+      if (!p?.image) continue;
+      const legacy = legacyAssetFiles(t);
+      out[t] = { [`/companies-assets/${legacy.map}`]: `/companies-assets/${p.image.files.map}`, [`/companies-assets/${legacy.map800}`]: `/companies-assets/${p.image.files.map800}` };
+    }
+    fs.writeFileSync(file, `${JSON.stringify(out, null, 2)}\n`);
   }
 
   // Snapshot store: the claim IDs per ticker for the current and previous registry snapshot, for the change line.
@@ -618,8 +673,14 @@ function main() {
       ...hubs.filter((h) => h.slug).map((h) => ({ loc: `${SITE}/companies/${h.slug}/`, lastmod: hubDate })),
       ...published.filter((p) => p.claims.length >= PAGES.minIndexableClaims).map((p) => ({ loc: `${SITE}/companies/${p.ticker.toLowerCase()}/`, lastmod: p.dataDate })),
     ];
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${u.lastmod}</lastmod><changefreq>weekly</changefreq></url>`).join('\n')}\n</urlset>\n`;
-    fs.writeFileSync(PATHS.sitemap, xml.replace('https://www.sitemaps.org', 'http://www.sitemaps.org'));
+    // Each company URL lists its map image. Google reads <image:loc>; title and caption are there for other readers.
+    const imageByLoc = new Map(published.filter((p) => p.image).map((p) => [`${SITE}/companies/${p.ticker.toLowerCase()}/`, p.image]));
+    const imageXml = (u) => {
+      const im = imageByLoc.get(u.loc);
+      return im ? `<image:image><image:loc>${esc(im.loc)}</image:loc><image:title>${esc(im.title)}</image:title><image:caption>${esc(im.caption)}</image:caption></image:image>` : '';
+    };
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${u.lastmod}</lastmod><changefreq>weekly</changefreq>${imageXml(u)}</url>`).join('\n')}\n</urlset>\n`;
+    fs.writeFileSync(PATHS.sitemap, xml);
     console.log(`  ✓ ${PATHS.sitemap} (${urls.length} urls) — submit in Search Console alongside sitemap.xml`);
   } else {
     console.log('  fixture mode: pages are noindex, sitemap untouched');

@@ -667,6 +667,446 @@
       "source": "/:page(mining-map-software|bc-mineral-claims-map|bc-placer-claims-map|mining-claim-search-by-company-name|shapefile-to-map|drill-results-map|mineral-tenure-monitoring|data-coverage|agent|muse|mcp|about|contact|privacy|terms|refunds|companies|teams|nuclear-fuel-cycle|earthquakes|volcanoes|copper-deposits|ring-of-fire)",
       "destination": "/:page/",
       "permanent": true
+    },
+    {
+      "source": "/companies-assets/AFF-map.webp",
+      "destination": "/companies-assets/affinity-metals-aff-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AFF-map-800.webp",
+      "destination": "/companies-assets/affinity-metals-aff-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AHR-map.webp",
+      "destination": "/companies-assets/amarc-resources-ahr-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AHR-map-800.webp",
+      "destination": "/companies-assets/amarc-resources-ahr-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AUEN-map.webp",
+      "destination": "/companies-assets/golden-sky-minerals-auen-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AUEN-map-800.webp",
+      "destination": "/companies-assets/golden-sky-minerals-auen-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AWX-map.webp",
+      "destination": "/companies-assets/arcwest-exploration-awx-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AWX-map-800.webp",
+      "destination": "/companies-assets/arcwest-exploration-awx-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/BBB-map.webp",
+      "destination": "/companies-assets/brixton-metals-bbb-claims-map-bc-on.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/BBB-map-800.webp",
+      "destination": "/companies-assets/brixton-metals-bbb-claims-map-bc-on-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/CASC-map.webp",
+      "destination": "/companies-assets/cascade-copper-casc-claims-map-bc-on.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/CASC-map-800.webp",
+      "destination": "/companies-assets/cascade-copper-casc-claims-map-bc-on-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/CMD-map.webp",
+      "destination": "/companies-assets/commander-resources-cmd-claims-map-bc-on.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/CMD-map-800.webp",
+      "destination": "/companies-assets/commander-resources-cmd-claims-map-bc-on-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/COCO-map.webp",
+      "destination": "/companies-assets/coast-copper-coco-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/COCO-map-800.webp",
+      "destination": "/companies-assets/coast-copper-coco-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/CONE-map.webp",
+      "destination": "/companies-assets/canada-one-mining-cone-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/CONE-map-800.webp",
+      "destination": "/companies-assets/canada-one-mining-cone-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DBG-map.webp",
+      "destination": "/companies-assets/doubleview-gold-dbg-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DBG-map-800.webp",
+      "destination": "/companies-assets/doubleview-gold-dbg-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DCOP-map.webp",
+      "destination": "/companies-assets/district-copper-dcop-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DCOP-map-800.webp",
+      "destination": "/companies-assets/district-copper-dcop-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DEC-map.webp",
+      "destination": "/companies-assets/decade-resources-dec-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DEC-map-800.webp",
+      "destination": "/companies-assets/decade-resources-dec-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DLP-map.webp",
+      "destination": "/companies-assets/dlp-resources-dlp-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DLP-map-800.webp",
+      "destination": "/companies-assets/dlp-resources-dlp-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DV-map.webp",
+      "destination": "/companies-assets/dolly-varden-silver-dv-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DV-map-800.webp",
+      "destination": "/companies-assets/dolly-varden-silver-dv-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/EGM-map.webp",
+      "destination": "/companies-assets/engold-mines-egm-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/EGM-map-800.webp",
+      "destination": "/companies-assets/engold-mines-egm-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/ENDR-map.webp",
+      "destination": "/companies-assets/enduro-metals-endr-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/ENDR-map-800.webp",
+      "destination": "/companies-assets/enduro-metals-endr-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/EPL-map.webp",
+      "destination": "/companies-assets/eagle-plains-resources-epl-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/EPL-map-800.webp",
+      "destination": "/companies-assets/eagle-plains-resources-epl-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/ESK-map.webp",
+      "destination": "/companies-assets/eskay-mining-esk-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/ESK-map-800.webp",
+      "destination": "/companies-assets/eskay-mining-esk-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/FEX-map.webp",
+      "destination": "/companies-assets/fjordland-exploration-fex-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/FEX-map-800.webp",
+      "destination": "/companies-assets/fjordland-exploration-fex-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/FYL-map.webp",
+      "destination": "/companies-assets/finlay-minerals-fyl-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/FYL-map-800.webp",
+      "destination": "/companies-assets/finlay-minerals-fyl-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GLDC-map.webp",
+      "destination": "/companies-assets/cassiar-gold-gldc-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GLDC-map-800.webp",
+      "destination": "/companies-assets/cassiar-gold-gldc-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GOT-map.webp",
+      "destination": "/companies-assets/goliath-resources-got-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GOT-map-800.webp",
+      "destination": "/companies-assets/goliath-resources-got-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GSPR-map.webp",
+      "destination": "/companies-assets/gsp-resource-gspr-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GSPR-map-800.webp",
+      "destination": "/companies-assets/gsp-resource-gspr-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GSTM-map.webp",
+      "destination": "/companies-assets/goldstorm-metals-gstm-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GSTM-map-800.webp",
+      "destination": "/companies-assets/goldstorm-metals-gstm-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/IZN-map.webp",
+      "destination": "/companies-assets/inzinc-mining-izn-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/IZN-map-800.webp",
+      "destination": "/companies-assets/inzinc-mining-izn-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/KDK-map.webp",
+      "destination": "/companies-assets/kodiak-copper-kdk-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/KDK-map-800.webp",
+      "destination": "/companies-assets/kodiak-copper-kdk-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/MTS-map.webp",
+      "destination": "/companies-assets/metallis-resources-mts-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/MTS-map-800.webp",
+      "destination": "/companies-assets/metallis-resources-mts-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/NIM-map.webp",
+      "destination": "/companies-assets/nicola-mining-nim-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/NIM-map-800.webp",
+      "destination": "/companies-assets/nicola-mining-nim-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/OMM-map.webp",
+      "destination": "/companies-assets/omineca-mining-and-metals-omm-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/OMM-map-800.webp",
+      "destination": "/companies-assets/omineca-mining-and-metals-omm-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/PEMC-map.webp",
+      "destination": "/companies-assets/pacific-empire-minerals-pemc-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/PEMC-map-800.webp",
+      "destination": "/companies-assets/pacific-empire-minerals-pemc-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/PEX-map.webp",
+      "destination": "/companies-assets/pacific-ridge-exploration-pex-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/PEX-map-800.webp",
+      "destination": "/companies-assets/pacific-ridge-exploration-pex-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/PJX-map.webp",
+      "destination": "/companies-assets/pjx-resources-pjx-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/PJX-map-800.webp",
+      "destination": "/companies-assets/pjx-resources-pjx-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/QZM-map.webp",
+      "destination": "/companies-assets/quartz-mountain-resources-qzm-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/QZM-map-800.webp",
+      "destination": "/companies-assets/quartz-mountain-resources-qzm-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/RKR-map.webp",
+      "destination": "/companies-assets/rokmaster-resources-rkr-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/RKR-map-800.webp",
+      "destination": "/companies-assets/rokmaster-resources-rkr-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/SCOT-map.webp",
+      "destination": "/companies-assets/scottie-resources-scot-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/SCOT-map-800.webp",
+      "destination": "/companies-assets/scottie-resources-scot-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/SKP-map.webp",
+      "destination": "/companies-assets/strikepoint-gold-skp-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/SKP-map-800.webp",
+      "destination": "/companies-assets/strikepoint-gold-skp-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/STU-map.webp",
+      "destination": "/companies-assets/stuhini-exploration-stu-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/STU-map-800.webp",
+      "destination": "/companies-assets/stuhini-exploration-stu-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/SURG-map.webp",
+      "destination": "/companies-assets/surge-copper-surg-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/SURG-map-800.webp",
+      "destination": "/companies-assets/surge-copper-surg-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TBK-map.webp",
+      "destination": "/companies-assets/trailbreaker-resources-tbk-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TBK-map-800.webp",
+      "destination": "/companies-assets/trailbreaker-resources-tbk-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TRO-map.webp",
+      "destination": "/companies-assets/taranis-resources-tro-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TRO-map-800.webp",
+      "destination": "/companies-assets/taranis-resources-tro-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TUD-map.webp",
+      "destination": "/companies-assets/tudor-gold-tud-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TUD-map-800.webp",
+      "destination": "/companies-assets/tudor-gold-tud-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TUO-map.webp",
+      "destination": "/companies-assets/teuton-resources-tuo-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TUO-map-800.webp",
+      "destination": "/companies-assets/teuton-resources-tuo-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TWR-map.webp",
+      "destination": "/companies-assets/tower-resources-twr-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TWR-map-800.webp",
+      "destination": "/companies-assets/tower-resources-twr-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/XIM-map.webp",
+      "destination": "/companies-assets/ximen-mining-xim-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/XIM-map-800.webp",
+      "destination": "/companies-assets/ximen-mining-xim-claims-map-bc-800.webp",
+      "permanent": true
     }
   ]
 }

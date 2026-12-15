@@ -40,7 +40,7 @@ describe('daily quality gates', () => {
   for (const d of [geoDir, assetsDir, pagesDir]) fs.mkdirSync(d);
   const poly = (i, ha) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[0, i], [0.01, i], [0.01, i + 0.01], [0, i]]] }, properties: { claim_id: String(i), area_ha: ha, good_to_date: '2099-01-01', province: 'BC' } });
   const geo = (t, n, ha) => fs.writeFileSync(path.join(geoDir, `${t}.geojson`), JSON.stringify({ type: 'FeatureCollection', data_date: '2026-12-01', features: Array.from({ length: n }, (_, i) => poly(i, ha)) }));
-  const webp = (t) => { for (const f of [`${t}-map.webp`, `${t}-map-800.webp`]) fs.writeFileSync(path.join(assetsDir, f), Buffer.alloc(2000)); };
+  const webp = (t) => { for (const f of [`${t}-map.webp`, `${t}-map-800.webp`, `${t}-og.jpg`]) fs.writeFileSync(path.join(assetsDir, f), Buffer.alloc(2000)); };
   const m = (ticker, owner, score = 100) => ({ ticker, owner_raw: owner, province: 'BC', claims: '6', score });
   const ctx = (matches, tickers = ['GOOD']) => ({ matches, issuers: tickers.map((t) => ({ ticker: t, company: `${t} Corp.` })), geoDir, assetsDir, pagesDir });
 
