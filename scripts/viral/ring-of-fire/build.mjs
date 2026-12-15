@@ -22,6 +22,7 @@ import {
 } from '../lib.mjs';
 import { renderVariants, downloadsHtml, downloadFaq, downloadSchema, DOWNLOAD_CSS } from '../variants.mjs';
 
+const CTA = { intent: 'claims', heading: "Exploring along a plate boundary?", text: "Search a company's claims in the public registries and put them on a map. You can also search by claim number or by area.", label: "Search claims" }
 const SLUG = 'ring-of-fire';
 const OUT = path.join(ROOT, 'public', SLUG);
 const PUBLISHED = '2026-12-03';
@@ -449,7 +450,7 @@ ${downloadsHtml(parts, OUT).replace('  <div class="dl-grid">', DL_COPY + '\n  <d
 ${faqHtml(FAQ)}
 ${sourcesHtml(SOURCES)}`;
   const schema = seriesSchema({ slug: SLUG, title, description, faq: FAQ, about: ['Ring of Fire', 'Earthquakes', 'Volcanoes', 'Plate tectonics'], published: PUBLISHED, crumb: 'Ring of Fire map', images: downloadSchema(parts, OUT) });
-  const html = pageShell({ slug: SLUG, title, description, accent: ACCENT, ogAlt: 'Pacific-centred map of M7+ earthquakes, volcanoes and plate boundaries: the Ring of Fire', schema, body, extraCss: DOWNLOAD_CSS + RING_CSS, published: 'December 2026' })
+  const html = pageShell({ slug: SLUG, title, description, accent: ACCENT, ogAlt: 'Pacific-centred map of M7+ earthquakes, volcanoes and plate boundaries: the Ring of Fire', schema, body, extraCss: DOWNLOAD_CSS + RING_CSS, published: 'December 2026', cta: CTA })
     .replace('<section><div class="wrap">\n  <h2>More world maps in this series', '<section id="related"><div class="wrap">\n  <h2>More world maps in this series');
   return { html, FAQ };
 }

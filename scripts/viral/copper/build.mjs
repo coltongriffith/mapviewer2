@@ -20,6 +20,7 @@ import {
 } from '../lib.mjs';
 import { renderVariants, downloadsHtml, downloadFaq, downloadSchema, DOWNLOAD_CSS } from '../variants.mjs';
 
+const CTA = { intent: 'claims', heading: "See who holds the claims around a deposit", text: "Search any company's claims in the public registries and put them on a map. You can also search by claim number or by area.", label: "Search claims" }
 const SLUG = 'copper-deposits';
 const OUT = path.join(ROOT, 'public', SLUG);
 const DATA = path.join(ROOT, 'data', 'copper-deposits');
@@ -429,7 +430,7 @@ ${glossaryHtml(GLOSSARY)}
 ${sourcesHtml(SOURCES)}`;
   const schema = seriesSchema({ slug: SLUG, title, description, faq: FAQ, about: ['Copper', 'Copper deposits', 'Porphyry copper', 'Mining geology'], published: PUBLISHED, crumb: 'Copper deposit map', images: downloadSchema(parts, OUT) });
   const extraCss = DOWNLOAD_CSS + QUIZ_CSS + COPPER_CSS;
-  const html = pageShell({ slug: SLUG, title, description, accent: ACCENT, ogAlt: 'World map of every major copper deposit, sized by copper content', schema, body, extraCss, published: 'December 2026' })
+  const html = pageShell({ slug: SLUG, title, description, accent: ACCENT, ogAlt: 'World map of every major copper deposit, sized by copper content', schema, body, extraCss, published: 'December 2026', cta: CTA })
     .replace('<section><div class="wrap">\n  <h2>More world maps in this series', '<section id="related"><div class="wrap">\n  <h2>More world maps in this series');
   return { html, FAQ };
 }

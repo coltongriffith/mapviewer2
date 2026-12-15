@@ -16,6 +16,7 @@ import {
 } from '../lib.mjs';
 import { renderVariants, downloadsHtml, downloadFaq, downloadSchema, DOWNLOAD_CSS } from '../variants.mjs';
 
+const CTA = { intent: 'claims', heading: "Map the claims behind a project", text: "Exploration Maps searches public mineral claim registries by company, claim number or area, and puts the claims on a map you can export.", label: "Search claims" }
 const SLUG = 'volcanoes';
 const OUT = path.join(ROOT, 'public', SLUG);
 const DATA = path.join(ROOT, 'data', 'volcanoes');
@@ -360,7 +361,7 @@ ${sourcesHtml(SOURCES)}`;
 .wm-live::before{content:'';position:absolute;left:1px;top:3px;width:20px;height:20px;border-radius:50%;border:2px solid #c81e1e;animation:pulse 1.8s ease-out infinite}
 @media(prefers-reduced-motion:reduce){.live-pin i,.live-pin::before,.wm-live i,.wm-live::before{animation:none;opacity:.6}}
 @media(max-width:700px){.live-pin i{left:-5px;top:-10px;width:10px;height:10px}.live-pin::before{left:-6px;top:-6px;width:12px;height:12px}}`;
-  return { html: pageShell({ slug: SLUG, title, description, accent: ACCENT, ogAlt: 'World map of every volcano that has erupted in the last 12,000 years', schema, body, extraCss, published: 'December 2026' }), FAQ };
+  return { html: pageShell({ slug: SLUG, title, description, accent: ACCENT, ogAlt: 'World map of every volcano that has erupted in the last 12,000 years', schema, body, extraCss, published: 'December 2026', cta: CTA }), FAQ };
 }
 
 async function main() {
