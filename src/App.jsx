@@ -783,6 +783,8 @@ export default function App({ initialAction = null }) {
   // result card that answers the lookup on desktop. See ClaimLookupCard.
   const contentEntryRef = useRef(null);
   const [lookupCard, setLookupCard] = useState(null); // { layerIds: [] }
+  // The last registry search that found nothing, for the card's request form.
+  const [lastEmptySearch, setLastEmptySearch] = useState(null);
   const [hasExported, setHasExported] = useState(false);
   // ── Inspector ─────────────────────────────────────────────────────────────
   // Every editing control lives in one of five groups. The tab is only a view
@@ -5057,6 +5059,16 @@ export default function App({ initialAction = null }) {
     }
   };
 
+  // "Email me this map" (lookup card, phone banner): the same lead + map
+  // handoff + sign-in link as the export gate, without the export. Rejects
+  // when the link could not be sent so the caller can offer a retry.
+  const sendMapLink = async (email, { context, projectTitle = '' }) => {
+    saveLead({ email, projectTitle: projectTitle || project.layout?.title || projectName || '' });
+    saveDraft({ payload: project, projectId, projectName });
+    const redirectPath = await linkTarget(email);
+    await signInWithMagicLink(email, { resumeEditor: true, context, redirectPath });
+  };
+
   const spendFullResCredit = () => {
     setFullResOffer(null);
     handleExport('png', { noWatermark: true, fullResCredit: true });
@@ -5848,6 +5860,7 @@ export default function App({ initialAction = null }) {
           <MobileEditorBanner preview={previewMode} hasData={onbStep1} signedIn={Boolean(user)}
             onPreview={() => setPreviewMode(!previewMode)}
             onSave={requestAccountSave}
+            onEmailLink={(email) => sendMapLink(email, { context: 'mobile_banner' })}
             onDismiss={() => setShowMobileBanner(false)} />
         </React.Suspense>
       )}
@@ -7979,6 +7992,9 @@ export default function App({ initialAction = null }) {
               project={project}
               layerIds={lookupCard.layerIds}
               returnTo={contentEntryRef.current.returnTo}
+              signedIn={Boolean(user)}
+              onEmailLink={(email, projectTitle) => sendMapLink(email, { context: 'lookup_card', projectTitle })}
+              emptySearch={lastEmptySearch}
               onExport={() => handleExportClick('png')}
               onSearchAgain={() => {
                 const last = project.layers.find((l) => l.id === lookupCard.layerIds[lookupCard.layerIds.length - 1]);
@@ -8594,6 +8610,7 @@ export default function App({ initialAction = null }) {
             initialMode={addClaimsMode}
             onSearchNear={searchClaimsNear}
             onPickArea={pickClaimsArea}
+            onEmptySearch={setLastEmptySearch}
             onClose={() => {
               closeAddClaimsModal();
               // Closed with or without a result: a lookup visitor keeps a card

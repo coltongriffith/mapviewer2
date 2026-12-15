@@ -620,6 +620,29 @@ button, input, select, textarea { font: inherit; }
   font-size: 14px; line-height: 1; color: var(--ui-text-muted); border-radius: var(--r-sm, 4px);
 }
 .lookup-card-close:hover { color: var(--ui-text); background: var(--ui-surface-subtle); }
+/* "Keep this map" (EmailMapLink) and the empty-search request form get their
+   own row under the answer. */
+.lookup-card-keep, .lookup-card-request { flex: 1 1 100%; }
+.lookup-card-request { max-width: 640px; }
+/* One line on a desktop card: title, helper, field and button side by side. */
+.email-link.lookup-card-keep {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-3);
+  padding-top: var(--sp-2); border-top: 1px solid var(--ui-border);
+}
+.lookup-card-keep .email-link-row { flex: 1 1 340px; max-width: 460px; }
+.lookup-card-keep .email-link-error, .lookup-card-keep .email-link-small, .lookup-card-keep .email-link-status { flex: 1 1 100%; }
+/* EmailMapLink: one email field that sends a link reopening this map. */
+.email-link { display: grid; gap: 4px; }
+.email-link-title { font-size: 13px; font-weight: 700; color: var(--ui-text); }
+.email-link-help { margin: 0; font-size: 12.5px; color: var(--ui-text-muted); line-height: 1.45; }
+.email-link-help .link-btn, .email-link-status .link-btn { font-size: inherit; }
+.email-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.email-link .email-link-input { flex: 1 1 220px; min-width: 0; width: auto; padding: 7px 10px; font-size: 13px; }
+.email-link-submit { flex: 0 0 auto; }
+.email-link-error { margin: 0; font-size: 12px; color: var(--ui-danger); }
+.email-link-small { margin: 0; font-size: 11.5px; color: var(--ui-text-muted); }
+.email-link-status { margin: 0; font-size: 13px; color: var(--ui-text); line-height: 1.45; }
+.email-link-status:empty { display: none; }
 .local-recovery-notice { flex-wrap: wrap; align-items: flex-start; }
 .local-recovery-message { flex: 1 1 260px; min-width: 0; }
 .local-recovery-message p { margin: 0 0 4px; overflow-wrap: anywhere; }
@@ -2190,6 +2213,13 @@ select.sidebar-account-action-btn {
 .claims-request-form textarea { resize: vertical; font: inherit; font-weight: 400; }
 .claims-request-form .ui-btn { justify-self: start; }
 .claims-request-small { margin: 0; font-size: 11.5px; color: var(--ui-text-muted); }
+.claims-request-title { margin: 0; font-size: 13px; color: var(--ui-text); line-height: 1.45; }
+.claims-request-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.claims-request-field { display: grid; gap: 4px; }
+.claims-request-form .export-hd-input.export-hd-input { padding: 7px 10px; font-size: 13px; }
+.claims-request-more { justify-self: start; font-size: 12px; }
+.claims-request { display: grid; gap: 8px; }
+.claims-request > .claims-request-line:empty { display: none; }
 .claims-limit-warning { margin: 0; font-size: 12px; color: var(--ui-warning); }
 .claims-province-hint { margin: 4px 0 0; font-size: 11.5px; color: var(--ui-text-muted); }
 .claims-cross-province-checking { margin: 8px 0 0; font-size: 12px; color: var(--ui-text-muted); }
@@ -3578,6 +3608,17 @@ button.claim-notices-chip[aria-expanded="true"] { border-color: var(--ui-border-
 .mobile-editor-banner span{flex:1 1 220px}
 .mobile-editor-banner button{background:none;border:1px solid currentColor;border-radius:4px;color:inherit;font-size:13px;cursor:pointer;padding:6px 8px}
 .mobile-editor-banner button[aria-label='Dismiss']{border:0;margin-left:auto}
+.mobile-editor-banner button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mobile-editor-banner .mobile-editor-banner-link{border:0;padding:0;border-radius:2px;font:inherit;text-decoration:underline;text-underline-offset:2px;font-weight:600}
+.mobile-editor-banner--email{padding-right:40px}
+.mobile-editor-banner--email button[aria-label='Dismiss']{position:absolute;top:6px;right:6px}
+.mobile-editor-banner-email{flex:1 1 100%;gap:6px}
+.mobile-editor-banner-email .email-link-title,.mobile-editor-banner-email .email-link-status{color:inherit;font-size:13px}
+.mobile-editor-banner-email .email-link-help,.mobile-editor-banner-email .email-link-small{color:inherit;opacity:.85}
+.mobile-editor-banner-email .email-link-input{flex:1 1 100%;font-size:16px}
+.mobile-editor-banner-email .email-link-submit{flex:1 1 100%;font-weight:600}
+.mobile-editor-banner-email .email-link-change{border:0;padding:0;color:inherit;text-decoration:underline}
+.mobile-editor-banner-email .email-link-error{color:#ffb4ab}
 .claims-recovery-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0 16px}
 /* A query that names a place (coordinates, map sheet, cell ID): offered as a
    Nearby Claims search. Informational, not a warning — the query was fine,
