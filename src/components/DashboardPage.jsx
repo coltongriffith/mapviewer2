@@ -19,6 +19,7 @@ import ProjectDataDownloadButton from './ProjectDataDownloadButton';
 const FiguresSection = lazyGuarded(() => import('./FiguresSection'));
 // Several maps as one ZIP (a PDF and the PNGs), its own chunk, loaded when asked for.
 const PackageExport = lazyGuarded(() => import('./PackageExport'));
+const Web3DExport = lazyGuarded(() => import('./Web3DExport'));
 
 // The signed-in home.
 //
@@ -38,6 +39,7 @@ const PackageExport = lazyGuarded(() => import('./PackageExport'));
 
 function ProjectTile({ entry, onOpen, onRename, onDelete, onDuplicate }) {
   const [editing, setEditing] = useState(false);
+  const [web3d, setWeb3d] = useState(false);
   const [name, setName] = useState(entry.name);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -86,12 +88,14 @@ function ProjectTile({ entry, onOpen, onRename, onDelete, onDuplicate }) {
         ) : (
           <>
             <ProjectDataDownloadButton project={entry} />
+            <button className="dash-icon-btn" type="button" title="Export → Web 3D (.zip)" aria-label={`Export ${entry.name} to Web 3D`} onClick={() => setWeb3d(true)}>3D</button>
             <button className="dash-icon-btn" type="button" title="Rename" aria-label={`Rename ${entry.name}`} onClick={() => setEditing(true)}>✎</button>
             <button className="dash-icon-btn" type="button" title="Duplicate" aria-label={`Duplicate ${entry.name}`} onClick={() => onDuplicate(entry)}>⧉</button>
             <button className="dash-icon-btn danger" type="button" title="Delete" aria-label={`Delete ${entry.name}`} onClick={() => setConfirmDelete(true)}>✕</button>
           </>
         )}
       </div>
+      {web3d && <Suspense fallback={null}><Web3DExport project={entry} onClose={() => setWeb3d(false)} /></Suspense>}
     </div>
   );
 }

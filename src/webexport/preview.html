@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web 3D package preview</title>
+<!-- Exploration Maps Web 3D export: a minimal viewer for QA. Serve this folder (e.g. `npx serve .`) and open
+     preview.html; opened straight from disk it asks for the .zip instead. ?lod=mobile|desktop forces a level. -->
+<style>
+  :root { --ink:#1d232b; --muted:#5c6773; --accent:#c8102e; color-scheme: light; }
+  html, body { margin:0; height:100%; background:#eef0f2; font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); }
+  #app { position:fixed; inset:0; }
+  #bar { position:fixed; left:12px; top:12px; right:12px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; pointer-events:none; }
+  #bar > * { pointer-events:auto; }
+  #title { font-weight:700; background:#fff; padding:6px 10px; border-radius:6px; border-left:4px solid var(--accent); }
+  button { font:inherit; border:1px solid #c9cfd6; background:#fff; border-radius:6px; padding:6px 10px; cursor:pointer; }
+  button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  #info { position:fixed; left:12px; bottom:12px; max-width:min(520px, calc(100vw - 24px)); background:rgba(255,255,255,.94); padding:8px 10px; border-radius:6px; font-size:12px; color:var(--muted); }
+  #drop { position:fixed; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:24px; }
+  #drop.show { display:flex; }
+  #drop div { background:#fff; border:2px dashed #9aa4ae; border-radius:10px; padding:32px; max-width:420px; }
+  .lbl { position:absolute; transform:translate(-50%,-120%); white-space:nowrap; font-size:12px; font-weight:600; padding:2px 6px; border-radius:4px; background:rgba(255,255,255,.9); pointer-events:none; }
+  .lbl.project { font-size:14px; background:var(--accent); color:#fff; }
+  .lbl.hole { font-weight:500; font-size:11px; }
+  #labels { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+  "fflate": "https://unpkg.com/fflate@0.8.2/esm/browser.js"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="labels"></div>
+<div id="bar"><span id="title">Loading…</span><span id="cams"></span><button id="ve" type="button">VE</button><button id="lod" type="button">LOD</button></div>
+<div id="info"></div>
+<div id="drop"><div><p><strong>Drop the Web 3D .zip here</strong></p><p>Opened from disk, the browser cannot read the files next to this page.</p><input type="file" id="file" accept=".zip"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let files = null; // name → blob URL when read from a zip
+const url = (name) => (files ? files[name] : name);
+const getJson = async (name) => { const r = await fetch(url(name)); if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json(); };
+
+async function start() {
+  let scene;
+  try { scene = await getJson('scene.json'); } catch { $('drop').classList.add('show'); $('title').textContent = 'Web 3D preview'; return; }
+  $('drop').classList.remove('show');
+  await show(scene);
+}
+async function fromZip(file) {
+  const { unzipSync } = await import('fflate');
+  const out = unzipSync(new Uint8Array(await file.arrayBuffer())), type = (n) => (n.endsWith('.json') ? 'application/json' : n.endsWith('.webp') ? 'image/webp' : n.endsWith('.jpg') ? 'image/jpeg' : n.endsWith('.png') ? 'image/png' : n.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream');
+  files = Object.fromEntries(Object.entries(out).map(([n, b]) => [n, URL.createObjectURL(new Blob([b], { type: type(n) }))]));
+  start();
+}
+$('file').addEventListener('change', (e) => e.target.files[0] && fromZip(e.target.files[0]));
+addEventListener('dragover', (e) => e.preventDefault());
+addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) fromZip(f); });
+
+const webpOk = () => { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL('image/webp').startsWith('data:image/webp'); };
+const ROLE = { primary: 0xc8102e, neighbour: 0x6b7480, optioned: 0xe08a00 };
+
+async function show(S) {
+  const t0 = performance.now();
+  const accent = S.brand?.accent_color || '#c8102e';
+  document.documentElement.style.setProperty('--accent', accent);
+  if (S.brand?.font_family) document.body.style.fontFamily = `"${S.brand.font_family}", system-ui, sans-serif`;
+  $('title').textContent = [S.company, S.project_name].filter(Boolean).join(' · ') || 'Web 3D preview';
+  const mobile = params.get('lod') ? params.get('lod') === 'mobile' : matchMedia('(max-width: 820px), (pointer: coarse)').matches;
+  const lod = S.lods[mobile ? 'mobile' : 'desktop'];
+  let ve = S.vertical_exaggeration || 1;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+  renderer.setSize(innerWidth, innerHeight); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  $('app').replaceChildren(renderer.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef0f2);
+  const b = S.bounds.local, span = Math.hypot(b.max[0] - b.min[0], b.max[2] - b.min[2]);
+  const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, span / 2000, span * 20);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 2.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-1, 1.4, -0.6); scene.add(sun);
+  const world = new THREE.Group(); world.scale.y = ve; scene.add(world);
+
+  // Terrain
+  const draco = new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+  // The .glb names its JPEG for standalone viewers; here the texture is loaded once below (WebP where supported),
+  // so the glTF's own image request gets a 1-pixel stand-in, and zip entries resolve to their blob URLs.
+  const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  const manager = new THREE.LoadingManager(); manager.setURLModifier((u) => (/terrain_texture[^/]*\.(jpg|webp)$/.test(u) ? PIXEL : u));
+  const gl = new GLTFLoader(manager).setDRACOLoader(draco);
+  const terrainMats = [];
+  const texName = webpOk() ? lod.texture.webp : lod.texture.jpg;
+  // Everything at once: the layers' JSON downloads alongside the terrain.
+  const has = (id) => S.layers.find((l) => l.id === id && l.status === 'included');
+  const jC = has('claims') ? getJson('claims.json') : null, jT = has('targets') || has('zones') ? getJson('targets.json') : null, jD = has('drillholes') ? getJson('drillholes.json') : null;
+  const [gltf, tex] = await Promise.all([gl.loadAsync(url(lod.terrain)), new THREE.TextureLoader().loadAsync(url(texName))]);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); tex.flipY = false;
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry.computeVertexNormals();
+    o.material = new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    terrainMats.push(o.material);
+  });
+  world.add(gltf.scene);
+
+  // Lines on the surface: the level's own heights, so they neither float nor sink.
+  const yOf = (r, i) => (mobile ? r.y_mobile[i] : r.points[i][1]);
+  const line = (r, color, width = 1) => {
+    const g = new THREE.BufferGeometry().setFromPoints(r.points.map((p, i) => new THREE.Vector3(p[0], yOf(r, i), p[2])));
+    return new THREE.Line(g, new THREE.LineBasicMaterial({ color, linewidth: width }));
+  };
+  const fill = (r, color, opacity) => {
+    const pts = r.points.map((p) => new THREE.Vector2(p[0], p[2])); if (pts.length > 3) pts.pop();
+    const tris = THREE.ShapeUtils.triangulateShape(pts, []), pos = [];
+    for (const t of tris) for (const k of t) pos.push(r.points[k][0], yOf(r, k), r.points[k][2]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }));
+  };
+  const counts = [];
+  if (has('claims')) {
+    const C = await jC;
+    for (const c of C.claims) for (const r of c.rings) world.add(line(r, ROLE[c.role] ?? 0x333333));
+    counts.push(`${C.claims.length} claims`);
+  }
+  if (has('targets') || has('zones')) {
+    const T = await jT, col = new THREE.Color(accent);
+    for (const t of T.targets) { for (const r of t.rings.filter((x) => x.closed)) world.add(fill(r, col, 0.28)); for (const r of t.rings) world.add(line(r, col)); }
+    for (const z of T.zones) { for (const r of z.rings) world.add(line(r, 0x7a3db8)); for (const l of z.lines) world.add(line(l, 0x333333)); }
+    counts.push(`${T.targets.length} targets`);
+  }
+  let holes = [];
+  if (has('drillholes')) {
+    const D = await jD; holes = D.holes;
+    const all = D.holes.flatMap((h) => h.intervals.flatMap((i) => i.values.map((v) => v.interval_value))).filter(Number.isFinite).sort((a, b) => a - b);
+    const q = (p) => all[Math.floor(p * (all.length - 1))] ?? 0, cut = [q(0.5), q(0.8), q(0.95)], ramp = [0xf2d16b, 0xf08c2b, 0xd83a2a, 0x8e1240];
+    const traceMat = new THREE.MeshLambertMaterial({ color: 0x20262e });
+    // Tube sizes from the drilled area, not the terrain: a few metres across, whatever the extent.
+    const xs = D.holes.flatMap((h) => (h.trace || [h.collar]).map((p) => p[0])), zs = D.holes.flatMap((h) => (h.trace || [h.collar]).map((p) => p[2]));
+    const dspan = Math.max(100, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs))), rT = Math.min(6, Math.max(0.6, dspan / 900)), rI = rT * 2.2;
+    for (const h of D.holes) {
+      if (h.trace) {
+        const pts = h.trace.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+        world.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, "centripetal"), Math.max(8, pts.length * 2), rT, 5), traceMat));
+      }
+      for (const iv of h.intervals) {
+        const v = iv.values[0]?.interval_value; if (!Number.isFinite(v) || !iv.from_xyz || !iv.to_xyz) continue;
+        const a = new THREE.Vector3(...iv.from_xyz), c = new THREE.Vector3(...iv.to_xyz), len = a.distanceTo(c); if (len < 0.01) continue;
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(rI, rI, len, 8), new THREE.MeshLambertMaterial({ color: ramp[cut.filter((x) => v > x).length] }));
+        m.position.copy(a).add(c).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.clone().sub(a).normalize()); world.add(m);
+      }
+    }
+    counts.push(`${D.holes.length} holes`);
+  }
+
+  // Labels
+  const labelEls = (S.labels || []).filter((l) => l.type !== 'hole' || holes.length <= 40).map((l) => {
+    const el = document.createElement('div'); el.className = `lbl ${l.type}`; el.textContent = l.name; $('labels').append(el);
+    return { el, p: new THREE.Vector3(...l.position) };
+  });
+
+  // Cameras
+  const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+  let fly = null;
+  const go = (name, now = false) => {
+    const c = S.cameras[name]; if (!c) return;
+    const to = { p: new THREE.Vector3(c.position[0], c.position[1] * ve, c.position[2]), t: new THREE.Vector3(c.target[0], c.target[1] * ve, c.target[2]), fov: c.fov };
+    if (now) { camera.position.copy(to.p); controls.target.copy(to.t); camera.fov = to.fov; camera.updateProjectionMatrix(); return; }
+    fly = { from: { p: camera.position.clone(), t: controls.target.clone(), fov: camera.fov }, to, t0: performance.now() };
+    document.querySelectorAll('#cams button').forEach((x) => x.classList.toggle('on', x.dataset.cam === name));
+    // Holes are under the ground: the drill view sees them through a faded surface.
+    for (const m of terrainMats) { m.transparent = name === 'drill'; m.opacity = name === 'drill' ? 0.3 : 1; m.depthWrite = name !== 'drill'; m.needsUpdate = true; }
+  };
+  $('cams').replaceChildren(...Object.keys(S.cameras).map((n) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = n; x.dataset.cam = n; x.onclick = () => go(n); return x; }));
+  go('overview', true);
+  $('ve').textContent = `VE ${ve}×`;
+  $('ve').onclick = () => { ve = ve === 1 ? (S.vertical_exaggeration || 1.5) : ve === (S.vertical_exaggeration || 1.5) ? 3 : 1; world.scale.y = ve; $('ve').textContent = `VE ${ve}×`; };
+  $('lod').textContent = mobile ? 'Mobile LOD' : 'Desktop LOD';
+  $('lod').onclick = () => { params.set('lod', mobile ? 'desktop' : 'mobile'); location.search = params.toString(); };
+
+  const v = new THREE.Vector3();
+  const frame = (now) => {
+    if (fly) {
+      const k = Math.min(1, (now - fly.t0) / 1600), e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+      camera.position.lerpVectors(fly.from.p, fly.to.p, e); controls.target.lerpVectors(fly.from.t, fly.to.t, e);
+      camera.fov = fly.from.fov + (fly.to.fov - fly.from.fov) * e; camera.updateProjectionMatrix(); if (k === 1) fly = null;
+    }
+    controls.update(); renderer.render(scene, camera);
+    for (const l of labelEls) {
+      v.set(l.p.x, l.p.y * ve, l.p.z).project(camera);
+      const vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1; l.el.style.display = vis ? '' : 'none';
+      if (vis) l.el.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px, ${(1 - v.y) / 2 * innerHeight}px) translate(-50%, -120%)`;
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+  const missing = (S.missing || []).length ? ` · Not on this map: ${S.missing.join(', ')}` : '';
+  $('info').textContent = `${mobile ? 'Mobile' : 'Desktop'} LOD · ${counts.join(' · ') || 'terrain only'}${missing} · loaded in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${[S.attribution?.basemap, S.attribution?.terrain].filter(Boolean).join(' · ')}`;
+  window.__web3d = { loadedMs: performance.now() - t0, lod: mobile ? 'mobile' : 'desktop' };
+}
+start();
+</script>
+</body>
+</html>
