@@ -51,6 +51,7 @@ const ExportSizesLine = lazyGuarded(() => import('./components/MapTypeNudge').th
 const UpgradeModal = lazyGuarded(() => import('./components/UpgradeModal'));
 const EmbedCodeDialog = lazyGuarded(() => import('./components/EmbedCodeDialog'));
 const FullResOfferModal = lazyGuarded(() => import('./components/FullResOfferModal'));
+const FreeVectorOfferModal = lazyGuarded(() => import('./components/FreeVectorOfferModal'));
 const PublicationCheck = lazyGuarded(() => import('./components/PublicationCheck'));
 const ExportBackground = lazyGuarded(() => import('./components/ExportBackground'));
 // The watermark band toggle and the designer layers ZIP, in the Export step.
@@ -107,6 +108,7 @@ import { verifyCheckoutSession } from './utils/billing';
 import { trackVerifiedPurchase } from './utils/purchaseTracking';
 import { queueAccountSave, loadAccountSave, clearAccountSave } from './utils/projectStorage';
 import { queueFullResExport, loadFullResExport, clearFullResExport, fullResCreditUsed, markFullResCreditUsed } from './utils/fullResExport';
+import { queueFreeVectorExport, loadFreeVectorExport, clearFreeVectorExport, freeVectorUsed, markFreeVectorUsed, isFreeVectorFormat, vectorGateMode, formatLabel as vectorFormatLabel } from './utils/freeVectorExport';
 import { scopingWarning } from './utils/scopingNotice';
 import { CLAIM_NAME_CAVEAT } from './utils/claimProvenance';
 import { OVERLAY_DESCRIPTIONS } from './utils/referenceOverlayCredits.js';
@@ -758,6 +760,8 @@ export default function App({ initialAction = null }) {
   // allowedPx, returning } for the one free full-resolution export.
   const [fullResOffer, setFullResOffer] = useState(null);
   const [fullResLink, setFullResLink] = useState(null);
+  const [freeVectorOffer, setFreeVectorOffer] = useState(null);
+  const [freeVectorLink, setFreeVectorLink] = useState(null);
   // Opt-in publication check (export/preflight.js): off unless ticked, per session; on by default for a figure
   // with a disclosure standard (shared/disclosure.js).
   const [pubCheck, setPubCheck] = useState(null);
@@ -4829,7 +4833,7 @@ export default function App({ initialAction = null }) {
       // Pro-only resolution by editing state, replaying a request, or
       // restoring a project saved while on Pro.
       const baseSettings = project.layout?.exportSettings || {};
-      const { fullResCredit, preflightOk, ...exportOptions } = extraOptions;
+      const { fullResCredit, freeVector, preflightOk, ...exportOptions } = extraOptions;
       // This export's own warnings: a thumbnail render started meanwhile has its own.
       const exportContext = createExportContext();
       const opts = { ...baseSettings, ...exportOptions, paidTier: entitlements.clean_export, exportContext };
@@ -4851,6 +4855,12 @@ export default function App({ initialAction = null }) {
       // this PNG only; the corner credit stays.
       const spendingCredit = Boolean(fullResCredit) && format === 'png' && Boolean(user)
         && !entitlements.clean_export && !fullResCreditUsed(user);
+      // The account's one free vector export: this SVG/PDF only.
+      const spendingVector = Boolean(freeVector) && isFreeVectorFormat(format) && Boolean(user)
+        && !canExportFormat(entitlements, format) && !freeVectorUsed(user) && !api;
+      if (!api && !spendingVector && isFreeVectorFormat(format) && !canExportFormat(entitlements, format)) {
+        throw new Error(`${vectorFormatLabel(format)} export is a Pro format.`);
+      }
       const pixelPlan = spendingCredit ? { ...entitlements, max_export_pixels: PRO_MAX_EXPORT_PIXELS } : entitlements;
       let resolutionClamped = false;
       let requestedPx = 0;
@@ -4901,7 +4911,15 @@ export default function App({ initialAction = null }) {
       // the plain upgrade prompt. An anonymous exporter pays with an email.
       const offerFullRes = resolutionClamped && !entitlements.clean_export && !spendingCredit
         && (!user || !fullResCreditUsed(user)) && !api;
-      if (spendingCredit) {
+      if (spendingVector) {
+        clearFreeVectorExport();
+        markFreeVectorUsed().catch(() => {});
+        trackEvent('free_vector_export_completed', { format }, user?.id);
+        setUploadStatus({
+          type: 'success',
+          message: `Downloaded as ${vectorFormatLabel(format)}: your free vector export. Pro gives you SVG and PDF on every export, without the corner credit.`,
+        });
+      } else if (spendingCredit) {
         clearFullResExport();
         markFullResCreditUsed().catch(() => {});
         trackEvent('fullres_export_completed', { px: requestedPx }, user?.id);
@@ -4985,6 +5003,15 @@ export default function App({ initialAction = null }) {
     // confirmed-Pro grace window), rather than merely an unresolved plan.
     if (!canExportFormat(entitlements, format === 'layers' ? 'png' : format)) {
       trackEvent('pro_gate_shown', { feature: 'export_format', format, tier, signedIn: Boolean(user) }, user?.id);
+      // SVG/PDF: one free vector export per account. Anonymous exporters get it
+      // for creating an account; a free account that has spent it sees Pro.
+      const vectorMode = vectorGateMode({ format, user, cleanExport: entitlements.clean_export });
+      if (vectorMode !== 'pro') {
+        setFreeVectorLink(null);
+        setFreeVectorOffer({ mode: vectorMode, format });
+        trackEvent('free_vector_offer_shown', { mode: vectorMode, format }, user?.id);
+        return;
+      }
       setUpgradeReason('export');
       try { sessionStorage.setItem('em_pro_gate_export_format', format); } catch { /* noop */ }
       return;
@@ -5068,6 +5095,43 @@ export default function App({ initialAction = null }) {
     const redirectPath = await linkTarget(email);
     await signInWithMagicLink(email, { resumeEditor: true, context, redirectPath });
   };
+
+  const sendFreeVectorLink = async (email) => {
+    const format = freeVectorOffer?.format;
+    queueFreeVectorExport({ format });
+    saveDraft({ payload: project, projectId, projectName });
+    trackEvent('free_vector_offer_sent', { format }, null);
+    if (exportLinkStatus?.email === email && ['sending', 'sent'].includes(exportLinkStatus.state)) {
+      setFreeVectorLink({ email, state: 'sent' });
+      return;
+    }
+    saveLead({ email, projectTitle: project.layout?.title || '' });
+    setFreeVectorLink({ email, state: 'sending' });
+    try {
+      const redirectPath = await linkTarget(email, { freeVectorFormat: format });
+      await signInWithMagicLink(email, { resumeEditor: true, context: 'free_vector_export', redirectPath });
+      setFreeVectorLink({ email, state: 'sent' });
+    } catch {
+      setFreeVectorLink({ email, state: 'failed' });
+    }
+  };
+
+  const spendFreeVector = () => {
+    const format = freeVectorOffer?.format;
+    setFreeVectorOffer(null);
+    if (isFreeVectorFormat(format)) handleExport(format, { noWatermark: true, freeVector: true });
+  };
+
+  // Back from the sign-in link with a free vector export waiting.
+  useEffect(() => {
+    if (!user || screen !== 'editor') return;
+    const pending = loadFreeVectorExport();
+    if (!pending) return;
+    if (canExportFormat(entitlements, pending.format) || freeVectorUsed(user)) { clearFreeVectorExport(); return; }
+    setFreeVectorOffer({ mode: 'credit', format: pending.format, returning: true });
+    trackEvent('free_vector_offer_shown', { mode: 'returning', format: pending.format }, user.id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, screen]);
 
   const spendFullResCredit = () => {
     setFullResOffer(null);
@@ -5176,6 +5240,11 @@ export default function App({ initialAction = null }) {
           setUploadStatus({ type: 'info', message: 'Your map from before you signed in is open. Save it to keep it in your account.' });
         }
         setScreen('editor');
+        const vf = claimed.extras?.freeVectorFormat;
+        if (isFreeVectorFormat(vf) && !canExportFormat(entitlements, vf) && !freeVectorUsed(user)) {
+          setFreeVectorOffer({ mode: 'credit', format: vf, returning: true });
+          trackEvent('free_vector_offer_shown', { mode: 'returning', format: vf }, user.id);
+        }
         const px = claimed.extras?.fullResPx;
         if (px && !entitlements.clean_export && !fullResCreditUsed(user)) {
           setFullResOffer({ mode: 'credit', requestedPx: px, allowedPx: entitlements.max_export_pixels, returning: true });
@@ -8686,6 +8755,24 @@ export default function App({ initialAction = null }) {
               setUpgradeReason(null);
               try { sessionStorage.removeItem('em_pro_gate_export_format'); } catch { /* noop */ }
               setScreen('account');
+            }}
+          />
+        )}
+        {freeVectorOffer && (
+          <FreeVectorOfferModal
+            {...freeVectorOffer}
+            defaultEmail={getLastLeadEmail() || ''}
+            link={freeVectorLink}
+            onSendLink={sendFreeVectorLink}
+            onUseCredit={spendFreeVector}
+            onSeePro={() => {
+              setFreeVectorOffer(null);
+              setUpgradeReason('export');
+              try { sessionStorage.setItem('em_pro_gate_export_format', freeVectorOffer.format); } catch { /* noop */ }
+            }}
+            onClose={() => {
+              if (freeVectorOffer.returning) clearFreeVectorExport();
+              setFreeVectorOffer(null);
             }}
           />
         )}

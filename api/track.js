@@ -63,6 +63,10 @@ const EVENT_ALLOWLIST = new Set([
   'fullres_offer_shown',
   'fullres_offer_sent',
   'fullres_export_completed',
+  // The one free SVG/PDF per account, offered at the vector-format gate.
+  'free_vector_offer_shown',
+  'free_vector_offer_sent',
+  'free_vector_export_completed',
   'onboarding_dismissed',
   // Dashboard v2 product events (see supabase migration 20260713000001 +
   // src/components/admin/metrics.js for the taxonomy these feed).
