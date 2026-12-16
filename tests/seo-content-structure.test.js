@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { globSync } from 'node:fs';
 import { join } from 'node:path';
+import { redirectMatcher } from '../scripts/lib/vercel-redirects.mjs';
 
 // The content library's shape, enforced.
 //
@@ -22,6 +23,7 @@ const ROOT = process.cwd();
 let pages;        // url -> html
 let sitemapUrls;  // Set of paths
 let redirects;    // vercel.json redirect list
+let retired;      // the retirement rules only (the canonical trailing-slash rules are tested on their own)
 
 function pagePaths() {
   return globSync('public/**/index.html', { cwd: ROOT })
@@ -35,6 +37,8 @@ beforeAll(() => {
   sitemapUrls = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
     .map(m => m[1].replace(SITE, '')));
   redirects = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8')).redirects || [];
+  // Retirement rules all end in `{/}?`; the canonical-URL rules never do.
+  retired = redirects.filter(r => r.source.endsWith('{/}?'));
 }, 120_000);
 
 const blogPages = () => [...pages.keys()].filter(p => p.startsWith('/blog/') && p !== '/blog/');
@@ -49,6 +53,63 @@ describe('registry article journeys', () => {
     expect(actions.some(u=>u.searchParams.get('intent')==='claims-upload')).toBe(true);
     expect(actions.some(u=>u.searchParams.get('intent')==='claims' && u.searchParams.get('utm_content').startsWith('section-'))).toBe(true);
   });
+  // The guides that lead with a search box, and the modes each box may offer:
+  // only the ones the region's registry search really has (Manitoba publishes
+  // no holder, so RegistrySearch gives it number search only, and the editor
+  // ignores a deep-link mode the region does not offer).
+  const SEARCH_GUIDES = [
+    ['quebec', 'how-to-search-quebec-mining-claims', 'GESTIM', ['company', 'number', 'area']],
+    ['ontario', 'how-to-search-ontario-mining-claims', 'MLAS', ['company', 'number', 'area']],
+    ['manitoba', 'how-to-search-manitoba-mining-claims', 'iMaQs', ['number', 'area']],
+    ['british-columbia', 'how-to-map-bc-mineral-claims-live-registry', 'MTO', ['company', 'number', 'area']],
+    ['british-columbia', 'bc-mineral-titles-online-guide', 'MTO', ['company', 'number', 'area']],
+    // Every provincial guide leads with the live tool, not just a button (SEO task 5).
+    ['saskatchewan', 'how-to-search-saskatchewan-mineral-claims', 'MARS', ['company', 'number', 'area']],
+    ['newfoundland-labrador', 'how-to-search-newfoundland-mineral-claims', 'the NL GeoAtlas', ['company', 'number', 'area']],
+    ['yukon', 'how-to-search-yukon-quartz-claims', 'the Yukon Mining Recorder', ['company', 'number', 'area']],
+  ];
+  const SEARCH_GUIDE_PATHS = new Set([...SEARCH_GUIDES.map(([, slug]) => `/blog/${slug}/`), '/bc-mineral-claims-map/', '/bc-placer-claims-map/']);
+
+  it.each(SEARCH_GUIDES)('leads the %s guide %s with a plain search form onto the editor deep link', (region, slug, registry, modes) => {
+    const html = pages.get(`/blog/${slug}/`);
+    const form = /<form class="claim-search" action="\/" method="get"[^>]*>([\s\S]*?)<\/form>/.exec(html);
+    expect(form, 'no search form').toBeTruthy();
+    // Before every section heading: the first thing a searcher can act on.
+    expect(html.indexOf('<form class="claim-search"')).toBeLessThan(html.indexOf('<h2>'));
+    const hidden = Object.fromEntries([...form[1].matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)].map(m => [m[1], m[2]]));
+    expect(hidden).toEqual({ intent: 'claims', region, utm_source: 'blog', utm_medium: 'cta', utm_campaign: slug, utm_content: 'search-box' });
+    expect([...form[1].matchAll(/<option value="([^"]+)"/g)].map(m => m[1])).toEqual(modes);
+    expect(form[1]).toMatch(/<input id="claim-search-q" name="q" type="search"/);
+    expect(form[1]).toMatch(/<label class="claim-search-label" for="claim-search-q">/);
+    expect(form[1]).toContain(`Free · no login · public registry data (`);
+    expect(form[1]).toContain(`verify in ${registry}`);
+    // No script: the CSP forbids inline script and the page stays as light as it was.
+    expect(form[1]).not.toMatch(/<script|onsubmit|onclick/i);
+    // The nav action names what the reader came for.
+    expect(html).toMatch(/class="nav-cta" href="[^"]*intent=claims[^"]*">Search claims →<\/a>/);
+    // Only these pages carry the form's styles.
+    expect(html).toContain('.claim-search{');
+  });
+
+  it('keeps the search-box styles off every other page', () => {
+    for (const [path, html] of pages) {
+      if (SEARCH_GUIDE_PATHS.has(path)) continue;
+      expect(html.includes('.claim-search{'), path).toBe(false);
+    }
+  });
+
+  it('keeps registry-guide images lazy, sized and described', () => {
+    for (const slug of ['how-to-search-quebec-mining-claims', 'how-to-search-ontario-mining-claims', 'how-to-map-bc-mineral-claims-live-registry']) {
+      const imgs = [...pages.get(`/blog/${slug}/`).matchAll(/<img [^>]+>/g)].map(m => m[0]);
+      expect(imgs.length).toBeGreaterThan(0);
+      for (const tag of imgs) {
+        expect(tag).toContain('loading="lazy"');
+        expect(tag).toMatch(/alt="[^"]{10,}"/);
+        expect(tag).toMatch(/width="\d+" height="\d+"/);
+      }
+    }
+  });
+
   it('opens all seven jurisdictions directly from the registry hub', () => {
     const html=pages.get('/blog/canadian-mineral-claim-registries/');
     for(const region of ['british-columbia','ontario','quebec','saskatchewan','manitoba','newfoundland-labrador','yukon']) expect(html).toContain(`intent=claims&amp;region=${region}&amp;`);
@@ -60,6 +121,21 @@ describe('registry article journeys', () => {
     expect(html).not.toContain('<td>Map sheet</td>');
     expect(html).toContain('Map-sheet lookup is not available');
     expect(html).toContain('href="/tenure-monitor?utm_source=blog');
+  });
+  it('says plainly that Manitoba has no holder search, and links the registry of record', () => {
+    const html = pages.get('/blog/how-to-search-manitoba-mining-claims/');
+    expect(html).not.toMatch(/<option value="company"/);
+    expect(html).toContain('no company search');
+    expect(html).toContain('href="https://web33.gov.mb.ca/imaqs/"');
+  });
+  it('keeps the MTO guide pointing at the BC search guide rather than repeating it', () => {
+    const mto = pages.get('/blog/bc-mineral-titles-online-guide/');
+    const guide = pages.get('/blog/how-to-map-bc-mineral-claims-live-registry/');
+    expect(mto).toContain('<a href="/blog/how-to-map-bc-mineral-claims-live-registry/">BC mineral claims search guide</a>');
+    expect(guide).toContain('<a href="/blog/bc-mineral-titles-online-guide/">');
+    const h2s = (html) => new Set([...html.matchAll(/<h2>(.*?)<\/h2>/g)].map(m => m[1]).filter(h => h !== 'Related guides' && h !== 'Frequently Asked Questions'));
+    const shared = [...h2s(mto)].filter(h => h2s(guide).has(h));
+    expect(shared).toEqual([]);
   });
 });
 
@@ -99,7 +175,7 @@ describe('retired URLs redirect somewhere specific', () => {
   // Mirrors Vercel's first-match-wins ordering, so the assertions below reflect
   // what a request would actually receive rather than what any rule could match.
   const resolve = (path) => {
-    for (const r of redirects) {
+    for (const r of retired) {
       const pattern = '^' + r.source
         .replace(/\{\/\}\?$/, '/?')
         .replace(/:[A-Za-z]+/g, '[^/]+') + '$';
@@ -136,8 +212,8 @@ describe('retired URLs redirect somewhere specific', () => {
   });
 
   it('points every redirect at a page that exists — no chains, no dead ends', () => {
-    for (const r of redirects) {
-      const dest = r.destination;
+    for (const r of retired) {
+      const dest = r.destination.split('#')[0]; // the merged company hubs land on a /companies/ section
       expect(pages.has(dest), `${r.source} -> ${dest}, which is not a generated page`).toBe(true);
       const onward = resolve(dest.replace(/\/$/, ''));
       expect(onward, `${r.source} -> ${dest} -> ${onward?.destination}: redirect chain`).toBeNull();
@@ -151,7 +227,7 @@ describe('nothing links to a page that no longer exists', () => {
     for (const [path, html] of pages) {
       for (const m of html.matchAll(/href="(\/[^"#?]*)"/g)) {
         const href = m[1].endsWith('/') ? m[1] : `${m[1]}/`;
-        for (const r of redirects) {
+        for (const r of retired) {
           const pattern = '^' + r.source.replace(/\{\/\}\?$/, '/?').replace(/:[A-Za-z]+/g, '[^/]+') + '$';
           if (new RegExp(pattern).test(href.replace(/\/$/, ''))) {
             offenders.push(`${path} -> ${m[1]}`);
@@ -160,6 +236,33 @@ describe('nothing links to a page that no longer exists', () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('every page has one URL', () => {
+  // Vercel serves a directory page at /page, /page/ and /page/index.html. The
+  // canonical rules send the other two to the trailing-slash URL that the
+  // canonical tag and the sitemap use. Matched the way Vercel compiles them
+  // (strict trailing slash), so a loop would show here before production.
+  const firstHit = (path) => {
+    for (const r of redirects) { const to = redirectMatcher(r.source)(path, r.destination); if (to) return to; }
+    return null;
+  };
+  it('sends the no-slash and /index.html forms of each page to its canonical URL in one hop', () => {
+    const paths = [...pages.keys()];
+    expect(paths.length).toBeGreaterThan(30);
+    for (const p of paths) {
+      const canonical = /<link rel="canonical" href="([^"]+)"/.exec(pages.get(p))?.[1]?.replace(SITE, '');
+      expect(canonical, `${p} canonical`).toBe(p);
+      expect(firstHit(p), `${p} is canonical and must be served`).toBeNull();
+      if (p !== '/') expect(firstHit(p.replace(/\/$/, '')), `${p} without its slash`).toBe(p);
+      expect(firstHit(`${p}index.html`), `${p}index.html`).toBe(p);
+    }
+  });
+  it('leaves the app, API and asset routes alone', () => {
+    for (const p of ['/api/claims', '/api/stripe-webhook', '/map/abc', '/dashboard', '/workspace/x', '/3d', '/3d/', '/3d/share/abc', '/mcp/server', '/tour/abc', '/blog-img/a.png', '/sitemap.xml', '/companies-assets/BBB.svg']) {
+      expect(firstHit(p), p).toBeNull();
+    }
   });
 });
 
@@ -176,9 +279,22 @@ describe('sitemap and canonicals agree with what exists', () => {
 
   it('preserves reviewed revision dates for hand-authored agent pages', () => {
     const sitemap = readFileSync(join(ROOT, 'public', 'sitemap.xml'), 'utf8');
-    expect(sitemap).toContain(`<loc>${SITE}/agent/</loc><lastmod>2026-09-19</lastmod>`);
-    expect(sitemap).toContain(`<loc>${SITE}/muse/</loc><lastmod>2026-09-19</lastmod>`);
-    expect(sitemap).toContain(`<loc>${SITE}/mcp/</loc><lastmod>2026-09-20</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE}/agent/</loc><lastmod>2026-11-30</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE}/muse/</loc><lastmod>2026-11-30</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE}/mcp/</loc><lastmod>2026-11-30</lastmod>`);
+  });
+
+  it("gives every post a lastmod equal to the page's dateModified and visible Updated date", () => {
+    const sitemap = readFileSync(join(ROOT, 'public', 'sitemap.xml'), 'utf8');
+    const lastmod = new Map([...sitemap.matchAll(/<loc>([^<]+)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?/g)].map(m => [m[1].replace(SITE, ''), m[2]]));
+    for (const path of blogPages()) {
+      const html = pages.get(path);
+      const graph = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)[1])['@graph'] || [];
+      const article = graph.find(x => x['@type'] === 'Article');
+      if (!article) continue; // hubs
+      expect(lastmod.get(path), `${path} lastmod`).toBe(article.dateModified);
+      expect(html).toContain(`Updated <time datetime="${article.dateModified}">`);
+    }
   });
 
   it('lists every generated page and nothing else', () => {
@@ -190,7 +306,9 @@ describe('sitemap and canonicals agree with what exists', () => {
       expect(sitemapUrls.has(p), `${p} exists but is not in the sitemap`).toBe(true);
     }
     for (const u of sitemapUrls) {
-      if (['/', '/about/', '/contact/'].includes(u)) continue;
+      // /teams/ and /3d are Vite pages (teams/index.html, 3d/index.html), built
+      // rather than copied from public/. They are checked separately below.
+      if (['/', '/about/', '/contact/', '/teams/', '/3d'].includes(u)) continue;
       expect(pages.has(u), `${u} is in the sitemap but generates no page`).toBe(true);
     }
   });
@@ -214,6 +332,8 @@ describe('sitemap and canonicals agree with what exists', () => {
   it('has not noindexed anything that should rank', () => {
     for (const [path, html] of pages) {
       if (['/privacy/', '/terms/', '/refunds/'].includes(path)) continue;
+      // A company holding fewer than three claims is noindex,follow by design (tests/pseo-company-pages.test.js).
+      if (path.startsWith('/companies/') && (html.match(/<tr><td>/g) || []).length < 3 && html.includes('<h2>Claim list</h2>')) continue;
       expect(html.includes('noindex'), `${path} carries noindex`).toBe(false);
     }
   });
@@ -300,8 +420,11 @@ describe('structured data', () => {
       const graph = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)[1])['@graph'];
       const article = graph.find(x => x['@type'] === 'Article');
       expect(article.datePublished).toBe(post.publishedDate);
-      expect(article.dateModified).toBe(post.updatedDate);
-      if (post.updatedDate) expect(html).toContain(`Updated <time datetime="${post.updatedDate}">`);
+      // Never-revised posts carry their publication date as dateModified, and
+      // every post shows that same date as "Updated" under the title.
+      const modified = post.updatedDate || post.publishedDate;
+      expect(article.dateModified).toBe(modified);
+      expect(html).toContain(`Updated <time datetime="${modified}">`);
     }
   });
 
@@ -325,13 +448,44 @@ describe('structured data', () => {
     }
   });
 
-  it('emits no FAQPage markup', () => {
-    // Removed deliberately: Google restricted FAQ rich results to authoritative
-    // government and health sites in August 2023, so on a commercial site the
-    // markup earns nothing and is a second copy of the visible content to keep
-    // in sync. The visible FAQ blocks remain.
+  it('emits FAQPage markup only where a post opts in, and only as a copy of its visible FAQ', () => {
+    // Removed site-wide deliberately: Google restricted FAQ rich results to
+    // authoritative government and health sites in August 2023, so on a
+    // commercial site the markup earns no rich result. The registry-search
+    // guides (QC, ON, MB, BC and the MTO guide) opt back in (post.faqSchema) at the owner's request; the risk the
+    // removal named — a second copy drifting from the visible content — is
+    // what the comparison below pins.
+    const posts = JSON.parse(readFileSync(join(ROOT, 'scripts/blog-data/how-to-posts.json'), 'utf8'));
+    // Landing pages opt in the same way (page.faqSchema): /drill-results-map/
+    // and /mining-map-software/ at the owner's request (SEO task 6).
+    const landing = JSON.parse(readFileSync(join(ROOT, 'scripts/blog-data/seo-pages.json'), 'utf8'));
+    const optedIn = new Set([
+      ...posts.filter(p => p.faqSchema).map(p => `/blog/${p.slug}/`),
+      ...landing.filter(p => p.faqSchema).map(p => `/${p.slug}/`),
+    ]);
+    expect([...optedIn].sort()).toEqual([
+      '/blog/bc-mineral-titles-online-guide/',
+      '/blog/how-to-map-bc-mineral-claims-live-registry/',
+      '/blog/how-to-search-manitoba-mining-claims/',
+      '/blog/how-to-search-ontario-mining-claims/',
+      '/blog/how-to-search-quebec-mining-claims/',
+      '/drill-results-map/',
+      '/mining-map-software/',
+    ]);
     for (const [path, html] of pages) {
-      expect(html.includes('"FAQPage"'), `${path} emits FAQPage markup`).toBe(false);
+      // /companies/<ticker>/ pages carry a four-question FAQ generated from registry fields; their
+      // markup-vs-visible copy is pinned in tests/pseo-company-seo.test.js.
+      const companyFaq = /^\/companies\/[^/]+\/$/.test(path) && html.includes('<div class="faq">');
+      // The world map series opts in at the owner's request (page brief); the copies are pinned in
+      // tests/nuclear-fuel-cycle.test.js and tests/world-map-series.test.js.
+      const worldMapFaq = ['/nuclear-fuel-cycle/', '/earthquakes/', '/volcanoes/', '/copper-deposits/', '/ring-of-fire/'].includes(path);
+      expect(html.includes('"FAQPage"'), `${path} FAQPage markup`).toBe(optedIn.has(path) || companyFaq || worldMapFaq);
+      if (!optedIn.has(path)) continue;
+      const graph = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)[1])['@graph'];
+      const faq = graph.find(x => x['@type'] === 'FAQPage');
+      const visible = [...html.matchAll(/<div class="faq-q">(.*?)<\/div>\s*<div class="faq-a">(.*?)<\/div>/gs)]
+        .map(m => [m[1], m[2]].map(t => t.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>')));
+      expect(faq.mainEntity.map(q => [q.name, q.acceptedAnswer.text])).toEqual(visible);
     }
   });
 
@@ -361,13 +515,17 @@ describe('the redirect table is fully generated', () => {
   // meaning a restored page would be added to the sitemap while Vercel kept
   // redirecting visitors away from it. assertNoRetiredCollisions could not
   // catch it either, because it reads redirects.json rather than the config.
-  it('contains exactly what redirects.json describes, and nothing else', () => {
+  it('contains exactly what redirects.json and company-asset-redirects.json describe, and nothing else', () => {
     const map = JSON.parse(readFileSync(join(ROOT, 'scripts/blog-data/redirects.json'), 'utf8'));
     const expected = new Set([
       ...Object.entries(map.exact)
         .filter(([k, v]) => !k.startsWith('_') && v)
         .map(([from]) => `${from}{/}?`),
       ...map.patterns.map(p => `${p.source}{/}?`),
+      ...(map.canonical || []).map(c => c.source),
+      // Renamed company map images, generated by scripts/pseo/07_generate_pages.mjs.
+      ...Object.entries(JSON.parse(readFileSync(join(ROOT, 'scripts/blog-data/company-asset-redirects.json'), 'utf8')))
+        .filter(([k]) => !k.startsWith('_')).flatMap(([, moves]) => Object.keys(moves)),
     ]);
     const actual = new Set(redirects.map(r => r.source));
     expect([...actual].filter(s => !expected.has(s)),
@@ -488,5 +646,162 @@ describe('claims about jurisdiction support match the product', () => {
       if (!/Ontario|Quebec|Saskatchewan|Manitoba|Newfoundland|Yukon/.test(row)) continue;
       expect(/Not yet/.test(row), `a non-BC row claims monitoring support: ${row}`).toBe(true);
     }
+  });
+});
+
+describe('Exploration Maps 3D (/3d) is indexable and described', () => {
+  // /3d was noindex while in private beta. It is now a search entry point, so
+  // the page itself has to carry its title, canonical, cards and structured
+  // data, and enough real text for a crawler that does not run WebGL.
+  const html = () => readFileSync(join(ROOT, '3d', 'index.html'), 'utf8');
+  const ld = () => [...html().matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m => JSON.parse(m[1]));
+
+  it('carries no noindex and a self-referential canonical', () => {
+    expect(html()).not.toMatch(/noindex/i);
+    expect(/<link rel="canonical" href="([^"]+)"/.exec(html())?.[1]).toBe(`${SITE}/3d`);
+    expect(sitemapUrls.has('/3d'), '/3d is not in the sitemap').toBe(true);
+  });
+
+  it('has a descriptive title, description and social cards with a real OG image', () => {
+    const page = html();
+    expect(/<title>(.*?)<\/title>/.exec(page)[1]).toMatch(/3D drill hole figure/i);
+    const desc = /<meta name="description" content="([^"]+)"/.exec(page)[1];
+    expect(desc).toMatch(/news releases/);
+    expect(desc).toMatch(/investor presentations/);
+    expect(desc.length).toBeLessThanOrEqual(160);
+    for (const prop of ['og:title', 'og:description', 'og:url', 'og:image']) expect(page).toContain(`property="${prop}"`);
+    for (const name of ['twitter:card', 'twitter:title', 'twitter:image']) expect(page).toContain(`name="${name}"`);
+    const og = /<meta property="og:image" content="([^"]+)"/.exec(page)[1];
+    const png = readFileSync(join(ROOT, 'public', og.replace(SITE, '')));
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+
+  it('no page calls a product beta any more', () => {
+    for (const [path, html] of pages) {
+      const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
+      expect(/\bbeta\b/i.test(text), `${path} still says beta`).toBe(false);
+    }
+  });
+
+  it('describes itself as a free service (no longer beta), without an invalid SoftwareApplication', () => {
+    const nodes = ld().flatMap(b => b['@graph'] || [b]);
+    // Google's Software App rich result requires ratings or reviews the site
+    // does not have, so a SoftwareApplication node is a rich-result error.
+    expect(nodes.find(n => n['@type'] === 'SoftwareApplication')).toBeUndefined();
+    const app = nodes.find(n => n['@type'] === 'Service');
+    expect(app).toBeTruthy();
+    expect(app.url).toBe(`${SITE}/3d`);
+    expect(app.offers).toMatchObject({ '@type': 'Offer', price: '0', priceCurrency: 'USD' });
+    expect(app.description).not.toMatch(/beta/i);
+    expect(app.serviceType.length).toBeGreaterThan(5);
+  });
+
+  it('has one h1 and a crawlable About section that links to the guides', () => {
+    const page = html();
+    expect((page.match(/<h1[\s>]/g) || []).length).toBe(1);
+    const about = /<section class="about"[\s\S]*?<\/section>/.exec(page)?.[0];
+    expect(about, 'the About section is missing').toBeTruthy();
+    // Visible content, not a cloaked block.
+    expect(about).not.toMatch(/hidden|display:\s*none|sr-only/);
+    expect(about).toMatch(/fictional/);
+    expect(about).toMatch(/not a geological model or a mineral resource/);
+    for (const [, href] of about.matchAll(/href="(\/blog\/[^"]+)"/g)) {
+      expect(pages.has(href), `${href} linked from /3d does not exist`).toBe(true);
+    }
+  });
+});
+
+describe('the 3D and Teams launch guides', () => {
+  const NEW = [
+    'how-to-make-a-3d-drill-hole-figure',
+    'copper-equivalent-cueq-formula-calculator',
+    'grade-shells-from-drill-assays',
+    'drill-hole-cross-sections-vs-3d-block-figures',
+    'how-to-show-assays-pending-drill-holes',
+    'investor-map-figure-design-junior-mining',
+    'exploration-maps-3d-vs-leapfrog-viewer-geoscience-analyst',
+  ];
+  const words = (html) => {
+    const article = /<article>([\s\S]*?)<\/article>/.exec(html)[1]
+      .replace(/<p class="breadcrumb">[\s\S]*?<\/p>/, '')
+      .replace(/<div class="inline-cta">[\s\S]*?<\/a>\s*<\/div>/g, '');
+    return article.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w)).length;
+  };
+
+  it.each(NEW)('%s is a substantial, listed article', (slug) => {
+    const html = pages.get(`/blog/${slug}/`);
+    expect(html, `${slug} was not generated`).toBeTruthy();
+    expect(sitemapUrls.has(`/blog/${slug}/`)).toBe(true);
+    const n = words(html);
+    expect(n, `${slug} has ${n} words`).toBeGreaterThanOrEqual(900);
+    expect(n, `${slug} has ${n} words`).toBeLessThanOrEqual(1800);
+    expect(/<meta name="description" content="([^"]+)"/.exec(html)[1].length).toBeLessThanOrEqual(160);
+    expect(html).toContain('class="faq-section"');
+  });
+
+  it('links the new guides to each other and to the products', () => {
+    for (const slug of NEW) {
+      const html = pages.get(`/blog/${slug}/`);
+      const siblings = NEW.filter(s => s !== slug && html.includes(`href="/blog/${s}/"`));
+      expect(siblings.length, `${slug} links to only ${siblings.length} sibling guides`).toBeGreaterThanOrEqual(2);
+    }
+    expect(pages.get('/blog/investor-map-figure-design-junior-mining/')).toContain('href="/teams/');
+    expect(pages.get('/blog/copper-equivalent-cueq-formula-calculator/')).toContain('href="/3d');
+  });
+
+  it('is linked from the related existing guides', () => {
+    expect(pages.get('/blog/how-to-make-a-drill-results-map/')).toContain('href="/blog/how-to-make-a-3d-drill-hole-figure/"');
+    expect(pages.get('/blog/how-to-create-exploration-map-investor-presentation/')).toContain('href="/blog/investor-map-figure-design-junior-mining/"');
+    expect(pages.get('/blog/how-to-create-ni-43-101-compliant-map/')).toContain('href="/blog/how-to-show-assays-pending-drill-holes/"');
+  });
+
+  it('uses renders of the fictional sample, never a real company', () => {
+    for (const slug of NEW) {
+      const html = pages.get(`/blog/${slug}/`);
+      for (const [, src] of html.matchAll(/<img[^>]+src="([^"]+)"/g)) {
+        expect(src, `${slug} uses an image outside the sample renders and gallery`).toMatch(/^\/(blog-img\/3d|gallery|landing\/tiles|3d)\//); // fictional sample renders and demo screenshots
+        expect(existsSync(join(ROOT, 'public', src)), `${src} is missing`).toBe(true);
+      }
+    }
+  });
+
+  it('keeps the regulatory caveats on the pages that need them', () => {
+    expect(pages.get('/blog/how-to-show-assays-pending-drill-holes/')).toMatch(/not legal or regulatory advice/);
+    expect(pages.get('/blog/how-to-show-assays-pending-drill-holes/')).toMatch(/Qualified Person/);
+    expect(pages.get('/blog/grade-shells-from-drill-assays/')).toMatch(/not a geological model or mineral resource/);
+    expect(pages.get('/blog/copper-equivalent-cueq-formula-calculator/')).toMatch(/Qualified Person/);
+  });
+
+  it('agrees with the calculator: CuEq factor 0.864 at the stated assumptions', async () => {
+    const { eqFactors } = await import('../src/three-d/metal-eq.js');
+    const [au] = eqFactors({ metal: 'Cu', unit: '%', price: 4.5, recovery: 90 }, [{ metal: 'Au', unit: 'g/t', price: 3000, recovery: 80 }]);
+    expect(au.factor.toFixed(3)).toBe('0.864');
+    expect(pages.get('/blog/copper-equivalent-cueq-formula-calculator/')).toContain('0.864');
+  });
+});
+
+describe('crawl and discovery files', () => {
+  it('lets crawlers reach /3d, /teams/ and the guides', () => {
+    const robots = readFileSync(join(ROOT, 'public', 'robots.txt'), 'utf8');
+    expect(robots).toContain('Allow: /');
+    expect(robots).not.toMatch(/^Disallow:\s*\/(3d|teams|blog)?\s*$/m);
+  });
+
+  it('describes /3d, /teams/ and the new guides in llms.txt', () => {
+    const llms = readFileSync(join(ROOT, 'public', 'llms.txt'), 'utf8');
+    expect(llms).toContain(`${SITE}/3d`);
+    expect(llms).toContain(`${SITE}/teams/`);
+    for (const [, path] of llms.matchAll(/https:\/\/www\.explorationmaps\.com(\/blog\/[^)\s]+\/)/g)) {
+      expect(pages.has(path), `llms.txt links to ${path}, which does not exist`).toBe(true);
+    }
+  });
+
+  it('serves the IndexNow key file that the submit script uses', () => {
+    const script = readFileSync(join(ROOT, 'scripts', 'indexnow-submit.mjs'), 'utf8');
+    const key = /const KEY = '([0-9a-f]+)'/.exec(script)?.[1];
+    expect(key).toMatch(/^[0-9a-f]{32}$/);
+    expect(readFileSync(join(ROOT, 'public', `${key}.txt`), 'utf8').trim()).toBe(key);
+    expect(script).toContain("const HOST = 'www.explorationmaps.com'");
   });
 });

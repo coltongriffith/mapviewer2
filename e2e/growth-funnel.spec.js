@@ -4,7 +4,7 @@ test('fresh homepage keeps map and export engines off the network', async ({ pag
   const requests = [];
   page.on('request', (r) => requests.push(r.url()));
   await page.goto('/');
-  await expect(page.locator('.lm-h1')).toBeVisible();
+  await expect(page.locator('.lm2-h1')).toBeVisible();
   expect(requests.filter((url) => /\/assets\/(App-|vendor-leaflet-|vendor-geo-|vendor-export-)/.test(url))).toEqual([]);
   await page.getByRole('banner').getByRole('button', { name: 'Start a map', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -33,13 +33,15 @@ test('company claims reach investor export and a failed email can be retried', a
   await page.goto('/companies/got/');
   await page.getByRole('link', { name: /Open this company's claims map/ }).click();
   await expect(page.locator('.leaflet-container')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Use investor layout/ })).toBeVisible();
+  // The claims land on the Style step.
+  await expect(page.getByRole('radio', { name: /Investor/ })).toBeVisible();
   // Visitors can keep a useful map before they are ready to export it.
   await page.getByRole('button', { name: 'Save to a free account' }).click();
   await expect(page.getByRole('dialog')).toContainText('Sign in on this device to save your map');
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
-  await page.getByRole('button', { name: /Use investor layout/ }).click();
+  await page.getByRole('radio', { name: /Investor/ }).click();
   await page.screenshot({ path: testInfo.outputPath('investor-onboarding.png') });
+  await page.getByRole('tab', { name: 'Export', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Export PNG', exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Export PNG', exact: true }).first().click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -66,8 +68,11 @@ test('drill-results search entry accepts a CSV and creates a real-data layer', a
   await input.setInputFiles({ name: 'drill-collars.csv', mimeType: 'text/csv', buffer: Buffer.from('Hole ID,Longitude,Latitude\nDH-01,-125.2,54.1\nDH-02,-125.201,54.102\n') });
   await expect.poll(() => layers.some(x => x.source === 'csv' && x.feature_count === 2)).toBe(true);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('tabpanel', { name: 'Layers', exact: true })).toContainText('drill-collars.csv');
-  await expect(page.getByRole('button', { name: /Use investor layout/ })).toBeVisible();
+  // The first data lands on the Style step; the new layer is listed under Data.
+  await expect(page.getByRole('tab', { name: 'Style', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('radio', { name: /Investor/ })).toBeVisible();
+  await page.getByRole('tab', { name: 'Data', exact: true }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Data', exact: true })).toContainText('drill-collars.csv');
 });
 
 test('project-file imports keep upload attribution instead of registry attribution', async ({ page }, testInfo) => {
@@ -89,13 +94,15 @@ test('project-file imports keep upload attribution instead of registry attributi
   await expect(page.getByRole('dialog')).toContainText('1 feature found');
   await page.getByRole('button', { name: 'Add to map', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('tabpanel', { name: 'Layers', exact: true })).toContainText('project-boundary.geojson');
+  await page.getByRole('tab', { name: 'Data', exact: true }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Data', exact: true })).toContainText('project-boundary.geojson');
   await expect.poll(() => layers.some(x => x.source === 'upload' && x.feature_count === 1)).toBe(true);
   if (process.env.CAPTURE_GROWTH_ARTICLE) {
     await page.waitForFunction(() => [...document.querySelectorAll('.leaflet-tile')].every(tile => tile.complete && tile.naturalWidth > 0 && getComputedStyle(tile).opacity === '1'));
     await page.screenshot({ path: testInfo.outputPath('ontario-upload-before.png') });
   }
-  await page.getByRole('button', { name: /Use investor layout/ }).click();
+  await page.getByRole('tab', { name: 'Style', exact: true }).click();
+  await page.getByRole('radio', { name: /Investor/ }).click();
   if (process.env.CAPTURE_GROWTH_ARTICLE) {
     await page.waitForFunction(() => [...document.querySelectorAll('.leaflet-tile')].every(tile => tile.complete && tile.naturalWidth > 0 && getComputedStyle(tile).opacity === '1'));
     await page.screenshot({ path: testInfo.outputPath('ontario-upload-after.png') });
@@ -115,7 +122,8 @@ test('Yukon empty searches offer grant lookup and an optional help request', asy
   await expect(page.getByText(/No quartz claims matched/)).toBeVisible();
   await page.getByRole('button', { name: 'Need help finding this claim?' }).click();
   await expect(page.getByRole('dialog').getByLabel('Your message')).toContainText('Yukon');
-  await page.getByRole('dialog').getByRole('button', { name: 'Send', exact: true }).click();
+  // The empty search now shows the claim-request form open beside it, which has its own Send button.
+  await page.getByLabel('Send feedback').getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Thanks — got it' })).toBeVisible();
   expect(submitted.context).toMatchObject({ province: 'yt', outcome: 'empty' });
   expect(submitted.message).not.toContain('Example holder');
@@ -130,6 +138,9 @@ test('mobile visitors can preview a company map and start saving it', async ({ b
   await page.route('**/api/track', route => route.fulfill({ status: 204 }));
   await page.goto('/companies/got/');
   await page.getByRole('link', { name: /Open this company's claims map/ }).click();
+  // Phones open the claims viewer first; the editor is a choice from there.
+  await page.getByRole('region', { name: 'Claims viewer' }).getByRole('button', { name: 'Edit on desktop' }).click();
+  await page.getByRole('button', { name: 'Edit on this phone' }).click();
   const banner = page.locator('.mobile-editor-banner');
   await expect(banner.getByRole('button', { name: 'Save to an account' })).toBeVisible();
   await banner.getByRole('button', { name: 'Preview map' }).click();
@@ -148,14 +159,15 @@ test('CSV uploads with unfamiliar columns reach the existing column mapper', asy
   await page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Position B', exact: true }) }).getByRole('combobox').selectOption('y');
   await page.getByRole('button', { name: 'Import drillholes', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('tabpanel', { name: 'Layers', exact: true })).toContainText('custom-collars.csv');
+  await page.getByRole('tab', { name: 'Data', exact: true }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Data', exact: true })).toContainText('custom-collars.csv');
 });
 
 test('tenure acquisition CTA opens the monitor directly', async ({ page }) => {
   await page.goto('/mineral-tenure-monitoring/');
   await page.locator('.lp .inline-cta').getByRole('link', { name: 'Monitor my claims →' }).click();
   await expect(page).toHaveURL(/\/tenure-monitor/);
-  await expect(page.locator('.lm-h1')).toHaveCount(0);
+  await expect(page.locator('.lm2-h1')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: /tenure|monitor/i }).first()).toBeVisible();
 });
 
@@ -166,6 +178,6 @@ test('static pages preserve acquisition when the reader opens the app in another
   expect(first.utm_source).toBe('partner');
   const next = await context.newPage();
   await next.goto('/?utm_source=blog&utm_campaign=internal');
-  await expect(next.locator('.lm-h1')).toBeVisible();
+  await expect(next.locator('.lm2-h1')).toBeVisible();
   expect(await next.evaluate(() => window.emAcquisition.get())).toEqual(first);
 });

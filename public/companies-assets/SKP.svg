@@ -15,10 +15,10 @@
   <text x="20" y="34" font-size="21" font-weight="bold" fill="#ffffff">StrikePoint Gold Inc. — Mineral Claims</text>
   <text x="980" y="34" font-size="15" fill="#cfe3df" text-anchor="end">SKP</text>
   <!-- scale bar -->
-  <g transform="translate(786.1373724290288, 596)">
-    <rect x="0" y="0" width="86.93131378548559" height="8" fill="#173042" />
-    <rect x="86.93131378548559" y="0" width="86.93131378548559" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
-    <text x="86.93131378548559" y="-6" font-size="12" fill="#173042" text-anchor="middle">2 km</text>
+  <g transform="translate(786.1374141552178, 596)">
+    <rect x="0" y="0" width="86.93129292239111" height="8" fill="#173042" />
+    <rect x="86.93129292239111" y="0" width="86.93129292239111" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
+    <text x="86.93129292239111" y="-6" font-size="12" fill="#173042" text-anchor="middle">2 km</text>
   </g>
   <!-- north arrow -->
   <g transform="translate(956, 92)">

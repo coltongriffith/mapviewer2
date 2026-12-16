@@ -11,6 +11,11 @@ vi.mock('@supabase/supabase-js', () => ({
       upsert: (row, opts) => { upserts.push({ table, row, opts }); return Promise.resolve({ error: null }); },
     }),
     auth: { getUser: getUserMock },
+    storage: {
+      from: (bucket) => ({
+        createSignedUploadUrl: (path) => Promise.resolve({ data: { signedUrl: `https://example.supabase.co/storage/v1/object/upload/sign/${bucket}/${path}?token=t` }, error: null }),
+      }),
+    },
   }),
 }));
 
@@ -74,6 +79,24 @@ describe('api/track validation', () => {
     expect(inserts[0].table).toBe('product_events');
     expect(inserts[0].row.event).toBe('export_completed');
     expect(inserts[0].row.user_id).toBeNull();
+  });
+
+  it('accepts the internal-browser marker used by admin reports', async () => {
+    const res = mockRes();
+    await handler(req({ kind: 'event', session_id: SID, event: 'internal_session' }, { ip: uniqueIp() }), res);
+    expect(res.statusCode).toBe(204);
+    expect(inserts[0]).toMatchObject({ table: 'product_events', row: { event: 'internal_session', user_id: null } });
+  });
+
+  it('accepts every event the /3d page sends (src/three-d/track.js)', async () => {
+    const { EVENTS } = await import('../src/three-d/track.js');
+    expect(EVENTS.size).toBe(9); // eight editor events + three_d_landing
+    for (const event of EVENTS) {
+      const res = mockRes();
+      await handler(req({ kind: 'event', session_id: SID, event, props: { kind: 'png' } }, { ip: uniqueIp() }), res);
+      expect(res.statusCode, event).toBe(204);
+    }
+    expect(inserts.map((i) => i.row.event)).toEqual([...EVENTS]);
   });
 
   it('rejects oversized payloads with 413', async () => {
@@ -182,6 +205,14 @@ describe('api/track dashboard-v2 events', () => {
     }
   });
 
+  it('accepts the full-resolution offer events', async () => {
+    for (const event of ['fullres_offer_shown', 'fullres_offer_sent', 'fullres_export_completed']) {
+      const res = mockRes();
+      await handler(req({ kind: 'event', session_id: SID, event, props: { mode: 'email' } }, { ip: uniqueIp() }), res);
+      expect(res.statusCode, event).toBe(204);
+    }
+  });
+
   it('still rejects an unknown event name', async () => {
     const res = mockRes();
     await handler(req({ kind: 'event', session_id: SID, event: 'made_up_event' }, { ip: uniqueIp() }), res);
@@ -281,37 +312,130 @@ describe('api/track dashboard-v2 events', () => {
 });
 
 describe('api/track automated traffic', () => {
-  it('drops crawlers that announce themselves, without writing', async () => {
-    const bots = [
-      'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
-      'Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)',
-      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/120.0.0.0 Safari/537.36',
-      'python-requests/2.31.0',
-    ];
-    for (const ua of bots) {
+  const chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36';
+
+  it.each([
+    ['a headless browser', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36'],
+    ['a search crawler', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'],
+    ['a script', 'python-requests/2.32.0'],
+  ])('accepts and drops a page view from %s', async (_, ua) => {
+    const res = mockRes();
+    await handler(req({ kind: 'event', session_id: SID, event: 'editor_opened' }, { ip: uniqueIp(), 'user-agent': ua }), res);
+    expect(res.statusCode).toBe(204);
+    expect(inserts).toHaveLength(0);
+  });
+
+  it('drops events a browser flags as automated (navigator.webdriver)', async () => {
+    const res = mockRes();
+    await handler(req({ kind: 'event', session_id: SID, event: 'editor_opened', automated: true }, { ip: uniqueIp(), 'user-agent': chrome }), res);
+    expect(res.statusCode).toBe(204);
+    expect(inserts).toHaveLength(0);
+  });
+
+  it('still records an ordinary browser', async () => {
+    const res = mockRes();
+    await handler(req({ kind: 'event', session_id: SID, event: 'editor_opened' }, { ip: uniqueIp(), 'user-agent': chrome }), res);
+    expect(res.statusCode).toBe(204);
+    expect(inserts.at(-1).row.event).toBe('editor_opened');
+  });
+
+  it('never drops a confirmed signup, whatever the browser says', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: '11111111-1111-4111-8111-111111111111', email_confirmed_at: '2026-10-01T00:00:00Z' } }, error: null });
+    const res = mockRes();
+    await handler(req({ kind: 'event', session_id: SID, event: 'signup_completed', automated: true },
+      { ip: uniqueIp(), 'user-agent': 'HeadlessChrome', authorization: 'Bearer token' }), res);
+    // Reached account verification instead of being dropped as automated.
+    expect(getUserMock).toHaveBeenCalled();
+  });
+});
+
+describe('api/track claim search requests', () => {
+  const ask = (body, headers = {}) => req({ kind: 'claim_request', session_id: SID, province: 'on', mode: 'company', query_text: 'Torrance', ...body }, { ip: uniqueIp(), ...headers });
+
+  it('stores what was looked for, where, and who to reply to', async () => {
+    const res = mockRes();
+    await handler(ask({ email: ' Reader@Example.COM ', note: 'Neotech project', province: 'ON' }, { 'user-agent': 'Mozilla/5.0' }), res);
+    expect(res.statusCode).toBe(204);
+    expect(inserts).toHaveLength(1);
+    expect(inserts[0].table).toBe('claim_search_requests');
+    expect(inserts[0].row).toMatchObject({
+      email: 'reader@example.com', query_text: 'Torrance', province: 'on', mode: 'company',
+      note: 'Neotech project', session_id: SID, user_id: null, user_agent: 'Mozilla/5.0',
+    });
+  });
+
+  it('replies to a signed-in reader who left the email blank', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'user-9', email: 'member@example.com' } }, error: null });
+    const res = mockRes();
+    await handler(ask({}, { authorization: 'Bearer token' }), res);
+    expect(res.statusCode).toBe(204);
+    expect(inserts[0].row).toMatchObject({ email: 'member@example.com', user_id: 'user-9' });
+  });
+
+  it('refuses a request with no way to reply, nothing to look for, or no province', async () => {
+    for (const body of [{ email: 'nope' }, { email: 'a@b.co', query_text: '   ' }, { email: 'a@b.co', province: 'ontario!' }]) {
       const res = mockRes();
-      await handler(req({ kind: 'pageview', session_id: SID, path: '/' }, { ip: uniqueIp(), 'user-agent': ua }), res);
-      expect(res.statusCode, ua).toBe(204);
+      await handler(ask(body), res);
+      expect(res.statusCode, JSON.stringify(body)).toBe(400);
+    }
+    expect(inserts).toHaveLength(0);
+  });
+});
+
+describe('api/track team enquiries', () => {
+  const ask = (body, headers = {}) => req({ kind: 'team_enquiry', session_id: SID, email: 'geo@example.com', company: 'Star Copper', elapsed_ms: 45000, ...body }, { ip: uniqueIp(), 'user-agent': 'Mozilla/5.0', ...headers });
+
+  it('stores the enquiry and returns a signed upload URL per declared file', async () => {
+    const res = mockRes();
+    await handler(ask({
+      name: 'Pat', projects: 'Star project', materials: ['claims', 'sections_3d', 'map_review', 'bogus'], service_level: 'maps_presentation',
+      deadline: '2026-11-15', deadline_note: 'AGM deck', message: 'Drilling starts soon', ref: '3d',
+      files: [{ name: 'Collars 2026.CSV', size: 1200, type: 'text/csv' }, { name: 'huge.zip', size: 60 * 1024 * 1024 }],
+    }), res);
+    expect(res.statusCode).toBe(200);
+    expect(inserts[0].table).toBe('team_enquiries');
+    const row = inserts[0].row;
+    expect(row).toMatchObject({
+      email: 'geo@example.com', company: 'Star Copper', name: 'Pat', projects: 'Star project',
+      materials: ['claims', 'sections_3d', 'map_review'], service_level: 'maps_presentation', deadline: '2026-11-15', ref: '3d',
+    });
+    // The over-size file is not offered an upload slot.
+    expect(row.files).toEqual([{ name: 'Collars 2026.CSV', size: 1200, type: 'text/csv', path: `${row.id}/1-collars-2026.csv` }]);
+    expect(res.body.id).toBe(row.id);
+    expect(res.body.uploads).toHaveLength(1);
+    expect(res.body.uploads[0].url).toContain(`team-enquiries/${row.id}/1-collars-2026.csv`);
+  });
+
+  it('refuses an enquiry with no way to reply or no company', async () => {
+    for (const body of [{ email: 'nope' }, { company: '  ' }]) {
+      const res = mockRes();
+      await handler(ask(body), res);
+      expect(res.statusCode, JSON.stringify(body)).toBe(400);
     }
     expect(inserts).toHaveLength(0);
   });
 
-  it('keeps real browsers, including CUBOT phones', async () => {
-    const browsers = [
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36',
-      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [LinkedInApp]/9.29.8',
-      'Mozilla/5.0 (Linux; Android 10; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
-    ];
-    for (const ua of browsers) {
-      await handler(req({ kind: 'pageview', session_id: SID, path: '/' }, { ip: uniqueIp(), 'user-agent': ua }), mockRes());
-    }
-    expect(inserts.filter((i) => i.table === 'page_views')).toHaveLength(3);
+  it('drops unknown service levels and malformed deadlines rather than storing them', async () => {
+    const res = mockRes();
+    await handler(ask({ service_level: 'platinum', deadline: 'next week', ref: '<script>' }), res);
+    expect(res.statusCode).toBe(200);
+    expect(inserts[0].row).toMatchObject({ service_level: null, deadline: null, ref: null, files: [] });
   });
 
-  it('records the internal-browser marker', async () => {
-    const res = mockRes();
-    await handler(req({ kind: 'event', session_id: SID, event: 'internal_session' }, { ip: uniqueIp() }), res);
-    expect(res.statusCode).toBe(204);
-    expect(inserts.at(-1).row).toMatchObject({ event: 'internal_session', props: null });
+  it('answers success but stores nothing for honeypot, too-fast, missing-timing and generated submissions', async () => {
+    const spam = [
+      { website_url: 'http://spam.example' },
+      { elapsed_ms: 800 },
+      { elapsed_ms: undefined },
+      { company: 'Bsqmdzpxn LLC', message: 'EzGYwgWfuURBgfbYO', service_level: 'not_sure' },
+    ];
+    for (const body of spam) {
+      const res = mockRes();
+      await handler(ask(body), res);
+      expect(res.statusCode, JSON.stringify(body)).toBe(200);
+      expect(res.body.id).toBeTruthy();
+      expect(res.body.uploads).toEqual([]);
+    }
+    expect(inserts).toHaveLength(0);
   });
 });

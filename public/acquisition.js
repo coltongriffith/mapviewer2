@@ -49,19 +49,20 @@
     }
     try { localStorage.setItem(KEY, JSON.stringify({ data: saved, expires: Date.now() + TTL })); } catch (_) { /* optional */ }
   }
-  // Owner's browser (?em_internal=1|0): one internal_session per tab, see admin_session_ids().
+  // The owner's browser can be kept out of customer reports even while signed
+  // out. The marker is persistent per browser and emitted once per tab.
   function setInternal(on) {
     try {
-      if (on) localStorage.setItem('em_internal', '1'); else if (on === false) localStorage.removeItem('em_internal');
+      if (on) localStorage.setItem('em_internal', '1');
+      else if (on === false) localStorage.removeItem('em_internal');
       var sid = session();
       if (!sid || localStorage.getItem('em_internal') !== '1' || sessionStorage.getItem('em_internal_sent') === sid) return;
       sessionStorage.setItem('em_internal_sent', sid);
       fetch('/api/track', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind: 'event', session_id: sid, event: 'internal_session' }) }).catch(function () {});
-    } catch (_) { /* optional */ }
+        body: JSON.stringify({ kind: 'event', session_id: sid, event: 'internal_session' }) }).catch(function () { /* optional */ });
+    } catch (_) { /* storage and analytics are optional */ }
   }
   setInternal({ 1: true, 0: false }[params.get('em_internal')]);
-
   window.emAcquisition = {
     get: function () { return clean(saved); },
     clean: clean,
@@ -82,17 +83,31 @@
         var props = { path: window.location.pathname, campaign: target.searchParams.get('utm_campaign'),
           position: target.searchParams.get('utm_content') || 'unspecified', intent: target.searchParams.get('intent') || (target.searchParams.has('claims') ? 'company_map' : 'navigation') };
         fetch('/api/track', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ kind: 'event', session_id: session(), event: 'content_cta_clicked', props: props })
+          body: JSON.stringify({ kind: 'event', session_id: session(), event: 'content_cta_clicked', props: props, automated: navigator.webdriver === true || undefined })
         }).catch(function () { /* optional */ });
       } catch (_) { /* never block navigation */ }
     });
+    // A real reader scrolls, moves the pointer, types or touches; a crawler that runs JavaScript does not.
+    // One page_engaged event per page per tab lets reports count readers, not page loads.
+    (function () {
+      var engagedPath = window.location.pathname, engagedKey = 'em_engaged:' + engagedPath, kinds = ['scroll', 'pointermove', 'keydown', 'touchstart'];
+      try { if (sessionStorage.getItem(engagedKey)) return; } catch (_) { /* optional */ }
+      function engaged() {
+        kinds.forEach(function (k) { window.removeEventListener(k, engaged, true); });
+        try { if (sessionStorage.getItem(engagedKey)) return; sessionStorage.setItem(engagedKey, '1'); } catch (_) { /* optional */ }
+        fetch('/api/track', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind: 'event', session_id: session(), event: 'page_engaged', props: { path: engagedPath }, automated: navigator.webdriver === true || undefined })
+        }).catch(function () { /* optional */ });
+      }
+      kinds.forEach(function (k) { window.addEventListener(k, engaged, { capture: true, passive: true }); });
+    })();
     var sid = session();
     var visitKey = 'em_pageview:' + window.location.pathname;
     try { if (sessionStorage.getItem(visitKey)) return; } catch (_) { /* optional */ }
     if (!sid) return;
     fetch('/api/track', {
       method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(Object.assign({ kind: 'pageview', session_id: sid, device: /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop' }, window.emAcquisition.entry))
+      body: JSON.stringify(Object.assign({ kind: 'pageview', session_id: sid, device: /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop', automated: navigator.webdriver === true || undefined }, window.emAcquisition.entry))
     }).then(function (res) {
       if (res.ok) try { sessionStorage.setItem(visitKey, '1'); } catch (_) { /* optional */ }
     }).catch(function () { /* analytics never blocks navigation */ });

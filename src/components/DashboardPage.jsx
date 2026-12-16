@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
 import BrandMark from './BrandMark';
 import {
@@ -8,6 +8,17 @@ import {
 import { listPortfolios, portfolioSummary, lastSync } from '../utils/tenureMonitor';
 import { remainingTenureSlots } from '../utils/entitlements';
 import { formatSyncTimestamp } from '../utils/tenureDates';
+import { listMyWorkspaces, listProperties, pickActive, setActiveWorkspaceId } from '../utils/workspace';
+import { jurisdictionLabel } from '../utils/jurisdictions';
+import { mapName, copyName } from '../utils/mapName.js';
+import { SORTS, filterAndSort, fmtRelative } from '../utils/dashboardList.js';
+import { lazyGuarded } from '../utils/preloadGuard';
+import ProjectDataDownloadButton from './ProjectDataDownloadButton';
+
+// The 3D figures section (list, rename, duplicate, move, delete) is its own chunk.
+const FiguresSection = lazyGuarded(() => import('./FiguresSection'));
+// Several maps as one ZIP (a PDF and the PNGs), its own chunk, loaded when asked for.
+const PackageExport = lazyGuarded(() => import('./PackageExport'));
 
 // The signed-in home.
 //
@@ -24,22 +35,6 @@ import { formatSyncTimestamp } from '../utils/tenureDates';
 // The one rule it follows throughout: never make the user hunt. A project list
 // is only useful if you can find a project in it, which is why search and sort
 // are here at any size rather than appearing once the list gets long.
-
-function fmtRelative(iso) {
-  if (!iso) return '';
-  const diff = Date.now() - new Date(iso).getTime();
-  const days = Math.floor(diff / 86400000);
-  if (days <= 0) return 'Today';
-  if (days === 1) return 'Yesterday';
-  if (days < 7) return `${days} days ago`;
-  if (days < 30) return `${Math.floor(days / 7)} week${days < 14 ? '' : 's'} ago`;
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-const SORTS = [
-  { id: 'recent', label: 'Last edited' },
-  { id: 'name', label: 'Name' },
-];
 
 function ProjectTile({ entry, onOpen, onRename, onDelete, onDuplicate }) {
   const [editing, setEditing] = useState(false);
@@ -90,6 +85,7 @@ function ProjectTile({ entry, onOpen, onRename, onDelete, onDuplicate }) {
           </>
         ) : (
           <>
+            <ProjectDataDownloadButton project={entry} />
             <button className="dash-icon-btn" type="button" title="Rename" aria-label={`Rename ${entry.name}`} onClick={() => setEditing(true)}>✎</button>
             <button className="dash-icon-btn" type="button" title="Duplicate" aria-label={`Duplicate ${entry.name}`} onClick={() => onDuplicate(entry)}>⧉</button>
             <button className="dash-icon-btn danger" type="button" title="Delete" aria-label={`Delete ${entry.name}`} onClick={() => setConfirmDelete(true)}>✕</button>
@@ -214,9 +210,60 @@ function TenureCard({ onOpen }) {
   );
 }
 
+/**
+ * The company's properties, above the personal maps, for a user who is in a
+ * workspace. Renders nothing otherwise (including when workspaces cannot be
+ * loaded: personal maps must never wait on them).
+ */
+function WorkspaceProperties({ onOpenWorkspace, onOpenProperty }) {
+  const { user } = useAuth();
+  const [state, setState] = useState(null);
+  useEffect(() => {
+    if (!user) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await listMyWorkspaces();
+        const org = pickActive(list);
+        if (!org) { if (!cancelled) setState(null); return; }
+        const properties = await listProperties(org.id);
+        if (!cancelled) setState({ org, list, properties });
+      } catch {
+        if (!cancelled) setState(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [user]);
+  if (!state) return null;
+  const { org, properties } = state;
+  return (
+    <section className="dash-projects" aria-labelledby="dash-ws-h" style={{ marginBottom: 28 }}>
+      <div className="dash-panel-head">
+        <h2 id="dash-ws-h">{org.name} <span className="dash-count">{properties.length}</span></h2>
+        <button className="dash-link" type="button" onClick={() => { setActiveWorkspaceId(org.id); onOpenWorkspace(); }}>Open workspace →</button>
+      </div>
+      {properties.length === 0 ? (
+        <p className="dash-muted">No properties yet. Open the workspace to add the company&apos;s first exploration project.</p>
+      ) : (
+        <div className="dash-grid">
+          {properties.map((p) => (
+            <div key={p.id} className="dash-tile">
+              <div className="dash-tile-body" style={{ padding: 12 }}>
+                <button className="dash-tile-name" type="button" onClick={() => onOpenProperty(org.slug, p.slug)}>{p.name}</button>
+                <span className="dash-tile-date">{[jurisdictionLabel(p.jurisdiction), (p.commodities || []).join(' · ')].filter(Boolean).join(' — ') || 'Property'}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function DashboardPage({
   onOpenProject, onNewProject, onOpenEditor, onOpenTenureMonitor,
   onOpenAccount, onOpenBrandKits, onSearchClaims, onExit,
+  onOpenWorkspace = () => {}, onOpenProperty = () => {}, onRenamedProject = () => {},
 }) {
   const { user, signOut } = useAuth();
   const [projects, setProjects] = useState([]);
@@ -224,6 +271,7 @@ export default function DashboardPage({
   const [error, setError] = useState(null);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('recent');
+  const [packing, setPacking] = useState(false);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -241,19 +289,16 @@ export default function DashboardPage({
     setError("Couldn't refresh your projects — the last loaded list is shown.");
   });
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = q ? projects.filter((p) => (p.name || '').toLowerCase().includes(q)) : [...projects];
-    if (sort === 'name') list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-    else list.sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
-    return list;
-  }, [projects, query, sort]);
+  const visible = useMemo(() => filterAndSort(projects, query, sort), [projects, query, sort]);
 
+  // The copy is named as the editor names it ("<name> (copy)", then
+  // "(copy 2)"…) and opened, so the map being edited is the copy, by name.
   const duplicate = async (entry) => {
     try {
       const full = await loadCloudProject(entry.id);
-      await saveCloudProject({ id: null, name: `${entry.name} Copy`, payload: full.payload });
-      refresh();
+      const name = copyName(mapName(entry.name, full.payload?.layout?.title), projects.map((p) => p.name));
+      const created = await saveCloudProject({ id: null, name, payload: full.payload });
+      onOpenProject({ id: created.id, name, payload: full.payload, revision: created.revision });
     } catch (e) {
       setError(`Duplicating the project failed: ${String(e?.message || e).slice(0, 140)}`);
     }
@@ -273,6 +318,7 @@ export default function DashboardPage({
           </button>
         </div>
         <nav className="dash-header-nav" aria-label="Account">
+          <button className="dash-link" type="button" onClick={onOpenWorkspace}>Company workspace</button>
           <button className="dash-link" type="button" onClick={onOpenTenureMonitor}>Tenure Monitor</button>
           <button className="dash-link" type="button" onClick={onOpenBrandKits}>Brand kits</button>
           <button className="dash-link" type="button" onClick={onOpenAccount}>Settings &amp; billing</button>
@@ -303,9 +349,12 @@ export default function DashboardPage({
         )}
 
         <div className="dash-columns">
+          <div>
+          <WorkspaceProperties onOpenWorkspace={onOpenWorkspace} onOpenProperty={onOpenProperty} />
           <section className="dash-projects">
             <div className="dash-panel-head">
               <h2>Your maps {projects.length > 0 && <span className="dash-count">{projects.length}</span>}</h2>
+              {projects.length > 0 && <button className="dash-link" type="button" onClick={() => setPacking(true)}>Export a package…</button>}
               {projects.length > 1 && (
                 <div className="dash-project-tools">
                   <label className="dash-sr-only" htmlFor="dash-search">Search your maps</label>
@@ -350,7 +399,7 @@ export default function DashboardPage({
                     key={entry.id}
                     entry={entry}
                     onOpen={onOpenProject}
-                    onRename={(id, name) => renameCloudProject(id, name).then(refresh).catch(() => setError('Renaming failed.'))}
+                    onRename={(id, name) => renameCloudProject(id, name).then((r) => { onRenamedProject(id, name, r?.revision ?? null); refresh(); }).catch(() => setError('Renaming failed.'))}
                     onDelete={(id) => deleteCloudProject(id).then(refresh).catch(() => setError('Deleting failed.'))}
                     onDuplicate={duplicate}
                   />
@@ -358,6 +407,11 @@ export default function DashboardPage({
               </div>
             )}
           </section>
+          {packing && <Suspense fallback={null}><PackageExport projects={visible} onClose={() => setPacking(false)} /></Suspense>}
+          <Suspense fallback={<p className="dash-muted" style={{ marginTop: 28 }}>Loading your 3D figures…</p>}>
+            <FiguresSection onError={setError} />
+          </Suspense>
+          </div>
 
           <aside className="dash-side">
             <TenureCard onOpen={onOpenTenureMonitor} />

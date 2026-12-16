@@ -16,6 +16,8 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { redact } from './_lib/redact.js';
+import { welcomeLead } from './_lib/lifecycle.js';
+import { enquirySpamReason } from './_lib/enquiry-spam.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -38,8 +40,29 @@ const EVENT_ALLOWLIST = new Set([
   'onboarding_step',
   'search_recovery_clicked',
   'content_cta_clicked',
+  // A static page (blog, company page) the visitor actually used: the first scroll, pointer move, key or touch.
+  // Crawlers that run JavaScript load pages but never interact, so "engaged" sessions are the real readers.
+  'page_engaged',
+  // The CuEq calculator (/cueq-calculator/ and the CuEq guide): action = calc (first edit in a tab) | preset |
+  // batch | copy | link | batch_copy, plus base metal and which metals; never grades or prices.
+  'cueq_used',
+  // A claim search that named a place (coordinates, map sheet, cell ID) and
+  // was offered as a Nearby Claims search; accepted = the visitor took it.
+  'search_place_offered',
+  'search_place_accepted',
+  // Desktop result card for visitors who arrived from an article or company
+  // page (props.state = results|empty; actions carry props.action).
+  'lookup_card_shown',
+  'lookup_card_action',
   'first_map_checklist_shown',
   'mobile_continue_clicked',
+  // Phone claims viewer: opened, and what the reader did there (props.action).
+  'mobile_viewer_opened',
+  'mobile_viewer_action',
+  // The one free full-resolution export offered when a free PNG hits the cap.
+  'fullres_offer_shown',
+  'fullres_offer_sent',
+  'fullres_export_completed',
   'onboarding_dismissed',
   // Dashboard v2 product events (see supabase migration 20260713000001 +
   // src/components/admin/metrics.js for the taxonomy these feed).
@@ -69,25 +92,28 @@ const EVENT_ALLOWLIST = new Set([
   'upgrade_verified_paid',
   'features_removed',
   'features_restored',
-  // Sent once per tab by a browser the owner marked as internal (see
-  // public/acquisition.js); admin_session_ids() drops that tab from reports.
+  // Sent once per tab by a browser the owner marked as internal. The
+  // admin_session_ids() reporting helper excludes the whole tab.
   'internal_session',
+  // Exploration Maps 3D (/3d, src/three-d/track.js keeps the same list).
+  // Reported by admin_get_three_d_usage (migration 20261030100000).
+  'three_d_opened',
+  'three_d_data_added',
+  'three_d_export_completed',
+  'three_d_share_created',
+  'three_d_share_viewed',
+  'three_d_share_forked',
+  'three_d_project_saved',
+  'three_d_version_published',
+  // /3d landing for first-time visitors (props.action = viewed|cta|chapter|drag).
+  'three_d_landing',
+  // /copper-deposits/ and /ring-of-fire/ (their explorer.js; props.page names the page).
+  'explorer_open',
+  'first_map_interaction',
+  'map_download',
+  'related_map_click',
+  'bc_claims_cta_click',
 ]);
-
-// Crawlers that run JavaScript (Googlebot, Bingbot, Bytespider, headless
-// Chrome, SEO and uptime tools) execute the same tracking code as a visitor.
-// A user agent that says it is automated is accepted and dropped, so it never
-// becomes a session. Bots posing as a browser are excluded at report time by
-// admin_session_ids() instead.
-const BOT_UA_RE = new RegExp([
-  // Googlebot, bingbot, AhrefsBot, Bytespider, Baiduspider… but not CUBOT
-  // phones, whose model names end in "bot".
-  String.raw`\b[\w-]*(?<!cu)(?:bot|crawler|spider)\b`,
-  'headless', 'lighthouse', 'facebookexternalhit', 'slurp', 'googleother', 'inspectiontool',
-  'phantomjs', 'python-requests', 'python-urllib', 'aiohttp', 'scrapy', 'curl/', 'wget/',
-  'go-http-client', 'okhttp', 'axios/', 'node-fetch', 'undici', 'java/', 'libwww', 'httpclient',
-  'gtmetrix', 'pingdom', 'uptimerobot', 'statuscake', 'screaming frog', 'sitebulb',
-].join('|'), 'i');
 
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_PROPS_BYTES = 2 * 1024;
@@ -103,6 +129,8 @@ const RATE_LIMITS = {
   event: { max: 60, windowMs: 60_000 },
   search: { max: 40, windowMs: 60_000 },
   lead: { max: 5, windowMs: 600_000 },
+  claim_request: { max: 5, windowMs: 600_000 },
+  team_enquiry: { max: 3, windowMs: 600_000 },
 };
 const rateBuckets = new Map();
 
@@ -150,6 +178,29 @@ const searchTerm = (v) => {
 };
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
 
+// Exploration Maps for Teams (/teams). The form's choices, checked here so a
+// row only ever holds values the admin view knows how to show.
+const TEAM_MATERIALS = new Set(['claims', 'project_maps', 'results', 'sections_3d', 'investor', 'presentation', 'fact_sheet', 'website', 'map_review']);
+const TEAM_LEVELS = new Set(['managed_maps', 'maps_presentation', 'corporate', 'not_sure']);
+const TEAM_MAX_FILES = 5;
+const TEAM_MAX_FILE_BYTES = 50 * 1024 * 1024;
+const TEAM_BUCKET = 'team-enquiries';
+
+// Declared files become storage paths under the enquiry's own folder. Names are
+// reduced to a safe slug; the original name is kept in the row for display.
+export function teamFiles(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, TEAM_MAX_FILES).flatMap((f, i) => {
+    const name = str(f?.name, 200);
+    const size = num(f?.size);
+    if (!name || size === null || size <= 0 || size > TEAM_MAX_FILE_BYTES) return [];
+    const dot = name.lastIndexOf('.');
+    const ext = dot > 0 ? name.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) : '';
+    const stem = (dot > 0 ? name.slice(0, dot) : name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'file';
+    return [{ name, size, type: str(f?.type, 100) || null, file: `${i + 1}-${stem}${ext ? `.${ext}` : ''}` }];
+  });
+}
+
 function geoFromHeaders(h) {
   const dec = (v) => { if (!v) return null; try { return decodeURIComponent(v); } catch { return v; } };
   return {
@@ -176,6 +227,16 @@ async function resolveUser(req, sb) {
 
 async function resolveUserId(req, sb) { return (await resolveUser(req, sb))?.id || null; }
 
+// Crawlers, uptime checks and automated browsers (headless runs, agents that
+// set navigator.webdriver) are not visitors. They are accepted and dropped so
+// they never reach the dashboard. A confirmed signup is always recorded.
+const AUTOMATED_UA = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|gtmetrix|pingdom|uptime|python-|curl\/|wget|httpclient|okhttp|phantomjs|selenium|puppeteer|playwright|bingpreview|facebookexternalhit|embedly/i;
+
+export function isAutomated(req, body) {
+  if (body?.automated === true) return true;
+  return AUTOMATED_UA.test(String(req.headers?.['user-agent'] || ''));
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') {
@@ -186,7 +247,6 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'POST, OPTIONS');
     return res.status(405).json({ error: 'method not allowed' });
   }
-  if (BOT_UA_RE.test(req.headers?.['user-agent'] || '')) return res.status(204).end();
 
   let body = req.body;
   if (typeof body === 'string') {
@@ -207,9 +267,11 @@ export default async function handler(req, res) {
   const sessionId = str(body.session_id, 64);
   if (!sessionId || !SESSION_ID_RE.test(sessionId)) return res.status(400).json({ error: 'invalid session_id' });
 
+  if (body.event !== 'signup_completed' && isAutomated(req, body)) return res.status(204).end();
+
   // Without the service key we accept and drop — analytics never breaks the UI.
   if (!SUPABASE_URL || !SERVICE_KEY) {
-    if (body.event === 'signup_completed') return res.status(503).json({ error: 'tracking unavailable' });
+    if (body.event === 'signup_completed' || kind === 'team_enquiry') return res.status(503).json({ error: 'tracking unavailable' });
     return res.status(204).end();
   }
   const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
@@ -349,7 +411,82 @@ export default async function handler(req, res) {
         captured_at: new Date().toISOString(),
       });
       if (error) throw error;
+      // Welcome them now, while the tab is still open. welcomeLead never
+      // throws and sends at most once per address; the scheduled job retries
+      // anything that fails here.
+      await welcomeLead(sb, email);
       return res.status(204).end();
+    }
+
+    if (kind === 'claim_request') {
+      // "Tell us the project": a search that found nothing, sent to the owner
+      // to look up by hand. Reported in the admin Feedback tab.
+      const user = await resolveUser(req, sb);
+      const email = (str(body.email, 320) || user?.email || '').trim().toLowerCase();
+      if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'invalid email' });
+      const queryText = (str(body.query_text, 200) || '').trim();
+      if (!queryText) return res.status(400).json({ error: 'query required' });
+      const province = (str(body.province, 16) || '').toLowerCase();
+      if (!/^[a-z]{2}(-[a-z]{2})?$/.test(province)) return res.status(400).json({ error: 'invalid province' });
+      const mode = str(body.mode, 32);
+      const { error } = await sb.from('claim_search_requests').insert({
+        email,
+        query_text: queryText,
+        province,
+        mode: mode && /^[a-z_]+$/.test(mode) ? mode : null,
+        note: (str(body.note, 1000) || '').trim() || null,
+        session_id: sessionId,
+        user_id: user?.id || null,
+        user_agent: str(req.headers?.['user-agent'], 300),
+      });
+      // The same person asking for the same thing twice is one request.
+      if (error && error.code !== '23505') throw error;
+      return res.status(204).end();
+    }
+
+    if (kind === 'team_enquiry') {
+      // A person is waiting on this one, so it answers with the enquiry id and
+      // a signed upload URL per declared file instead of a silent 204.
+      const email = (str(body.email, 320) || '').trim().toLowerCase();
+      if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'invalid email' });
+      const company = (str(body.company, 200) || '').trim();
+      if (!company) return res.status(400).json({ error: 'company required' });
+      const materials = Array.isArray(body.materials) ? [...new Set(body.materials.filter((m) => TEAM_MATERIALS.has(m)))] : [];
+      const level = TEAM_LEVELS.has(body.service_level) ? body.service_level : null;
+      const deadline = /^\d{4}-\d{2}-\d{2}$/.test(String(body.deadline || '')) ? body.deadline : null;
+      const ref = str(body.ref, 40);
+      const declared = teamFiles(body.files);
+      const id = globalThis.crypto.randomUUID();
+      // Bots get the same success shape and nothing is stored (so the insert
+      // trigger never emails the owner). Real people are never told apart.
+      if (enquirySpamReason({ honeypot: body.website_url, elapsedMs: body.elapsed_ms, company, message: body.message })) {
+        return res.status(200).json({ id, uploads: declared.map((f) => ({ name: f.name, url: null })) });
+      }
+      const files = declared.map((f) => ({ name: f.name, size: f.size, type: f.type, path: `${id}/${f.file}` }));
+      const { error } = await sb.from('team_enquiries').insert({
+        id,
+        name: (str(body.name, 200) || '').trim() || null,
+        email,
+        company,
+        projects: (str(body.projects, 500) || '').trim() || null,
+        materials,
+        service_level: level,
+        deadline,
+        deadline_note: (str(body.deadline_note, 300) || '').trim() || null,
+        message: (str(body.message, 3000) || '').trim() || null,
+        files,
+        ref: ref && /^[a-z0-9_-]+$/i.test(ref) ? ref : null,
+        session_id: sessionId,
+        user_agent: str(req.headers?.['user-agent'], 300),
+      });
+      if (error) throw error;
+      const uploads = [];
+      for (const f of files) {
+        const { data, error: upErr } = await sb.storage.from(TEAM_BUCKET).createSignedUploadUrl(f.path);
+        // The enquiry stands without its files; the form says which failed.
+        uploads.push(upErr || !data?.signedUrl ? { name: f.name, url: null } : { name: f.name, url: data.signedUrl });
+      }
+      return res.status(200).json({ id, uploads });
     }
 
     return res.status(400).json({ error: 'unknown kind' });

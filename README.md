@@ -101,11 +101,10 @@ never touches MTO on a user's behalf.
   from edge headers (never the body); resolves user identity from a verified
   Supabase access token; writes with the service role; rate-limits per IP.
   Without `SUPABASE_SERVICE_ROLE_KEY` it accepts-and-drops so analytics can
-  never break the app. Crawlers that identify themselves are dropped before
-  any write. Admin reports also leave out, via `admin_session_ids()`, admin
-  accounts, browsers marked internal (opening the admin dashboard marks yours;
-  `?em_internal=1` marks any other, such as a private window, and `=0` clears
-  it) and crawlers that open blog/company CTA links and leave.
+  never break the app. Identified automated browsers are dropped before any
+  write. Admin reports also exclude admin accounts and browsers marked
+  internal; opening the admin dashboard marks that browser, while
+  `?em_internal=1` and `?em_internal=0` provide an explicit set/clear control.
 - `api/stripe-checkout.js` / `api/stripe-portal.js` / `api/stripe-webhook.js`
   — Pro-subscription billing (Stripe Checkout + customer portal + the
   signature-verified webhook that syncs `public.user_plans`). Grandfathered
@@ -189,8 +188,9 @@ verification queries are embedded in `...000005`.
 `20260901000001_shared_rate_limit.sql` is additive and can be applied any
 time, but until it is, the cross-instance rate limiter in `api/_lib/guard.js`
 has nothing to call and fails open (only the per-instance limiter applies).
-The `send-welcome` edge function must also be redeployed
-(`supabase functions deploy send-welcome`) to pick up its lead-row check.
+The welcome email is no longer an edge function: `api/track.js` sends it when
+it stores a lead, and `.github/workflows/lifecycle-emails.yml` sends the
+follow-ups (see `scripts/lifecycle-emails/run.mjs`).
 
 ## Deployment & rollback
 

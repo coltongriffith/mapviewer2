@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Drill Hole Figure Maker for News Releases</title>
+<meta name="description" content="Free browser tool: turn drill collars, surveys and assays into a 3D drill hole figure and section for investor presentations and news releases.">
+<link rel="canonical" href="https://www.explorationmaps.com/3d">
+<meta property="og:title" content="Exploration Maps 3D: drill hole figures for news releases and investor decks">
+<meta property="og:description" content="Free browser tool: turn drill collars, surveys and assays into a 3D drill hole figure and section for investor presentations and news releases.">
+<meta property="og:url" content="https://www.explorationmaps.com/3d">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Exploration Maps">
+<meta property="og:image" content="https://www.explorationmaps.com/og/3d.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="3D drill hole figure of the fictional Example Ridge sample project made with Exploration Maps 3D">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Exploration Maps 3D: drill hole figures for news releases">
+<meta name="twitter:description" content="Free browser tool: turn drill collars, surveys and assays into a 3D drill hole figure and section for investor presentations and news releases.">
+<meta name="twitter:image" content="https://www.explorationmaps.com/og/3d.png">
+<meta name="twitter:image:alt" content="3D drill hole figure of the fictional Example Ridge sample project made with Exploration Maps 3D">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Service","name":"Exploration Maps 3D","alternateName":"Exploration Maps 3D drill hole figure maker","description":"Browser tool that turns drill collars, surveys and assays (CSV or ZIP) into a branded 3D drill hole figure and cross-section A–A′ for news releases and investor presentations, with grade-coloured traces, intercept callouts, a metal-equivalent calculator and an exploratory grade shell.","url":"https://www.explorationmaps.com/3d","image":"https://www.explorationmaps.com/og/3d.png","serviceType":["Upload collars, surveys and assays as CSV or ZIP, with optional OBJ model shapes and topography","Real terrain with a satellite drape once the coordinate system is set","Glass or solid block with labels on the block faces","Grade-coloured drill traces with intercept callouts and a display cut-off","Assays pending and provisional-position labels from the collar status","Cross-section A–A′ with a stated projection width","Exploratory grade shell interpolated from assays, labelled as not a model or resource","Metal-equivalent (CuEq, AuEq) calculator from prices and recoveries","Data checks for missing collars, overlapping intervals and survey conflicts","PNG export sized for slides, news releases, square, portrait and A4 print, plus a designer layers ZIP","Save to an Exploration Maps account or send to the design desk"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Building and exporting figures is free; saving figures needs a free Exploration Maps account."},"provider":{"@type":"Organization","name":"Exploration Maps","url":"https://www.explorationmaps.com"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.explorationmaps.com"},{"@type":"ListItem","position":2,"name":"Exploration Maps 3D","item":"https://www.explorationmaps.com/3d"}]}]}</script>
+<!-- Shared figures (/3d/share/<id>, /3d/embed/<id>) open read-only; this marks the page before it paints. -->
+<script src="/3d/mode.js"></script>
+<meta name="theme-color" content="#142126">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
+<script defer src="/gtag-init.js"></script>
+<!-- Page view and first touch, as on /teams and the static pages (/api/track; your own browser and bots left out). -->
+<script defer src="/acquisition.js"></script>
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Nj1JOEhHV5bRKYBBoUJVVg" async></script>
+<style>
+/* Layout: Exploration Maps editor chrome. A four-step panel on the left, a grey workspace on the right
+   holding the figure frame at the exact proportions of the chosen export size.
+   Deliberately a single light look, matching the Exploration Maps app. */
+:root {
+  --slate-950: #142126; --slate-800: #2c3d42; --slate-600: #5f6e72; --slate-500: #7c898c; --slate-300: #c6cecf;
+  --slate-200: #dde3e3; --slate-100: #edf1f0; --slate-050: #f6f8f7; --map-white: #fcfbf7; --copper: #c65322;
+  --copper-soft: #fbf0ea; --focus: #1f78a8; --ok: #2f7d4a; --warn: #9a5a07; --bad: #b42318; --workspace: #e4e8e7;
+  --font: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--map-white); color: var(--slate-950); font-family: var(--font); font-size: 15px; line-height: 1.45; overflow: hidden; }
+.app { display: grid; grid-template-columns: 380px minmax(0, 1fr); height: 100%; }
+.panel { background: #fff; border-right: 1px solid var(--slate-200); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.brandbar { display: flex; align-items: center; gap: 10px; padding: 12px 16px 12px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--slate-200); }
+.brandbar > svg { width: 30px; height: 30px; flex: none; }
+.brandbar .name { font-weight: 700; font-size: 17px; letter-spacing: -0.01em; color: inherit; text-decoration: none; }
+.badge { font-family: var(--mono); font-size: 11px; font-weight: 600; border: 1px solid var(--slate-300); border-radius: 4px; padding: 1px 6px; color: var(--slate-600); }
+.badge.cu { border-color: var(--copper); color: var(--copper); }
+.acct-dash { margin-left: auto; display: grid; justify-items: end; min-width: 0; font-size: 12.5px; font-weight: 600; color: var(--slate-800); text-decoration: none; line-height: 1.25; }
+.acct-dash[hidden] { display: none; }
+.acct-dash:hover span { text-decoration: underline; }
+.acct-dash small { font-weight: 400; color: var(--slate-600); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--slate-200); }
+.step { font: inherit; font-weight: 600; font-size: 14px; color: var(--slate-600); background: none; border: 0; border-bottom: 3px solid transparent; padding: 9px 4px 7px; cursor: pointer; display: grid; justify-items: center; gap: 1px; }
+.step b { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 12px; }
+.step.done b { background: var(--ok); border-color: var(--ok); color: #fff; }
+.step[aria-selected="true"] { color: var(--slate-950); border-bottom-color: var(--copper); }
+.pane { overflow-y: auto; padding: 16px 18px 24px max(18px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 18px; min-height: 0; flex: 1; }
+.pane-head .kicker { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--copper); font-weight: 700; }
+.pane-head h2 { margin: 2px 0 4px; font-size: 21px; line-height: 1.15; }
+.pane-head p { margin: 0; color: var(--slate-600); font-size: 14px; }
+h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--slate-600); font-weight: 700; }
+p { margin: 0; }
+.muted { color: var(--slate-600); font-size: 13.5px; }
+ol.how { margin: 0; padding-left: 20px; display: grid; gap: 3px; font-size: 14px; }
+.drop { border: 2px dashed var(--slate-300); border-radius: 8px; padding: 16px; text-align: center; display: grid; gap: 8px; background: var(--slate-050); }
+.drop.over { border-color: var(--copper); background: var(--copper-soft); }
+.drop strong { font-size: 16px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn { font: inherit; font-size: 14px; font-weight: 600; color: var(--slate-950); background: #fff; border: 1px solid var(--slate-200); border-radius: 6px; padding: 7px 12px; cursor: pointer; line-height: 1.2; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn:hover { border-color: var(--slate-500); background: var(--slate-050); }
+.btn.primary { background: var(--slate-950); border-color: var(--slate-950); color: #fff; }
+.btn.primary:hover { background: var(--slate-800); }
+.btn.next { align-self: flex-end; }
+.terrain-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.terrain-choices .btn { flex-direction: column; padding: 9px 5px; font-size: 13px; }
+.terrain-choices .btn::before { content: ''; width: 100%; height: 28px; border-radius: 3px; background: linear-gradient(145deg, #c6c9b0, #68765a); }
+.terrain-choices [data-terrain-choice="light"]::before { background: linear-gradient(145deg, #f2f0e8, #b8b5aa); }
+.terrain-choices [data-terrain-choice="dark"]::before { background: linear-gradient(145deg, #627078, #263238); }
+.terrain-choices [aria-pressed="true"] { border-color: var(--copper); box-shadow: inset 0 0 0 1px var(--copper); }
+:where(button, a, input, select, textarea, summary, label.btn):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.need { display: grid; gap: 7px; }
+.need-item { display: grid; grid-template-columns: 22px 1fr; gap: 0 8px; font-size: 14px; }
+.need-item .dot { width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--slate-300); display: grid; place-items: center; color: #fff; font-size: 11px; font-style: normal; font-weight: 700; }
+.need-item.ok .dot { background: var(--ok); border-color: var(--ok); }
+.need-item.ok .dot::after { content: "✓"; }
+.need-item.opt .dot { border-style: dashed; }
+.need-item span { font-weight: 600; }
+.need-item small { grid-column: 2; color: var(--slate-600); font-size: 13px; }
+.files { display: grid; gap: 8px; }
+.file { border: 1px solid var(--slate-200); border-radius: 8px; padding: 9px 10px; display: grid; gap: 6px; font-size: 13.5px; }
+.file-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.file-head .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.file-head .check, .file-head .row { min-width: 0; flex-wrap: nowrap; }
+.file-head .row .btn { padding: 4px 9px; font-size: 13px; }
+.file input[type="text"], .file input[type="number"] { box-sizing: border-box; }
+.maps { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; font-size: 13px; }
+.maps label { color: var(--slate-600); }
+select, input[type="text"], input[type="email"], input[type="number"], input[type="date"], textarea { font: inherit; font-size: 14px; color: var(--slate-950); background: #fff; border: 1px solid var(--slate-200); border-radius: 5px; padding: 5px 7px; min-width: 0; width: 100%; }
+textarea { font-family: var(--mono); font-size: 12px; resize: vertical; }
+.warn { color: var(--warn); font-size: 13px; }
+.bad { color: var(--bad); font-size: 13px; }
+.summary { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { font-family: var(--mono); font-size: 12px; background: var(--slate-050); border: 1px solid var(--slate-200); border-radius: 999px; padding: 2px 9px; }
+.field { display: grid; gap: 4px; font-size: 14px; }
+.field > span { color: var(--slate-600); font-size: 13px; display: flex; justify-content: space-between; gap: 6px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.bins i { display: block; height: 6px; border-radius: 3px; margin-bottom: 3px; }
+details { border: 1px solid var(--slate-200); border-radius: 8px; padding: 8px 10px; }
+summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.layout-group { margin: 0; padding: 0; overflow: hidden; flex: 0 0 auto; }
+.layout-group > summary { padding: 12px; background: var(--slate-050); min-height: 24px; }
+.layout-group > section { margin: 0; padding: 12px; border-top: 1px solid var(--slate-200); }
+.layout-group .field { min-width: 0; }
+.layout-group input, .layout-group select, .layout-group textarea { box-sizing: border-box; }
+pre { font-family: var(--mono); font-size: 11.5px; background: var(--slate-050); padding: 8px; border-radius: 6px; overflow-x: auto; margin: 8px 0 0; white-space: pre; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.check input, input[type="range"] { accent-color: var(--slate-950); }
+input[type="range"] { width: 100%; }
+.mono { font-family: var(--mono); font-size: 12px; }
+.mesh { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 13.5px; }
+input[type="color"] { width: 34px; height: 26px; border: 1px solid var(--slate-200); border-radius: 4px; padding: 1px; background: #fff; }
+.logo-box { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; border: 1px solid var(--slate-200); border-radius: 8px; padding: 10px; }
+.logo-box .field { min-width: 0; }
+.logo-box input[type="file"], #brand-kits-select { min-width: 0; max-width: 100%; }
+.logo-prev { width: 96px; height: 56px; border: 1px dashed var(--slate-300); border-radius: 6px; display: grid; place-items: center; background: #fff; overflow: hidden; color: var(--slate-500); font-size: 12px; }
+.logo-prev img, .logo-prev canvas { max-width: 90px; max-height: 50px; }
+.logo-checker { background: repeating-conic-gradient(#e3e8e9 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
+.swatches { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.swatches label { display: flex; gap: 6px; align-items: center; font-size: 13.5px; }
+.callout-ed { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; border-top: 1px solid var(--slate-100); padding-top: 8px; }
+.callout-ed .id { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.callout-ed input[type="text"] { grid-column: 2; font-size: 13px; padding: 3px 6px; }
+.sizes { display: grid; gap: 6px; }
+.sizes label { display: flex; gap: 8px; align-items: center; border: 1px solid var(--slate-200); border-radius: 6px; padding: 7px 10px; cursor: pointer; font-size: 14px; }
+.sizes label:has(input:checked) { border-color: var(--slate-950); background: var(--slate-050); }
+.sizes small { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--slate-600); }
+.upgrade { border: 1px solid var(--copper); background: var(--copper-soft); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
+.upgrade strong { font-size: 16px; }
+.upgrade textarea { font-family: var(--font); font-size: 14px; }
+.upgrade input, .upgrade textarea, .label-row input[type="text"], .label-row select, #crs { box-sizing: border-box; }
+.upgrade [aria-invalid="true"] { border-color: var(--bad); }
+.upgrade.sent .field, .upgrade.sent #desk-send { display: none; }
+.desk-msg { font-size: 13.5px; margin: 0; }
+.desk-msg.ok { color: var(--ok); font-weight: 600; }
+.desk-msg.bad { color: var(--bad); }
+.desk-msg.busy { color: var(--slate-600); }
+.label-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.label-row select { width: auto; }
+.label-row .btn { padding: 4px 9px; font-size: 13px; }
+#ext-geology input, #ext-geophys input, #ext-tags input, #ext-tags textarea, #ext-geophys select, #ext-geology select { box-sizing: border-box; max-width: 100%; }
+.geo-legend .label-row { grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 6px; }
+.geo-legend input[type="color"] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--slate-300); border-radius: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: inherit; font-size: 13.5px; font-weight: 600; color: var(--slate-800); background: #fff; border: 1px solid var(--slate-300); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.chip:hover { border-color: var(--slate-600); }
+.chip[aria-pressed="true"] { background: var(--slate-950); border-color: var(--slate-950); color: #fff; }
+.metric .chip { font-size: 15px; padding: 6px 14px; }
+ul.checks { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 3px; font-size: 13px; color: var(--warn); }
+.prov-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px 10px; margin-top: 6px; }
+.prov-list .check { font-family: var(--mono); font-size: 12px; }
+.eq-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 86px; gap: 8px; align-items: end; margin-top: 6px; }
+.eq-row .check { padding-bottom: 6px; }
+#eq-formula { margin: 8px 0; background: var(--slate-050); padding: 6px 8px; border-radius: 5px; }
+.shell-status { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.shell-status progress { width: 110px; }
+.shell-status .btn { padding: 3px 9px; font-size: 13px; }
+
+/* About: a plain description of the tool at the foot of step 1, for people and crawlers alike. */
+.about { border-top: 1px solid var(--slate-200); padding-top: 16px; display: grid; gap: 8px; font-size: 13.5px; color: var(--slate-600); }
+.about h1 { margin: 0; font-size: 17px; line-height: 1.25; color: var(--slate-950); }
+.about h2 { margin: 6px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--slate-600); }
+.about ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.about a { color: var(--slate-950); }
+
+.stage { position: relative; min-width: 0; overflow: hidden; background: var(--workspace); }
+.toolbar { position: absolute; top: 10px; left: 12px; right: 12px; z-index: 6; display: flex; justify-content: space-between; gap: 8px; align-items: center; pointer-events: none; }
+.toolbar > * { pointer-events: auto; }
+.tabs { display: inline-flex; background: #fff; border: 1px solid var(--slate-200); border-radius: 8px; padding: 3px; }
+.tab { font: inherit; font-size: 14px; font-weight: 600; color: var(--slate-600); background: none; border: 0; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--slate-950); color: #fff; }
+.toolbar > .btn { padding: 6px 11px; }
+.show-wrap { position: relative; pointer-events: auto; }
+.show-wrap > .btn { padding: 6px 11px; }
+.show-wrap > .btn.has-hidden { position: relative; }
+.show-wrap > .btn.has-hidden::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #e0a526; border: 1px solid #fff; }
+.show-menu { left: 0; right: auto; width: min(260px, calc(100vw - 32px)); gap: 6px; }
+.show-row { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; padding: 2px 0; }
+.show-note { margin: 2px 0 0; font-size: 12.5px; color: var(--slate-600); }
+.acct-menu.hist { left: 0; right: auto; width: min(320px, calc(100vw - 32px)); }
+.hist ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: min(360px, 50vh); overflow-y: auto; }
+.hist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; padding: 4px 6px; border-radius: 5px; }
+.hist li[aria-current="true"] { background: var(--slate-050); font-weight: 600; }
+.hist li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist li small { color: var(--slate-600); font-family: var(--mono); font-size: 11px; }
+.hist .btn { padding: 3px 9px; font-size: 13px; }
+.btn[aria-pressed="true"] { background: var(--slate-950); border-color: var(--slate-950); color: #fff; }
+.frame-label { font-family: var(--mono); font-size: 12px; color: var(--slate-600); background: rgba(255,255,255,0.8); padding: 3px 8px; border-radius: 4px; }
+/* Inline callout editor: opens where a callout was clicked on the preview. */
+.co-inline { position: absolute; z-index: 6; width: 290px; display: grid; gap: 6px; padding: 10px; background: #fff; border: 1px solid var(--slate-200, #d7dde0); border-radius: 8px; box-shadow: 0 10px 30px rgba(20,33,38,0.22); }
+.co-inline input { font-size: 13px; padding: 5px 7px; }
+.co-inline .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.frame { position: absolute; background: #fff; box-shadow: 0 1px 2px rgba(20,33,38,0.08), 0 8px 24px rgba(20,33,38,0.12); overflow: hidden; }
+#gl, #ov, #section { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#ov { pointer-events: none; }
+/* Account: Save and My 3D maps in the preview's top bar, a menu of saved figures, a sign-in dialog. */
+.toolbar:has(.acct) { justify-content: flex-start; }
+.toolbar > .frame-label { margin-left: auto; }
+.acct { display: inline-flex; gap: 6px; align-items: center; position: relative; }
+.acct .btn { padding: 6px 11px; }
+.acct-note { font-size: 12.5px; color: var(--slate-600); background: rgba(255,255,255,0.85); padding: 3px 8px; border-radius: 4px; white-space: nowrap; }
+.acct-menu, .acct-menu *, dialog.acct-dialog, dialog.acct-dialog * { box-sizing: border-box; }
+.acct-menu { position: absolute; top: calc(100% + 6px); right: 0; width: min(380px, calc(100vw - 32px)); background: #fff; border: 1px solid var(--slate-200); border-radius: 8px; box-shadow: 0 8px 24px rgba(20,33,38,0.16); padding: 12px; display: grid; gap: 10px; z-index: 8; }
+.acct-menu h3 { margin: 0; }
+.acct-menu-body { max-height: min(420px, 60vh); overflow-y: auto; }
+.acct-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.acct-group { margin: 10px 0 6px; font-size: 12.5px; font-weight: 650; color: var(--slate-600); }
+.acct-group:first-child { margin-top: 0; }
+.acct-dialog select { font: inherit; font-size: 14px; color: var(--slate-950); background: #fff; border: 1px solid var(--slate-200); border-radius: 5px; padding: 6px 8px; width: 100%; }
+.acct-item { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 10px; align-items: center; border: 1px solid var(--slate-200); border-radius: 8px; padding: 6px; }
+.acct-item.current { border-color: var(--slate-500); }
+.acct-item img, .acct-noimg { width: 96px; height: 54px; object-fit: cover; border-radius: 4px; background: var(--slate-100); grid-row: span 2; display: block; }
+.acct-meta { display: grid; min-width: 0; font-size: 14px; }
+.acct-meta b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-meta small { color: var(--slate-600); font-size: 12.5px; }
+.acct-acts { display: flex; gap: 6px; }
+.acct-acts .btn { padding: 3px 9px; font-size: 13px; }
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+.acct-menu-foot { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--slate-100); padding-top: 10px; }
+.acct-who { margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; min-width: 0; flex: 1 1 120px; }
+.acct-menu-foot:not(:has(.acct-who)) { justify-content: flex-end; }
+dialog.acct-dialog { border: 1px solid var(--slate-200); border-radius: 10px; padding: 18px; width: min(420px, calc(100vw - 32px)); color: var(--slate-950); box-shadow: 0 16px 48px rgba(20,33,38,0.25); }
+dialog.acct-dialog::backdrop { background: rgba(20,33,38,0.35); }
+.acct-dialog h2 { margin: 0 0 4px; font-size: 20px; }
+.acct-dialog form, .acct-dialog .stack { display: grid; gap: 12px; }
+.acct-dialog .link { font: inherit; font-size: 13.5px; background: none; border: 0; padding: 0; color: var(--focus); text-decoration: underline; cursor: pointer; justify-self: start; }
+.acct-dialog input[type="email"], .acct-dialog input[type="password"] { font: inherit; font-size: 14px; color: var(--slate-950); background: #fff; border: 1px solid var(--slate-200); border-radius: 5px; padding: 6px 8px; width: 100%; }
+.acct-dialog .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.status { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 6; background: var(--slate-950); color: #fff; font-size: 13.5px; padding: 6px 12px; border-radius: 999px; max-width: 90%; text-align: center; }
+/* Property data library: the picker in step 1 and the "newer data" notice. */
+.lib-item { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.lib-item .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-item .btn { padding: 3px 9px; font-size: 13px; flex: none; }
+.lib-notice { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; gap: 8px; align-items: center; max-width: 90%; background: var(--copper-soft); border: 1px solid var(--copper); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 13.5px; }
+.lib-notice[hidden] { display: none; }
+.lib-notice .btn { padding: 3px 10px; font-size: 13px; }
+.lib-notice .lib-x { font: inherit; font-size: 16px; line-height: 1; background: none; border: 0; padding: 2px 6px; color: var(--slate-600); cursor: pointer; }
+
+@media (max-width: 820px) {
+  body { overflow: auto; }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; }
+  .stage { order: 1; height: 62vh; }
+  .panel { order: 2; border-right: 0; border-top: 1px solid var(--slate-200); }
+  .pane { overflow: visible; padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+  .frame-label { display: none; }
+  .toolbar { flex-wrap: wrap; }
+  .acct-menu-body { max-height: 30vh; }
+  /* The toolbar wraps here, so anchor the menu to its full width rather
+     than to the buttons, which may sit at the left edge. */
+  .acct { position: static; flex-wrap: wrap; max-width: 100%; }
+  .acct-note { box-sizing: border-box; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .lib-notice { top: auto; bottom: 52px; border-radius: 12px; }
+  .acct-menu { left: 0; right: 0; width: auto; }
+}
+/* Share: the dialog (src/three-d/share.js), and shared figures, read-only (/3d/share/<id>) or for an iframe
+   (/3d/embed/<id>). public/3d/mode.js sets html.em3d-viewer / .em3d-embed before the page paints. */
+dialog.share-dialog { width: min(520px, calc(100vw - 32px)); }
+.share-dialog .stack { gap: 10px; }
+.share-dialog input[type="text"], .share-dialog textarea { box-sizing: border-box; font-family: var(--mono); font-size: 12.5px; }
+.share-dialog .url-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.share-dialog .note { font-size: 13px; color: var(--slate-600); }
+.share-dialog .ok { color: var(--ok); font-size: 13.5px; }
+.share-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+.share-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; border: 1px solid var(--slate-200); border-radius: 6px; padding: 6px 8px; font-size: 13.5px; }
+.share-list b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-list small { color: var(--slate-600); font-size: 12px; grid-column: 1; }
+.share-list .acct-acts { grid-row: span 2; grid-column: 2; }
+.share-bar, .share-credit, .share-msg { display: none; }
+html.em3d-viewer body { overflow: hidden; }
+html.em3d-viewer .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: 100%; }
+html.em3d-viewer .panel, html.em3d-viewer .acct, html.em3d-viewer .frame-label, html.em3d-viewer .about { display: none !important; }
+html.em3d-viewer .stage { order: 0; height: 100%; }
+html.em3d-viewer:not(.em3d-shown) .frame, html.em3d-viewer:not(.em3d-shown) .toolbar .tabs, html.em3d-viewer:not(.em3d-shown) .status { visibility: hidden; }
+html.em3d-viewer .share-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+html.em3d-viewer .share-bar .btn { padding: 6px 11px; }
+.share-note { font-size: 13.5px; color: var(--slate-800); background: rgba(255,255,255,0.9); padding: 4px 9px; border-radius: 4px; }
+.share-note a { color: var(--slate-950); font-weight: 600; }
+html.em3d-viewer .share-msg:not([hidden]) { display: grid; position: absolute; inset: 0; z-index: 7; place-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; }
+.share-msg h1 { margin: 0; font-size: 22px; }
+.share-msg p { max-width: 420px; color: var(--slate-600); }
+html.em3d-embed .share-bar, html.em3d-embed .status { display: none !important; }
+html.em3d-embed .share-credit { display: block; position: absolute; right: 8px; bottom: 6px; z-index: 6; font-size: 12px; font-weight: 600; color: var(--slate-800); background: rgba(255,255,255,0.85); padding: 2px 7px; border-radius: 4px; text-decoration: none; }
+html.em3d-embed .share-credit:hover { text-decoration: underline; }
+@media (max-width: 820px) {
+  html.em3d-viewer .stage { height: 100vh; height: 100dvh; }
+}
+/* A published version open read-only in the editor (src/three-d/versions.js). Nothing moves, so the figure draws
+   and exports exactly as published: the panel stays in place, inert and faded; the account buttons give way to
+   the version bar. */
+html.em3d-version .panel { opacity: 0.45; }
+html.em3d-version .toolbar .acct, html.em3d-version .frame-label { display: none; }
+html.em3d-version .share-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+html.em3d-version .share-bar .btn { padding: 6px 11px; }
+
+/* Simple editor (html.em3d-simple, set by public/3d/mode.js; src/three-d/simple-run.js). Three steps, Fine-tune for
+   the rest. Nothing is removed: "All settings" shows the full editor again. */
+.simple-toggle { margin-left: auto; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--slate-600); background: none; border: 1px solid var(--slate-200); border-radius: 999px; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+.simple-toggle:hover { color: var(--slate-950); border-color: var(--slate-500); }
+.simple-toggle + .acct-dash { margin-left: 10px; }
+/* Narrow screens: the header wraps rather than widening the page (signed in, the dashboard link and email share it). */
+.brandbar { flex-wrap: wrap; row-gap: 6px; }
+.publish-cards, .fine-tune, .back-look { display: none; }
+html.em3d-simple .steps { grid-template-columns: repeat(3, 1fr); }
+html.em3d-simple #step-layout { display: none; }
+html.em3d-simple .publish-cards { display: grid; gap: 10px; }
+html.em3d-simple .pub { border: 1px solid var(--slate-200); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; }
+html.em3d-simple .pub h3 { margin: 0; font-size: 16px; letter-spacing: -0.01em; text-transform: none; color: var(--slate-950); }
+html.em3d-simple .pub p { color: var(--slate-600); font-size: 14px; }
+html.em3d-simple .pub .row { margin-top: 2px; }
+html.em3d-simple .em-adv { display: none !important; }
+html.em3d-simple .fine-tune { display: flex; }
+html.em3d-simple .back-look { display: inline-flex; align-self: flex-start; }
+.fine-tune { align-items: center; justify-content: space-between; gap: 10px; border: 1px dashed var(--slate-300); border-radius: 8px; padding: 10px 12px; font-size: 14px; color: var(--slate-600); }
+/* Landing for first-time visitors (public/3d/mode.js adds html.em3d-landing before paint; src/three-d/landing.js runs
+   it). A full-screen layer over the editor, which loads underneath and is revealed by "Create your 3D map". */
+.eml { display: none; }
+html.em3d-landing .eml { display: block; position: fixed; inset: 0; z-index: 60; overflow-y: auto; overflow-x: clip; background: #070d0f; color: #f4f1ea; font-family: var(--font); color-scheme: dark; }
+html.em3d-landing .app { visibility: hidden; }
+.eml a { color: inherit; }
+.eml-hero { position: relative; height: 100vh; height: 100svh; min-height: 600px; max-height: 1100px; overflow: hidden; background: url("/3d/landing-hero.webp") 50% 50% / cover no-repeat, radial-gradient(120% 90% at 62% 38%, #13262b 0%, #0a1315 55%, #070d0f 100%); }
+.eml-stage { position: absolute; inset: 0; }
+.eml-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; opacity: 0; transition: opacity .8s; }
+.eml-stage canvas.on { opacity: 1; }
+.eml-stage canvas:active { cursor: grabbing; }
+.eml-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(7,13,15,.75) 0%, rgba(7,13,15,0) 16%), linear-gradient(0deg, rgba(7,13,15,.92) 0%, rgba(7,13,15,.35) 34%, rgba(7,13,15,0) 55%), radial-gradient(140% 100% at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%); }
+.eml-nav { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 22px; padding: calc(18px + env(safe-area-inset-top, 0px)) max(4vw, 16px) 0; }
+.eml-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; text-decoration: none; letter-spacing: -0.01em; }
+.eml-brand svg { width: 28px; height: 28px; }
+.eml-tag { font: 600 11px var(--mono); border: 1px solid rgba(198,83,34,.7); color: #f0a07a; border-radius: 4px; padding: 1px 6px; }
+.eml-links { margin-left: auto; display: flex; gap: 22px; font-size: 15px; color: #9aa7a9; }
+.eml-links a { text-decoration: none; }
+.eml-links a:hover { color: #f4f1ea; }
+.eml-copy { position: absolute; left: max(4vw, 16px); bottom: max(6vh, 40px); z-index: 3; max-width: 620px; }
+.eml-copy h2 { font-weight: 800; font-size: clamp(40px, 5.6vw, 76px); line-height: 1.02; letter-spacing: -0.03em; margin: 0 0 18px; text-wrap: balance; color: #f4f1ea; }
+.eml-lede { font-size: clamp(17px, 1.4vw, 20px); color: #c9d1d1; margin: 0 0 28px; max-width: 31em; }
+.eml-cta { display: inline-flex; align-items: center; gap: 12px; background: var(--copper); color: #fff !important; text-decoration: none; font-weight: 700; font-size: 18px; padding: 17px 26px 17px 28px; border-radius: 999px; transition: background .2s, transform .2s, box-shadow .3s; }
+.eml-cta:hover { background: #e0662f; transform: translateY(-1px); box-shadow: 0 10px 40px -8px rgba(224,102,47,.65); }
+.eml-cta:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.eml-cta svg { width: 18px; height: 18px; transition: transform .2s; }
+.eml-cta:hover svg { transform: translateX(3px); }
+.eml-fine { margin: 16px 0 0; font-size: 14px; color: #9aa7a9; }
+.eml-rail { position: absolute; right: max(4vw, 16px); bottom: max(6vh, 40px); z-index: 3; width: min(360px, 34vw); display: grid; gap: 12px; }
+.eml-chapters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.eml-ch { border: 0; background: none; color: #9aa7a9; font: 600 14px var(--font); text-align: left; padding: 10px 0 0; cursor: pointer; position: relative; }
+.eml-ch::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: rgba(244,241,234,.14); }
+.eml-ch i { position: absolute; top: 0; left: 0; height: 2px; width: 0; background: #f4f1ea; }
+.eml-ch[aria-current="true"] { color: #f4f1ea; }
+.eml-ch:focus-visible, .eml-meta button:focus-visible { outline: 2px solid var(--copper); outline-offset: 4px; }
+.eml-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #9aa7a9; }
+.eml-meta button { background: none; border: 1px solid rgba(244,241,234,.14); color: #f4f1ea; border-radius: 999px; font: 600 13px var(--font); padding: 4px 12px; cursor: pointer; }
+.eml-legend { display: flex; align-items: center; gap: 10px; font: 500 12px var(--mono); }
+.eml-ramp { display: grid; grid-template-columns: repeat(5, 22px); gap: 2px; }
+.eml-ramp span { height: 5px; border-radius: 1px; }
+.eml-lead { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.eml-callouts { position: absolute; left: max(4vw, 16px); top: 110px; z-index: 3; display: grid; gap: 12px; pointer-events: none; }
+.eml-co { background: rgba(10,20,23,.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(244,241,234,.14); border-left: 3px solid var(--copper); border-radius: 6px; padding: 9px 14px 10px; width: 270px; opacity: 0; transform: translateX(-8px); transition: opacity .7s, transform .7s; }
+.eml-co.on { opacity: 1; transform: none; }
+.eml-co b { display: block; font: 600 17px var(--font); letter-spacing: -0.01em; }
+.eml-co small { display: flex; justify-content: space-between; font: 500 12px var(--mono); color: #9aa7a9; margin-top: 2px; }
+.eml-hint { position: absolute; left: 50%; top: calc(74px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 3; font-size: 13px; color: #9aa7a9; background: rgba(10,20,23,.55); border: 1px solid rgba(244,241,234,.14); border-radius: 999px; padding: 4px 12px; transition: opacity .6s; pointer-events: none; }
+.eml-band { padding: clamp(56px, 7vw, 110px) max(4vw, 16px); }
+.eml-wrap { max-width: 1240px; margin: 0 auto; }
+.eml-band h3 { font-weight: 800; font-size: clamp(30px, 3.4vw, 46px); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 12px; max-width: 18em; color: #f4f1ea; text-transform: none; }
+.eml-band .eml-wrap > p { color: #c9d1d1; font-size: 18px; max-width: 38em; margin: 0 0 44px; }
+.eml-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: rgba(244,241,234,.14); border: 1px solid rgba(244,241,234,.14); border-radius: 10px; overflow: hidden; }
+.eml-trio article { background: #0b1517; padding: 28px 26px 30px; }
+.eml-media, .eml-trio svg { display: block; width: 100%; aspect-ratio: 3 / 2; height: auto; margin-bottom: 22px; border-radius: 6px; background: #081114; }
+.eml-media { overflow: hidden; }
+.eml-media video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.eml-trio h4 { margin: 0 0 6px; font-size: 21px; letter-spacing: -0.01em; color: #f4f1ea; }
+.eml-trio p { margin: 0; color: #9aa7a9; font-size: 16px; }
+.eml-close { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; margin-top: 56px; padding-top: 40px; border-top: 1px solid rgba(244,241,234,.14); }
+.eml-close h3 { margin: 0; }
+.eml-foot { padding: 28px max(4vw, 16px) calc(28px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(244,241,234,.14); display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; color: #9aa7a9; font-size: 14px; }
+/* The posters are the tour's first frame (scripts/render-3d-landing-clip.mjs), so the scene fades in over the same
+   picture and only then starts moving; once it has, the poster behind it goes. */
+.eml.live .eml-hero, .eml.live .eml-stage { background: radial-gradient(120% 90% at 62% 38%, #13262b 0%, #0a1315 55%, #070d0f 100%); }
+@media (max-width: 1000px), (max-height: 760px) { .eml-callouts { display: none; } }
+@media (max-width: 1000px) { .eml-rail { display: none; } }
+@media (max-width: 760px) {
+  .eml-links a:not(:last-child) { display: none; }
+  .eml-hero { height: auto; min-height: 0; max-height: none; display: grid; grid-template-rows: 62svh auto; background: #070d0f; }
+  .eml-stage { position: relative; grid-row: 1; background: url("/3d/landing-hero-m.webp") 50% 50% / cover no-repeat, radial-gradient(120% 90% at 50% 40%, #13262b 0%, #0a1315 60%, #070d0f 100%); }
+  .eml-copy { position: relative; grid-row: 2; left: auto; bottom: auto; padding: 4px 16px 40px; max-width: none; }
+  .eml-cta { width: 100%; justify-content: center; }
+  .eml-trio { grid-template-columns: minmax(0, 1fr); }
+  .eml-hint { top: auto; bottom: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .eml-co, .eml-cta, .eml-cta svg, .eml-stage canvas { transition: none; } }
+</style>
+</head>
+<body>
+<!-- Landing for first-time visitors: see the .eml styles and src/three-d/landing.js. Example Ridge is fictional. -->
+<div class="eml" id="em-landing" aria-label="Exploration Maps 3D">
+  <section class="eml-hero">
+    <div class="eml-stage">
+      <canvas id="eml-canvas" role="img" aria-label="Animated 3D block model of the fictional Example Ridge copper project: terrain, claims, drill holes coloured by grade and a grade shell. Drag to look around."></canvas>
+      <div class="eml-scrim"></div>
+      <svg class="eml-lead" id="eml-lead" aria-hidden="true"></svg>
+      <div class="eml-callouts" id="eml-callouts" aria-hidden="true"></div>
+      <div class="eml-hint" id="eml-hint" hidden>Drag to look around</div>
+      <div class="eml-rail">
+        <div class="eml-chapters" role="group" aria-label="Tour chapters">
+          <button class="eml-ch" type="button" data-ch="0">District<i></i></button>
+          <button class="eml-ch" type="button" data-ch="1">Drilling<i></i></button>
+          <button class="eml-ch" type="button" data-ch="2">Below surface<i></i></button>
+        </div>
+        <div class="eml-meta">
+          <div class="eml-legend"><span>Cu %</span><div class="eml-ramp"><span style="background:#56656a"></span><span style="background:#d9cf4a"></span><span style="background:#f0962e"></span><span style="background:#e2452f"></span><span style="background:#e24bd0"></span></div></div>
+          <button id="eml-pp" type="button" aria-pressed="false">Pause</button>
+        </div>
+        <div class="eml-meta"><span>Example Ridge · fictional project, illustrative data</span></div>
+      </div>
+    </div>
+    <nav class="eml-nav" aria-label="Exploration Maps">
+      <a class="eml-brand" href="/"><svg viewBox="0 0 480 480" aria-hidden="true"><rect width="480" height="480" rx="77" fill="#fcfbf7"/><svg x="52.8" y="52.8" width="374.4" height="374.4" viewBox="18 40 427 450"><path fill="#142126" d="M60 40H180V85H410V250H445V480H30V385H60Z"/><path fill="none" stroke="#fff" stroke-width="22" d="M18 180H132L205 250H240V325L320 400V490"/><path fill="none" stroke="#fff" stroke-width="22" d="M205 250L260 195"/><rect x="250" y="145" width="90" height="90" fill="#fff"/><rect x="273" y="168" width="44" height="44" fill="#c65322"/></svg></svg>Exploration Maps <span class="eml-tag">3D</span></a>
+      <div class="eml-links"><a href="/blog/how-to-make-a-3d-drill-hole-figure/">How it works</a><a href="/#pricing">Pricing</a><a href="/">2D maps</a><a href="#start" data-landing-start="signin">Sign in</a></div>
+    </nav>
+    <div class="eml-copy">
+      <h2>Put investors inside your drill program.</h2>
+      <p class="eml-lede">Upload collars, surveys and assays. Get a 3D tour you can embed on your site, plus figures sized for your news release and deck.</p>
+      <a class="eml-cta" href="#start" data-landing-start="cta">Create your 3D map <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"/></svg></a>
+      <p class="eml-fine">Free to build and export. Runs in your browser, no install.</p>
+    </div>
+  </section>
+  <section class="eml-band">
+    <div class="eml-wrap">
+      <h3>One upload, three things to publish.</h3>
+      <p>The tour above is the same kind of model you get. Everything comes from the same drill data, so the figure in your release matches the tour on your website.</p>
+      <div class="eml-trio">
+        <article>
+          <div class="eml-media"><video src="/gallery/3d-live-tour.mp4" poster="/gallery/3d-live-tour.jpg" width="720" height="480" muted loop playsinline preload="none" aria-label="Sped-up tour clip: the camera starts above the claims, dives in and the drill holes drill down into the deposit"></video></div>
+          <h4>Live 3D tour</h4>
+          <p>A looping tour where the holes drill down as the ground turns to glass. Share a link or paste one embed code.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 300 200" aria-hidden="true"><rect x="30" y="34" width="240" height="132" rx="4" fill="#f4f1ea"/><rect x="42" y="46" width="70" height="8" fill="#142126"/><rect x="42" y="58" width="46" height="5" fill="#9aa7a9"/><rect x="42" y="78" width="64" height="18" fill="#fff" stroke="#c65322"/><rect x="42" y="104" width="64" height="18" fill="#fff" stroke="#c65322"/><path d="M130 80 190 62 250 80 190 98Z" fill="#7c8a6b"/><path d="M130 80v48l60 18V98Z" fill="#c6cecf"/><path d="M250 80v48l-60 18V98Z" fill="#dde3e3"/><path d="M175 90l6 40M195 86l-3 42" stroke="#e2452f" stroke-width="3"/><path d="M106 87l70 12M106 113l88-4" stroke="#142126" stroke-width="1"/></svg>
+          <h4>Release-ready figures</h4>
+          <p>PNG exports at news release, slide, square and A4 sizes, with intercept callouts and your logo.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 300 200" aria-hidden="true"><rect x="30" y="40" width="240" height="120" fill="#0e1b1e" stroke="#3b4d50"/><path d="M30 64c40-10 70 6 110-4s80 2 130-6" stroke="#9aa7a9" fill="none"/><ellipse cx="160" cy="112" rx="62" ry="26" fill="rgba(240,150,46,.18)" stroke="#f0962e" stroke-dasharray="4 3"/><path d="M110 60l26 90M160 58l-6 94M205 56l-22 88" stroke="#56656a" stroke-width="3"/><path d="M124 92l11 36M157 90l-2 40M197 90l-9 32" stroke="#e2452f" stroke-width="3"/><text x="38" y="58" fill="#f4f1ea" font-family="IBM Plex Mono,monospace" font-size="11">A</text><text x="254" y="58" fill="#f4f1ea" font-family="IBM Plex Mono,monospace" font-size="11">A′</text></svg>
+          <h4>Cross-section A–A′</h4>
+          <p>A section through the same holes with a stated projection width, ready for the technical slide.</p>
+        </article>
+      </div>
+      <div class="eml-close">
+        <h3>Your project, in 3D, this afternoon.</h3>
+        <a class="eml-cta" href="#start" data-landing-start="cta-bottom">Create your 3D map <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"/></svg></a>
+      </div>
+    </div>
+  </section>
+  <footer class="eml-foot"><span>Exploration Maps · explorationmaps.com</span><span>Example Ridge is a fictional project; grades and intercepts are illustrative.</span></footer>
+</div>
+<div class="app">
+  <aside class="panel" aria-label="Exploration Maps 3D builder">
+    <div class="brandbar">
+      <svg viewBox="0 0 480 480" aria-hidden="true"><rect width="480" height="480" rx="77" fill="#fcfbf7"/><svg x="52.8" y="52.8" width="374.4" height="374.4" viewBox="18 40 427 450"><path fill="#142126" d="M60 40H180V85H410V250H445V480H30V385H60Z"/><path fill="none" stroke="#fff" stroke-width="22" d="M18 180H132L205 250H240V325L320 400V490"/><path fill="none" stroke="#fff" stroke-width="22" d="M205 250L260 195"/><rect x="250" y="145" width="90" height="90" fill="#fff"/><rect x="273" y="168" width="44" height="44" fill="#c65322"/></svg></svg>
+      <a class="name" href="/">Exploration Maps</a><span class="badge cu">3D</span>
+      <button class="simple-toggle" type="button" id="simple-toggle" aria-pressed="false">All settings</button>
+      <a class="acct-dash" id="acct-dash" href="/dashboard" hidden><span>← Dashboard</span><small id="acct-who-top"></small></a>
+    </div>
+    <div class="steps" role="tablist" aria-label="Steps">
+      <button class="step" role="tab" id="step-data" aria-controls="pane-data" aria-selected="true"><b>1</b>Data</button>
+      <button class="step" role="tab" id="step-brand" aria-controls="pane-brand" aria-selected="false"><b>2</b>Brand</button>
+      <button class="step" role="tab" id="step-layout" aria-controls="pane-layout" aria-selected="false"><b>3</b>Layout</button>
+      <button class="step" role="tab" id="step-export" aria-controls="pane-export" aria-selected="false"><b>4</b>Export</button>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="pane" id="pane-data" role="tabpanel" aria-labelledby="step-data">
+      <div class="pane-head"><div class="kicker">Step 1 of 4</div><h2>Add your drill data</h2>
+        <p>Export collars and assays from your drill database as CSV and drop them in. The sample project is showing until you do.</p></div>
+      <div class="drop" id="drop">
+        <strong>Drop CSV or ZIP files here</strong>
+        <span class="muted">Collars, assays, surveys, topography, OBJ model shapes or map overlays (GeoJSON, KML, shapefile), loose or in a ZIP. Columns are matched for you.</span>
+        <div class="row" style="justify-content:center">
+          <label class="btn primary" for="file-input">Choose files</label>
+          <input type="file" id="file-input" multiple accept=".csv,.txt,.obj,.xyz,.dat,.zip,.geojson,.json,.kml" hidden>
+          <button class="btn" type="button" id="load-sample">Use sample project</button>
+          <button class="btn" type="button" id="clear-files">Clear</button>
+          <button class="btn" type="button" id="lib-add" aria-expanded="false" aria-controls="lib-pick" hidden>From property library</button>
+          <button class="btn" type="button" id="drill-add" aria-expanded="false" aria-controls="drill-pick" hidden>From property drill database</button>
+        </div>
+      </div>
+      <section id="lib-pick" aria-label="Property library" hidden>
+        <h3>Property library</h3>
+        <div class="files" id="lib-list"></div>
+      </section>
+      <section id="drill-pick" aria-label="Property drill database" hidden>
+        <h3>Property drill database</h3>
+        <div id="drill-body"></div>
+      </section>
+      <details id="paste-box">
+        <summary>Or paste data as text</summary>
+        <label class="field" style="margin-top:8px"><span>File name (helps detect the type, e.g. collars.csv)</span><input type="text" id="paste-name" value="pasted.csv"></label>
+        <label class="field" style="margin-top:6px"><span>CSV text with a header row</span><textarea id="paste-text" rows="6" placeholder="HoleID,Easting,Northing,Elevation,Depth&#10;EX-001,412310.5,6421790.2,1346.1,420"></textarea></label>
+        <button class="btn" type="button" id="paste-add" style="margin-top:6px">Add pasted data</button>
+      </details>
+      <section>
+        <h3>Checklist</h3>
+        <div class="need">
+          <div class="need-item" id="need-collar"><i class="dot"></i><span>Collars · required</span><small>Hole ID, Easting, Northing, Elevation, Depth. Azimuth and Dip can go here too.</small></div>
+          <div class="need-item" id="need-assay"><i class="dot"></i><span>Assays · required</span><small>Hole ID, From, To, and grade columns (Cu %, Au g/t, CuEq…).</small></div>
+          <div class="need-item opt" id="need-survey"><i class="dot"></i><span>Surveys · optional</span><small>Hole ID, Depth, Azimuth, Dip. Without it, holes run straight.</small></div>
+          <div class="need-item opt" id="need-topo"><i class="dot"></i><span>Topography · optional</span><small>X, Y, Z points or LiDAR. Without it, the surface is fitted to the collars.</small></div>
+          <div class="need-item opt" id="need-mesh"><i class="dot"></i><span>Model shapes · optional</span><small>Grade shells or geology as OBJ meshes.</small></div>
+          <div class="need-item opt" id="need-litho"><i class="dot"></i><span>Lithology or alteration · optional</span><small>Hole ID, From, To, Code. Painted on the block faces.</small></div>
+          <div class="need-item opt" id="need-geophys"><i class="dot"></i><span>Geophysics · optional</span><small>X, Y, Z and chargeability or resistivity (CSV or Geosoft XYZ).</small></div>
+        </div>
+        <p class="muted" style="margin-top:8px">Coordinates in UTM metres (lat/long works for collars). Dips can be negative or positive down.</p>
+      </section>
+      <section><h3>Loaded files</h3><div class="files" id="file-list"></div></section>
+      <section>
+        <h3>Location</h3>
+        <label class="field"><span>Coordinate system of your files</span>
+          <span class="row" style="flex-wrap:nowrap"><input type="text" id="crs" list="crs-list" placeholder="EPSG:26909 or UTM 9N NAD83" autocomplete="off"><button class="btn" type="button" id="crs-apply">Set</button></span></label>
+        <datalist id="crs-list">
+          <option value="EPSG:26909">NAD83 / UTM 9N (British Columbia)</option><option value="EPSG:26910">NAD83 / UTM 10N</option><option value="EPSG:26911">NAD83 / UTM 11N</option>
+          <option value="EPSG:26917">NAD83 / UTM 17N (Ontario)</option><option value="EPSG:26918">NAD83 / UTM 18N (Quebec)</option><option value="EPSG:26912">NAD83 / UTM 12N</option>
+          <option value="EPSG:32719">WGS 84 / UTM 19S (Chile, Argentina)</option><option value="EPSG:32718">WGS 84 / UTM 18S (Peru)</option><option value="EPSG:32612">WGS 84 / UTM 12N (Mexico, Arizona)</option>
+          <option value="EPSG:28350">GDA94 / MGA 50 (Western Australia)</option><option value="EPSG:4326">WGS 84 latitude/longitude</option>
+        </datalist>
+        <p class="muted" id="crs-note" style="margin-top:6px"></p>
+      </section>
+      <div class="summary" id="summary" aria-live="polite"></div>
+      <section>
+        <h3>Data checks</h3>
+        <div id="checks" aria-live="polite"></div>
+      </section>
+      <details><summary>See example file layouts</summary><pre id="fmt-collar"></pre><pre id="fmt-survey"></pre><pre id="fmt-assay"></pre></details>
+      <button class="btn primary next" type="button" data-goto="brand">Next: Brand →</button>
+      <section class="about" id="about" aria-labelledby="about-title">
+        <h1 id="about-title">Exploration Maps 3D: drill hole figures for news releases and investor presentations</h1>
+        <p>Exploration Maps 3D turns drill collars, downhole surveys and assays into a branded 3D drilling figure and a matching cross-section, in the browser, with nothing to install. The Example Ridge project on screen is a fictional sample with illustrative data.</p>
+        <h2>What it does</h2>
+        <ul>
+          <li>Reads collars, surveys and assays as CSV or ZIP, with optional topography and OBJ model shapes, and checks them for missing collars, From ≥ To, overlapping intervals, intervals beyond hole depth, conflicting surveys, dips out of range and outlying collars.</li>
+          <li>Draws the holes in a glass or solid block with labels on its faces, over your topography, the collar elevations, or real elevation with a satellite drape once the coordinate system is set.</li>
+          <li>Colours traces by grade, with a display cut-off, intercept callouts, and "Assays pending" and provisional-position labels from the collar status.</li>
+          <li>Adds a section A–A′, and an optional grade shell interpolated from the assays at a cut-off, labelled on the figure as an exploratory envelope, not a geological model or a mineral resource.</li>
+          <li>Calculates a metal equivalent such as CuEq or AuEq from your prices and recoveries and prints the formula in the footnote.</li>
+          <li>Exports PNGs for slides, news releases, square and portrait posts and A4 print, or a layers ZIP for designers. Figures can be saved to a free Exploration Maps account or sent to the design desk.</li>
+        </ul>
+        <p>Building and exporting figures is free. Figures show the data you load; the issuer's Qualified Person remains responsible for what a disclosure figure states.</p>
+        <h2>Guides</h2>
+        <ul>
+          <li><a href="/blog/how-to-make-a-3d-drill-hole-figure/">How to make a 3D drill hole figure for a news release</a></li>
+          <li><a href="/blog/copper-equivalent-cueq-formula-calculator/">Copper equivalent (CuEq) formula and calculator</a></li>
+          <li><a href="/blog/grade-shells-from-drill-assays/">Grade shells from drill assays: what an exploratory envelope is</a></li>
+          <li><a href="/blog/how-to-show-assays-pending-drill-holes/">How to show assays pending holes and intercepts</a></li>
+          <li><a href="/blog/drill-hole-cross-sections-vs-3d-block-figures/">Cross sections vs 3D block figures</a></li>
+          <li><a href="/blog/exploration-maps-3d-vs-leapfrog-viewer-geoscience-analyst/">Exploration Maps 3D vs desktop 3D software</a></li>
+          <li><a href="/teams/">Exploration Maps for Teams</a>: have your figure set built and kept current</li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="pane" id="pane-brand" role="tabpanel" aria-labelledby="step-brand" hidden>
+      <div class="pane-head"><div class="kicker">Step 2 of 4</div><h2>Brand it as your company</h2>
+        <p>Add your logo and the figure takes its colours. Adjust anything below.</p></div>
+      <section aria-label="Saved brand kits">
+        <h3>Reuse a brand kit</h3>
+        <p class="muted">Use your saved 2D kit’s colours, supported font and inline logo. Grade cutoffs, camera and scientific settings stay as they are.</p>
+        <button class="btn" type="button" id="brand-kits-load">Load my brand kits</button>
+        <div id="brand-kits-choices" hidden>
+          <label class="field"><span>My brand kits</span><select id="brand-kits-select"></select></label>
+          <button class="btn" type="button" id="brand-kits-apply" disabled>Apply brand kit</button>
+        </div>
+        <p class="muted" id="brand-kits-note" role="status" aria-live="polite"></p>
+      </section>
+      <div class="logo-box">
+        <div class="logo-prev" id="logo-prev">No logo</div>
+        <div class="field"><span>Company logo (PNG, JPG or SVG)</span><input type="file" id="logo-input" accept="image/*"><button class="btn" type="button" id="logo-clear" style="justify-self:start;padding:3px 9px">Remove logo</button></div>
+      </div>
+      <div class="logo-box" id="logo-bg" hidden>
+        <div class="logo-prev logo-checker" id="logo-bg-prev"></div>
+        <div class="field"><label class="check"><input type="checkbox" id="logo-bg-on">Remove the logo's white or flat background</label><span class="muted">Preview: the logo without it, on a checkerboard. The colour inside the logo is kept.</span></div>
+      </div>
+      <section>
+        <h3>Brand colours</h3>
+        <div class="swatches">
+          <label for="col-primary"><input type="color" id="col-primary" value="#142126">Titles and labels</label>
+          <label for="col-accent"><input type="color" id="col-accent" value="#c65322">Accent</label>
+        </div>
+        <p class="muted" style="margin-top:6px" id="col-note">Picked automatically when you add a logo.</p>
+      </section>
+      <section class="grid2">
+        <label class="field" style="grid-column:1/-1"><span>Company name</span><input type="text" id="company" value="Example Resources"></label>
+        <label class="field" style="grid-column:1/-1"><span>Figure title</span><input type="text" id="title" value="EXAMPLE RIDGE · MAIN ZONE"></label>
+        <label class="field" style="grid-column:1/-1"><span>Subtitle</span><input type="text" id="subtitle" value="3D drilling model · illustrative data"></label>
+        <label class="field" style="grid-column:1/-1"><span>Footnote</span><input type="text" id="footnote" value="Intervals are core lengths; true widths are not known. Illustrative data."></label>
+      </section>
+      <label class="check"><input type="checkbox" id="credit" checked>Show "Made with Exploration Maps" (removed on Pro)</label>
+      <section>
+        <h3>Map use</h3>
+        <label class="field"><span>What this figure is for</span><select id="map-use" data-ext="mapInfo.use"><option value="presentation">Presentation figure (details in the slide or release)</option><option value="standalone">Standalone map (details in the legend)</option></select></label>
+        <div class="grid2" id="mapinfo-ui" style="margin-top:8px" hidden>
+          <label class="field" style="grid-column:1/-1"><span>What it shows (one line)</span><input type="text" data-ext="mapInfo.what" placeholder="e.g. Drill plan · Star Main zone, 2026 program"></label>
+          <label class="field"><span>Project or property</span><input type="text" data-ext="mapInfo.project" placeholder="From the title"></label>
+          <label class="field"><span>Date</span><input type="text" data-ext="mapInfo.date" placeholder="Today"></label>
+          <label class="field" style="grid-column:1/-1"><span>Data sources</span><input type="text" data-ext="mapInfo.sources" placeholder="e.g. Drilling and assays: company database"></label>
+          <p class="muted" style="grid-column:1/-1">A standalone map carries its details: the title, what it shows (the subtitle if left blank), project and company, date, coordinate system, sources, credits and notes go in a block at the top of the legend, and leave the footer.</p>
+        </div>
+      </section>
+      <button class="btn primary next" type="button" data-goto="layout">Next: Layout →</button>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="pane" id="pane-layout" role="tabpanel" aria-labelledby="step-layout" hidden>
+      <div class="pane-head"><div class="kicker">Step 3 of 4</div><h2>Set up the figure</h2>
+        <p>Choose what colours the holes, which intercepts to call out, and the camera.</p></div>
+      <section aria-labelledby="terrain-choices-title">
+        <h3 id="terrain-choices-title">Terrain palette</h3>
+        <div class="terrain-choices" role="group" aria-label="Quick terrain palettes">
+          <button class="btn" type="button" data-terrain-choice="natural" aria-pressed="false">Natural</button>
+          <button class="btn" type="button" data-terrain-choice="light" aria-pressed="false">Light relief</button>
+          <button class="btn" type="button" data-terrain-choice="dark" aria-pressed="false">Dark slate</button>
+        </div>
+        <p class="muted" style="margin-top:8px">Changes terrain colours only. More terrain styles and detailed controls are below.</p>
+      </section>
+      <!-- Looks: one click sets up a figure from settings below, each changeable after (block.js, loaded on first use). -->
+      <section id="ext-block">
+        <h3>Look</h3>
+        <p class="muted">Block section: a cut-away block of a few holes under the satellite terrain, geology painted on its faces, grade bars and bracketed intercepts, the legend and scale on its side.</p>
+        <div class="row" style="margin-top:8px;gap:6px"><button class="btn" type="button" data-block="blockSection">Block section</button><button class="btn" type="button" data-block="holes">Choose the holes shown</button></div>
+        <div id="block-ui" style="margin-top:8px"></div>
+      </section>
+      <details class="layout-group" open>
+        <summary>View and terrain</summary>
+        <section>
+          <h3>Output frame</h3>
+          <label class="field"><span>Figure format</span><select id="layout-format"></select></label>
+          <p class="muted" style="margin-top:6px">Choose the frame before arranging the figure. The same size is available in Export.</p>
+        </section>
+<section>
+        <h3>Camera</h3>
+        <div class="grid2">
+          <button class="btn" type="button" data-view="a">Facing the section</button>
+          <button class="btn" type="button" data-view="b">Opposite side</button>
+          <button class="btn" type="button" data-view="low">Low angle</button>
+          <button class="btn" type="button" data-view="plan">Plan view</button>
+        </div>
+        <label class="field" style="margin-top:8px"><span>Projection</span><select data-ext="view.projection"><option value="perspective">Perspective</option><option value="orthographic">Orthographic (parallel, framed to the drilling)</option></select></label>
+        <label class="field" for="cam-az" style="margin-top:8px"><span>Looking toward (azimuth) <output id="cam-az-out" class="mono"></output></span><input type="range" id="cam-az" min="0" max="359"></label>
+        <label class="field" for="cam-pl"><span>Plunge (angle down) <output id="cam-pl-out" class="mono"></output></span><input type="range" id="cam-pl" min="3" max="89"></label>
+        <label class="field" for="cam-zoom"><span>Zoom <output id="cam-zoom-out" class="mono"></output></span><input type="range" id="cam-zoom" min="40" max="250"></label>
+      </section>
+<section>
+        <h3>Display</h3>
+        <div class="row" style="gap:14px">
+          <label class="check"><input type="checkbox" id="opt-ids" data-ext="style.ids" checked>Hole IDs</label>
+          <label class="check"><input type="checkbox" id="opt-inset" data-ext="style.inset" checked>Plan inset</label>
+          <label class="check"><input type="checkbox" id="opt-ribbons" data-ext="style.ribbons" checked>Intercept bars beside holes</label>
+          <label class="check"><input type="checkbox" id="opt-elev" data-ext="style.elevTicks" checked>Elevation ticks</label>
+          <label class="check" title="Eastings and northings when looking straight down"><input type="checkbox" data-ext="style.grid">Grid in plan view</label>
+          <label class="check"><input type="checkbox" id="opt-pending" data-ext="style.pendingLabels" checked>"Assays pending" from collar status</label>
+          <label class="check"><input type="checkbox" id="opt-pending-none" data-ext="style.pendingNoAssays">Label holes without assays</label>
+          <label class="check"><input type="checkbox" id="opt-crew" data-ext="crew.on" aria-label="Drill crew: a toy drill rig and its crew at the drill pad">Drill crew</label>
+          <span id="crew-ui" hidden><select id="crew-at" data-ext="crew.at" aria-label="Where the drill crew stands"><option value="auto">Auto (at the drill pad)</option></select> <select id="crew-size" data-ext="crew.scale" aria-label="Drill crew size"><option value="0.6">Small</option><option value="1">Medium</option><option value="1.6">Large</option><option value="true">True scale</option></select> <button class="btn" type="button" id="crew-zoom" aria-label="Zoom to the drill crew">Zoom to crew</button> <label class="check"><input type="checkbox" id="crew-chatter" data-ext="crew.chatter" checked>Crew chatter</label> <small class="muted crew-hint" id="crew-hint" hidden>At true scale the rig is ~12 m tall — zoom in to see it.</small></span>
+        </div>
+        <div class="grid2" style="margin-top:8px">
+          <label class="field"><span>Terrain</span><select id="terrain" data-ext="style.terrain">
+            <option value="natural">Natural</option><option value="light">Light relief</option><option value="relief">Shaded relief</option><option value="dark">Dark slate</option>
+            <option value="satellite">Satellite</option><option value="muted">Satellite, muted</option></select></label>
+          <label class="field"><span>Surface from</span><select id="terrain-src" data-ext="style.terrainSource">
+            <option value="auto">Best available</option><option value="topo">Your topography</option><option value="dem">Real elevation (DEM)</option><option value="collars">Collar elevations</option></select></label>
+          <div class="field"><span>Block sides</span>
+            <label class="check"><input type="checkbox" id="opt-walls" data-ext="style.walls" checked>Show block sides</label>
+            <label class="field" id="block-material-controls"><span>Side material</span><select id="block-style" data-ext="style.blockStyle"><option value="glass">Glass</option><option value="solid">Solid block</option></select></label>
+          </div>
+          <label class="field"><span>Real elevation vs collars</span><select id="collar-fit" data-ext="style.collarFit"><option value="collars">Move terrain to collars</option><option value="terrain">Hang holes from terrain</option></select></label>
+          <label class="field"><span>Presentation</span><select data-ext="scene.theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+        </div>
+        <details style="margin-top:8px">
+          <summary>Sun, shadows and haze</summary>
+          <div class="grid2" style="margin-top:8px">
+            <label class="field"><span>Sun from (azimuth)</span><input type="range" data-ext="scene.sunAz" min="0" max="359" step="5"></label>
+            <label class="field"><span>Sun height</span><input type="range" data-ext="scene.sunAlt" min="5" max="85" step="5"></label>
+            <label class="field"><span>Terrain shadows</span><input type="range" data-ext="scene.shadow" min="0" max="1" step="0.05"></label>
+            <label class="field"><span>Darker hollows</span><input type="range" data-ext="scene.ao" min="0" max="1" step="0.05"></label>
+            <label class="field"><span>Haze</span><input type="range" data-ext="scene.haze" min="0" max="1" step="0.05"></label>
+          </div>
+        </details>
+        <details style="margin-top:8px">
+          <summary>Satellite imagery tone</summary>
+          <div class="grid2" style="margin-top:8px">
+            <label class="field"><span>Saturation</span><input type="range" data-ext="imagery.saturation" min="0" max="2" step="0.05"></label>
+            <label class="field"><span>Contrast</span><input type="range" data-ext="imagery.contrast" min="0.5" max="2" step="0.05"></label>
+            <label class="field"><span>Warmth</span><input type="range" data-ext="imagery.warmth" min="-1" max="1" step="0.05"></label>
+            <label class="field"><span>Shaded relief</span><input type="range" data-ext="imagery.relief" min="0" max="1" step="0.05"></label>
+          </div>
+        </details>
+        <label class="field" for="vex" style="margin-top:8px"><span>Vertical exaggeration <output id="vex-out" class="mono">1×</output></span><input type="range" id="vex" min="1" max="5" step="0.5" value="1"></label>
+        <label class="field" for="trace-w" style="margin-top:8px"><span>Drill trace thickness <output id="trace-out" class="mono">1.4×</output></span><input type="range" id="trace-w" min="50" max="300" step="10" value="140"></label>
+        <label class="field" for="surf" style="margin-top:8px"><span>Surface opacity <output id="surf-out" class="mono">100%</output></span><input type="range" id="surf" min="15" max="100" value="100"></label>
+        <details style="margin-top:8px">
+          <summary>Block extent</summary>
+          <label class="field" style="margin-top:8px"><span>Margin around the drilling (m)</span><input type="number" id="block-margin" min="0" step="10"></label>
+          <div class="grid2" style="margin-top:6px">
+            <label class="field"><span>Easting from</span><input type="number" data-bx="x0" step="any"></label>
+            <label class="field"><span>Easting to</span><input type="number" data-bx="x1" step="any"></label>
+            <label class="field"><span>Northing from</span><input type="number" data-bx="y0" step="any"></label>
+            <label class="field"><span>Northing to</span><input type="number" data-bx="y1" step="any"></label>
+            <label class="field"><span>Base elevation (m)</span><input type="number" data-bx="z0" step="any"></label>
+            <button class="btn" type="button" id="block-reset" style="align-self:end">Automatic</button>
+          </div>
+        </details>
+        <div class="files" id="mesh-list" style="margin-top:8px"></div>
+      </section>
+      </details>
+      <details class="layout-group" open>
+        <summary>Grades and envelopes</summary>
+<section>
+        <h3>Colour holes by</h3>
+        <div class="chips metric" id="metric-chips" role="group" aria-label="Grade column"></div>
+        <div class="grid2" style="margin-top:8px">
+          <label class="field"><span>Grade column</span><select id="value-col"></select></label>
+          <label class="field"><span>Label and unit</span><input type="text" id="value-label"></label>
+        </div>
+        <div class="grid4 bins" id="bins" style="margin-top:8px"></div>
+        <div class="row" style="margin-top:6px"><button class="btn" type="button" id="auto-bins">Suggest from data</button><span class="muted">Lower limit of each colour</span></div>
+        <div class="field" style="margin-top:10px"><span>Show intervals ≥ (lower ones draw as the plain trace; callouts are unaffected)</span>
+          <div class="row"><span class="chips" id="dcut-btns" role="group" aria-label="Show intervals at or above"></span><input type="number" id="dcut" step="any" min="0" placeholder="other" aria-label="Show intervals at or above this grade" style="width:84px"></div></div>
+        <details style="margin-top:10px" id="eq-box">
+          <summary>Metal equivalent (CuEq, AuEq…)</summary>
+          <p class="muted" style="margin:6px 0">Adds a calculated column from your prices and recoveries: % → lb/t × 22.0462, g/t → oz/t ÷ 31.1035. An interval missing any metal gets no value. The formula and assumptions are added to the footnote while it is in use.</p>
+          <div id="eq-body"></div>
+        </details>
+      </section>
+<section>
+        <h3>Grade shell from assays</h3>
+        <label class="check"><input type="checkbox" id="shell-on">Show an exploratory grade shell</label>
+        <p class="muted" style="margin-top:4px">For drilling without a model OBJ: an envelope interpolated from the assays at a cut-off. Not a geological model or a resource; the footnote says so.</p>
+        <div id="shell-controls" hidden>
+        <div class="grid2" style="margin-top:8px">
+          <label class="field"><span>Cut-off <output id="shell-unit" class="mono"></output></span><input type="number" id="shell-cut" step="any" min="0"></label>
+          <label class="field"><span>Colour</span><input type="color" id="shell-color" value="#1f9e96"></label>
+          <label class="field" style="grid-column:1/-1"><span>Shading</span><select id="shell-shade"><option value="solid+edges">Solid with outlines</option><option value="solid">Solid</option><option value="glass">Glass</option></select></label>
+        </div>
+        <label class="field" style="margin-top:8px"><span>Opacity <output id="shell-op-out" class="mono"></output></span><input type="range" id="shell-op" min="5" max="90"></label>
+        <label class="check" style="margin-top:6px"><input type="checkbox" id="shell-ghost">Show it faintly through the terrain</label>
+        <details style="margin-top:8px">
+          <summary>Advanced</summary>
+          <div class="grid2" style="margin-top:8px">
+            <label class="field"><span>Search radius (m)</span><input type="number" id="shell-search" min="5" step="5" placeholder="auto"></label>
+            <label class="field"><span>Cell size (m)</span><input type="number" id="shell-cell" min="2" placeholder="auto"></label>
+            <label class="field" style="grid-column:1/-1"><span>Nested shells: up to three cut-offs (e.g. 0.2, 0.5, 1); empty for one</span><input type="text" id="shell-cuts" inputmode="decimal" placeholder="one shell at the cut-off above"></label>
+            <label class="field" style="grid-column:1/-1"><span>Nested shell colours</span><select id="shell-ramp"><option value="brand">Tones of the brand accent</option><option value="green">Mint, green, dark green</option></select></label>
+          </div>
+        </details>
+        <details style="margin-top:8px">
+          <summary>How the shell is built</summary>
+          <p class="muted" style="margin-top:6px">10 m length-weighted composites down each hole, from the grade column the holes are coloured by (only assayed lengths count; a composite needs 5 m assayed). On a grid over the block (cells about 1/40 of its width, 5–25 m), each point takes the nearest composite from each hole; holes whose collars are within 20 m form one collar group and count once. The nearest groups within the search radius, at most four, are combined with inverse-distance-squared weights (5 m minimum distance), and at least three groups must be in range. The search radius is 75 m, or 1.5 times the median spacing between collar groups for wider drilling. Nothing is estimated above the terrain or collar surface. The surface is drawn by marching cubes at the cut-off and lightly smoothed.</p>
+          <p class="muted" style="margin-top:6px">No geological domains, variography, top cuts, density or economic limits are applied, and the distances are screening choices. The shell can break up or close where the drilling ends; those edges are not geological limits. No tonnage or contained metal is implied.</p>
+        </details>
+        </div>
+        <div class="shell-status"><progress id="shell-prog" max="1" value="0" hidden></progress><span class="muted" id="shell-msg" aria-live="polite"></span><button class="btn" type="button" id="shell-cancel" hidden>Cancel</button></div>
+      </section>
+      </details>
+      <details class="layout-group" open>
+        <summary>Labels and callouts</summary>
+<section>
+        <h3>Intercept callouts</h3>
+        <div class="grid2">
+          <label class="field" style="grid-column:1/-1"><span>Callouts from</span><select id="co-mode" data-ext="style.calloutMode"><option value="calculated">Calculated from the assays</option><option value="published">Published results table</option><option value="manual">Holes I pick (fixed depths)</option></select></label>
+          <label class="field" data-co-calc><span>Number shown</span><input type="number" id="co-count" min="0" max="8"></label>
+          <label class="field" data-co-calc><span>Minimum length (m)</span><input type="number" id="co-min" min="1"></label>
+          <label class="field" data-co-calc><span>Broad cut-off</span><input type="number" id="co-cut" step="any"></label>
+          <label class="field" data-co-calc><span>"incl." cut-off</span><input type="number" id="co-incl" step="any"></label>
+          <label class="field" style="grid-column:1/-1" data-co-calc><span>Also show in callouts</span><select id="value-col2"></select></label>
+          <label class="field" style="grid-column:1/-1"><span>Callouts go</span><select id="co-place"><option value="column">In a column at the left</option><option value="beside">Beside each hole</option><option value="bracket">As a bracket on the hole</option></select></label>
+        </div>
+        <p class="muted" style="margin-top:6px">Drag a callout on the preview to move it; its leader follows. Click one to reword it.</p>
+        <details style="margin-top:10px"><summary>Edit individual callouts</summary><div id="callout-editor" style="display:grid;gap:8px;margin-top:10px"></div></details>
+      </section>
+<section>
+        <h3>Legend</h3>
+        <div class="grid2">
+          <label class="field"><span>Cards</span><select id="lg-merge"><option value="auto">Automatic</option><option value="one">One card</option><option value="separate">Separate cards</option></select></label>
+          <label class="field"><span>Position</span><select id="lg-pos"><option value="auto">Automatic, off the block</option><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option><option value="moved" disabled>Moved by hand</option></select></label>
+        </div>
+        <p class="muted" style="margin-top:6px">Drag a legend on the preview to move it.</p>
+      </section>
+<section>
+        <h3>Text labels</h3>
+        <div class="grid2">
+          <label class="field" style="grid-column:1/-1"><span>Text</span><input type="text" id="lab-text" placeholder="e.g. TARGET ZONE" maxlength="200"></label>
+          <label class="field"><span>Style</span><select id="lab-size"><option value="title">Title (large, bold)</option><option value="normal">Normal</option></select></label>
+          <label class="check" style="align-self:end;padding-bottom:6px"><input type="checkbox" id="lab-arrow">With arrow</label>
+        </div>
+        <button class="btn" type="button" id="lab-add" style="margin-top:8px">Add text label</button>
+        <p class="muted" style="margin-top:6px">Drag a label on the preview to place it, and the ring to aim its arrow.</p>
+        <div class="files" id="label-list" style="margin-top:8px"></div>
+      </section>
+<section>
+        <h3>Labels on the block</h3>
+        <div class="grid2">
+          <label class="field" style="grid-column:1/-1"><span>Text</span><input type="text" id="wall-text" placeholder="e.g. INTRUSIVES" maxlength="120"></label>
+          <label class="field"><span>Face</span><select id="wall-face"><option value="front">Facing the camera</option><option value="N">North</option><option value="S">South</option><option value="E">East</option><option value="W">West</option></select></label>
+          <label class="field"><span>Style</span><select id="wall-size"><option value="title">Title (large, bold)</option><option value="normal">Normal</option><option value="heading">Heading (title | subtitle lines)</option></select></label>
+        </div>
+        <button class="btn" type="button" id="wall-add" style="margin-top:8px">Add label on the block</button>
+        <p class="muted" style="margin-top:6px">Painted on the face in perspective. Drag it on the preview to move it along the face.</p>
+        <div class="files" id="wall-list" style="margin-top:8px"></div>
+      </section>
+<section id="ext-tags">
+        <h3>Hole tags and callouts</h3>
+        <div class="grid2">
+          <label class="field"><span>Hole ID tags</span><select data-ext="tags.at"><option value="toe">At the end of the hole</option><option value="collar">Pills at the collar</option><option value="both">Both</option></select></label>
+          <label class="field"><span>Which holes get IDs and tags</span><select data-ext="tags.idMode"><option value="auto">Automatic (all up to 12 holes, else key holes)</option><option value="all">All holes</option><option value="key">Key holes only (callouts, new, ticked)</option></select></label>
+          <label class="field"><span>"Assays pending"</span><select data-ext="tags.pending"><option value="collar">Small tag at the collars</option><option value="trace">Along each hole</option></select></label>
+          <label class="field"><span>Inset</span><select data-ext="style.insetStyle"><option value="plan">Plan of drilling</option><option value="satellite">Location map, satellite</option><option value="topo">Location map, topographic</option><option value="claims">Claim map</option></select></label>
+        </div>
+        <label class="check" style="margin-top:6px"><input type="checkbox" data-ext="style.histograms">Grade histogram bars along holes</label>
+        <div id="tag-ui" style="margin-top:8px"></div>
+        <div class="grid2" style="margin-top:8px">
+          <label class="field" style="grid-column:1/-1"><span>Stat box title</span><input type="text" id="stat-title" placeholder="e.g. Mineral resource" maxlength="200"></label>
+          <label class="field" style="grid-column:1/-1"><span>Rows, one per line</span><textarea id="stat-rows" rows="3" placeholder="Indicated: 133 koz @ 1.07 g/t Au&#10;Inferred: 41 koz @ 0.88 g/t Au"></textarea></label>
+        </div>
+        <button class="btn" type="button" id="stat-add" style="margin-top:6px">Add stat box</button>
+      </section>
+      </details>
+      <details class="layout-group" open>
+        <summary>Sections and map layers</summary>
+<section>
+        <h3>Sections</h3>
+        <div id="sec-tabs"></div>
+        <label class="field" for="sec-az"><span>Azimuth <output id="sec-az-out" class="mono"></output></span><input type="range" id="sec-az" min="0" max="179"></label>
+        <label class="field"><span>Projection either side (m)</span><input type="number" id="sec-w" min="5"></label>
+        <div class="field"><span>Holes in section</span><div class="chips" role="group" aria-label="Holes in section"><button type="button" class="chip" data-secmode="width" aria-pressed="true">Within width</button><button type="button" class="chip" data-secmode="chosen" aria-pressed="false">Chosen holes</button></div></div>
+        <div id="sec-holes"></div>
+        <button class="btn" type="button" id="sec-add" style="margin-top:8px">Add another section</button>
+        <p class="muted" style="margin-top:6px">Each section has its own line, width and holes, exports on its own, and can show as a fence in the 3D block.</p>
+      </section>
+<section id="ext-overlays">
+        <h3>Map overlays</h3>
+        <p class="muted">Claims, targets, faults or soil points draped on the terrain, from GeoJSON, KML or a zipped shapefile, or claims found in the registries.</p>
+        <div class="row" style="margin-top:8px"><label class="btn" for="ov-file">Add GeoJSON, KML or shapefile</label><button class="btn" type="button" id="ov-claims">Find claims</button></div>
+        <div id="ov-claims-ui" style="margin-top:8px"></div>
+        <input type="file" id="ov-file" multiple accept=".geojson,.json,.kml,.zip" hidden>
+        <div class="files" id="ov-ui" style="margin-top:8px"></div>
+      </section>
+<section id="ext-shapes">
+        <h3>Shapes</h3>
+        <p class="muted">Ellipses, dimension lines and arrows, fixed in place as the camera turns; also on the section where they lie within its width.</p>
+        <div class="row" style="margin-top:8px"><button class="btn" type="button" data-shape="ellipse">Add ellipse</button><button class="btn" type="button" data-shape="dimension">Add dimension</button><button class="btn" type="button" data-shape="arrow">Add arrow</button></div>
+        <div class="files" id="shape-ui" style="margin-top:8px"></div>
+      </section>
+<section id="ext-geology">
+        <h3>Geology on the block</h3>
+        <label class="check"><input type="checkbox" data-ext="geology.enabled">Paint lithology or alteration on the block faces</label>
+        <p class="muted" style="margin-top:4px">From a log with Hole ID, From, To and a code column (step 1), interpolated between holes; or a drawn section image per face.</p>
+        <div id="geo-ui" style="margin-top:8px"></div>
+        <div id="geo-fit" class="geo-fit" style="margin-top:8px" hidden></div>
+      </section>
+<section id="ext-geophys">
+        <h3>Geophysics</h3>
+        <label class="field"><span>Show IP, MT or resistivity</span><select data-ext="geophys.mode"><option value="off">Off</option><option value="curtain">As curtains</option><option value="faces">On the block faces</option></select></label>
+        <div id="gp-ui" style="margin-top:8px"></div>
+      </section>
+      </details>
+      <button class="btn primary next" type="button" data-goto="export">Next: Export →</button>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="pane" id="pane-export" role="tabpanel" aria-labelledby="step-export" hidden>
+      <div class="pane-head"><div class="kicker">Step 4 of 4</div><h2>Export</h2>
+        <p>Pick a size. The preview frame shows exactly what will be exported.</p></div>
+      <!-- Simple editor: the three things to publish, each driving the controls below (src/three-d/simple-run.js). -->
+      <div class="publish-cards" id="publish-cards">
+        <article class="pub"><h3>Live 3D tour</h3><p>A looping tour where the holes drill down. Download it or share a link.</p><div class="row"><button class="btn primary" type="button" data-pub="tour">Make the tour</button><button class="btn" type="button" data-pub="share">Share a link</button></div></article>
+        <article class="pub"><h3>Release figure</h3><p>A PNG at the size picked below, with your callouts and logo.</p><div class="row"><button class="btn primary" type="button" data-pub="png">Download PNG</button></div></article>
+        <article class="pub"><h3>Cross-section A–A′</h3><p>The section through the same holes, for the technical slide.</p><div class="row"><button class="btn" type="button" data-pub="section">Download section PNG</button></div></article>
+      </div>
+      <section>
+        <h3>Figure size</h3>
+        <div class="sizes" id="sizes" role="radiogroup" aria-label="Figure size"></div>
+      </section>
+      <section>
+        <label class="field"><span>Background</span><select id="export-bg"><option value="white">White</option><option value="transparent">Transparent</option></select></label>
+        <label class="check" style="margin-top:6px"><input type="checkbox" id="opt-shadow" data-ext="style.dropShadow" checked>Drop shadow under the block</label>
+        <p class="muted" style="margin-top:4px">Transparent: no page colour or footer band behind the figure; the legend, inset and callout cards keep their fill and text keeps its halo. For the PNGs and the layers ZIP; saved previews stay white. Choosing it turns the drop shadow off (tick it to keep it). Terrain shadows are in Layout, Sun, shadows and haze.</p>
+      </section>
+      <section>
+        <div class="grid2"><label class="field"><span>Pixel size</span><select id="export-scale"><option value="1">The figure size</option><option value="2">2×</option><option value="3">3×</option><option value="w">A width in pixels</option></select></label>
+          <label class="field" id="export-width-f" hidden><span>Width (px)</span><input type="number" id="export-width" min="200" max="16000" step="1" value="3484"></label></div>
+        <label class="check" style="margin-top:6px"><input type="checkbox" id="export-wm">Watermark band and draft mark</label>
+        <label class="field" id="export-client-f" style="margin-top:4px" hidden><span>Prepared for</span><input type="text" id="export-client" placeholder="Company name"></label>
+        <p class="muted" style="margin-top:4px">The pixel size is the export's whatever the screen: the figure is laid out as at the figure size above. The band adds the Exploration Maps logo, "Draft for review · Not for publication", who it was prepared for and the year under the figure, and a faint draft mark across it (the PNGs, and figure.png and section.png in the layers ZIP).</p>
+      </section>
+      <section class="row">
+        <button class="btn primary" type="button" id="export-current">Download current 3D view (PNG)</button>
+        <p class="muted">Uses the selected preview tab and the output settings above.</p>
+        <button class="btn" type="button" id="export-3d">Download 3D figure (PNG)</button>
+        <button class="btn" type="button" id="export-section">Download section (PNG)</button>
+      </section>
+      <section>
+        <button class="btn" type="button" id="export-tour">3D Tour · preview and download</button>
+        <p class="muted">Turn the loaded project claims and drill tables into an interactive HTML tour.</p>
+        <button class="btn" type="button" id="export-layers">Download layers for designers (ZIP)</button>
+        <p class="muted" style="margin-top:6px">The figure, the 3D render and the annotations as separate transparent PNGs, the section, and the settings, at the size above.</p>
+        <label class="check" style="margin-top:6px"><input type="checkbox" id="export-svg">Include editable annotations (SVG)</label>
+        <p class="muted" style="margin-top:4px">Adds annotations.svg: the annotations with live text, lines and boxes, to stack over the 3D render in Illustrator or Figma. The 3D render stays a PNG.</p>
+      </section>
+      <details>
+        <summary>Optional design service</summary>
+      <form class="upgrade" id="desk" novalidate>
+        <strong>Want it hand-finished?</strong>
+        <p class="muted">Send this figure and its layers to the Exploration Maps design desk. We refine geology, labels and layout to your brand and return print-ready files within 48 hours.</p>
+        <label class="field"><span>Work email</span><input type="email" id="desk-email" autocomplete="email" required></label>
+        <label class="field"><span>Company</span><input type="text" id="desk-company" autocomplete="organization" required></label>
+        <label class="field"><span>Notes (optional)</span><textarea id="desk-notes" rows="3" placeholder="What should we add or change?"></textarea></label>
+        <button class="btn primary" type="submit" id="desk-send" style="justify-self:start">Send figure and layers</button>
+        <p class="desk-msg" id="desk-msg" role="status" aria-live="polite" hidden></p>
+        <a class="muted" id="request-design" href="/teams/?ref=3d">or see Exploration Maps for Teams</a>
+      </form>
+      </details>
+      <details>
+        <summary>For AI assistants and browser agents</summary>
+        <pre id="ai-help"></pre>
+      </details>
+    </div>
+  </aside>
+
+  <main class="stage" id="stage" aria-label="Figure preview">
+    <div class="toolbar">
+      <div class="tabs" role="tablist" aria-label="Figure">
+        <button class="tab" role="tab" id="view-3d" aria-selected="true">3D figure</button>
+        <button class="tab" role="tab" id="view-section" aria-selected="false">Section A–A′</button>
+      </div>
+      <button class="btn" type="button" id="camera-fit" title="Return to the whole drilling model">Fit model</button>
+      <button class="btn" type="button" id="camera-focus" aria-pressed="false" title="Choose a point on the model to orbit and zoom around">Pick focus</button>
+      <button class="btn" type="button" id="lock-view" aria-pressed="false" title="Stop the mouse and trackpad from turning, zooming or panning the view">Lock view</button>
+      <div class="show-wrap" id="show-wrap">
+        <button class="btn" type="button" id="show-btn" aria-haspopup="true" aria-expanded="false" aria-controls="show-menu" aria-pressed="false" title="Hide legends, labels and callouts while you look. Only changes your view (key: H)">Show <span aria-hidden="true">&#9662;</span></button>
+        <div class="acct-menu show-menu" id="show-menu" role="group" aria-label="Show on the figure" hidden>
+          <label class="show-row"><input type="checkbox" id="show-title" checked> Title &amp; logo</label>
+          <label class="show-row"><input type="checkbox" id="show-legend" checked> Legend</label>
+          <label class="show-row"><input type="checkbox" id="show-labels" checked> Labels &amp; hole IDs</label>
+          <label class="show-row"><input type="checkbox" id="show-callouts" checked> Callouts</label>
+          <label class="show-row"><input type="checkbox" id="show-inset" checked> Inset map</label>
+          <label class="show-row"><input type="checkbox" id="show-compass" checked> Compass &amp; scale</label>
+          <button class="btn" type="button" id="show-all">Hide all</button>
+          <p class="show-note">Press H to hide or show all. Only changes your view. Saved figures and exports keep everything.</p>
+        </div>
+      </div>
+      <div class="acct">
+        <button class="btn" type="button" id="hist-btn" aria-haspopup="true" aria-expanded="false" aria-controls="hist" title="Recent changes (Ctrl/Cmd+Z to undo, Shift+Ctrl/Cmd+Z to redo)">History</button>
+        <div class="acct-menu hist" id="hist" role="region" aria-label="History" hidden></div>
+      </div>
+      <span class="frame-label" id="frame-label"></span>
+      <div class="acct">
+        <span class="acct-note" id="acct-note" aria-live="polite" hidden></span>
+        <button class="btn" type="button" id="acct-maps" aria-haspopup="true" aria-expanded="false" aria-controls="acct-menu">My 3D maps</button>
+        <button class="btn" type="button" id="share-open" aria-haspopup="dialog">Share</button>
+        <button class="btn primary" type="button" id="acct-save">Save</button>
+        <div class="acct-menu" id="acct-menu" role="region" aria-label="My 3D maps" hidden>
+          <h3>My 3D maps</h3>
+          <div class="acct-menu-body" id="acct-menu-body"></div>
+          <div class="acct-menu-foot" id="acct-menu-foot"></div>
+          <div class="acct-menu-foot" aria-label="Local project backups">
+            <button class="btn" type="button" id="backup-download">Download project backup</button>
+            <button class="btn" type="button" id="backup-restore">Restore project backup</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="frame" id="frame">
+      <canvas id="gl" aria-label="3D drilling figure"></canvas>
+      <canvas id="ov" aria-hidden="true"></canvas>
+      <canvas id="section" hidden aria-label="Cross-section A–A′"></canvas>
+    </div>
+    <div class="lib-notice" id="lib-notice" role="status" hidden>
+      <span id="lib-notice-text"></span>
+      <button class="btn" type="button" id="lib-update">Update</button>
+      <button class="lib-x" type="button" id="lib-dismiss" aria-label="Keep the current data">×</button>
+    </div>
+    <div class="lib-notice" id="drill-notice" role="status" hidden>
+      <span id="drill-notice-text"></span>
+      <button class="btn" type="button" id="drill-update">Update</button>
+      <button class="lib-x" type="button" id="drill-dismiss" aria-label="Keep the drill data this figure has">×</button>
+    </div>
+    <div class="lib-notice" id="ver" role="status" hidden>
+      <span>A new version is available<span id="ver-save" hidden> — save your work, then reload</span>.</span>
+      <button class="btn" type="button" id="ver-reload">Reload</button>
+      <button class="lib-x" type="button" id="ver-x" aria-label="Dismiss">×</button>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite">Sample project loaded · illustrative data</div>
+  </main>
+</div>
+<input type="file" id="backup-file" accept=".emap-project.json,.json,application/json" hidden>
+<dialog class="acct-dialog" id="backup-dialog" aria-labelledby="backup-title">
+  <form method="dialog">
+    <h2 id="backup-title">Open project backup</h2>
+    <p id="backup-name"></p>
+    <p class="muted">Open this private project in a new tab. Your current figure stays here.</p>
+    <p class="muted" id="backup-dependencies" hidden></p>
+    <p class="bad" id="backup-error" role="alert" hidden></p>
+    <div class="actions">
+      <button class="btn" type="submit">Cancel</button>
+      <button class="btn primary" type="button" id="backup-open">Open as new figure</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="acct-dialog" id="acct-dialog" aria-labelledby="acct-title">
+  <form id="acct-form" novalidate>
+    <div><h2 id="acct-title">Save to your account</h2><p class="muted" id="acct-intro"></p></div>
+    <label class="field" id="acct-name-row"><span>Name</span><input type="text" id="acct-name" maxlength="200" autocomplete="off"></label>
+    <label class="field" id="acct-dest-row" hidden><span>Save to</span><select id="acct-dest"></select></label>
+    <p class="bad" id="acct-error" role="alert" hidden></p>
+    <div class="stack" id="acct-signin">
+      <label class="field"><span>Email</span><input type="email" id="acct-email" autocomplete="email" inputmode="email"></label>
+      <label class="field" id="acct-password-row" hidden><span>Password</span><input type="password" id="acct-password" autocomplete="current-password"></label>
+      <div class="actions">
+        <button class="btn" type="button" id="acct-cancel">Cancel</button>
+        <button class="btn primary" type="submit" id="acct-link-btn">Email me a sign-in link</button>
+        <button class="btn primary" type="submit" id="acct-password-btn" hidden>Sign in with password</button>
+      </div>
+      <button class="link" type="button" id="acct-use-password">Use a password instead</button>
+      <p class="muted" id="acct-new">New to Exploration Maps? The link creates a free account.</p>
+    </div>
+    <div class="actions" id="acct-name-actions" hidden>
+      <button class="btn" type="button" id="acct-name-cancel">Cancel</button>
+      <button class="btn primary" type="submit" id="acct-name-save">Save</button>
+    </div>
+  </form>
+  <div class="stack" id="acct-sent" hidden>
+    <h2>Check your email</h2>
+    <p id="acct-sent-text"></p>
+    <div class="actions"><button class="btn primary" type="button" id="acct-sent-close">OK</button></div>
+  </div>
+  <div class="stack" id="acct-conflict" hidden>
+    <h2 id="acct-conflict-title">Saved somewhere else since you opened it</h2>
+    <p id="acct-conflict-text"></p>
+    <div class="actions">
+      <button class="btn" type="button" id="acct-reload">Reload saved version</button>
+      <button class="btn" type="button" id="acct-asnew">Save as new</button>
+      <button class="btn primary" type="button" id="acct-overwrite">Overwrite</button>
+    </div>
+  </div>
+</dialog>
+<!-- API notes for the 3D editor (shown with EM3D.help() and in the Export step). -->
+<script type="text/plain" id="core-help">Exploration Maps 3D can be driven by an AI assistant or browser agent.
+
+JavaScript API (run in the page console or via your agent's evaluate tool):
+  EM3D.help()                     this text
+  EM3D.getState()                 files, holes, grade columns, callouts, brand, camera, size
+  EM3D.loadSample()               illustrative project
+  EM3D.clearFiles()
+  EM3D.addZip(dataUrlOrBase64)    Promise. Unpacks a ZIP and adds its CSV/TXT/OBJ files
+  EM3D.addFiles([{name, text}])   CSV or OBJ text. The file name helps detect the type:
+                                  collars, surveys, assays, topography, or a .obj model shape.
+                                  lib: {libFileId, version} marks a file from the property's data library
+                                  role: "published" adds a table of published results (never detected)
+  EM3D.addFiles(files, {drillSource})   files from a property's drill database (step 1, "From property drill
+                                  database"): drillSource records the property and its newest import, in
+                                  getState().drillSource; opening the figure offers newer imports, never applies them
+  EM3D.setBrand({company, title, subtitle, footnote, primary, accent, credit})
+                                  colours as hex, e.g. primary: "#0b3954"
+  EM3D.setLogo(dataUrl)           Promise. Also picks primary and accent from the logo
+  EM3D.setLogo(dataUrl, {removeBackground: true})   a white or flat background round the logo made
+                                  transparent first (kept if none is found; the same colour inside the logo
+                                  stays). getState().brand.logoBackgroundRemoved
+  EM3D.setStyle({valueCol, valueLabel, bins: [4 lower limits], autoBins: true,
+                 coCount, coMin, coCut, coIncl, secAz (0-179), secW,
+                 walls, ids, inset, surface (0.15-1), dropShadow (the block's soft shadow, default on), meshes: {name: {show, color, opacity}},
+                 ribbons (bars beside each hole: tan = reported interval, green = incl.),
+                 traceWidth (0.5-3, drill trace thickness, default 1.4),
+                 valueCol2 (second grade in callouts, e.g. "Au_gpt"; null for none),
+                 pendingLabels (write ASSAYS PENDING along holes whose collar status/notes say pending),
+                 pendingNoAssays (also flag holes with no assays), elevTicks (elevation ticks on the block edge),
+                 grid (eastings and northings over the block in a plan view, looking down at 80° or more; on
+                   for new figures; a plan view also draws intervals as flat bars and says "Plan view"),
+                 terrain: "natural" | "light" | "dark" | "relief" | "satellite" | "muted",
+                 terrainSource: "auto" | "topo" | "dem" | "collars"  (auto: uploaded topography,
+                   else real elevation once a coordinate system is set, else fitted to the collars),
+                 verticalExaggeration (1-5), blockStyle: "glass" | "solid" (solid: pale opaque far
+                   faces with a soil band, near faces cut away), collarFit: "collars" (default: the
+                   DEM shifts to meet the collars) | "terrain" (each hole hangs from the DEM),
+                 lockView (no orbit, zoom or pan with the mouse; the camera API still works),
+                 imagery: {saturation (0-2), contrast (0.5-2), warmth (-1 to 1), relief (0-1)} (satellite tone),
+                 legend: {merge: "auto" | "one" | "separate", pos: {main | lithology | geophys: "auto" |
+                   "tl" | "tr" | "bl" | "br" | {x, y}}} (cards' top-left, 0-1 of the frame; drag them too),
+                 coPlacement: "column" | "beside" | "bracket" (where callouts go),
+                 calloutMode: "calculated" (default: the top intervals from the assays and cut-offs) |
+                   "published" (the approved rows of a file whose type is "Published results": each at
+                   its own From-To, whatever the cut-offs; await EM3D.layersReady() after switching) |
+                   "manual" (only the holes ticked with setCallout, each at the depths it had when ticked),
+                 blockMargin (m around the drilling, null = auto), blockExtent: {x0, x1, y0, y1, z0} or null,
+                 designOptIn: ["sampledIntercepts", ...] (a figure saved before design version 2 keeps
+                   its earlier look, getState().design; this takes newer rules one by one, e.g. callouts
+                   on sampled metres only, never across an unsampled gap)})
+  EM3D.setCRS("EPSG:26909" | "UTM 9N NAD83" | "EPSG:4326" | proj4 string | null)
+                                  Promise. The coordinate system of the files; loads real terrain
+                                  (AWS Terrain Tiles) and, for satellite/muted, Esri imagery
+  EM3D.terrainReady()             Promise; resolves with the state once tiles have loaded or failed
+  EM3D.addLabel({text, x, y, size: "title" | "normal", arrow, ax, ay})   returns the new id.
+                                  x, y (and the arrow tip ax, ay) are 0-1 across and down the frame,
+                                  so a label lands in the same place at every size. 3D figure only.
+                                  An arrow keeps off cards and markers; a label whose arrow would detour
+                                  moves near its tip unless pinned (pinned: true, set when it is dragged)
+  EM3D.updateLabel(id, {...})     EM3D.removeLabel(id)
+  EM3D.addWallLabel({text, face: "N" | "S" | "E" | "W" | "front", u, v, size: "title" | "normal",
+                     scale, rotation, color})   returns the id. Text painted on a block face in
+                                  perspective; u 0-1 left to right seen from outside, v 0 (base) to 1 (terrain)
+  EM3D.updateWallLabel(id, {...}) EM3D.removeWallLabel(id)
+  EM3D.setCallout(holeId, {show, line1, line2, incl: false, placement: "column" | "beside" | "bracket",
+                  x, y, heading})   null resets a field; x, y place the box (0-1 of the frame), its leader follows;
+                                  heading: a domain heading over a block section's bracket callout ("Upper domain").
+                                  getState().layout.callouts lists any shown callout left off the last drawing, and why;
+                                  layout.calloutBoxes gives each drawn callout's box in preview pixels ({key, box}).
+                                  Clicking a callout on the preview opens the same line1/line2 wording in place.
+                                  (layout: what the last drawing placed; not saved, and not unsaved work).
+                                  In published mode the id is a result ID; line1 (and line2, the callout's second
+                                  line, its "incl." results unless reworded) rewords that result only, and
+                                  stays with the depths it was written for (getState().callouts.published:
+                                  records, problems such as a published length that disagrees with To - From)
+  Published results table: a CSV with Result ID, Hole ID, From, To and Approved text (or Published length,
+                                  Grade, Analyte, Unit), optional Parent result (an "incl." interval inside it),
+                                  Release date, Source and Approval status. Never detected on its own: set the
+                                  file's type to Published results (getProject keeps it); it feeds no colours,
+                                  histograms or shells
+  EM3D.undo() / EM3D.redo()       Promises. Step through the settings history (Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z)
+  EM3D.history()                  Promise: {entries: [{label, at}], current}; the History button lists them
+  EM3D.setStyle({displayCutoff})  intervals below it draw as the plain trace (null: all); callouts unchanged
+  EM3D.setEquivalent({base: "Cu", metals: {Au: {price, recovery}, Ag: {...}}, basePrice, baseRecovery, use})
+                                  adds a derived column such as CuEq_calc (and colours by it unless use: false).
+                                  Prices in US$/lb (Cu, Mo, Zn, Pb, Ni, Co) or US$/oz (Au, Ag, Pt, Pd); defaults
+                                  Cu 4.50, Au 3,000, Ag 35, Mo 20, Zn 1.30; recoveries in %, default 90.
+                                  1% = 22.0462 lb/t, 1 g/t = 1/31.1035 oz/t. An interval missing any component
+                                  has no equivalent value (never read as zero). null removes it. The formula and
+                                  assumptions go in the footnote while the column is in use
+  EM3D.setShell({enabled, cutoff, opacity, color (null = brand accent), throughTerrain (a faint ghost where
+                 the terrain hides it), search, cell, shading: "solid+edges" (default) | "solid" | "glass",
+                 shells: [{cutoff, color, label}] (up to three nested shells from one estimate, each with its
+                 legend row; colours default to tones of the brand accent; [] for the one shell at cutoff),
+                 ramp: "brand" | "green" (nested shells' default colours: brand tones, or mint, green and a
+                 dark-green core)})
+                                  Promise; resolves with the state once the grade shell is built.
+                                  cutoff/search/cell null = automatic. See below
+  EM3D.cancelShell()              stops a build in progress
+  EM3D.setProvisional(holeId, true | false | null)   dashed, fainter "Provisional position" (null: from the
+                                  collar status/flags column)
+  getState().checks               data checks: counts and problems (no collar, From ≥ To, overlaps, beyond depth,
+                                  conflicting survey depths, dips out of range, outlying collars)
+  EM3D.setCamera({view: "a" | "b" | "low" | "plan"}) or ({azimuth, plunge, zoom, pan: [x, y, z] | null})
+  EM3D.setView({projection: "perspective" | "orthographic"})   orthographic: parallel lines, framed to the
+                                  drilling and shell with even margins (the offset is the camera's pan)
+  EM3D.setScene({sunAz (0-360), sunAlt (5-85), shadow (0-1, terrain shadows), ao (0-1, darker hollows),
+                 haze (0-1), theme: "light" | "dark", edge: "#hex" (the block outline)})   the light and the
+                                  presentation theme (dark: dark background, light text and legends; brand
+                                  colours kept). Figures saved before these settings keep their old look
+  EM3D.setFigureSize("slide" | "release" | "square" | "portrait" | "a4")
+  EM3D.showStep("data" | "brand" | "layout" | "export")
+  EM3D.showView("3d" | "section")
+  EM3D.exportPNG({view: "3d" | "section", download: false, background: "white" | "transparent", shadow})
+                                  returns a PNG data URL; download: true also saves the file.
+                                  background "transparent": no page colour or footer band (cards keep
+                                  their fill); the block's drop shadow is left off unless shadow: true.
+                                  exportLayers takes background and shadow too
+  EM3D.exportPNG({..., width: 3484} | {..., scale: 2 | 3})   that many pixels whatever the screen, the figure
+                                  laid out exactly as at the figure size (exportLayers takes them too)
+  EM3D.exportPNG({..., watermark: true | {client, year, status, overlay}})   Promise of the data URL: the
+                                  Exploration Maps band under the figure (logo, "DRAFT FOR REVIEW · NOT FOR
+                                  PUBLICATION", "Prepared for <client>" (default: the company) and ©
+                                  year) and a faint "DRAFT · EXPLORATIONMAPS.COM" mark across the figure
+                                  (overlay: false leaves the mark off). Off unless asked. exportLayers puts
+                                  them on figure.png and section.png
+  EM3D.setMapUse({use: "presentation" | "standalone", what, project, date, sources})   Promise.
+                                  standalone: the title, what it shows (one line; else the subtitle),
+                                  project and company, date (else today), coordinate system, sources,
+                                  credits and notes in a block atop the legend instead of the footer
+  EM3D.exportLayers({download: false, as: "base64" | "blob", svg: false})   Promise. A ZIP for designers
+                                  at the figure size: figure.png, scene.png (3D alone, transparent),
+                                  annotations.png (overlay alone, transparent), section.png and
+                                  figure-settings.json. svg: true adds annotations.svg, the overlay
+                                  with live text (fonts embedded when they can be fetched) to stack
+                                  over scene.png. Returns a data URL (or a Blob)
+  EM3D.sendToDesignDesk({email, company, notes})   Promise. Sends the figure and layers to the
+                                  Exploration Maps design desk. Only when the user asks to
+
+Every setter returns the new state. The state is also kept as JSON in
+<script id="em3d-state">, and an "em3d:change" event fires on window after each change.
+Errors are thrown with a plain-language message that names the valid options.
+
+Without the API: every control has a visible label. The four steps are tabs
+(Data, Brand, Layout, Export) and each pane ends with a Next button.
+The status message under the preview announces each change.
+
+Grade shell: an exploratory envelope from the grade column the holes are coloured by; not a geological
+model or a resource (the footnote says so while it shows). 10 m composites; at each grid point the nearest
+composite per collar group (collars within 20 m), at most 4 groups, inverse distance squared (5 m minimum);
+3 groups needed in the search radius (75 m, or 1.5 x the group spacing); nothing above the surface; marching
+cubes at the cut-off. Full method: Layout step, "How the shell is built". Rebuilt when a project opens.
+
+Example: a branded news-release figure from pasted CSVs
+  EM3D.addFiles([{name: "collars.csv", text: COLLARS}, {name: "assays.csv", text: ASSAYS}])
+  EM3D.setBrand({company: "Star Copper", title: "STAR PROJECT · RAILS ZONE", subtitle: "3D drilling, looking northeast"})
+  EM3D.setStyle({valueCol: "Cu_pct", coCount: 4})
+  EM3D.setFigureSize("release"); EM3D.setCamera({view: "a"})
+  EM3D.exportPNG({view: "3d"})
+
+Whole projects (to keep or move a figure):
+  EM3D.getProject()               { v: 1, settings, camera, files: [{name, text, role, cols}] }
+  EM3D.loadProject(project)       Promise. Reopens a getProject() result exactly
+  EM3D.getThumbnail(320)          small JPEG data URL of the preview</script>
+<!-- API notes for the geology, geophysics and hole-tag layers (shown with EM3D.help()). -->
+<script type="text/plain" id="ext-help">Geology, geophysics and hole tags (Promises; each resolves with the state):
+  Lithology/alteration file: Hole ID, From, To, Code (and optional Description), CSV or in a ZIP.
+  EM3D.setGeology({enabled, faces: "far" | "all" | ["N", "E"], opacity, anisotropy (1-20: how much further
+                   layers reach sideways than up and down), search (m, null = auto), smooth, texture,
+                   section (also paint the A–A′ plane), title: "Lithology" | "Alteration",
+                   legend: [{code, name, color, show, order}], note, strength (colour strength on the faces
+                   and in the legend, 0.5-2, default 1.3), hidden: "nearest" (hidden codes give way to the
+                   nearest visible unit) | "other" (one muted "Other" unit)})
+  Lithology legend file: Code, Name and an optional Colour column (QMD, Quartz monzodiorite, #e3b8c8); it
+                                  names and colours the units unless set by hand in the legend editor
+                                  Indicator inverse-distance interpolation of the logged codes along the hole
+                                  traces, blurred then the highest weight wins; plain beyond the search radius.
+                                  The footnote says it is schematic while it shows
+  EM3D.setFaceImage("N" | "S" | "E" | "W" | "section", dataUrl | null, {points})   a drawn section stretched
+                                  over a face ("section": the A–A′ plane), or fitted by known points
+  EM3D.fitFaceImage(face, [{px: [x, y], d, z} | {px: [x, y], hole, depth}, ...] | null)   fits the face's
+                                  image: px a pixel on the image, d metres along the face from its left end as
+                                  seen from outside (the section: from A), z its elevation; or a hole's collar
+                                  (depth: down it). Two points or more: across and up are each scaled, so
+                                  vertical exaggeration fits. getState().layout.imageFits[face]: metres a
+                                  pixel, the misfit (rms, m) and where the image lies, or invalid: why (a hole
+                                  no longer in the data: the image is stretched). null: stretched again
+  EM3D.addWallLabel({..., unit: code}) / updateWallLabel(id, {unit})   a label on the block written in a
+                                  darker shade of that unit's legend colour (null: back to its own colour); with no
+                                  text, the unit's name in capitals. On a block section (units "auto") it goes inside
+                                  that unit's band on its face, turned to follow it.
+  Geophysics file: X, Y, Z and a value column (chargeability, resistivity, conductivity...), CSV or
+  Geosoft XYZ with "Line" records; an optional line column.
+  EM3D.setGeophys({mode: "curtain" | "faces" | "off", lines: "auto" | "section" | "all" | [lineIds] |
+                   [{from: [x, y], to: [x, y]}], ramp: "geophys" | "viridis" | "grey", log (null = from
+                   the column name), min, max, opacity, faces, search, width (curtain corridor, m)})
+  EM3D.setTags({at: "toe" | "collar" | "both", style: "dark" | "light", fadePrevious,
+                status: {holeId: "new" | "previous" | "planned" | "none" | null}, newLabel, prevLabel,
+                plannedLabel, autoGroup, groupRadius (m: pending holes and callouts within it share one tag
+                or box), idMode: "auto" (all up to 12 holes, else key) | "all" | "key" (the callout, new and
+                planned holes and any set by hand), showId: {holeId: true | false | null} (the ID at the end
+                of the hole), showTag: {holeId: true | false | null} (the pill at the collar, apart from the
+                ID), hideRows: ["new" | "previous"], emphasis: "auto" | "key" (key holes bold, others thin
+                and grey) | "none", highlight: {holeId: "#hex" | "brand" | null}, highlightNew: "#hex" | "brand" | null,
+                pending: "collar" (one small ASSAYS PENDING tag per group of pending holes) | "trace"})   collar ID pills; new vs previously released from a
+                                  status, year or campaign column. Planned holes (status "planned", no assays)
+                                  draw dashed with a "Planned" legend row
+  EM3D.setSection({holes: [holeIds] | "auto" | null, fit, az, width, origin: {x, y} | null})   the section
+                                  A–A′. holes: only these are drawn, projected whole onto the plane, each
+                                  label saying how far off it lies ("S-037 12 m NE"); "auto" starts with the
+                                  key holes near the line; null: every hole within the width (the default).
+                                  fit: true fits the line through the chosen holes (the middle of each hole),
+                                  running a little past their traces; the default when holes are given
+                                  without az or origin. az (0-179) turns the line about its middle; origin
+                                  puts it through an easting/northing; origin: null back to the block centre.
+                                  width: metres either side (secW). getState().section has holes and ends
+  EM3D.addSection({name: "B–B′", az, origin: {x, y}, through: [holeIds], width, holes, fence: true, opacity})
+                                  another named section (A–A′ is the figure's first). It becomes the active one,
+                                  which the Section view, EM3D.setSection and the Layout controls show and change.
+                                  Without a line it runs across the active one through the block centre;
+                                  through: fitted to these holes (then every hole within the width, unless holes
+                                  are given). fence: a thin tinted slab in the 3D block along the line, lettered
+                                  at both ends, with the intervals within the width (on for an added section; off
+                                  for A–A′ until set). Returns the id ("B")
+  EM3D.updateSection(id, {...}) / removeSection(id) / setActiveSection(id)   getState().sections:
+                                  { active, list: [{ id, name, az, width, ends, origin, holes, fence, letters }] }
+  EM3D.exportPNG({view: "section", section: id})   one section's figure, whichever is active
+  EM3D.groupCallouts([holeIds] | "auto" | null)   one box listing several holes' intercepts
+  EM3D.addStatBox({title, rows: ["Indicated: 133 koz @ 1.07 g/t Au"], x, y})   returns its id; a label of
+                                  kind "stat" (EM3D.updateLabel / removeLabel; drag it on the preview)
+  EM3D.setStyle({histograms: true})   grade bars along each hole, length by grade
+  EM3D.setStyle({insetStyle: "plan" | "satellite" | "topo" | "claims"})   a map inset around the property (needs
+                                  the coordinate system); "claims": the claim map, the claims (findClaims, else
+                                  the area overlays) round the block, the project's in the accent, others grey
+  EM3D.findClaims({query, type: "company" | "number" | "name", province: "bc" | "on" | "sk" | "mb" | "nl" | "yt"
+                   | "qc", owner})   claims from the registries (the 2D app's search), added as area overlays
+                                  with role "claims" and the registry's credit in the footer; type "number"
+                                  takes several numbers at once; owner keeps only that holder's claims
+  EM3D.findClaims({around: true, province, owner, numbers, pad, byOwner, inset})   every claim round the block
+                                  (needs the coordinate system): the project's (owner's, the numbers given, else
+                                  the holder under the block) in the accent, the neighbours grey (byOwner: a few
+                                  holders in their own colour). The inset turns to the claim map unless inset:
+                                  false. Returns { registry, found, project, neighbours, owners, overlays }
+  EM3D.addOverlay({name, data | file, kind: "fill" | "line" | "points", color, dash: "solid" | "dashed" |
+                   "dotted" (or true / false), width, opacity (0-1; an area's fill), label, labelField, crs})   a map overlay
+                                  draped on the terrain: claims, targets, faults, soil points. data: GeoJSON
+                                  (an object or its text), KML text, or a zipped shapefile (base64, a data URL
+                                  or an ArrayBuffer); file: the name of a file added in step 1. Without kind, a
+                                  file with areas, lines and points gives one overlay of each. Coordinates in
+                                  the files' metres, or latitude/longitude (GeoJSON in WGS 84, KML), placed
+                                  with the coordinate system set in step 1. color defaults to the brand
+                                  colours; label: the legend text (null: the name, "": no legend row);
+                                  labelField: a property written beside each feature; inset: outlined in the inset
+                                  too (unset: areas yes on new figures). Returns the id (or ids)
+  EM3D.updateOverlay(id, {..., show, inset}) / removeOverlay(id)   getState().overlays
+  EM3D.addShape({type: "ellipse", centre: [e, n, z?], radii: [rx, ry], rotation (azimuth of rx), vertical,
+                 dash, text, color, width})   a dashed ellipse; without z it lies on the terrain; vertical:
+                                  upright, ry up and down, in the plane at the rotation azimuth
+  EM3D.addShape({type: "dimension", from: [e, n, z?], to: [e, n, z?], text})   a dimension line, its length
+                                  in metres unless text is given
+  EM3D.addShape({type: "arrow", from, to, text: "OPEN", style: "outline" | "solid" | "line", size, color})   a big
+                                  arrow with its text along it; "line": a thin arrow with the text above it, as an
+                                  annotation on a block face ("Grade increasing": ends at depth on the face). Any shape given only a type is placed for you (round
+                                  the top intercept, along the section). Returns the id
+  Any shape takes views: "both" (default) | "3d" | "section", where it is drawn.
+  EM3D.updateShape(id, {...}) / removeShape(id)   getState().shapes
+  EM3D.setCrew({on, at: "auto" | holeId | [e, n], scale, heading, chatter, life})   a toy drill rig and its crew in hard hats on a
+                                  levelled pad (off by default). "auto": the one hole chosen for the section, else
+                                  the common pad, else the visible collar with the most room on screen (near side
+                                  first; kept as pick); at a hole the mast follows its dip and azimuth. Collar rings
+                                  under the pad give way. scale (0.25-4) times the usual size (Small 0.6, Large 1.6); heading: degrees from north the
+                                  rig faces (null: along the hole). In the figure and the layers' 3D render, not the
+                                  legend; it idles in the live view only. life (default true): in the live view and on
+                                  share links the crew go about small routines; chatter (default true): now and then
+                                  one says a short line in a bubble; pointing at or tapping one, they notice, wave and
+                                  say hello. Never in an export. getState().crew: where, hole, shown, screen.
+                                  scale "true" (or size: "true"): real size, a 12 m mast on an 8 m skid, crew 1.8 m
+                                  tall, heights times the vertical exaggeration like the terrain; with a small leader
+                                  and label "Drill rig, true scale" (label: false leaves it out). getState().crew.metres
+  EM3D.zoomToCrew()               flies to a close oblique view of the drill pad (the zoom range reaches in while the
+                                  camera looks at a shown crew); a view preset goes back. Exported only if left framed
+  EM3D.layersReady()              Promise; resolves once the layers, face images and inset have loaded
+  EM3D.setFigureStyle(style, {brandKitId, brandRevision})   a shared figure style (version 1: colours
+                                  {primary, accent, ...}, type {title, subtitle, label, note: {family, weight,
+                                  size}}, logo {assetRef}, ...) on this figure: primary and accent, a data-URL
+                                  logo, and the label (else title) family for all text once its fonts have
+                                  loaded. Recorded in the figure (getProject().settings.brandStyle: the kit,
+                                  its revision and the style); null returns to Source Sans 3.
+                                  Grade, geology and geophysics colours never change
+  EM3D.applyPreset("blockSection", {holes: [holeIds], face: "S" | "E" | "N" | "W", block: {...}})   a cut-away
+                                  block section of a few holes (default: the section's chosen holes, else four
+                                  callout holes near the line): the block fitted round them, solid, satellite
+                                  terrain (with a coordinate system), geology opaque on the faces with unit names
+                                  in capitals, bold IDs at the collars, grade bars on the front face, plain
+                                  bracket callouts (published results when loaded), a heading on the front face
+                                  from the title and subtitle, the legend, logo, depth ticks and scale bar on the
+                                  side face, the camera 38° round from the front. Only sets settings; change any after
+  EM3D.setHolesShown([holeIds] | null)   only these holes drawn (trace, ID, bars, callouts); they all still
+                                  shape the geology and the shell. getState().holesShown
+  EM3D.setBlock({furniture, traces: "overlay" | "tubes", brackets: "plain" | "callout" | "card", page: "bare" (the block
+                 alone, credits only) | "clean" | "full", hist: {side: "face" | "screen", scale: "linear" | "log",
+                 halo, length, palette: "orange" | "bins", style: "spikes" | "bars"}, holes, units: "auto" | "fixed",
+                 surface: "vivid" | "mix", fadeBottom: 0-1} | null)
+                                  the block look (getState().block); furniture falls back to the page where the
+                                  side face is too foreshortened. brackets "callout": a bracket with the domain heading
+                                  (setCallout heading), the hole-ID chip and the bold result on a leader, the holes on
+                                  alternate sides. units "auto": a wall label with a unit sits inside that unit's band on
+                                  its face (getState().layout.wallLabels[id].at), or is hidden and says why (.why). surface
+                                  "vivid": setStyle surface under 1 keeps the satellite colours, only holes, bars and
+                                  shells showing through. fadeBottom: the share of the block's height fading out at its
+                                  base (0, off, by default). A block saved before these keeps "fixed", "mix" and no fade.
+  EM3D.setBlock({page: "side", info})   the side title: the company line, title, subtitle and an info line (info;
+                                  default "3D cutaway · looking SW", "" for none) large at the top left, the logo
+                                  and legend on the page at the right, no heading on the block (reframed to fit)
+  EM3D.setBlock({colors: {holeId: "#3f9a3c"} | null, hist: {style: "thick", palette: "release", width}, ticks: "depth" |
+                 "elevation" | "none", ends, pad: true | "077 & 078", legend: {assay, geology, holes, bracket} | true |
+                 null, inclFrom: false, scale: "face" | "flat", scaleNote})   each off until set: a colour per hole (its
+                                  trace, collar ID, callout chip and legend dot; colours for holes no longer in the
+                                  data are dropped); thick bars centred on the trace, one per run of assays in one
+                                  class, width × about 1.6% of the figure's width (0.3-3); the release palette: yellow,
+                                  orange, red and magenta from the colour limits; elevations on the block's
+                                  left edge, or no ticks; A and A′ boxed at the section's ends on the block's top; one
+                                  pill over holes sharing a pad; one legend card (assay classes, geology, the holes,
+                                  the bracket) with its headings and row texts; incl. lines without "from N m"; a flat
+                                  scale bar under the figure, true at the block's centre, with a note (null: the
+                                  view and coordinate system; "" for none). Drawn: getState().layout.block
+  EM3D.setGeology({faces: "near", blend (0-3: soft contacts), dash (dashed contact lines), fade (0-1),
+                   fadeDir: "down" | "up" | "left" | "right", labelStyle: "caps"})   the block section's faces
+  EM3D.setTags({style: "plain"})   bold hole IDs with no pill
+  EM3D.addWallLabel({size: "heading", text: "TARGET ZONE\nEARLY BIOTITE"})   a bold title over smaller
+                                  subtitle lines (or "TARGET ZONE | EARLY BIOTITE"), right-aligned
+  getState().geology / .geophys / .tags
+</script>
+<!-- API notes for the account (src/three-d/account.js; shown with EM3D.help()). -->
+<script type="text/plain" id="account-help">Exploration Maps account (all Promises; saving needs a signed-in visitor):
+  EM3D.account.getUser()          { id, email } or null
+  EM3D.account.listProjects()     [{ id, name, thumbnail, createdAt, updatedAt }]
+  EM3D.account.saveProject(name, existingId?, dest?, { force })   saves the figure; returns { id, name, savedAt }.
+                                  Throws code "CONFLICT" when the saved copy is newer than the one opened
+                                  here (force: true overwrites it)
+  EM3D.account.openProject(id)    reopens a saved figure
+  EM3D.account.deleteProject(id)  removes it from the list
+  EM3D.account.publishVersion({ label, releaseDate })   freezes the open figure AS SAVED (no unsaved changes) as
+                                  a published version: { id, version, label, releaseDate, contentHash, link }.
+                                  It never changes afterwards; later edits are not part of it
+  EM3D.account.listVersions(id?)  the open (or given) figure's versions, newest first
+  EM3D.account.openVersion(n)     shows version n read-only, exactly as published (PNG export works);
+                                  /3d?project=<id>&version=<n> opens it directly
+  EM3D.account.closeVersion()     back to the figure as last saved
+The Save button (or Ctrl/Cmd+S) does the same for a person, and asks them to sign in first.
+</script>
+<!-- API notes for share links (src/three-d/share.js; shown with EM3D.help()). -->
+<script type="text/plain" id="share-help">Share links (all Promises; anyone with a link can view the figure, read-only, and its data files):
+  EM3D.share.create()             a new link: { id, url, embedUrl, embedCode }. Signed out, it expires in 30 days
+  EM3D.share.update(id)           points an existing link of yours at the figure as it is now
+  EM3D.share.revoke(id)           the link stops working; true when revoked
+  EM3D.share.list()               your links: [{ id, url, title, createdAt, views, active, ... }]
+  EM3D.share.open()               the Share dialog
+  /3d/share/<id> is the read-only viewer and /3d/embed/<id> the version for an iframe; add ?download=png to
+  download the PNG.
+</script>
+<!-- Current figure state as JSON, for AI assistants and browser agents (see the Export step). -->
+<script type="application/json" id="em3d-state">{}</script>
+<script type="module" src="/src/three-d/landing.js"></script>
+<script type="module" src="/src/three-d/simple.js"></script>
+<script type="module" src="/src/three-d/local-backup-entry.js"></script>
+<script type="module" src="/src/three-d/studio.js"></script>
+<script type="module" src="/src/three-d/account.js"></script>
+</body>
+</html>

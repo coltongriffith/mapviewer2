@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  daysRemaining, urgencyBand, formatDaysRemaining, formatGovernmentDate,
+  daysRemaining, urgencyBand, formatDaysRemaining, formatGovernmentDate, PROTECTED_TITLE,
   formatSyncTimestamp,
 } from '../../utils/tenureDates';
 import { MAINTENANCE_DECISIONS } from '../../utils/tenureCsv';
@@ -70,7 +70,7 @@ export default function TenureDetailPanel({
 
   const t = row.tenure;
   const days = daysRemaining(t.good_to_date, now);
-  const band = urgencyBand(days, t.status);
+  const band = urgencyBand(days, t.status, t.is_protected);
   const notObserved = (t.missing_run_count || 0) >= 2;
   const application = isApplication(t);
   const dirty = draft.internalProjectName !== (row.internalProjectName || '')
@@ -108,7 +108,7 @@ export default function TenureDetailPanel({
       <div className={`tm-deadline tm-deadline--${band.id}`}>
         <span className="tm-deadline-icon" aria-hidden="true">{band.icon}</span>
         <div>
-          <strong>{formatDaysRemaining(days)}</strong>
+          <strong title={band.id === 'protected' ? PROTECTED_TITLE : undefined}>{band.id === 'protected' ? 'Protected' : formatDaysRemaining(days)}</strong>
           <span className="tm-deadline-band">{band.label}</span>
           <span className="tm-deadline-date">
             Good-to-date: {formatGovernmentDate(t.good_to_date)}

@@ -63,10 +63,10 @@
   <text x="20" y="34" font-size="21" font-weight="bold" fill="#ffffff">Goldstorm Metals Corp. — Mineral Claims</text>
   <text x="980" y="34" font-size="15" fill="#cfe3df" text-anchor="end">GSTM</text>
   <!-- scale bar -->
-  <g transform="translate(766.8211157957937, 596)">
-    <rect x="0" y="0" width="96.5894421021031" height="8" fill="#173042" />
-    <rect x="96.5894421021031" y="0" width="96.5894421021031" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
-    <text x="96.5894421021031" y="-6" font-size="12" fill="#173042" text-anchor="middle">10 km</text>
+  <g transform="translate(766.8211157958028, 596)">
+    <rect x="0" y="0" width="96.58944210209859" height="8" fill="#173042" />
+    <rect x="96.58944210209859" y="0" width="96.58944210209859" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
+    <text x="96.58944210209859" y="-6" font-size="12" fill="#173042" text-anchor="middle">10 km</text>
   </g>
   <!-- north arrow -->
   <g transform="translate(956, 92)">

@@ -1,5 +1,5 @@
 import { createInitialProjectState, MAP_TYPES, FONT_OPTIONS } from './projectState.js';
-import { applyRoleToLayer } from './mapPresets.js';
+import { applyRoleToLayer, inferRoleFromLayer } from './mapPresets.js';
 import { AGENT_OVERLAYS, AGENT_JURISDICTIONS } from './agentSchema.js';
 import { claimCentroid, claimHolder } from './claimData.js';
 
@@ -36,6 +36,7 @@ export function createAgentMapProject(input, {
   neighbours = null,
   source = null,
   sourceMeta = null,
+  extraLayers = [],
 } = {}) {
   if (!input) throw new Error('Agent map input is required.');
   if (!featureCollection?.features?.length) throw new Error('At least one mapped feature is required.');
@@ -72,7 +73,11 @@ export function createAgentMapProject(input, {
 
   const mappedLayer = applyRoleToLayer(baseLayer, role, 0);
   const brand = input.branding || {};
-  const primaryColor = brand.primary_color || '#2563eb';
+  const themeId = input.style || type.themeId;
+  // Atlas (the default look): the company name rides in the title lockup's dark tab, the project in its pill;
+  // unbranded, the claims take Atlas's deep teal and the pill its teal.
+  const atlas = themeId === 'atlas';
+  const primaryColor = brand.primary_color || (atlas ? '#0f4c55' : '#2563eb');
   const onDark = Boolean(input.basemap?.startsWith('satellite') || input.basemap === 'dark');
   mappedLayer.style = { ...mappedLayer.style, stroke: primaryColor, fill: primaryColor, fillOpacity: input.basemap?.startsWith('satellite') ? 0.25 : 0.22, strokeWidth: 2.5 };
   const neighbourLayer = neighbours?.features?.length ? applyRoleToLayer({
@@ -86,7 +91,30 @@ export function createAgentMapProject(input, {
     legend: { enabled: true, label: 'Neighbouring claims' },
     style: { stroke: onDark ? '#ffffff' : '#8b95a3', fill: '#a9b0bb', fillOpacity: onDark ? 0 : 0.06, strokeWidth: 1, dashArray: '4 4' },
   }, 'claims', 1) : null;
-  const anchor = claimCentroid(featureCollection.features[0]);
+  // The user's own layers sent along with the claims (the QGIS plugin's "Open
+  // in ExplorationMaps"): context under the subject, styled by a guessed role
+  // and left for the user to restyle in the editor.
+  const contextLayers = (extraLayers || []).filter((extra) => extra?.geojson?.features?.length).map((extra, index) => {
+    const name = String(extra.name || `Layer ${index + 1}`).slice(0, 80);
+    const layer = {
+      id: id(),
+      name,
+      sourceName: name,
+      dataSource: 'upload',
+      displayName: name,
+      type: detectKind(extra.geojson),
+      visible: true,
+      focus: false,
+      geojson: extra.geojson,
+      userStyled: false,
+      legend: { enabled: true, label: name },
+      provenance: { source: extra.source || 'User supplied layer', generatedBy: 'ExplorationMaps Agent API' },
+    };
+    return applyRoleToLayer(layer, extra.role || inferRoleFromLayer(layer), 1);
+  });
+  // Point the project callout at the property's eastern-most claim and set the box out to the east, so the
+  // leader reaches the claims and the box sits beside them rather than over them.
+  const anchor = featureCollection.features.map(claimCentroid).filter(Boolean).reduce((best, c) => (!best || c.lng > best.lng ? c : best), null);
   const sourceLabel = source || input.data?.source_name || jurisdiction?.registry || 'Map data';
   const facts = input.facts_panel || {};
   const callout = input.claims_callout || { show: true };
@@ -127,22 +155,25 @@ export function createAgentMapProject(input, {
 
   return {
     ...project,
-    layers: [...(neighbourLayer ? [neighbourLayer] : []), mappedLayer],
+    layers: [...(neighbourLayer ? [neighbourLayer] : []), mappedLayer, ...contextLayers],
     callouts: [...(role === 'claims' && anchor && callout.show !== false ? [{
       id: id(), type: 'boxed', priority: 1,
       text: String(callout.fields?.project || facts.project || input.title),
       subtext: [...factLines, ...fieldText, callout.source_note].filter(Boolean).join('\n'),
-      anchor, offset: { x: 28, y: -100 }, boxWidth: 250,
+      anchor, offset: { x: 90, y: -60 }, boxWidth: 250,
       style: { background: '#ffffff', border: callout.style === 'technical' ? '#111827' : primaryColor, textColor: '#17212f', fontSize: callout.style === 'minimal' ? 11 : 12 },
     }] : []), ...neighbourLabels],
     markers: (input.annotations || []).map((annotation) => ({ id: id(), lat: annotation.lat, lng: annotation.lng, type: 'pin', label: annotation.label, color: primaryColor, size: 18 })),
     layout: {
       ...project.layout,
       title: input.title,
-      subtitle: input.subtitle || (input.company?.name ? `${input.company.name} — ${jurisdiction?.label || input.jurisdiction}` : 'Mineral exploration project'),
+      subtitle: input.subtitle || (atlas
+        ? `Mineral claims · ${jurisdiction?.label || input.jurisdiction}`
+        : input.company?.name ? `${input.company.name} — ${jurisdiction?.label || input.jurisdiction}` : 'Mineral exploration project'),
       templateId: type.templateId,
       mode: type.mode,
-      themeId: input.style || type.themeId,
+      themeId,
+      ...(atlas && input.company?.name ? { companyName: input.company.name, studio: { kicker: input.company.name } } : {}),
       basemap: input.basemap === 'white' ? 'white' : input.basemap,
       basemapOpacity: input.basemap_opacity,
       insetEnabled: input.inset?.show !== false,
@@ -152,7 +183,7 @@ export function createAgentMapProject(input, {
       // page and export all key on.
       insetMode: (input.inset?.basemap || input.basemap) === 'white' ? 'province_state' : 'satellite_locator',
       logo: brand.logo_data_uri || null,
-      accentColor: brand.accent_color || primaryColor,
+      accentColor: brand.accent_color || (atlas && !brand.primary_color ? '#2f8f95' : primaryColor),
       fonts: brand.font && FONT_OPTIONS[brand.font]
         ? { ...project.layout.fonts, title: brand.font, legend: brand.font, callout: brand.font, label: brand.font, footer: brand.font }
         : project.layout.fonts,

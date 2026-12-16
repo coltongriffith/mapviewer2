@@ -34,6 +34,7 @@ vi.mock('../src/utils/tenureMonitor', () => ({
   listPortfolioTenures: vi.fn(async () => []),
   portfolioSummary: vi.fn(async () => ({ total_tenures: 0, total_hectares: 0 })),
   portfolioChangeFeed: vi.fn(async () => []),
+  userMonitoredCount: vi.fn(async () => 0),
   addTenures: vi.fn(), removeTenure: vi.fn(), updateMembership: vi.fn(),
   lastSync: vi.fn(async () => null),
   activeSystemNotice: vi.fn(async () => null),

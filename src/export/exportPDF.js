@@ -1,4 +1,5 @@
-import { renderSceneToCanvas } from "./renderScene";
+import { figureCanvas } from "./exportPNG";
+import { blobAs } from '../utils/svg';
 
 // Page size presets in inches [width, height]
 export const PDF_SIZES = {
@@ -21,7 +22,19 @@ export async function exportPDF(scene, options = {}) {
 
   const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({ orientation, unit: 'in', format: [size.w, size.h] });
-  const canvas = await renderSceneToCanvas(scene, options);
+  // A PDF page is always opaque: a transparent PNG setting does not reach it (JPEG has no alpha).
+  const canvas = await figureCanvas(scene, { ...options, background: 'white' });
+  pdfPage(pdf, canvas, size);
+
+  // options.as (window.EMAP): the PDF comes back instead of downloading.
+  if (options.as) return blobAs(pdf.output('blob'), options.as);
+  const filename = options.filename || scene.project?.layout?.exportSettings?.filename || 'exploration-maps-export';
+  pdf.save(`${filename}.pdf`);
+}
+
+// The canvas on the current page of pdf (size: a PDF_SIZES entry), letterboxed. The package export adds its
+// figures one page each through this too.
+export function pdfPage(pdf, canvas, size) {
   const imgData = canvas.toDataURL('image/jpeg', 0.93);
 
   // Letterbox: fit the map image within the PDF page preserving its aspect ratio
@@ -40,7 +53,16 @@ export async function exportPDF(scene, options = {}) {
     imgY = 0;
   }
   pdf.addImage(imgData, 'JPEG', imgX, imgY, imgW, imgH);
+  // The opt-in "Map: ExplorationMaps" credit (renderScene drawCornerCredit) is clickable in the PDF.
+  const b = canvas.emCreditBox;
+  if (b && pdf.link) { const k = imgW / canvas.width; pdf.link(imgX + b.x * k, imgY + b.y * k, b.w * k, b.h * k, { url: b.url }); }
+}
 
-  const filename = options.filename || scene.project?.layout?.exportSettings?.filename || 'exploration-maps-export';
-  pdf.save(`${filename}.pdf`);
+// The canvas on opaque white, for a PDF page: the page image is a JPEG, which has no alpha, so a transparent
+// figure (a transparent-background export, or a PNG with alpha added to a package) would otherwise turn black.
+// The figure itself is left as it is: its PNG keeps the transparency.
+export function onWhite(canvas, doc = document) {
+  const out = doc.createElement('canvas'); out.width = canvas.width; out.height = canvas.height;
+  const g = out.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, out.width, out.height); g.drawImage(canvas, 0, 0);
+  return out;
 }

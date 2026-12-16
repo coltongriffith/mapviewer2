@@ -203,6 +203,28 @@ export const GALLERY_DEMOS = {
     callouts: null,
   },
 
+  // Property & neighbours: the Stewart District from public BC Mineral Titles records, the same six holders and
+  // colours as the homepage district map. The claims are the company pages' own files (public/companies-assets),
+  // fetched when the demo opens (layer.url), so this file stays small.
+  district: {
+    title: 'Stewart District', subtitle: 'Who holds the ground',
+    layout: brand({
+      logo: null, basemap: 'hillshade', mode: 'regional_claims', titleBgColor: '#142126', accentColor: '#c65322',
+      footerEnabled: true, footerText: 'Claims: BC Mineral Titles Online (public registry, not a title opinion)',
+      insetTitle: 'British Columbia', legendTitle: 'Claim holders',
+      exportSettings: { filename: 'stewart-district-claims', pixelRatio: 2 },
+    }),
+    layers: [
+      ['DV', 'Dolly Varden Silver', '#d0582a'], ['GOT', 'Goliath Resources', '#1f8a7e'], ['SCOT', 'Scottie Resources', '#5b57b8'],
+      ['ESK', 'Eskay Mining', '#b07d1c'], ['TUD', 'Tudor Gold', '#3d8a3a'], ['SKP', 'StrikePoint Gold', '#a8457a'],
+    ].map(([ticker, name, color]) => ({
+      url: `/companies-assets/${ticker}.geojson`, name: `${name}.geojson`, role: 'claims', displayName: name,
+      style: { stroke: color, fill: color, fillOpacity: 0.34, strokeWidth: 2, dissolve: true },
+      legend: { enabled: true, label: name },
+    })),
+    callouts: null,
+  },
+
   // Target Generation — classed soil copper on hillshade, drill traces, a
   // UTM frame, grouped legend and boxed intercept callouts: the technical
   // target map from a results release.
@@ -228,6 +250,19 @@ export const GALLERY_DEMOS = {
 
   // Bedrock Geology — one polygon file coloured by unit, the claims and
   // targets over it, on a light base with the UTM frame.
+  // Technical report: the target map as an NI 43-101 style figure (the app's technical template: title strip,
+  // UTM frame, grouped legend, standalone notes), the same layers and callouts as Target Generation.
+  technical: {
+    title: TITLE, subtitle: 'Soil Geochemistry and Drill Targets',
+    layout: brand({ basemap: 'hillshade', mode: 'target_anomaly', templateId: 'ni_43101_technical', themeId: 'ni_43101',
+      technicalReportVersion: 1, mapUse: 'standalone', legendFit: true,
+      qpName: 'Example figure — not signed off', figureNumber: '7-2', figureRevision: 'A', companyName: 'Aurora Ridge Minerals (fictional)', legendGrouped: true, legendTitle: 'Legend',
+      showCoordinateFrame: true, showProjectionLabel: true, projectionName: 'NAD83 / UTM Zone 9N',
+      exportSettings: { filename: 'cedar-ridge-technical-figure', pixelRatio: 2 } }),
+    layers: null,
+    callouts: null,
+  },
+
   geology: {
     title: TITLE, subtitle: 'Bedrock Geology & Target Areas',
     layout: brand({ basemap: 'light', mode: 'project_overview', footerEnabled: true, footerText: FOOTER,
@@ -303,3 +338,7 @@ export const GALLERY_DEMOS = {
     callouts: auroraCallouts,
   },
 };
+
+// The technical figure carries the Target Generation map's layers and callouts.
+GALLERY_DEMOS.technical.layers = GALLERY_DEMOS.target.layers;
+GALLERY_DEMOS.technical.callouts = GALLERY_DEMOS.target.callouts;

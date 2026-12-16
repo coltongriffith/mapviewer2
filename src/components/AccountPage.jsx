@@ -16,6 +16,8 @@ import {
 } from '../utils/cloudStorage';
 import { renderBrandKitSwatch } from '../utils/brandKitSwatch';
 import AgentConnectionsSection from './AgentConnectionsSection';
+import { listMyFigures } from '../utils/figures';
+import { formatBytes } from '../utils/propertyFiles';
 
 function fmtRelative(iso) {
   if (!iso) return '';
@@ -63,7 +65,8 @@ function BrandKitCard({ kit, onApply, onUse, onSetDefault, onRename, onDelete, o
           </>
         ) : (
           <>
-            <button className="btn compact" type="button" onClick={() => onApply(kit)}>Apply</button>
+            <button className="btn compact" type="button" onClick={() => onApply(kit, 'style')} title="Colours, fonts and logo only">Apply style</button>
+            <button className="btn compact secondary" type="button" onClick={() => onApply(kit, 'full')} title="The kit's whole saved layout">Full template</button>
             <button className="acct-icon-btn" title="New project from this kit" type="button" onClick={() => onUse(kit)}>＋</button>
             {!kit.is_default && (
               <button className="acct-icon-btn" title="Set as default" type="button" onClick={() => onSetDefault(kit.id)}>★</button>
@@ -315,6 +318,8 @@ export default function AccountPage({ onExit, onOpenDashboard, onApplyBrandKit, 
   const { user, signOut } = useAuth();
   // Count only — the dashboard owns the list, this page owns settings.
   const [projectCount, setProjectCount] = useState(null);
+  // 3D figures from /3d: how many, and the data files they keep in storage.
+  const [figures, setFigures] = useState(null);
   const [brandKits, setBrandKits] = useState([]);
   const [loading, setLoading] = useState(true);
   // Visible, non-destructive error banner. Failures never wipe data that
@@ -327,6 +332,8 @@ export default function AccountPage({ onExit, onOpenDashboard, onApplyBrandKit, 
     setLoading(true);
     setLoadError(null);
     // Independent requests: one failing must not blank the other's data.
+    // 3D figures are a count only, and optional: a failure leaves the line out.
+    listMyFigures().then((f) => { if (!cancelled) setFigures(f); }).catch(() => {});
     Promise.allSettled([listCloudProjects(), listBrandKits()])
       .then(([p, k]) => {
         if (cancelled) return;
@@ -400,6 +407,13 @@ export default function AccountPage({ onExit, onOpenDashboard, onApplyBrandKit, 
               ? 'Your saved maps live on the dashboard.'
               : `${projectCount} saved ${projectCount === 1 ? 'map' : 'maps'}. Open, rename and organise them on the dashboard.`}
           </p>
+          {figures && (
+            <p className="acct-section-hint" data-testid="acct-3d-usage">
+              {figures.length} saved 3D {figures.length === 1 ? 'figure' : 'figures'}
+              {figures.length > 0 && `, ${formatBytes(figures.reduce((n, f) => n + (f.bytes || 0), 0))} of data files`}.
+              {' '}They don&apos;t count toward your plan&apos;s map limit; each data file can be up to 50 MB.
+            </p>
+          )}
         </section>
 
         <TrashSection onError={surfaceActionError('Recently deleted')} onRestored={refreshProjects} />
@@ -420,7 +434,7 @@ export default function AccountPage({ onExit, onOpenDashboard, onApplyBrandKit, 
                 <BrandKitCard
                   key={kit.id}
                   kit={kit}
-                  onApply={(k) => onApplyBrandKit(k.config || {})}
+                  onApply={(k, mode) => onApplyBrandKit(k, mode)}
                   onUse={(k) => onUseKit(k.config || {})}
                   onSetDefault={(id) => { setDefaultBrandKit(id).then(refreshBrandKits).catch(surfaceActionError('Setting the default kit')); }}
                   onRename={(id, name) => { updateBrandKit(id, { name }).then(refreshBrandKits).catch(surfaceActionError('Renaming the kit')); }}

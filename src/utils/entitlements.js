@@ -47,6 +47,8 @@ export const ENTITLEMENTS = {
     allowed_export_formats: ['png'],
     max_cloud_projects: 0,
     max_brand_kits: 0,
+    // A live investor web map: an embeddable link republished in place (publish_live_map, which enforces it).
+    live_embed: false,
     // Anonymous visitors may SEARCH B.C. tenures — that is the acquisition
     // path — but saving a portfolio or receiving a reminder needs an account.
     max_monitored_tenures: 0,
@@ -60,7 +62,8 @@ export const ENTITLEMENTS = {
     allowed_export_formats: ['png'],
     max_cloud_projects: 2,
     max_brand_kits: 0,   // may capture/preview a kit; saving it is Pro
-    max_monitored_tenures: 10,
+    live_embed: false,
+    max_monitored_tenures: 3,
     max_portfolios: 1,
     max_alert_recipients: 1,
     // The final 1-day reminder is on every plan, free included. The product's
@@ -76,6 +79,7 @@ export const ENTITLEMENTS = {
     allowed_export_formats: ['png', 'svg', 'svg_ai', 'pdf'],
     max_cloud_projects: Infinity,
     max_brand_kits: Infinity,
+    live_embed: true,
     max_monitored_tenures: 50,
     max_portfolios: Infinity,
     max_alert_recipients: 2,
@@ -88,6 +92,7 @@ export const ENTITLEMENTS = {
     allowed_export_formats: ['png', 'svg', 'svg_ai', 'pdf'],
     max_cloud_projects: Infinity,
     max_brand_kits: Infinity,
+    live_embed: true,
     max_monitored_tenures: 500,
     max_portfolios: Infinity,
     max_alert_recipients: 10,
@@ -132,12 +137,12 @@ export function hasProGrace(userId, now = Date.now()) {
  *
  * @param {object|null} user      Supabase user, or null when anonymous.
  * @param {object} planState      { plan, source, ready } from useAuth.
- * @returns {'anonymous'|'free'|'pro'}
+ * @returns {'anonymous'|'free'|'pro'|'company'}
  */
 export function resolveTier(user, planState, now = Date.now()) {
   if (!user) return TIERS.ANONYMOUS;
   if (planState?.ready) {
-    return planState.plan === 'pro' ? TIERS.PRO : TIERS.FREE;
+    return planState.plan === 'company' ? TIERS.COMPANY : planState.plan === 'pro' ? TIERS.PRO : TIERS.FREE;
   }
   // Plan unknown (still loading, or the lookup failed). Fail CLOSED to free
   // unless this exact user was recently confirmed Pro.
@@ -164,12 +169,22 @@ export function canExportFormat(ent, format) {
  * Returns { width, height, clamped } — `clamped` drives the upgrade nudge.
  * Aspect ratio is preserved so a clamped export is still the user's framing.
  */
+// A frame a few percent over the cap renders at its own size. Telemetry had a
+// free user's 2060 px export cut to 2000 px, with the upgrade nudge, twice in
+// one session: 3% is a window-width accident, not a request for Pro output.
+export const EXPORT_PIXEL_TOLERANCE = 0.05;
+
+function allowedLongEdge(ent) {
+  const max = ent?.max_export_pixels || FREE_MAX_EXPORT_PIXELS;
+  return Math.floor(max * (1 + EXPORT_PIXEL_TOLERANCE));
+}
+
 export function clampExportSize(ent, width, height) {
   const max = ent?.max_export_pixels || FREE_MAX_EXPORT_PIXELS;
   const w = Math.max(1, Math.round(width || 0));
   const h = Math.max(1, Math.round(height || 0));
   const longEdge = Math.max(w, h);
-  if (longEdge <= max) return { width: w, height: h, clamped: false };
+  if (longEdge <= allowedLongEdge(ent)) return { width: w, height: h, clamped: false };
   const k = max / longEdge;
   return { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)), clamped: true };
 }
@@ -179,9 +194,8 @@ export function clampExportSize(ent, width, height) {
  * Scale dropdown can disable (not silently ignore) out-of-plan choices.
  */
 export function maxPixelRatioFor(ent, baseLongEdgePx) {
-  const max = ent?.max_export_pixels || FREE_MAX_EXPORT_PIXELS;
   const base = Math.max(1, baseLongEdgePx || 0);
-  return Math.max(1, Math.floor(max / base));
+  return Math.max(1, Math.floor(allowedLongEdge(ent) / base));
 }
 
 export function canSaveBrandKit(ent, currentKitCount) {

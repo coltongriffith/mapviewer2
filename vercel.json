@@ -1,5 +1,10 @@
 {
+  "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
   "functions": {
+    "api/agent.js": {
+      "maxDuration": 60,
+      "includeFiles": "{src/features/tour3d/tour-template.html,node_modules/three/build/three.min.js,api/_lib/qgis/fonts/*.ttf,node_modules/pdfkit/js/data/*}"
+    },
     "api/claims.js": {
       "maxDuration": 60
     },
@@ -9,17 +14,42 @@
     "api/tenure-search.js": {
       "maxDuration": 30
     },
-    "api/agent.js": {
-      "maxDuration": 60
-    },
     "api/mcp.js": {
       "maxDuration": 60
     }
   },
   "rewrites": [
     {
+      "source": "/tour/:id",
+      "destination": "/api/agent?action=tour&id=:id"
+    },
+    {
+      "source": "/api/auth-link",
+      "destination": "/api/feedback?action=auth-link"
+    },
+    {
+      "source": "/api/unsubscribe",
+      "destination": "/api/feedback?action=unsubscribe"
+    },
+    {
+      "source": "/api/tour",
+      "destination": "/api/agent?action=tour"
+    },
+    {
       "source": "/mcp/server",
       "destination": "/api/mcp"
+    },
+    {
+      "source": "/mcp/account",
+      "destination": "/api/mcp?auth=account"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "/api/mcp?wellknown=protected-resource"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/:path*",
+      "destination": "/api/mcp?wellknown=protected-resource"
     },
     {
       "source": "/api/agent/v1/preview",
@@ -36,6 +66,34 @@
     {
       "source": "/api/agent/v1/maps",
       "destination": "/api/agent?action=maps"
+    },
+    {
+      "source": "/api/qgis/v1/companies",
+      "destination": "/api/agent?action=qgis-companies"
+    },
+    {
+      "source": "/api/qgis/v1/claims",
+      "destination": "/api/agent?action=qgis-claims"
+    },
+    {
+      "source": "/api/qgis/v1/key",
+      "destination": "/api/agent?action=qgis-key"
+    },
+    {
+      "source": "/api/qgis/v1/export",
+      "destination": "/api/agent?action=qgis-export"
+    },
+    {
+      "source": "/api/qgis/v1/connect",
+      "destination": "/api/agent?action=qgis-connect"
+    },
+    {
+      "source": "/api/qgis/v1/open",
+      "destination": "/api/agent?action=qgis-open"
+    },
+    {
+      "source": "/api/qgis/v1/watch",
+      "destination": "/api/agent?action=qgis-watch"
     },
     {
       "source": "/api/agent/openapi.json",
@@ -80,15 +138,59 @@
     {
       "source": "/tenure-monitor/:path*",
       "destination": "/index.html"
+    },
+    {
+      "source": "/workspace",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/workspace/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/invite",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/oauth/consent",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/connect/qgis",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/3d",
+      "destination": "/3d/index.html"
+    },
+    {
+      "source": "/3D",
+      "destination": "/3d/index.html"
+    },
+    {
+      "source": "/3d/share/:id",
+      "destination": "/3d/index.html"
+    },
+    {
+      "source": "/3d/embed/:id",
+      "destination": "/3d/index.html"
+    },
+    {
+      "source": "/embed/map/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/teams",
+      "destination": "/teams/index.html"
     }
   ],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!3d/embed/[^/]+/?$|embed/map/[^/]+/?$|tour/[^/]+/?$|api/tour/?$|api/agent/?$).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://*.supabase.co wss://*.supabase.co https://va.vercel-scripts.com https://www.googletagmanager.com https://www.google-analytics.com https://www.google.com https://googleads.g.doubleclick.net https://td.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com; frame-src 'self' https://td.doubleclick.net https://www.googletagmanager.com; object-src 'none'; frame-ancestors 'none';"
+          "value": "default-src 'self'; script-src 'self' https://analytics.ahrefs.com https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://analytics.ahrefs.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.supabase.co wss://*.supabase.co https://va.vercel-scripts.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://td.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com; frame-src 'self' https://td.doubleclick.net https://www.googletagmanager.com; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none';"
         },
         {
           "key": "X-Frame-Options",
@@ -109,6 +211,199 @@
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+        }
+      ]
+    },
+    {
+      "source": "/3d/embed/:id",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' https://analytics.ahrefs.com https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://analytics.ahrefs.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.supabase.co wss://*.supabase.co https://va.vercel-scripts.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://td.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com; frame-src 'self' https://td.doubleclick.net https://www.googletagmanager.com; worker-src 'self' blob:; object-src 'none'; frame-ancestors *;"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+        }
+      ]
+    },
+    {
+      "source": "/embed/map/:id",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' https://analytics.ahrefs.com https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://analytics.ahrefs.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.supabase.co wss://*.supabase.co https://va.vercel-scripts.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://td.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com; frame-src 'self' https://td.doubleclick.net https://www.googletagmanager.com; worker-src 'self' blob:; object-src 'none'; frame-ancestors *;"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/3d/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/3D",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/map/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/admin/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/dashboard/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/account/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/tenure-monitor/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/workspace/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/invite/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/oauth/consent",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/connect/qgis",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/teams/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     },
@@ -167,7 +462,43 @@
       ]
     },
     {
+      "source": "/workspace/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/invite/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
       "source": "/map/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/3d/embed/:id",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/3d/share/:id",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -181,6 +512,33 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/3d",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-80RGv4dbX7Dc2TgZ/+HZ4YLUZjTuhV9dkExsSsfNvJU=' 'sha256-0eqCN7JYRGgIIX5bIbt0eWZb6/BQe8FgEB8gd/C+2X0=' https://analytics.ahrefs.com https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://analytics.ahrefs.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.supabase.co wss://*.supabase.co https://va.vercel-scripts.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://td.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com; frame-src 'self' https://td.doubleclick.net https://www.googletagmanager.com; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none';"
+        }
+      ]
+    },
+    {
+      "source": "/3d/",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-80RGv4dbX7Dc2TgZ/+HZ4YLUZjTuhV9dkExsSsfNvJU=' 'sha256-0eqCN7JYRGgIIX5bIbt0eWZb6/BQe8FgEB8gd/C+2X0=' https://analytics.ahrefs.com https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://analytics.ahrefs.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.supabase.co wss://*.supabase.co https://va.vercel-scripts.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://td.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com; frame-src 'self' https://td.doubleclick.net https://www.googletagmanager.com; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none';"
+        }
+      ]
+    },
+    {
+      "source": "/3d/index.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-80RGv4dbX7Dc2TgZ/+HZ4YLUZjTuhV9dkExsSsfNvJU=' 'sha256-0eqCN7JYRGgIIX5bIbt0eWZb6/BQe8FgEB8gd/C+2X0=' https://analytics.ahrefs.com https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://analytics.ahrefs.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.supabase.co wss://*.supabase.co https://va.vercel-scripts.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://googleads.g.doubleclick.net https://td.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com; frame-src 'self' https://td.doubleclick.net https://www.googletagmanager.com; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none';"
         }
       ]
     }
@@ -272,6 +630,26 @@
       "permanent": true
     },
     {
+      "source": "/companies/cse{/}?",
+      "destination": "/companies/#cse",
+      "permanent": true
+    },
+    {
+      "source": "/companies/ontario{/}?",
+      "destination": "/companies/#ontario",
+      "permanent": true
+    },
+    {
+      "source": "/companies/tsxv{/}?",
+      "destination": "/companies/#tsxv",
+      "permanent": true
+    },
+    {
+      "source": "/cueq-calculator{/}?",
+      "destination": "/blog/copper-equivalent-cueq-formula-calculator/",
+      "permanent": true
+    },
+    {
       "source": "/blog/drill-results-map-:region{/}?",
       "destination": "/blog/how-to-make-a-drill-results-map/",
       "permanent": true
@@ -294,6 +672,481 @@
     {
       "source": "/blog/infrastructure-map-:region{/}?",
       "destination": "/blog/how-to-create-infrastructure-map/",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/3d/index.html",
+      "destination": "/3d",
+      "permanent": true
+    },
+    {
+      "source": "/:path*/index.html",
+      "destination": "/:path*/",
+      "permanent": true
+    },
+    {
+      "source": "/blog",
+      "destination": "/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/blog/:slug([a-z0-9-]+)",
+      "destination": "/blog/:slug/",
+      "permanent": true
+    },
+    {
+      "source": "/companies/:slug([a-z0-9-]+)",
+      "destination": "/companies/:slug/",
+      "permanent": true
+    },
+    {
+      "source": "/:page(mining-map-software|bc-mineral-claims-map|bc-placer-claims-map|mining-claim-search-by-company-name|shapefile-to-map|drill-results-map|mineral-tenure-monitoring|data-coverage|agent|muse|mcp|qgis|about|contact|privacy|terms|refunds|companies|teams|nuclear-fuel-cycle|earthquakes|volcanoes|copper-deposits|ring-of-fire)",
+      "destination": "/:page/",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AFF-map.webp",
+      "destination": "/companies-assets/affinity-metals-aff-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AFF-map-800.webp",
+      "destination": "/companies-assets/affinity-metals-aff-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AHR-map.webp",
+      "destination": "/companies-assets/amarc-resources-ahr-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AHR-map-800.webp",
+      "destination": "/companies-assets/amarc-resources-ahr-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AUEN-map.webp",
+      "destination": "/companies-assets/golden-sky-minerals-auen-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AUEN-map-800.webp",
+      "destination": "/companies-assets/golden-sky-minerals-auen-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AWX-map.webp",
+      "destination": "/companies-assets/arcwest-exploration-awx-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/AWX-map-800.webp",
+      "destination": "/companies-assets/arcwest-exploration-awx-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/BBB-map.webp",
+      "destination": "/companies-assets/brixton-metals-bbb-claims-map-bc-on.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/BBB-map-800.webp",
+      "destination": "/companies-assets/brixton-metals-bbb-claims-map-bc-on-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/CASC-map.webp",
+      "destination": "/companies-assets/cascade-copper-casc-claims-map-bc-on.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/CASC-map-800.webp",
+      "destination": "/companies-assets/cascade-copper-casc-claims-map-bc-on-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/CMD-map.webp",
+      "destination": "/companies-assets/commander-resources-cmd-claims-map-bc-on.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/CMD-map-800.webp",
+      "destination": "/companies-assets/commander-resources-cmd-claims-map-bc-on-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/COCO-map.webp",
+      "destination": "/companies-assets/coast-copper-coco-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/COCO-map-800.webp",
+      "destination": "/companies-assets/coast-copper-coco-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/CONE-map.webp",
+      "destination": "/companies-assets/canada-one-mining-cone-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/CONE-map-800.webp",
+      "destination": "/companies-assets/canada-one-mining-cone-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DBG-map.webp",
+      "destination": "/companies-assets/doubleview-gold-dbg-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DBG-map-800.webp",
+      "destination": "/companies-assets/doubleview-gold-dbg-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DCOP-map.webp",
+      "destination": "/companies-assets/district-copper-dcop-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DCOP-map-800.webp",
+      "destination": "/companies-assets/district-copper-dcop-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DEC-map.webp",
+      "destination": "/companies-assets/decade-resources-dec-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DEC-map-800.webp",
+      "destination": "/companies-assets/decade-resources-dec-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DLP-map.webp",
+      "destination": "/companies-assets/dlp-resources-dlp-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DLP-map-800.webp",
+      "destination": "/companies-assets/dlp-resources-dlp-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DV-map.webp",
+      "destination": "/companies-assets/dolly-varden-silver-dv-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/DV-map-800.webp",
+      "destination": "/companies-assets/dolly-varden-silver-dv-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/EGM-map.webp",
+      "destination": "/companies-assets/engold-mines-egm-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/EGM-map-800.webp",
+      "destination": "/companies-assets/engold-mines-egm-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/ENDR-map.webp",
+      "destination": "/companies-assets/enduro-metals-endr-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/ENDR-map-800.webp",
+      "destination": "/companies-assets/enduro-metals-endr-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/EPL-map.webp",
+      "destination": "/companies-assets/eagle-plains-resources-epl-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/EPL-map-800.webp",
+      "destination": "/companies-assets/eagle-plains-resources-epl-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/ESK-map.webp",
+      "destination": "/companies-assets/eskay-mining-esk-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/ESK-map-800.webp",
+      "destination": "/companies-assets/eskay-mining-esk-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/FEX-map.webp",
+      "destination": "/companies-assets/fjordland-exploration-fex-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/FEX-map-800.webp",
+      "destination": "/companies-assets/fjordland-exploration-fex-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/FYL-map.webp",
+      "destination": "/companies-assets/finlay-minerals-fyl-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/FYL-map-800.webp",
+      "destination": "/companies-assets/finlay-minerals-fyl-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GLDC-map.webp",
+      "destination": "/companies-assets/cassiar-gold-gldc-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GLDC-map-800.webp",
+      "destination": "/companies-assets/cassiar-gold-gldc-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GOT-map.webp",
+      "destination": "/companies-assets/goliath-resources-got-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GOT-map-800.webp",
+      "destination": "/companies-assets/goliath-resources-got-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GSPR-map.webp",
+      "destination": "/companies-assets/gsp-resource-gspr-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GSPR-map-800.webp",
+      "destination": "/companies-assets/gsp-resource-gspr-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GSTM-map.webp",
+      "destination": "/companies-assets/goldstorm-metals-gstm-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/GSTM-map-800.webp",
+      "destination": "/companies-assets/goldstorm-metals-gstm-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/IZN-map.webp",
+      "destination": "/companies-assets/inzinc-mining-izn-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/IZN-map-800.webp",
+      "destination": "/companies-assets/inzinc-mining-izn-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/KDK-map.webp",
+      "destination": "/companies-assets/kodiak-copper-kdk-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/KDK-map-800.webp",
+      "destination": "/companies-assets/kodiak-copper-kdk-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/MTS-map.webp",
+      "destination": "/companies-assets/metallis-resources-mts-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/MTS-map-800.webp",
+      "destination": "/companies-assets/metallis-resources-mts-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/NIM-map.webp",
+      "destination": "/companies-assets/nicola-mining-nim-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/NIM-map-800.webp",
+      "destination": "/companies-assets/nicola-mining-nim-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/OMM-map.webp",
+      "destination": "/companies-assets/omineca-mining-and-metals-omm-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/OMM-map-800.webp",
+      "destination": "/companies-assets/omineca-mining-and-metals-omm-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/PEMC-map.webp",
+      "destination": "/companies-assets/pacific-empire-minerals-pemc-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/PEMC-map-800.webp",
+      "destination": "/companies-assets/pacific-empire-minerals-pemc-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/PEX-map.webp",
+      "destination": "/companies-assets/pacific-ridge-exploration-pex-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/PEX-map-800.webp",
+      "destination": "/companies-assets/pacific-ridge-exploration-pex-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/PJX-map.webp",
+      "destination": "/companies-assets/pjx-resources-pjx-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/PJX-map-800.webp",
+      "destination": "/companies-assets/pjx-resources-pjx-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/QZM-map.webp",
+      "destination": "/companies-assets/quartz-mountain-resources-qzm-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/QZM-map-800.webp",
+      "destination": "/companies-assets/quartz-mountain-resources-qzm-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/RKR-map.webp",
+      "destination": "/companies-assets/rokmaster-resources-rkr-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/RKR-map-800.webp",
+      "destination": "/companies-assets/rokmaster-resources-rkr-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/SCOT-map.webp",
+      "destination": "/companies-assets/scottie-resources-scot-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/SCOT-map-800.webp",
+      "destination": "/companies-assets/scottie-resources-scot-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/SKP-map.webp",
+      "destination": "/companies-assets/strikepoint-gold-skp-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/SKP-map-800.webp",
+      "destination": "/companies-assets/strikepoint-gold-skp-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/STU-map.webp",
+      "destination": "/companies-assets/stuhini-exploration-stu-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/STU-map-800.webp",
+      "destination": "/companies-assets/stuhini-exploration-stu-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/SURG-map.webp",
+      "destination": "/companies-assets/surge-copper-surg-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/SURG-map-800.webp",
+      "destination": "/companies-assets/surge-copper-surg-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TBK-map.webp",
+      "destination": "/companies-assets/trailbreaker-resources-tbk-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TBK-map-800.webp",
+      "destination": "/companies-assets/trailbreaker-resources-tbk-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TRO-map.webp",
+      "destination": "/companies-assets/taranis-resources-tro-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TRO-map-800.webp",
+      "destination": "/companies-assets/taranis-resources-tro-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TUD-map.webp",
+      "destination": "/companies-assets/tudor-gold-tud-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TUD-map-800.webp",
+      "destination": "/companies-assets/tudor-gold-tud-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TUO-map.webp",
+      "destination": "/companies-assets/teuton-resources-tuo-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TUO-map-800.webp",
+      "destination": "/companies-assets/teuton-resources-tuo-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TWR-map.webp",
+      "destination": "/companies-assets/tower-resources-twr-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/TWR-map-800.webp",
+      "destination": "/companies-assets/tower-resources-twr-claims-map-bc-800.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/XIM-map.webp",
+      "destination": "/companies-assets/ximen-mining-xim-claims-map-bc.webp",
+      "permanent": true
+    },
+    {
+      "source": "/companies-assets/XIM-map-800.webp",
+      "destination": "/companies-assets/ximen-mining-xim-claims-map-bc-800.webp",
       "permanent": true
     }
   ]

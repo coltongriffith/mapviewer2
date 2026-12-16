@@ -10,6 +10,7 @@
 // SUPABASE_SERVICE_ROLE_KEY from the environment.
 //
 // THE SHAPE OF A RUN
+//   0. confirm the database has room and Quebec is not mid-import   (disk guard)
 //   1. resolve the layer's real field names, or stop                (schema gate)
 //   2. stream every page into staging                               (flat memory)
 //   3. judge the whole run against the last good one                (guardrails)
@@ -72,10 +73,15 @@ import {
   createServiceClient, startRun, finishRun, lastSuccessfulRun, loadExisting,
   upsertTenures, upsertOwners, pruneOwners, insertSnapshots, insertChangeEvents,
   reconcile, monitoredTenureNumbers, notifyAdmin, stageRows, readStaged, clearStaging,
-  clearStaleStaging,
+  clearStaleStaging, importHeadroom,
   markPromotionStarted, interruptedRun,
   BATCH_SIZE, chunked,
 } from './db.mjs';
+import { checkImportHeadroom, describeRefusal } from '../lib/importHeadroom.mjs';
+import {
+  isSourceUnavailable, TENURE_MAX_STALE_DAYS, maxStaleDays, judgeOutage, describeOutage,
+  announceSkippedRun,
+} from '../lib/sourceOutage.mjs';
 
 const JURISDICTION = 'BC';
 
@@ -100,7 +106,18 @@ async function main() {
   // Deliberately before any database work: if the layer has changed shape, the
   // right outcome is a loud failure with the real field list in the log, not a
   // half-written import.
-  const sample = await fetchSampleFeature({ log });
+  let sample;
+  try {
+    sample = await fetchSampleFeature({ log });
+  } catch (e) {
+    // DataBC down before we have touched the database (2026-10-14).
+    if (!isSourceUnavailable(e) || opts.discover) throw e;
+    const sb = createServiceClient();
+    const run = await startRun(sb, { mode: opts.mode, source: SOURCE_ID, jurisdiction: JURISDICTION });
+    const outage = await concludeSourceOutage(sb, run.id, e, { log });
+    if (outage.stale) process.exitCode = 1;
+    return;
+  }
   let resolution;
   try {
     resolution = resolveFields(sample.properties);
@@ -129,6 +146,30 @@ async function main() {
   const runStarted = run.started_at || new Date().toISOString();
   log(`[tenure-sync] run ${run.id} (${opts.mode}) started at ${runStarted}`);
 
+  // ── 0. Disk headroom ─────────────────────────────────────────────────────
+  // Before the resume and before staging, so a refusal writes nothing but
+  // this run's own record. See scripts/lib/importHeadroom.mjs for 2026-10-20.
+  const headroom = await checkImportHeadroom(() => importHeadroom(sb), {
+    importer: 'tenure', phase: 'preflight', mode: opts.mode,
+  });
+  if (!headroom.ok) {
+    const summary = describeRefusal(headroom);
+    await finishRun(sb, run.id, {
+      status: 'aborted', alerts_safe: false,
+      schema_fingerprint: resolution.fingerprint, resolved_fields: resolution.fields,
+      guardrail_report: { headroom: headroom.report },
+      error_summary: summary.slice(0, 2000),
+    });
+    await notifyAdmin(sb, {
+      subject: 'Tenure Monitor: B.C. sync skipped to protect database disk',
+      body: `<p>${escapeHtml(summary)}</p><p>Run <code>${run.id}</code> wrote nothing. `
+        + 'Stored tenure data is unchanged.</p>',
+    });
+    log(`[tenure-sync] ${summary}`);
+    process.exitCode = 1;
+    return;
+  }
+
   const stats = {
     recordsReceived: 0,
     recordsRejected: 0,
@@ -150,7 +191,16 @@ async function main() {
     // Before this run stages a single row, an earlier interrupted promotion is
     // completed, so the diff below is taken against a settled dataset rather
     // than one that is part old and part new.
-    await resumeInterruptedPromotion(sb, { log });
+    const retained = await resumeInterruptedPromotion(sb, { log });
+
+    // Everything any other earlier run left in staging is dead weight now —
+    // the resume above was its only use — and on a database short of room it
+    // is the first thing to give back. Done here, not only after a success, so
+    // a run of failures cannot stack up a province of staging each.
+    const sweptAtStart = await clearStaleStaging(sb, run.id, run.started_at, {
+      keep: retained ? [retained] : [],
+    });
+    if (sweptAtStart > 0) log(`[tenure-sync] cleared ${sweptAtStart} leftover staging rows before staging.`);
 
     // ── 2. Stream into staging ─────────────────────────────────────────────
     let cqlFilter = null;
@@ -197,7 +247,25 @@ async function main() {
     stats.truncated = streamResult.truncated;
 
     // ── 3. Judge ───────────────────────────────────────────────────────────
-    const evaluation = evaluateRun(stats, baseline, thresholds);
+    let evaluation = evaluateRun(stats, baseline, thresholds);
+
+    // Promotion rewrites every tenure and owner row. Re-check the disk now
+    // that staging is in, and treat a refusal as one more guardrail: the abort
+    // path below clears staging and leaves trusted rows alone.
+    if (evaluation.verdict === VERDICT.OK && !opts.dryRun) {
+      const room = await checkImportHeadroom(() => importHeadroom(sb), {
+        importer: 'tenure', phase: 'promote', mode: opts.mode,
+      });
+      if (!room.ok) {
+        evaluation = {
+          ...evaluation,
+          verdict: VERDICT.ABORT,
+          alertsSafe: false,
+          reasons: [...evaluation.reasons, describeRefusal(room)],
+          report: { ...evaluation.report, headroom: room.report },
+        };
+      }
+    }
     log(`[tenure-sync] guardrails: ${summarize(evaluation)}`);
 
     if (evaluation.verdict === VERDICT.ABORT || opts.dryRun) {
@@ -205,7 +273,10 @@ async function main() {
       await clearStaging(sb, run.id);
       const aborted = evaluation.verdict === VERDICT.ABORT;
       await finishRun(sb, run.id, {
-        status: aborted ? 'aborted' : 'succeeded',
+        // A dry run promoted nothing, so it is not a sync: recording it as
+        // 'succeeded' made it the "last sync", the alert job's trust signal and
+        // the next run's guardrail baseline (TEN-5).
+        status: aborted ? 'aborted' : 'dry_run',
         alerts_safe: false,
         records_received: stats.recordsReceived,
         records_processed: 0,
@@ -387,6 +458,13 @@ async function main() {
           + '<code>tenure_import_staging</code> for this run id and the next sync will '
           + 'simply re-read the province.</p>',
       }).catch(() => {});
+    } else if (isSourceUnavailable(e)) {
+      // The first page never arrived, so nothing was staged. Skip the run
+      // quietly unless the data is going stale (scripts/lib/sourceOutage.mjs).
+      await clearStaging(sb, run.id).catch(() => {});
+      const outage = await concludeSourceOutage(sb, run.id, e, { log });
+      if (!outage.stale) return;
+      throw new Error(outage.summary);
     } else {
       await clearStaging(sb, run.id).catch(() => {});
       await finishRun(sb, run.id, {
@@ -422,6 +500,9 @@ async function main() {
  * titles that were ABSENT from a dataset, and the retained staging is a
  * dataset we already know is incompletely applied. The next full run draws
  * that conclusion, from a complete pull.
+ *
+ * @returns the prior run's id when its staging is still retained (the resume
+ *   failed and may be retried), otherwise null.
  */
 async function resumeInterruptedPromotion(sb, { log }) {
   let prior;
@@ -430,9 +511,9 @@ async function resumeInterruptedPromotion(sb, { log }) {
   } catch (e) {
     // Never let recovery bookkeeping stop tonight's sync from running.
     log(`[tenure-sync] could not check for an interrupted run: ${e.message}`);
-    return;
+    return null;
   }
-  if (!prior) return;
+  if (!prior) return null;
 
   log(`[tenure-sync] resuming interrupted run ${prior.id} — ${prior.staged} staged rows retained.`);
 
@@ -464,9 +545,11 @@ async function resumeInterruptedPromotion(sb, { log }) {
     }).catch(() => {});
     log(`[tenure-sync] resume complete: ${promoted.processed} applied, `
       + `${promoted.changeEvents} change events.`);
+    return null;
   } catch (e) {
     log(`[tenure-sync] resume of ${prior.id} failed (${e.message}) — continuing with `
       + 'tonight\'s pull, which supersedes it.');
+    return prior.id;
   }
 }
 
@@ -497,7 +580,9 @@ async function promoteStaging(sb, runId, { observedAt, log, alertsSafe }) {
         ...tenure,
         geometry_hash: geometryHash(tenure.geometry),
         last_import_run_id: runId,
-        missing_run_count: 0,
+        // missing_run_count is NOT reset here: tenure_reconcile_run resets it,
+        // and it needs the old count to see that a missing title came back
+        // (TENURE_REAPPEARED never fired while promotion zeroed it first, TEN-6).
         updated_at: observedAt,
       };
       tenureRows.push(row);
@@ -515,22 +600,16 @@ async function promoteStaging(sb, runId, { observedAt, log, alertsSafe }) {
     const existingIds = diffs.map((d) => d.prev?.id).filter(Boolean);
     const previousOwnersByTenure = await loadOwnersFor(sb, existingIds);
 
-    const idBySourceId = await upsertTenures(sb, tenureRows, { log });
-
-    const ownerRows = [];
-    const touchedTenureIds = [];
+    // Change events and snapshots are written BEFORE the tenure rows move.
+    // They are derived from the stored row, so once upsertTenures has run a
+    // resume diffs the staged row against itself and finds nothing: a crash
+    // between the two used to lose the batch's events for good (TEN-7). A
+    // resume of the same run skips tenures whose events it already recorded.
     const snapshots = [];
     const events = [];
-
+    const recorded = await tenuresWithRunEvents(sb, runId, existingIds);
     for (const { prev, row, owners } of diffs) {
-      const tenureId = idBySourceId.get(row.source_record_id) || prev?.id;
-      if (!tenureId) continue;
-      touchedTenureIds.push(tenureId);
-
-      for (const o of owners) ownerRows.push({ ...o, tenure_id: tenureId });
-
-      if (!prev) continue;
-
+      if (!prev || recorded.has(prev.id)) continue;
       const all = detectChanges(prev, row, {
         previousOwners: previousOwnersByTenure.get(prev.id) || [],
         currentOwners: owners,
@@ -539,7 +618,7 @@ async function promoteStaging(sb, runId, { observedAt, log, alertsSafe }) {
 
       for (const e of all) {
         events.push({
-          tenure_id: tenureId,
+          tenure_id: prev.id,
           event_type: e.event_type,
           previous_value: e.previous_value == null ? null : String(e.previous_value).slice(0, 500),
           current_value: e.current_value == null ? null : String(e.current_value).slice(0, 500),
@@ -553,7 +632,7 @@ async function promoteStaging(sb, runId, { observedAt, log, alertsSafe }) {
         // The snapshot records what we believed BEFORE this run, so the history
         // reads as a sequence of states rather than a sequence of diffs.
         snapshots.push({
-          tenure_id: tenureId,
+          tenure_id: prev.id,
           snapshot_data: prev,
           geometry: null,   // geometry history lives in the hash + the change event
           source_updated_at: prev.source_updated_at || null,
@@ -562,10 +641,21 @@ async function promoteStaging(sb, runId, { observedAt, log, alertsSafe }) {
         });
       }
     }
-
-    await upsertOwners(sb, ownerRows, { log });
     await insertSnapshots(sb, snapshots, { log });
     await insertChangeEvents(sb, events, { log });
+
+    const idBySourceId = await upsertTenures(sb, tenureRows, { log });
+
+    const ownerRows = [];
+    const touchedTenureIds = [];
+    for (const { prev, row, owners } of diffs) {
+      const tenureId = idBySourceId.get(row.source_record_id) || prev?.id;
+      if (!tenureId) continue;
+      touchedTenureIds.push(tenureId);
+      for (const o of owners) ownerRows.push({ ...o, tenure_id: tenureId });
+    }
+
+    await upsertOwners(sb, ownerRows, { log });
     // Only prune owners on a run we trust; on an unsafe run an owner missing
     // from the response is far more likely to be a truncated field than a
     // transfer of title.
@@ -601,6 +691,22 @@ async function promoteStaging(sb, runId, { observedAt, log, alertsSafe }) {
  * it was the exception because it lives here rather than beside them.
  */
 const OWNER_LOOKUP_CHUNK = 200;
+
+/** Tenures that already have change events recorded by this run (a resume). */
+async function tenuresWithRunEvents(sb, runId, tenureIds) {
+  const seen = new Set();
+  if (!runId || !tenureIds.length) return seen;
+  for (const chunk of chunked(tenureIds, OWNER_LOOKUP_CHUNK)) {
+    const { data, error } = await sb
+      .from('tenure_change_events')
+      .select('tenure_id')
+      .eq('import_run_id', runId)
+      .in('tenure_id', chunk);
+    if (error) throw new Error(`Could not read this run's change events: ${error.message}`);
+    for (const row of data || []) seen.add(row.tenure_id);
+  }
+  return seen;
+}
 
 async function loadOwnersFor(sb, tenureIds) {
   const byTenure = new Map();
@@ -653,6 +759,43 @@ async function recordAbsenceEvents(sb, runId, reconciliation) {
   }
   await insertChangeEvents(sb, events);
   return events.length;
+}
+
+/**
+ * Record a run the B.C. source could not serve, and decide whether anyone
+ * needs to hear about it.
+ *
+ * Recorded as `failed` with the outage in error_summary, like any other run
+ * that wrote nothing. Not stale: a warning annotation, no email, exit 0. Stale
+ * (the last good FULL run is older than TENURE_SYNC_MAX_STALE_DAYS), or the
+ * age cannot be read: the administrator is emailed and the caller fails.
+ */
+async function concludeSourceOutage(sb, runId, error, { log }) {
+  const limit = maxStaleDays('TENURE_SYNC_MAX_STALE_DAYS', TENURE_MAX_STALE_DAYS);
+  let verdict;
+  try {
+    const last = await lastSuccessfulRun(sb, { source: SOURCE_ID, mode: 'full' });
+    verdict = judgeOutage({ lastSuccessAt: last?.completed_at, maxStaleDays: limit });
+  } catch (e) {
+    // Cannot confirm the data is fresh, so do not claim it is.
+    log(`[tenure-sync] could not read the last successful full run: ${e.message}`);
+    verdict = { stale: true, ageDays: null };
+  }
+  const summary = describeOutage('The B.C. tenure source (DataBC WFS)', error, verdict, limit);
+  await finishRun(sb, runId, {
+    status: 'failed', alerts_safe: false, error_summary: summary.slice(0, 2000),
+  }).catch((e) => log(`[tenure-sync] could not record the outage: ${e.message}`));
+  if (verdict.stale) {
+    await notifyAdmin(sb, {
+      subject: 'Tenure Monitor: B.C. source unreachable and stored data is going stale',
+      body: `<p>${escapeHtml(summary)}</p><p>Run <code>${runId}</code> wrote nothing. `
+        + 'Stored tenure records are unchanged.</p>',
+    });
+    log(`[tenure-sync] ${summary}`);
+  } else {
+    announceSkippedRun('B.C. tenure source unreachable', summary, { log });
+  }
+  return { stale: verdict.stale, summary };
 }
 
 async function reportSchemaFailure(e, opts) {

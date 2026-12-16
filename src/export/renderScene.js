@@ -1,8 +1,9 @@
 import { escapeXml, downloadBlob } from '../utils/svg';
-import { geojsonBounds, unionBounds } from '../utils/geometry';
+import { locatorBounds } from '../utils/locatorBounds.js';
 import { autoProjectionName, formatScaleDenom, scaleDenomFromMap } from '../utils/geo';
 import { resolveTemplateZones } from '../templates/technicalResultsTemplate';
 import { resolveNI43101Zones, resolveTitleStripFields } from '../templates/technicalReportTemplate';
+import { technicalStripPlan } from '../utils/technicalStripLayout.js';
 import { resolveSidePanelZones } from '../templates/sidePanelTemplate';
 import { getThemeTokens } from '../utils/themeTokens';
 import { northArrowShapes, NORTH_ARROW_FONT } from '../utils/northArrowGeometry';
@@ -10,21 +11,52 @@ import { markerIconSvgFragment, drawMarkerIconCanvas } from '../utils/markerIcon
 import { safeColor } from '../utils/colorUtils.js';
 import regionsNA from '../assets/regionsNA.json';
 import { resolveCalloutBoxes, panelObstacles, intersects, leaderEndpoint, arrowheadPoints, calloutLogoSize } from '../utils/calloutLayout';
-import dissolveGeo from '@turf/dissolve';
+import { resolveScoredBoxes } from '../utils/calloutScorer.js';
+import { leaderGeometry, leaderTangentFrom, leaderSvgD, anchorMark } from '../../shared/leaderGeometry.js';
+import { dissolvePolygons } from '../utils/layerGeometry.js';
 import { exportCreditLines } from '../utils/claimProvenance';
 import { referenceOverlayCredits } from '../utils/referenceOverlayCredits.js';
 import { featureKey, visibleGeojson } from '../utils/featureIdentity.js';
 import { getFeatureStyle as resolveFeatureStyle, canDissolve } from '../utils/featureStyle.js';
-import { groupLegendItems, isNearWhite, LIGHT_SWATCH_EDGE } from '../utils/legendCustomization.js';
+import { groupLegendItems, isNearWhite, LIGHT_SWATCH_EDGE, legendNoteLines, noteInLegend } from '../utils/legendCustomization.js';
+const LEGEND_NOTE = { font: 11, line: 14 }; // the standalone note's type and pitch (legendCustomization.js legendNoteLines)
 import { isBracket, distanceLineLabel, bracketTicks, bracketLabelAnchor } from '../utils/distanceLine.js';
 import { pickScaleBar } from '../utils/scaleBar.js';
 import { resolvePointSymbol, symbolPath } from '../utils/pointSymbol.js';
 import { screenScale } from '../utils/stageScale.js';
-import { tileLayerCredits } from '../utils/rasterOverlay.js';
-import { getMapFrame, scaleFrame, computeGridTicks, projectionLabel, FRAME_FONT, FRAME_FONT_PX } from '../utils/coordinateFrame.js';
+import { tileLayerCredits, figureCredits } from '../utils/rasterOverlay.js';
+import { getMapFrame, scaleFrame, computeGridTicks, projectionLabel, frameFont, FRAME_FONT_PX } from '../utils/coordinateFrame.js';
+import { fillPatternSpec, hasFillPattern } from '../../shared/fillPattern.js';
+import { diagnostic } from '../../shared/figureDiagnostics.js';
+import { CREDIT_TEXT, creditUrl } from './creditLink.js';
+import { studioOn, studioScaleHome, studioCard, cardShell, titleCardPrims, scaleCardPrims, northCardPrims, insetCardPrims, insetArea, paintCanvas, paintSvg, studioMetresPerPx, labelHalo, studioFontFamilies, studioFontQuery, loadStudioFonts, STUDIO_WEIGHTS, atlasPalette, tint } from '../utils/studioCards.js';
+import { tagCalloutPrims } from '../utils/tagCallout.js';
 
-let _exportWarnings = [];
-export function getExportWarnings() { return _exportWarnings; }
+// One export's findings: the warning strings the export status line has always
+// shown, and the same findings as structured diagnostics (shared/
+// figureDiagnostics.js). Each render works on a shallow copy of the scene that
+// carries its own context, so two exports in flight cannot mix their warnings;
+// pass options.exportContext to read them back.
+export function createExportContext() { return { warnings: [], diagnostics: [] }; }
+let _lastExportContext = createExportContext();
+// Compatibility wrapper: the warnings of the render started most recently, as
+// the module-global accumulator used to return. Any render (a project
+// thumbnail too) replaces it, so the editor's download passes its own context.
+export function getExportWarnings() { return _lastExportContext.warnings; }
+function withExportContext(scene, options) {
+  const exportContext = options?.exportContext || createExportContext();
+  _lastExportContext = exportContext;
+  return { ...scene, exportContext };
+}
+// text and action are joined exactly as the warning strings always were.
+function warn(scene, code, text, action = '', extra = {}) {
+  const ctx = scene?.exportContext;
+  if (!ctx) return;
+  ctx.warnings.push(action ? `${text} — ${action}` : text);
+  ctx.diagnostics.push(diagnostic({ code, severity: 'warning', message: text, action, ...extra }));
+}
+// A finding for the publication check only; the status line stays as it was.
+function note(scene, d) { scene?.exportContext?.diagnostics.push(diagnostic(d)); }
 
 // Kept in step with SATELLITE_INSET_CLASS in components/SatelliteInset.jsx.
 // Deliberately duplicated rather than imported: that module pulls in Leaflet and
@@ -149,7 +181,7 @@ export function getTileImages(container) {
     .filter((tile) => tile.href && tile.width > 0 && tile.height > 0);
 }
 
-function loadImage(src, crossOrigin = null, timeoutMs = 8000) {
+export function loadImage(src, crossOrigin = null, timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
     const el = new Image();
     const timer = setTimeout(() => reject(new Error('timeout')), timeoutMs);
@@ -190,35 +222,28 @@ function setCanvasStroke(ctx, style, scale) {
   ctx.lineWidth = (style.strokeWidth ?? 2) * scale;
   ctx.setLineDash(style.dashArray ? style.dashArray.split(/[ ,]+/).map(Number).filter((n) => Number.isFinite(n) && n > 0).map((n) => n * scale) : []);
 }
+// The tile from shared/fillPattern.js, the one the map and every legend draw.
 function buildPatternCanvas(style, scale) {
-  const spacing = (style.fillPatternSpacing || 6) * scale;
-  const color = rgba(style.fill || '#54a6ff', style.fillOpacity ?? 0.6);
+  const spec = fillPatternSpec(style, scale);
   const pc = document.createElement('canvas');
-  if (style.fillPattern === 'hatch') {
-    pc.width = pc.height = spacing * 2;
-    const px = pc.getContext('2d');
-    px.strokeStyle = color; px.lineWidth = Math.max(1, 1.5 * scale);
-    px.beginPath(); px.moveTo(0, spacing * 2); px.lineTo(spacing * 2, 0); px.stroke();
-    px.beginPath(); px.moveTo(-spacing, spacing); px.lineTo(spacing, -spacing); px.stroke();
-    px.beginPath(); px.moveTo(spacing, spacing * 3); px.lineTo(spacing * 3, spacing); px.stroke();
-  } else if (style.fillPattern === 'cross') {
-    pc.width = pc.height = spacing * 2;
-    const px = pc.getContext('2d');
-    px.strokeStyle = color; px.lineWidth = Math.max(1, 1.5 * scale);
-    px.beginPath(); px.moveTo(0, spacing); px.lineTo(spacing * 2, spacing); px.stroke();
-    px.beginPath(); px.moveTo(spacing, 0); px.lineTo(spacing, spacing * 2); px.stroke();
-  } else if (style.fillPattern === 'dots') {
-    pc.width = pc.height = spacing * 2;
-    const px = pc.getContext('2d');
-    px.fillStyle = color;
-    px.beginPath(); px.arc(spacing, spacing, Math.max(1.5, 2 * scale), 0, Math.PI * 2); px.fill();
-  }
+  pc.width = pc.height = spec.size;
+  const px = pc.getContext('2d');
+  px.strokeStyle = px.fillStyle = rgba(spec.color, spec.opacity);
+  px.lineWidth = spec.strokeWidth;
+  spec.shapes.forEach((sh) => {
+    px.beginPath();
+    if (sh.type === 'dot') { px.arc(sh.cx, sh.cy, sh.r, 0, Math.PI * 2); px.fill(); } else { px.moveTo(sh.x1, sh.y1); px.lineTo(sh.x2, sh.y2); px.stroke(); }
+  });
   return pc;
 }
+// The PNG has always drawn the map's pattern tile at 1x whatever the export
+// scale; the legend swatch uses the same tile so the two agree.
+function canvasFillPattern(ctx, style) {
+  return hasFillPattern(style) ? ctx.createPattern(buildPatternCanvas(style, 1), 'repeat') : null;
+}
 function setCanvasFill(ctx, style) {
-  if (style.fillPattern && style.fillPattern !== 'none') {
-    const patternCanvas = buildPatternCanvas(style, 1);
-    const pattern = ctx.createPattern(patternCanvas, 'repeat');
+  if (hasFillPattern(style)) {
+    const pattern = canvasFillPattern(ctx, style);
     ctx.fillStyle = pattern || rgba(style.fill || '#111111', style.fillOpacity ?? 0.2);
   } else {
     ctx.fillStyle = rgba(style.fill || style.markerFill || style.markerColor || '#111111', style.fillOpacity ?? 0.2);
@@ -290,23 +315,31 @@ function drawCanvasGeometry(ctx, map, feature, style, scale) {
   }
   ctx.restore();
 }
-function buildSvgPatternDef(style, patternId, scale) {
-  const color = safeColor(style.fill, '#54a6ff');
-  const opacity = style.fillOpacity ?? 0.6;
-  const spacing = (style.fillPatternSpacing || 6) * scale;
-  if (style.fillPattern === 'hatch') {
-    return `<pattern id="${patternId}" patternUnits="userSpaceOnUse" width="${spacing * 2}" height="${spacing * 2}"><line x1="0" y1="${spacing * 2}" x2="${spacing * 2}" y2="0" stroke="${color}" stroke-width="${Math.max(1, 1.5 * scale)}" stroke-opacity="${opacity}" /><line x1="${-spacing}" y1="${spacing}" x2="${spacing}" y2="${-spacing}" stroke="${color}" stroke-width="${Math.max(1, 1.5 * scale)}" stroke-opacity="${opacity}" /><line x1="${spacing}" y1="${spacing * 3}" x2="${spacing * 3}" y2="${spacing}" stroke="${color}" stroke-width="${Math.max(1, 1.5 * scale)}" stroke-opacity="${opacity}" /></pattern>`;
-  }
-  if (style.fillPattern === 'cross') {
-    return `<pattern id="${patternId}" patternUnits="userSpaceOnUse" width="${spacing * 2}" height="${spacing * 2}"><line x1="0" y1="${spacing}" x2="${spacing * 2}" y2="${spacing}" stroke="${color}" stroke-width="${Math.max(1, 1.5 * scale)}" stroke-opacity="${opacity}" /><line x1="${spacing}" y1="0" x2="${spacing}" y2="${spacing * 2}" stroke="${color}" stroke-width="${Math.max(1, 1.5 * scale)}" stroke-opacity="${opacity}" /></pattern>`;
-  }
-  if (style.fillPattern === 'dots') {
-    const r = Math.max(1.5, 2 * scale);
-    return `<pattern id="${patternId}" patternUnits="userSpaceOnUse" width="${spacing * 2}" height="${spacing * 2}"><circle cx="${spacing}" cy="${spacing}" r="${r}" fill="${color}" fill-opacity="${opacity}" /></pattern>`;
-  }
-  return '';
+// Markup for one shared/fillPattern.js tile. `origin` starts the tile at a
+// legend swatch's corner, as the editor's swatch does.
+function svgPatternDef(spec, patternId, origin) {
+  const color = safeColor(spec.color, '#54a6ff');
+  const at = origin ? ` x="${origin.x}" y="${origin.y}"` : '';
+  const shapes = spec.shapes.map((sh) => (sh.type === 'dot'
+    ? `<circle cx="${sh.cx}" cy="${sh.cy}" r="${sh.r}" fill="${color}" fill-opacity="${spec.opacity}" />`
+    : `<line x1="${sh.x1}" y1="${sh.y1}" x2="${sh.x2}" y2="${sh.y2}" stroke="${color}" stroke-width="${spec.strokeWidth}" stroke-opacity="${spec.opacity}" />`)).join('');
+  return `<pattern id="${patternId}" patternUnits="userSpaceOnUse"${at} width="${spec.size}" height="${spec.size}">${shapes}</pattern>`;
 }
-function geometryToSvg(map, feature, style, scale) {
+// One <pattern> per distinct tile in a layer, under that layer's prefix. Ids
+// are document-wide, and the old id (kind, spacing, colour) let two layers
+// that differed only in fill opacity claim the same one.
+function svgPatternRegistry(prefix) {
+  const ids = new Map();
+  return (style, scale) => {
+    const spec = fillPatternSpec(style, scale);
+    const key = `${spec.kind}|${spec.size}|${spec.color}|${spec.opacity}`;
+    if (ids.has(key)) return { id: ids.get(key), def: '' };
+    const id = `${prefix}-${ids.size}`;
+    ids.set(key, id);
+    return { id, def: `<defs>${svgPatternDef(spec, id)}</defs>` };
+  };
+}
+function geometryToSvg(map, feature, style, scale, patterns = null) {
   const type = getLayerGeometryType(feature); const coords = feature?.geometry?.coordinates; if (!coords) return '';
   const stroke = safeColor(style.stroke || style.markerColor, '#111111');
   const fill = safeColor(style.fill || style.markerFill || style.markerColor, '#111111');
@@ -318,10 +351,10 @@ function geometryToSvg(map, feature, style, scale) {
 
   let fillAttr = `fill="${fill}" fill-opacity="${fillOpacity}"`;
   let patternDef = '';
-  if (style.fillPattern && style.fillPattern !== 'none' && (type === 'Polygon' || type === 'MultiPolygon')) {
-    const pid = `pat-${style.fillPattern}-${Math.round((style.fillPatternSpacing || 6) * scale)}-${fill.replace('#', '')}`;
-    patternDef = `<defs>${buildSvgPatternDef(style, pid, scale)}</defs>`;
-    fillAttr = `fill="url(#${pid})"`;
+  if (hasFillPattern(style) && (type === 'Polygon' || type === 'MultiPolygon')) {
+    const { id, def } = (patterns || svgPatternRegistry('em-pat'))(style, scale);
+    patternDef = def;
+    fillAttr = `fill="url(#${id})"`;
   }
 
   if (type === 'Polygon') return `${patternDef}<path d="${coords.map((ring) => pathFromPoints(projectRing(map, ring, scale), true)).filter(Boolean).join(' ')}" ${fillAttr} stroke="${stroke}" stroke-width="${strokeWidth}"${dash} fill-rule="evenodd" stroke-opacity="${opacity}" />`;
@@ -338,7 +371,7 @@ function geometryToSvg(map, feature, style, scale) {
   if (type === 'MultiPoint') return coords.map((coord) => geometryToSvg(map, { geometry: { type: 'Point', coordinates: coord } }, style, scale)).join('');
   return '';
 }
-function getOverlayMetrics(scene) {
+export function getOverlayMetrics(scene) {
   const id = scene.template?.id || scene.project.layout?.templateId;
   if (id === 'ni_43101_technical') {
     return resolveNI43101Zones(scene.template, scene.project.layout || {}, { width: scene.width, height: scene.height });
@@ -377,7 +410,7 @@ function drawSidebarPanelCanvas(ctx, scene, scale) {
 }
 function drawRoundedRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
-function getTheme(scene) {
+export function getTheme(scene) {
   const layout = scene?.project?.layout || {};
   const base = getThemeTokens(layout.themeId || 'investor_clean');
   const { accentColor, titleBgColor, titleFgColor, panelBgColor, panelFgColor } = layout;
@@ -433,7 +466,7 @@ function toSvgFill(color, def = '#ffffff') {
 
 
 /** Word-wrap text to fit within maxWidth px, returns array of line strings */
-function wrapText(ctx, text, maxWidth) {
+export function wrapText(ctx, text, maxWidth) {
   if (!text) return [];
   // A hard line break is honoured first; each paragraph then wraps to width.
   return String(text).split('\n').flatMap((para) => {
@@ -479,8 +512,21 @@ function titleBlockLines(layout, availW, scale, top, wrap, titleFont) {
   if (meta.length) add('meta', meta.join('  ·  '), 10 * scale * tfs, 400, 0.8, 6 * scale);
   return out;
 }
+// The title's text sizes in 1x px as the export sets them, for the preflight:
+// the title block, or the technical template's title strip in its place.
+export function titleTextSizes(scene) {
+  const layout = scene.project.layout || {};
+  if (scene.template?.id === 'ni_43101_technical') {
+    const fs = Math.max(0.7, Math.min(1.4, Number(layout.stripFontScale || 1)));
+    return [{ kind: 'title strip label', px: 8 * fs }, { kind: 'title strip value', px: 11 * fs }];
+  }
+  if (layout.showTitle === false) return [];
+  const sizes = new Map(titleBlockLines(layout, Infinity, 1, 0, (font, text) => [text], '').map((l) => [l.kind, l.size]));
+  return [...sizes].map(([kind, px]) => ({ kind: kind === 'meta' ? 'title meta' : kind, px }));
+}
 function drawTitleBlockCanvas(ctx, scene, scale) {
   if (scene.project.layout?.showTitle === false) return;
+  if (studioOn(scene.project.layout)) return drawStudioCanvas(ctx, scene, scale, 'title');
   const theme = getTheme(scene);
   const layout = scene.project.layout || {};
   const { title } = getOverlayMetrics(scene);
@@ -575,12 +621,18 @@ const LEGEND_ROW = {
   // Pitch of an entry row and of a group heading row, in composition px.
   pitch: 24, headingPitch: 20, headingFont: 11,
 };
+// A legend row of a layer with geology styling: its swatch drawn in the layer's own glow, dash, feather or plume.
+function fxSwatch(scene, item, x, rowY) {
+  const { mod } = scene.fx, line = item.type === 'line';
+  const prims = mod.swatchPrims(item, x, rowY + (line ? LEGEND_ROW.lineY - 6 : LEGEND_ROW.swatchY), LEGEND_ROW.swatchW, line ? 12 : LEGEND_ROW.swatchH);
+  return { canvas: (ctx, scale) => mod.paintFxCanvas(ctx, prims, scale), svg: (scale, svgDefs) => mod.paintFxSvg(prims, scale, svgDefs, { prefix: 'em-fx-legend', W: scene.width, H: scene.height }) };
+}
 function legendDash(style, scale) {
   return String(style?.dashArray || '').split(/[ ,]+/).filter(Boolean)
     .map((d) => Number(d) * scale).filter((d) => Number.isFinite(d) && d > 0);
 }
 
-export function legendSwatchSvg(item, x, rowY, scale) {
+export function legendSwatchSvg(item, x, rowY, scale, svgDefs = null) {
   const style = item.style || {};
   if (item.type === 'points') {
     const shape = item.markerShape || style.markerShape || 'circle';
@@ -611,7 +663,20 @@ export function legendSwatchSvg(item, x, rowY, scale) {
   const rectDash = legendDash(style, scale * 0.5);
   const dashAttr = rectDash.length ? ` stroke-dasharray="${rectDash.join(' ')}"` : '';
   const rectEdge = isNearWhite(style.stroke) ? `<rect x="${(x - scale).toFixed(2)}" y="${(rowY + LEGEND_ROW.swatchY * scale - scale).toFixed(2)}" width="${(LEGEND_ROW.swatchW * scale + 2 * scale).toFixed(2)}" height="${(LEGEND_ROW.swatchH * scale + 2 * scale).toFixed(2)}" fill="none" stroke="${LIGHT_SWATCH_EDGE}" stroke-width="${scale.toFixed(2)}" />` : '';
-  return `${rectEdge}<rect x="${x.toFixed(2)}" y="${(rowY + LEGEND_ROW.swatchY * scale).toFixed(2)}" width="${(LEGEND_ROW.swatchW * scale).toFixed(2)}" height="${(LEGEND_ROW.swatchH * scale).toFixed(2)}" fill="${safeColor(style.fill, '#93c5fd')}" fill-opacity="${style.fillOpacity ?? 0.22}" stroke="${safeColor(style.stroke, '#3b82f6')}" stroke-width="${Math.max(1, scale).toFixed(2)}"${dashAttr} />`;
+  const rx = x.toFixed(2), ry = (rowY + LEGEND_ROW.swatchY * scale).toFixed(2);
+  // A hatched layer's swatch is filled with the tile its polygons get on the
+  // SVG map (same scale), not a flat colour. Its id counts the document's
+  // defs, as the clip paths do, so no two legends can share one.
+  let fillAttr = `fill="${safeColor(style.fill, '#93c5fd')}" fill-opacity="${style.fillOpacity ?? 0.22}"`;
+  let inlineDefs = '';
+  const spec = fillPatternSpec(style, scale);
+  if (spec) {
+    const id = `em-legend-pat-${svgDefs ? svgDefs.length : 0}`;
+    const def = svgPatternDef(spec, id, { x: rx, y: ry });
+    if (svgDefs) svgDefs.push(def); else inlineDefs = `<defs>${def}</defs>`;
+    fillAttr = `fill="url(#${id})"`;
+  }
+  return `${inlineDefs}${rectEdge}<rect x="${rx}" y="${ry}" width="${(LEGEND_ROW.swatchW * scale).toFixed(2)}" height="${(LEGEND_ROW.swatchH * scale).toFixed(2)}" ${fillAttr} stroke="${safeColor(style.stroke, '#3b82f6')}" stroke-width="${Math.max(1, scale).toFixed(2)}"${dashAttr} />`;
 }
 // Where each legend row and heading sits, walked identically by the canvas
 // and the SVG so the two cannot disagree about a heading's height.
@@ -633,20 +698,36 @@ function legendRowLayout(items, layout, y, scale) {
   });
   return rows;
 }
+// Entry rows past the panel's bottom edge, which the clip hides.
+function legendOverflowRows(rows, bottom, scale) {
+  return rows.filter((r) => r.item && r.y + LEGEND_ROW.pitch * scale * 0.75 > bottom);
+}
+// The legend as the export lays it out, for the preflight: rows the panel
+// clips, and the label and heading sizes (1x px, before legendFontScale).
+export function legendLayoutReport(scene) {
+  const layout = scene.project.layout || {};
+  const { legend } = getOverlayMetrics(scene); const items = layout.legendItems || [];
+  if (layout.showLegend === false || !items.length || !legend?.width || !legend?.height) return null;
+  const rows = legendRowLayout(items, layout, legend.top, 1);
+  return { zone: legend, rows, hidden: legendOverflowRows(rows, legend.top + legend.height, 1), labelPx: 13, headingPx: LEGEND_ROW.headingFont };
+}
 async function drawLegendCanvas(ctx, scene, scale) {
   if (scene.project.layout?.showLegend === false) return;
-  const theme = getTheme(scene);
+  const st = studioLegend(scene), theme = st?.theme || getTheme(scene);
   const legendFont = `${scene.project.layout?.fonts?.legend || 'Inter'}, Arial, sans-serif`;
   const lfs = scene.project.layout?.legendFontScale ?? 1;
   const { legend } = getOverlayMetrics(scene); const items = scene.project.layout?.legendItems || []; if (!items.length || !legend?.width || !legend?.height) return;
   const x = legend.left * scale, y = legend.top * scale, w = legend.width * scale, h = legend.height * scale;
-  if (!scene.project.layout?.legendTransparent) drawPanelRect(ctx, x, y, w, h, (theme.panelRadius ?? 10) * scale, theme.panelFill, theme.panelBorder, scale);
-  drawPanelAccentLeft(ctx, x, y, h, theme, scale);
+  if (st) paintCanvas(ctx, st.shell(legend), scale);
+  else {
+    if (!scene.project.layout?.legendTransparent) drawPanelRect(ctx, x, y, w, h, (theme.panelRadius ?? 10) * scale, theme.panelFill, theme.panelBorder, scale);
+    drawPanelAccentLeft(ctx, x, y, h, theme, scale);
+  }
   const leftPad = theme.panelAccentLeft ? 20 : 16;
   // Clip legend content to zone bounds — matches CSS overflow:hidden in live preview
   ctx.save();
   ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  ctx.fillStyle = theme.panelTitle; ctx.font = `700 ${15 * scale * lfs}px ${legendFont}`; ctx.textBaseline = 'top'; ctx.fillText(scene.project.layout?.legendTitle || 'Legend', x + leftPad * scale, y + 14 * scale);
+  ctx.fillStyle = theme.panelTitle; ctx.font = `${st ? 650 : 700} ${15 * scale * lfs}px ${legendFont}`; ctx.textBaseline = 'top'; ctx.fillText(scene.project.layout?.legendTitle || 'Legend', x + leftPad * scale, y + 14 * scale);
   const lp = (theme.panelAccentLeft ? 20 : 16) * scale;
   // Uploaded icons are images and have to be loaded before they can be drawn;
   // the vector pass keeps its own cache, but the legend runs after it.
@@ -658,18 +739,23 @@ async function drawLegendCanvas(ctx, scene, scale) {
   const rowsLaidOut = legendRowLayout(items, scene.project.layout, y, scale);
   // Never clip rows silently: the panel is clipped like the editor's, but a
   // row that falls outside it is reported with the export.
-  const hiddenRows = rowsLaidOut.filter((r) => r.item && r.y + LEGEND_ROW.pitch * scale * 0.75 > y + h).length;
-  if (hiddenRows) _exportWarnings.push(`${hiddenRows} legend row${hiddenRows === 1 ? '' : 's'} did not fit the legend panel — enlarge it or switch the legend to compact`);
+  const hiddenRows = legendOverflowRows(rowsLaidOut, y + h, scale).length;
+  if (hiddenRows) warn(scene, 'legend-truncated', `${hiddenRows} legend row${hiddenRows === 1 ? '' : 's'} did not fit the legend panel`, 'enlarge it or switch the legend to compact', { bounds: legend });
   rowsLaidOut.forEach(({ heading, item, y: rowY }) => {
     if (heading) {
+      if (st?.strip) paintCanvas(ctx, st.strip(legend, rowY, scale), scale);
       ctx.fillStyle = theme.mutedText || theme.bodyText;
-      ctx.font = `700 ${LEGEND_ROW.headingFont * scale * lfs}px ${legendFont}`;
+      ctx.font = `${st ? st.headingWeight : 700} ${LEGEND_ROW.headingFont * scale * lfs}px ${legendFont}`;
       ctx.textBaseline = 'middle';
+      if (st && 'letterSpacing' in ctx) ctx.letterSpacing = `${st.headingLs * scale * lfs}px`;
       ctx.fillText(String(heading).toUpperCase(), x + lp, rowY + (LEGEND_ROW.headingPitch / 2) * scale);
+      if (st && 'letterSpacing' in ctx) ctx.letterSpacing = '0px';
       return;
     }
     {
-      if (item.type === 'points') {
+      if (item.fx && scene.fx) {
+        fxSwatch(scene, item, (x + lp) / scale, rowY / scale).canvas(ctx, scale);
+      } else if (item.type === 'points') {
         const shape = item.markerShape || item.style?.markerShape || 'circle';
         const cx = x + lp + 8 * scale; const cy = rowY + LEGEND_ROW.markerCentreY * scale; const r = (item.swatchSize ? item.swatchSize / 2 : 5) * scale;
         const icon = icons.get(item.style?.customMarkerDataUri);
@@ -717,7 +803,15 @@ async function drawLegendCanvas(ctx, scene, scale) {
       } else {
         const sy = rowY + LEGEND_ROW.swatchY * scale, sw = LEGEND_ROW.swatchW * scale, sh = LEGEND_ROW.swatchH * scale;
         ctx.save();
-        ctx.fillStyle = rgba(item.style.fill || '#93c5fd', item.style.fillOpacity ?? 0.22); ctx.fillRect(x + lp, sy, sw, sh); ctx.strokeStyle = item.style.stroke || '#3b82f6'; ctx.lineWidth = Math.max(1, scale);
+        // The map's own pattern tile for a hatched layer, started at the
+        // swatch's corner as the editor and SVG swatches start theirs.
+        const pattern = canvasFillPattern(ctx, item.style);
+        if (pattern) {
+          ctx.translate(x + lp, sy); ctx.fillStyle = pattern; ctx.fillRect(0, 0, sw, sh); ctx.translate(-(x + lp), -sy);
+        } else {
+          ctx.fillStyle = rgba(item.style.fill || '#93c5fd', item.style.fillOpacity ?? 0.22); ctx.fillRect(x + lp, sy, sw, sh);
+        }
+        ctx.strokeStyle = item.style.stroke || '#3b82f6'; ctx.lineWidth = Math.max(1, scale);
         ctx.setLineDash(legendDash(item.style, scale * 0.5));
         ctx.strokeRect(x + lp, sy, sw, sh);
         if (isNearWhite(item.style.stroke)) { ctx.setLineDash([]); ctx.strokeStyle = LIGHT_SWATCH_EDGE; ctx.lineWidth = scale; ctx.strokeRect(x + lp - scale, sy - scale, sw + 2 * scale, sh + 2 * scale); }
@@ -726,11 +820,20 @@ async function drawLegendCanvas(ctx, scene, scale) {
       ctx.fillStyle = theme.bodyText; ctx.font = `${13 * scale * lfs}px ${legendFont}`; ctx.textBaseline = 'middle'; ctx.fillText(fitText(ctx, item.label || 'Layer', w - lp - (LEGEND_ROW.labelX + 10) * scale), x + lp + LEGEND_ROW.labelX * scale, rowY + LEGEND_ROW.labelCentreY * scale);
     }
   });
+  ctx.fillStyle = theme.mutedText || theme.bodyText; ctx.font = `${LEGEND_NOTE.font * scale}px ${legendFont}`; ctx.textBaseline = 'top';
+  legendNote(scene, y + h, scale).forEach(([t, ty]) => ctx.fillText(t, x + lp, ty));
   ctx.restore();
+}
+// A standalone map's footer note in the legend (utils/legendCustomization.js legendNoteLines), lines and their
+// tops, set at the bottom of the panel: the panel's height counts them (legendContentHeight).
+function legendNote(scene, bottom, scale) {
+  const lines = legendNoteLines(scene.project.layout || {});
+  return lines.map((t, i) => [t, bottom - (12 + (lines.length - i) * LEGEND_NOTE.line) * scale]);
 }
 
 function drawNorthArrowCanvas(ctx, scene, scale) {
   if (scene.project.layout?.showNorthArrow === false) return;
+  if (studioOn(scene.project.layout)) { drawStudioCanvas(ctx, scene, scale, 'north'); return; }
   const theme = getTheme(scene);
   const { northArrow } = getOverlayMetrics(scene);
   const x = northArrow.left * scale, y = northArrow.top * scale, w = northArrow.width * scale, h = northArrow.height * scale;
@@ -790,6 +893,7 @@ function pickScaleLabel(map) {
 }
 function drawScaleBarCanvas(ctx, scene, scale) {
   if (scene.project.layout?.showScaleBar === false) return;
+  if (studioOn(scene.project.layout)) { drawStudioCanvas(ctx, scene, scale, 'scale'); return; }
   const theme = getTheme(scene);
   const { scaleBar } = getOverlayMetrics(scene); const x = scaleBar.left * scale, y = scaleBar.top * scale, w = scaleBar.width * scale, h = scaleBar.height * scale, scaleState = pickScaleLabel(scene.map);
   // No plate by default. A scale bar is a mark on the map, not a card floating
@@ -1023,7 +1127,7 @@ export function serializeOverlaySvg(svg, width, height) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
 }
 
-async function drawSatelliteInsetCanvas(ctx, x, y, w, h, scale) {
+async function drawSatelliteInsetCanvas(ctx, x, y, w, h, scale, scene = null, radius = 8) {
   const container = document.querySelector(SATELLITE_INSET_SELECTOR);
   if (!container) return false;
   const rect = container.getBoundingClientRect();
@@ -1039,7 +1143,7 @@ async function drawSatelliteInsetCanvas(ctx, x, y, w, h, scale) {
   const k = w / (rect.width / ss);
 
   ctx.save();
-  drawRoundedRect(ctx, x, y, w, h, 8 * scale);
+  drawRoundedRect(ctx, x, y, w, h, radius * scale);
   ctx.clip();
 
   let drew = 0;
@@ -1077,21 +1181,23 @@ async function drawSatelliteInsetCanvas(ctx, x, y, w, h, scale) {
           (sb.width / ss) * k, (sb.height / ss) * k,
         );
       } else {
-        _exportWarnings.push('satellite inset outline could not be embedded');
+        warn(scene, 'asset-missing', 'satellite inset outline could not be embedded', '', { elementId: 'inset' });
       }
     }
   }
 
   ctx.restore();
   if (!drew) {
-    _exportWarnings.push('satellite inset tiles could not be embedded');
+    warn(scene, 'imagery-tile-failed', 'satellite inset tiles could not be embedded', '', { elementId: 'inset' });
     return false;
   }
   return true;
 }
 
 async function drawInsetCanvas(ctx, scene, scale) {
-  const zone = getOverlayMetrics(scene).inset; if (!zone || !zone.width || !zone.height) return; const x = zone.left * scale, y = zone.top * scale, w = zone.width * scale, h = zone.height * scale;
+  const zone = getOverlayMetrics(scene).inset; if (!zone || !zone.width || !zone.height) return;
+  if (studioOn(scene.project.layout)) { await drawStudioCanvas(ctx, scene, scale, 'inset'); return; }
+  const x = zone.left * scale, y = zone.top * scale, w = zone.width * scale, h = zone.height * scale;
   const theme = getTheme(scene);
   drawPanelRect(ctx, x, y, w, h, (theme.panelRadius ?? 10) * scale, theme.insetFill, theme.insetBorder, scale);
   const { insetImage, insetMode, autoInsetRegion, insetTitle, insetLabel } = scene.project.layout || {};
@@ -1099,12 +1205,12 @@ async function drawInsetCanvas(ctx, scene, scale) {
   const innerX = x + 10 * scale, innerY = y + 30 * scale, innerW = w - 20 * scale, innerH = h - 56 * scale;
   const customInset = insetMode === 'custom_image' && insetImage;
   if (customInset) {
-    const img = await new Promise((resolve, reject) => { const el = new Image(); el.onload = () => resolve(el); el.onerror = reject; el.src = insetImage; }).catch(() => { _exportWarnings.push('inset image could not be embedded'); return null; });
+    const img = await new Promise((resolve, reject) => { const el = new Image(); el.onload = () => resolve(el); el.onerror = reject; el.src = insetImage; }).catch(() => { warn(scene, 'asset-missing', 'inset image could not be embedded', '', { elementId: 'inset', bounds: zone }); return null; });
     if (img) { ctx.save(); drawRoundedRect(ctx, innerX, innerY, innerW, innerH, 8 * scale); ctx.clip(); const lb = fitRect(img.naturalWidth || innerW, img.naturalHeight || innerH, innerW, innerH); ctx.drawImage(img, innerX + lb.x, innerY + lb.y, lb.w, lb.h); ctx.restore(); }
     return;
   }
   if (insetMode === 'satellite_locator') {
-    const ok = await drawSatelliteInsetCanvas(ctx, innerX, innerY, innerW, innerH, scale);
+    const ok = await drawSatelliteInsetCanvas(ctx, innerX, innerY, innerW, innerH, scale, scene);
     if (ok) {
       ctx.fillStyle = theme.insetMuted; ctx.font = `${11 * scale}px Arial`; ctx.textBaseline = 'alphabetic';
       // Same fallback chain the preview uses in LocatorInset: the detected
@@ -1115,19 +1221,142 @@ async function drawInsetCanvas(ctx, scene, scale) {
     }
     // Fall through to the vector locator rather than leaving the panel empty.
   }
-  const visible = (scene.project.layers || []).filter((layer) => layer.visible !== false && layer.geojson);
-  const bounds = unionBounds(visible.map((layer) => geojsonBounds(visibleGeojson(layer))).filter(Boolean));
+  const { contextBounds: bounds, markerBounds } = locatorBounds(scene.project.layers, scene.project.layout);
   if (autoInsetRegion) {
     const insetColors = { bgFill: scene.project.layout?.insetBgFill, regionFill: scene.project.layout?.insetRegionFill, regionStroke: scene.project.layout?.insetRegionStroke, markerColor: scene.project.layout?.insetMarkerColor };
-    drawAutoInsetCanvas(ctx, innerX, innerY, innerW, innerH, scale, autoInsetRegion, bounds, insetColors);
+    drawAutoInsetCanvas(ctx, innerX, innerY, innerW, innerH, scale, autoInsetRegion, markerBounds, insetColors);
     ctx.fillStyle = theme.insetMuted; ctx.font = `${11 * scale}px Arial`; ctx.textBaseline = 'alphabetic'; ctx.fillText(insetLabel || autoInsetRegion.name, x + 12 * scale, y + h - 10 * scale);
     return;
   }
-  const ref = resolveReferenceBounds(bounds, insetMode); const marker = normalizeInset(bounds, ref);
+  const ref = resolveReferenceBounds(bounds, insetMode); const marker = normalizeInset(markerBounds, ref);
   drawInsetBackdropCanvas(ctx, innerX, innerY, innerW, innerH, scale);
   if (marker) { const mx = Math.max(innerX + 8 * scale, innerX + (marker.x / 100) * innerW), my = Math.max(innerY + 8 * scale, innerY + (marker.y / 100) * innerH), mw = Math.max(8 * scale, Math.max(10 * scale, (marker.w / 100) * innerW)), mh = Math.max(8 * scale, Math.max(10 * scale, (marker.h / 100) * innerH)); ctx.fillStyle = 'rgba(96,165,250,0.16)'; drawRoundedRect(ctx, mx, my, mw, mh, 2 * scale); ctx.fill(); ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 1.5 * scale; ctx.stroke(); ctx.beginPath(); ctx.arc(Math.min(innerX + innerW - 8 * scale, Math.max(innerX + 8 * scale, mx + mw / 2)), Math.min(innerY + innerH - 8 * scale, Math.max(innerY + 8 * scale, my + mh / 2)), 3.2 * scale, 0, Math.PI * 2); ctx.fillStyle = '#0f2c56'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2 * scale; ctx.fill(); ctx.stroke(); }
   ctx.fillStyle = theme.insetMuted; ctx.font = `${11 * scale}px Arial`; ctx.textBaseline = 'alphabetic'; ctx.fillText(insetLabel || ref.label, x + 12 * scale, y + h - 10 * scale);
 }
+// ── Studio (utils/studioCards.js) ──────────────────────────────────────────────
+// The Studio look's title, scale, north and locator cards, laid out once as primitives and painted here as the
+// editor stage (components/StudioCard.jsx) draws them.
+const studioOpts = (scene) => ({ metresPerPx: studioMetresPerPx(scene.map), datum: projectionLabel(scene.project.layout || {}, scene.map) });
+// The satellite locator's marker where the inset placed it (SatelliteInset stamps it on its element), in the
+// card's picture area.
+function satelliteMarker(area) {
+  const el = typeof document !== 'undefined' ? document.querySelector(SATELLITE_INSET_SELECTOR) : null;
+  const [x, y] = String(el?.dataset?.marker || '').split(',').map(Number), r = el?.getBoundingClientRect?.();
+  if (!r?.width || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const k = area.w / (r.width / screenScale(el));
+  return { x: x * k, y: y * k };
+}
+export function studioInsetOpts(layout, layers, zone) {
+  const { markerBounds: bounds } = locatorBounds(layers, layout);
+  const mode = layout.insetMode === 'custom_image' ? (layout.insetImage ? 'image' : null) : layout.insetMode === 'satellite_locator' ? 'satellite' : 'region';
+  return { mode, image: layout.insetImage, region: layout.autoInsetRegion, bounds, marker: mode === 'satellite' ? satelliteMarker(insetArea(layout, zone)) : null };
+}
+export function studioPrims(scene, kind) {
+  const layout = scene.project.layout || {}, z = getOverlayMetrics(scene), home = studioScaleHome(layout);
+  const zone = z[{ title: 'title', scale: 'scaleBar', north: 'northArrow', inset: 'inset' }[kind]];
+  if (!zone?.width || !zone.height) return [];
+  const b = { x: zone.left, y: zone.top, w: zone.width, h: zone.height };
+  if (kind === 'title') return titleCardPrims(layout, b, studioOpts(scene));
+  if (kind === 'scale') return home === 'title' ? [] : scaleCardPrims(layout, b, studioOpts(scene));
+  if (kind === 'north') return home === 'apart' ? northCardPrims(layout, b) : [];
+  return insetCardPrims(layout, b, studioInsetOpts(layout, scene.project.layers, b));
+}
+// The label halo's SVG stroke (paint-order puts it under the fill), or nothing.
+const haloSvg = (halo, scale) => (halo ? ` stroke="${escapeXml(halo.color)}" stroke-opacity="${halo.opacity}" stroke-width="${halo.width * scale}" stroke-linejoin="round" paint-order="stroke"` : '');
+// Studio's legend: its card and the colours its text takes (the rows are the legend's own); null otherwise.
+function studioLegend(scene) {
+  const layout = scene.project.layout || {};
+  if (!studioOn(layout)) return null;
+  const c = studioCard(layout, 'legend'), atlas = layout.themeId === 'atlas', pal = atlas ? atlasPalette(layout) : null;
+  return {
+    theme: { ...getTheme(scene), panelTitle: c.head, bodyText: c.ink, mutedText: atlas ? pal.deep : c.muted, panelAccentLeft: c.accent === 'left' ? c.accentColor : null },
+    headingLs: LEGEND_ROW.headingFont * (atlas ? 0.12 : 0.08),
+    headingWeight: atlas ? 700 : 600,
+    shell: (z) => cardShell(c, z.left, z.top, z.width, z.height),
+    // Atlas: each group heading sits on a small strip in the accent's tint, as the editor's CSS draws it.
+    strip: atlas ? (z, rowY, scale) => {
+      const pitch = LEGEND_ROW.headingPitch * (layout.legendCompact ? 0.75 : 1);
+      return [{ t: 'rect', x: z.left + 10, y: rowY / scale + 1, w: z.width - 20, h: pitch - 2, r: 3, fill: tint(pal.accent, 0.26), opacity: 1 }];
+    } : null,
+  };
+}
+// Studio's results cards (boxed and leader callouts): the card's radius, shadow and accent bar on the callout's
+// own colours, or dark paper with white text when the card is set dark. b is in export px.
+function studioCallout(scene) {
+  const layout = scene.project.layout || {};
+  if (!studioOn(layout)) return null;
+  const c = studioCard(layout, 'callout'), dark = c.tone === 'dark';
+  return { c, dark, shell: (b, fill, scale) => cardShell(dark ? c : { ...c, fill }, b.left / scale, b.top / scale, b.width / scale, b.height / scale) };
+}
+function drawStudioCanvas(ctx, scene, scale, kind) {
+  return paintCanvas(ctx, studioPrims(scene, kind), scale, {
+    loadImage: (src) => loadImage(src),
+    onMissing: () => warn(scene, 'asset-missing', 'inset image could not be embedded', '', { elementId: 'inset' }),
+    slot: (p) => drawSatelliteInsetCanvas(ctx, p.x * scale, p.y * scale, p.w * scale, p.h * scale, scale, scene, p.r),
+  });
+}
+function renderStudioSvg(scene, scale, svgDefs, kind, satelliteImage = null) {
+  const prims = studioPrims(scene, kind);
+  return prims.length ? `<g id="em-studio-${kind}" class="em-panel">${paintSvg(prims, scale, svgDefs, { slot: () => satelliteImage })}</g>` : '';
+}
+
+// ── Drill plan (utils/drillPlan.js) ──────────────────────────────────────────
+// A map with a drill plan (project.drillPlan) gets its traces, bars, collars and pills over the data layers and
+// its tags and cards over the annotations, laid out as the editor stage lays them out. Without one, nothing is
+// loaded and nothing is drawn.
+async function drillPlanFor(scene) {
+  const plan = scene.project?.drillPlan;
+  if (!plan?.holes?.length || !scene.map) return null;
+  const { planLayout, mapView } = await import('../utils/drillPlan.js');
+  return planLayout(plan, mapView(scene.map, scene.width, scene.height, getOverlayMetrics(scene), scene.project.layout || {}));
+}
+
+// ── Geology and label styling (utils/geoStyle.js) ────────────────────────────────────────────────────────
+// Layers with fx are drawn by the styling module, under the plain data layers (as the editor stacks them), their
+// labels over every data layer, the wash over the basemap; legend rows of such layers get swatches in their real
+// style. A map using none of it loads nothing and draws exactly as before.
+async function fxFor(scene) {
+  const layout = scene.project.layout || {};
+  const layers = (scene.project.layers || []).filter((l) => l.fx && l.visible !== false && l.geojson);
+  if (!layers.length && !layout.claimKey && layout.propertyBoundaryOutline !== true && !layout.wash && !(layout.legendItems || []).some((i) => i.fx)) return null;
+  const mod = await import('../utils/geoStyle.js');
+  const out = { mod, wash: mod.washPrims(layout.wash, scene.width, scene.height), band: [], boundary: [], labels: [], overlaps: [] };
+  if ((layers.length || layout.claimKey || layout.propertyBoundaryOutline === true) && scene.map) {
+    const keyMod = layout.claimKey ? await import('../utils/claimKeyComposition.js') : null;
+    const panels = panelObstacles(getOverlayMetrics(scene), layout);
+    const view = mod.mapView(scene.map, scene.width, scene.height, {
+      obstacles: keyMod ? keyMod.claimKeyObstacles(scene.project, scene.map, panels) : panels, family: layout.fonts?.label || 'Inter',
+      frame: getMapFrame(layout, { width: scene.width, height: scene.height }, { sidebarFrac: scene.template?.sidebarFrac }),
+      pills: mod.pillsFor(layout),
+    });
+    const entries = layers.map((layer) => ({ layer, features: featureCollectionFeatures(getLayerGeojson(layer)), styleOf: (f) => getFeatureStyle(scene.template, layer, f) }));
+    Object.assign(out, keyMod ? keyMod.claimKeyComposition(entries, view, scene.project) : mod.fxScene(entries, view));
+    if (layout.propertyBoundaryOutline === true) {
+      const { propertyBoundaryScene } = await import('../utils/propertyBoundaryScene.js');
+      const boundary = propertyBoundaryScene(scene.project,view,{ template: scene.template });
+      out.boundary = boundary.primitives;
+      if (!boundary.ok) warn(scene, 'property-boundary', `Property boundary unavailable: ${boundary.reason}`, 'check the selected property geometry or disable its exterior emphasis');
+    }
+    if (out.claimKey && (!out.claimKey.ok || out.claimKey.omitted)) warn(scene, 'claim-key', out.claimKey.ok ? `${out.claimKey.omitted} claims have no located reference in this view` : `Claim key unavailable: ${out.claimKey.reason}`, 'zoom or move map furniture, or rebuild the key after changing its source');
+    // Labels over a results card are reported too (the cards are placed as the export places them).
+    const cards = placeCallouts({ ...scene, exportContext: null }, 1).map((c) => ({ key: 'a callout', left: c.left, top: c.top, width: c.width, height: c.height }));
+    out.placed.forEach((p) => {
+      const over = cards.filter((c) => mod.boxesOverlap(p.box, c));
+      if (!over.length) return;
+      const o = out.overlaps.find((x) => x.label === p.text && x.box === p.box);
+      if (o) o.with.push('a callout'); else out.overlaps.push({ label: p.text, with: ['a callout'], box: p.box });
+    });
+    if (out.overlaps.length) {
+      const what = [...new Set(out.overlaps.flatMap((o) => o.with))].slice(0, 3).join(', ');
+      warn(scene, 'label-overlap', `${out.overlaps.length} map label${out.overlaps.length === 1 ? '' : 's'} overlap${out.overlaps.length === 1 ? 's' : ''} ${what}`, 'move the label along its line, turn it, or move the panel', out.overlaps.length === 1 ? { bounds: out.overlaps[0].box } : {});
+    }
+  }
+  return out;
+}
+/** For the publication check: lays the map labels out as the export would, which reports any overlap. */
+export async function mapLabelOverlaps(scene) { await fxFor(scene); }
+const fxSvg = (scene, prims, id, scale, svgDefs) => (scene.fx && prims?.length ? `<g id="${id}">${scene.fx.mod.paintFxSvg(prims, scale, svgDefs, { prefix: id, W: scene.width, H: scene.height })}</g>` : '');
+
 // The footer exactly as the editor shows it: hidden when switched off or on the
 // NI 43-101 template (whose title block carries the source), and at the height
 // the user dragged it to. Export used to check only that footer TEXT existed,
@@ -1135,16 +1364,51 @@ async function drawInsetCanvas(ctx, scene, scale) {
 export function exportFooterBox(scene) {
   const layout = scene.project.layout || {};
   const templateId = scene.template?.id || layout.templateId;
-  if (!layout.footerText || layout.footerEnabled === false || templateId === 'ni_43101_technical') return null;
-  const zone = getOverlayMetrics(scene).footer;
-  if (!zone || !zone.width || !zone.height) return null;
-  return { left: zone.left, top: zone.top, width: zone.width, height: layout.footerHeightPx || zone.height, text: layout.footerText };
+  if (!layout.footerText || layout.footerEnabled === false || templateId === 'ni_43101_technical' || noteInLegend(layout)) return null; // a standalone map's note is in the legend
+  const zones = getOverlayMetrics(scene), zone = zones.footer?.width && zones.footer.height ? zones.footer : templateId !== 'side_panel' && freeFooter(scene, zones);
+  if (!zone) return null;
+  const height = layout.footerHeightPx || zone.height, lines = footerLines(layout, zone.width, height);
+  // A note longer than the strip holds goes with the source credit (creditLinesFor) instead of overflowing it.
+  return lines && { left: zone.left, top: zone.top, width: zone.width, height, text: layout.footerText, lines };
 }
+// The standard layout collapses its footer strip where it would meet the legend, scale bar or north arrow (with the
+// legend at the bottom left it always did, so the note never reached the export). The export then takes the free
+// stretch of the bottom edge between the bottom corners' cards, as wide as the note needs (6 px a character), at
+// least 160 px; with none, the note goes with the source credit. Export only: the editor's strip is unchanged.
+function freeFooter(scene, zones) {
+  const layout = scene.project.layout || {}, W = scene.width, top = zones.footer?.top, m = layout.safeMargins || {};
+  if (!Number.isFinite(top) || !top) return null;
+  const low = ['legend', 'scaleBar', 'northArrow', 'inset', 'logo', 'title'].map((k) => zones[k]).filter((b) => b?.width && b.height && b.top + b.height > top);
+  const lo = Math.max(m.left ?? 22, ...low.filter((b) => b.left + b.width / 2 < W / 2).map((b) => b.left + b.width + 10));
+  const hi = Math.min(W - (m.right ?? 22), ...low.filter((b) => b.left + b.width / 2 >= W / 2).map((b) => b.left - 10));
+  return hi - lo >= 160 && { top, left: lo, width: Math.min(Math.max(440, String(layout.footerText).length * 6 + 28), hi - lo), height: 42 };
+}
+// The footer note wrapped to its strip (12 px text, 12 px padding each side), measured in the footer font where a
+// canvas can measure, else estimated; null when it needs more lines than the strip's height holds (at least two).
+const FOOTER_LINE = 14;
+let measureCtx;
+function footerLines(layout, width, height) {
+  measureCtx ??= typeof OffscreenCanvas === 'undefined' ? null : new OffscreenCanvas(1, 1).getContext('2d');
+  const font = `12px ${layout.fonts?.footer || 'Inter'}, Arial, sans-serif`, room = width - 24;
+  const fits = measureCtx ? (t) => { measureCtx.font = font; return measureCtx.measureText(t).width <= room; } : (t) => t.length * 6 <= room;
+  const lines = fits(layout.footerText) ? [layout.footerText] : wrapWords(layout.footerText, fits);
+  return lines.length <= Math.max(2, Math.floor((height - 10) / FOOTER_LINE)) ? lines : null;
+}
+// Words into lines, each as long as fits(line) allows (a word too long for any line keeps a line of its own).
+function wrapWords(text, fits) {
+  const out = []; let line = '';
+  String(text || '').split(/\s+/).filter(Boolean).forEach((w) => { const next = line ? `${line} ${w}` : w; if (line && !fits(next)) { out.push(line); line = w; } else line = next; });
+  if (line) out.push(line);
+  return out;
+}
+// Line i of n, centred on the strip's middle.
+const footerLineY = (box, i, scale) => box.top * scale + box.height * scale / 2 + (i - (box.lines.length - 1) / 2) * FOOTER_LINE * scale;
 function drawFooterCanvas(ctx, scene, scale) {
   const theme = getTheme(scene);
-  const box = exportFooterBox(scene); if (!box) return; const text = box.text; const x = box.left * scale, y = box.top * scale, w = box.width * scale, h = box.height * scale;
+  const box = exportFooterBox(scene); if (!box) return; const x = box.left * scale, y = box.top * scale, w = box.width * scale, h = box.height * scale;
   drawPanelRect(ctx, x, y, w, h, (theme.panelRadius ?? 10) * scale, theme.footerFill, theme.panelBorder, scale);
-  ctx.fillStyle = theme.footerText; ctx.font = `${12 * scale}px ${scene.project.layout?.fonts?.footer || 'Inter'}, Arial, sans-serif`; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 12 * scale, y + h / 2);
+  ctx.fillStyle = theme.footerText; ctx.font = `${12 * scale}px ${scene.project.layout?.fonts?.footer || 'Inter'}, Arial, sans-serif`; ctx.textBaseline = 'middle';
+  box.lines.forEach((t, i) => ctx.fillText(t, x + 12 * scale, footerLineY(box, i, scale)));
 }
 
 // The same placement the editor draws (utils/calloutLayout.js
@@ -1153,56 +1417,105 @@ function drawFooterCanvas(ctx, scene, scale) {
 // the frame edge could overlap in the PNG.
 // Panels (legend, inset, logo, title…) are obstacles for automatic cards, the
 // same zones the editor passes, and any card still overlapping one is reported.
-function placeCallouts(scene, scale) {
-  const obstacles = panelObstacles(getOverlayMetrics(scene), scene.project.layout || {});
-  const placed = resolveCalloutBoxes(scene.project.callouts || [], scene.map, { obstacles });
+export function placeCallouts(scene, scale) {
+  const layout = scene.project.layout || {};
+  const obstacles = panelObstacles(getOverlayMetrics(scene), layout);
+  // A project saved before the scored layout (no layoutAlgorithm) keeps the
+  // legacy placement, and one saved with layout 2 keeps layout 2's, until the
+  // user runs Auto-arrange, as in the editor.
+  const resolve = layout.layoutAlgorithm >= 2 ? resolveScoredBoxes : resolveCalloutBoxes;
+  const placed = resolve(scene.project.callouts || [], scene.map, { obstacles, algorithm: layout.layoutAlgorithm, font: layout.fonts?.callout });
   const colliding = placed.filter((c) => c.collidesWith?.length);
   if (colliding.length) {
     const what = [...new Set(colliding.flatMap((c) => c.collidesWith))].slice(0, 3).join(', ');
-    _exportWarnings.push(`${colliding.length} callout${colliding.length === 1 ? '' : 's'} overlap${colliding.length === 1 ? 's' : ''} ${what} — drag ${colliding.length === 1 ? 'it' : 'them'} clear or move the panel`);
+    warn(scene, 'callout-collision', `${colliding.length} callout${colliding.length === 1 ? '' : 's'} overlap${colliding.length === 1 ? 's' : ''} ${what}`, `drag ${colliding.length === 1 ? 'it' : 'them'} clear or move the panel`, colliding.length === 1 ? { elementId: colliding[0].id, bounds: colliding[0] } : {});
   }
   return placed.map((c) => ({
     ...c, left: c.left * scale, top: c.top * scale, width: c.width * scale, height: c.height * scale,
     anchorPx: { x: c.anchorPx.x * scale, y: c.anchorPx.y * scale },
   }));
 }
-function fitText(ctx, text, maxWidth) {
+// A placed callout back in composition px (placeCallouts scales them for the canvas and the SVG).
+function unscaleBox(c, scale) {
+  return { ...c, left: c.left / scale, top: c.top / scale, width: c.width / scale, height: c.height / scale, anchorPx: { x: c.anchorPx.x / scale, y: c.anchorPx.y / scale } };
+}
+export function fitText(ctx, text, maxWidth) {
   if (!text || ctx.measureText(text).width <= maxWidth) return text;
   let t = text;
   while (t.length > 0 && ctx.measureText(t + '…').width > maxWidth) t = t.slice(0, -1);
   return t + '…';
 }
 
+// The leader path, arrowhead and anchor mark come from shared/leaderGeometry.js,
+// the same geometry the editor overlay and the SVG draw.
 function drawCalloutLeaderCanvas(ctx, c, scale) {
-  if (c.type !== 'leader' && c.type !== 'boxed') return;
-  const ep = leaderEndpoint(c.anchorPx, c);
-  ctx.beginPath(); ctx.moveTo(c.anchorPx.x, c.anchorPx.y); ctx.lineTo(ep.x, ep.y);
-  ctx.strokeStyle = c.style?.border || '#102640'; ctx.lineWidth = 1.4 * scale; ctx.setLineDash(c.type === 'leader' ? [5 * scale, 3 * scale] : []); ctx.stroke();
+  if (c.type === 'tag' || (c.type !== 'leader' && c.type !== 'boxed' && !c.pushLeader)) return;
+  const g = leaderGeometry(c.anchorPx, c, c.style?.leaderShape, scale);
+  const color = c.style?.border || '#102640';
+  ctx.beginPath(); ctx.moveTo(g.start.x, g.start.y);
+  if (g.bend && g.curve) ctx.quadraticCurveTo(g.bend.x, g.bend.y, g.end.x, g.end.y);
+  else { if (g.bend) ctx.lineTo(g.bend.x, g.bend.y); ctx.lineTo(g.end.x, g.end.y); }
+  ctx.strokeStyle = color; ctx.lineWidth = 1.4 * scale; ctx.setLineDash(c.type === 'leader' ? [5 * scale, 3 * scale] : []); ctx.stroke();
   if (c.style?.arrowhead) {
-    const head = arrowheadPoints(ep, c.anchorPx, 9 * scale);
+    const head = arrowheadPoints(leaderTangentFrom(g), g.start, 9 * scale);
     ctx.setLineDash([]);
     ctx.beginPath(); ctx.moveTo(head[0].x, head[0].y); ctx.lineTo(head[1].x, head[1].y); ctx.lineTo(head[2].x, head[2].y); ctx.closePath();
-    ctx.fillStyle = c.style?.border || '#102640'; ctx.fill();
+    ctx.fillStyle = color; ctx.fill();
   }
   ctx.setLineDash([]);
+  const mark = anchorMark(c.style);
+  if (mark) {
+    ctx.beginPath(); ctx.arc(g.start.x, g.start.y, mark.r * scale, 0, Math.PI * 2);
+    if (mark.filled) { ctx.fillStyle = color; ctx.fill(); } else { ctx.strokeStyle = color; ctx.stroke(); }
+  }
 }
 
-async function drawCalloutsCanvas(ctx, scene, scale) {
+// A card's text as the canvas sets it: wrapped lines, block heights and the
+// height the card grows to. Shared with the preflight, which measures with the
+// same ctx.measureText so its overflow findings match the PNG.
+export function calloutCardMetrics(ctx, c, scale, calloutFont, hasLogo) {
+  const fontSize = (c.style?.fontSize || 12) * scale;
+  const subtextSize = Math.max(9, (c.style?.fontSize || 12) - 2) * scale;
+  const paddingX = (c.style?.paddingX ?? Math.max(4, Math.min(10, (c.width || 160) * 0.06))) * scale;
+  // A plain callout is transparent but padded like any card, as in the
+  // editor (CalloutsOverlay) and estimateBox.
+  const maxTextW = c.width - paddingX * 2;
+  ctx.font = `700 ${fontSize}px ${calloutFont}`;
+  const titleLines = wrapText(ctx, c.text || '', maxTextW);
+  const titleLineH = fontSize * 1.2;
+  ctx.font = `${subtextSize}px ${calloutFont}`;
+  const subtextLines = c.subtext ? wrapText(ctx, c.subtext, maxTextW) : [];
+  const subtextLineH = subtextSize * 1.3;
+  const titleBlockH = titleLines.length * titleLineH;
+  const subBlockH = subtextLines.length ? subtextLines.length * subtextLineH + 4 * scale : 0;
+  const logo = hasLogo ? calloutLogoSize(c, maxTextW / scale) : null;
+  const logoBlockH = logo ? (logo.h + logo.gap) * scale : 0;
+  const needed = (c.style?.paddingY || 8) * scale * 2 + logoBlockH + titleBlockH + subBlockH;
+  return { fontSize, subtextSize, paddingX, maxTextW, titleLines, titleLineH, subtextLines, subtextLineH, titleBlockH, subBlockH, logo, logoBlockH, needed };
+}
+
+export async function drawCalloutsCanvas(ctx, scene, scale) {
   const calloutFont = `${scene.project.layout?.fonts?.callout || 'Inter'}, Arial, sans-serif`;
   const placed = placeCallouts(scene, scale);
   // Every leader first, then every card — as the editor layers them — so a
   // leader never runs across another callout's box or text.
   placed.forEach((c) => drawCalloutLeaderCanvas(ctx, c, scale));
+  // Tag callouts (utils/tagCallout.js): leaders first, then cards, painted from the editor's own primitives.
+  const tags = placed.filter((c) => c.type === 'tag').map((c) => tagCalloutPrims(unscaleBox(c, scale), scene.project.layout));
+  tags.forEach((t) => paintCanvas(ctx, t.leader, scale));
   // Callout logos (optional, per callout) are loaded up front so the cards
   // can then be drawn in order.
   const logoImgs = new Map();
   await Promise.all(placed.filter((c) => c.logo?.image && c.type !== 'badge').map(async (c) => {
     const img = await new Promise((resolve) => { const el = new Image(); el.onload = () => resolve(el); el.onerror = () => resolve(null); el.src = c.logo.image; });
-    if (img) logoImgs.set(c.id, img); else _exportWarnings.push('a callout logo could not be embedded');
+    if (img) logoImgs.set(c.id, img); else warn(scene, 'asset-missing', 'a callout logo could not be embedded', '', { elementId: c.id });
   }));
+  tags.forEach((t) => paintCanvas(ctx, t.card, scale));
+  const sc = studioCallout(scene), halo = labelHalo(scene.project.layout);
   placed.forEach((c) => {
+    if (c.type === 'tag') return;
     const theme = getTheme(scene);
-    const radius = Math.max(0, (theme.panelRadius ?? 10) - 4) * scale;
+    const radius = sc ? sc.c.radius * scale : Math.max(0, (theme.panelRadius ?? 10) - 4) * scale;
 
     if (c.type === 'badge') {
       const badgeEp = leaderEndpoint(c.anchorPx, c);
@@ -1231,36 +1544,20 @@ async function drawCalloutsCanvas(ctx, scene, scale) {
       return;
     }
 
-    const fontSize = (c.style?.fontSize || 12) * scale;
-    const subtextSize = Math.max(9, (c.style?.fontSize || 12) - 2) * scale;
     ctx.setLineDash([]);
-    const paddingX = (c.style?.paddingX ?? Math.max(4, Math.min(10, (c.width || 160) * 0.06))) * scale;
     const align = c.style?.textAlign === 'center' ? 'center' : 'left';
+    ctx.save();
+    const { fontSize, subtextSize, paddingX, titleLines, titleLineH, subtextLines, subtextLineH, titleBlockH, subBlockH, logo, logoBlockH, needed } = calloutCardMetrics(ctx, c, scale, calloutFont, logoImgs.has(c.id));
     const textX = align === 'center'
       ? c.left + c.width / 2
       : c.left + paddingX;
-    // A plain callout is transparent but padded like any card, as in the
-    // editor (CalloutsOverlay) and estimateBox.
-    const maxTextW = c.width - paddingX * 2;
-
-    ctx.save();
-    ctx.font = `700 ${fontSize}px ${calloutFont}`;
-    const titleLines = wrapText(ctx, c.text || '', maxTextW);
-    const titleLineH = fontSize * 1.2;
-    ctx.font = `${subtextSize}px ${calloutFont}`;
-    const subtextLines = c.subtext ? wrapText(ctx, c.subtext, maxTextW) : [];
-    const subtextLineH = subtextSize * 1.3;
-    const titleBlockH = titleLines.length * titleLineH;
-    const subBlockH = subtextLines.length ? subtextLines.length * subtextLineH + 4 * scale : 0;
-    const logo = logoImgs.has(c.id) ? calloutLogoSize(c, maxTextW / scale) : null;
-    const logoBlockH = logo ? (logo.h + logo.gap) * scale : 0;
     // The editor's card grows to fit its text (min-height = the estimate); the
     // export clipped overflowing text to the estimated box instead.
     if (c.type !== 'plain') {
-      const needed = (c.style?.paddingY || 8) * scale * 2 + logoBlockH + titleBlockH + subBlockH;
       if (needed > c.height) c.height = needed;
       ctx.restore(); ctx.save();
-      drawRoundedRect(ctx, c.left, c.top, c.width, c.height, radius); ctx.fillStyle = c.style?.background || theme.calloutFill; ctx.fill(); ctx.strokeStyle = c.style?.border || theme.calloutBorder; ctx.lineWidth = 1 * scale; ctx.stroke();
+      if (sc) paintCanvas(ctx, sc.shell(c, c.style?.background || theme.calloutFill, scale), scale);
+      else { drawRoundedRect(ctx, c.left, c.top, c.width, c.height, radius); ctx.fillStyle = c.style?.background || theme.calloutFill; ctx.fill(); ctx.strokeStyle = c.style?.border || theme.calloutBorder; ctx.lineWidth = 1 * scale; ctx.stroke(); }
       drawRoundedRect(ctx, c.left, c.top, c.width, c.height, radius); ctx.clip();
     }
     const contentTop = c.top + (c.type === 'plain' ? (c.style?.paddingY || 8) * scale : c.height / 2 - (logoBlockH + titleBlockH + subBlockH) / 2);
@@ -1274,13 +1571,19 @@ async function drawCalloutsCanvas(ctx, scene, scale) {
     }
     const blockTop = contentTop + logoBlockH;
 
-    ctx.fillStyle = c.style?.textColor || theme.calloutText; ctx.font = `700 ${fontSize}px ${calloutFont}`; ctx.textBaseline = 'top'; ctx.textAlign = align;
-    titleLines.forEach((line, i) => { ctx.fillText(line, textX, blockTop + i * titleLineH); });
+    // A plain callout is text on the map: the label halo (layout.labelHalo) outlines it.
+    const fill = (line, tx, ty) => {
+      if (halo && c.type === 'plain') { ctx.save(); ctx.globalAlpha = halo.opacity; ctx.strokeStyle = halo.color; ctx.lineWidth = halo.width * scale; ctx.lineJoin = 'round'; ctx.strokeText(line, tx, ty); ctx.restore(); }
+      ctx.fillText(line, tx, ty);
+    };
+    const dark = sc?.dark && c.type !== 'plain';
+    ctx.fillStyle = dark ? '#ffffff' : c.style?.textColor || theme.calloutText; ctx.font = `700 ${fontSize}px ${calloutFont}`; ctx.textBaseline = 'top'; ctx.textAlign = align;
+    titleLines.forEach((line, i) => { fill(line, textX, blockTop + i * titleLineH); });
     if (subtextLines.length) {
-      ctx.fillStyle = c.style?.subtextColor || '#475569';
+      ctx.fillStyle = dark ? 'rgba(255,255,255,0.78)' : c.style?.subtextColor || '#475569';
       ctx.font = `${subtextSize}px ${calloutFont}`;
       const subTop = blockTop + titleBlockH + 4 * scale;
-      subtextLines.forEach((line, i) => { ctx.fillText(line, textX, subTop + i * subtextLineH); });
+      subtextLines.forEach((line, i) => { fill(line, textX, subTop + i * subtextLineH); });
     }
     ctx.restore();
     ctx.textAlign = 'left';
@@ -1321,10 +1624,10 @@ export function imageMarkerBox(marker, point, scale) {
   const pad = marker.plate ? 6 * scale : 0;
   return { x: point.x - w / 2, y: point.y - h / 2, w, h, pad };
 }
-async function drawImageMarkerCanvas(ctx, marker, point, scale) {
+async function drawImageMarkerCanvas(ctx, marker, point, scale, scene = null) {
   if (!marker.image) return;
   const img = await new Promise((resolve) => { const el = new Image(); el.onload = () => resolve(el); el.onerror = () => resolve(null); el.src = marker.image; });
-  if (!img) { _exportWarnings.push('a placed logo could not be embedded'); return; }
+  if (!img) { warn(scene, 'asset-missing', 'a placed logo could not be embedded', '', { elementId: marker.id }); return; }
   const b = imageMarkerBox(marker, point, scale);
   ctx.save();
   ctx.globalAlpha = marker.opacity ?? 1;
@@ -1341,6 +1644,7 @@ async function drawImageMarkerCanvas(ctx, marker, point, scale) {
 }
 
 async function drawMarkersCanvas(ctx, scene, scale) {
+  const halo = labelHalo(scene.project.layout), studio = studioOn(scene.project.layout);
   for (const marker of (scene.project.markers || [])) {
     const point = clonePoint(scene.map.latLngToContainerPoint([marker.lat, marker.lng]), scale);
     const size = (marker.size || 18) * scale;
@@ -1354,19 +1658,26 @@ async function drawMarkersCanvas(ctx, scene, scale) {
       ctx.fillStyle = marker.color || '#1e293b';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      // Studio spaces the letters as the SVG and the editor do; the label halo outlines them.
+      if (studio && 'letterSpacing' in ctx) ctx.letterSpacing = `${(marker.tracking ?? 0.12) * (marker.size || 28) * scale}px`;
+      const text = (marker.label || '').toUpperCase();
+      const draw = (tx, ty) => {
+        if (halo) { ctx.save(); ctx.globalAlpha = halo.opacity; ctx.strokeStyle = halo.color; ctx.lineWidth = halo.width * scale; ctx.lineJoin = 'round'; ctx.strokeText(text, tx, ty); ctx.restore(); }
+        ctx.fillText(text, tx, ty);
+      };
       if (marker.rotation) {
         ctx.translate(point.x, point.y);
         ctx.rotate((marker.rotation * Math.PI) / 180);
-        ctx.fillText((marker.label || '').toUpperCase(), 0, 0);
+        draw(0, 0);
       } else {
-        ctx.fillText((marker.label || '').toUpperCase(), point.x, point.y);
+        draw(point.x, point.y);
       }
       ctx.restore();
       continue;
     }
 
     if (marker.type === 'image') {
-      await drawImageMarkerCanvas(ctx, marker, point, scale);
+      await drawImageMarkerCanvas(ctx, marker, point, scale, scene);
       drawMarkerLabelCanvas(ctx, scene, marker, point, scale);
       continue;
     }
@@ -1409,6 +1720,8 @@ function drawEllipseLabelCanvas(ctx, scene, ellipse, center, width, height, rota
     ctx.font = `${fontWeight} ${labelFontSize}px ${labelFont}, Arial, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    const halo = labelHalo(scene.project.layout);
+    if (halo) { ctx.save(); ctx.globalAlpha = halo.opacity; ctx.strokeStyle = halo.color; ctx.lineWidth = halo.width * scale; ctx.lineJoin = 'round'; ctx.strokeText(ellipse.label, 0, 0); ctx.restore(); }
     ctx.fillText(ellipse.label, 0, 0);
     ctx.restore();
     return;
@@ -1543,8 +1856,11 @@ function drawPolygonsCanvas(ctx, scene, scale) {
       if (g.arc) {
         ctx.translate(g.x, g.y);
         ctx.rotate(g.angle * Math.PI / 180);
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3 * scale; ctx.lineJoin = 'round';
+        const halo = labelHalo(scene.project.layout);
+        if (halo) { ctx.globalAlpha = halo.opacity; ctx.strokeStyle = halo.color; ctx.lineWidth = halo.width * scale; } else { ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3 * scale; }
+        ctx.lineJoin = 'round';
         ctx.strokeText(poly.label, 0, 0);
+        ctx.globalAlpha = 1;
         ctx.fillStyle = g.color; ctx.fillText(poly.label, 0, 0);
       } else {
         const pw = ctx.measureText(poly.label).width + g.padX * 2;
@@ -1595,7 +1911,7 @@ function polygonLabelGeometry(scene, poly, pts, scale) {
 
 // The coordinate frame in export pixels, or null when this layout has none.
 // NI 43-101 always has one; any other template has one when the layout asks.
-function exportFrame(scene, scale) {
+export function exportFrame(scene, scale) {
   const f = scaleFrame(getMapFrame(scene.project.layout || {}, { width: scene.width, height: scene.height }, { sidebarFrac: scene.template?.sidebarFrac }), scale);
   if (!f) return null;
   return { mapLeft: f.left, mapTop: f.top, mapRight: f.right, mapBottom: f.bottom, area: f.area, frame: f };
@@ -1605,8 +1921,39 @@ function calcMapScaleDenom(scene) {
   return scaleDenomFromMap(scene.map);
 }
 
+function reportStripPlan(scene) {
+  const layout = scene.project.layout || {};
+  return technicalStripPlan(layout, resolveTitleStripFields(layout, {
+    scaleText: formatScaleDenom(calcMapScaleDenom(scene)),
+    projectionText: autoProjectionName(scene.map),
+  }), scene.width);
+}
+
+function drawReportStripCanvas(ctx, scene, scale) {
+  const plan = reportStripPlan(scene);
+  const top = scene.project.layout.titleStripPosition === 'top' ? 0 : scene.height - plan.height;
+  ctx.save(); ctx.scale(scale, scale); ctx.translate(0, top);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, plan.width, plan.height);
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.strokeRect(.75, .75, plan.width - 1.5, plan.height - 1.5);
+  ctx.lineWidth = 1;
+  for (const x of plan.dividers) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, plan.height); ctx.stroke(); }
+  ctx.fillStyle = '#000'; ctx.textBaseline = 'alphabetic';
+  for (const cell of plan.cells) for (const line of cell.lines) {
+    ctx.font = `${line.italic ? 'italic ' : ''}${line.bold ? '700' : '400'} ${line.fontSize}px ${line.family}`;
+    ctx.fillText(line.text, line.x, line.y);
+  }
+  ctx.restore();
+}
+
+function reportStripSvg(scene, scale) {
+  const plan = reportStripPlan(scene);
+  const top = scene.project.layout.titleStripPosition === 'top' ? 0 : scene.height - plan.height;
+  return `<g transform="scale(${scale}) translate(0 ${top})"><rect x=".75" y=".75" width="${plan.width - 1.5}" height="${plan.height - 1.5}" fill="#fff" stroke="#000" stroke-width="1.5" />${plan.dividers.map((x) => `<line x1="${x}" x2="${x}" y1="0" y2="${plan.height}" stroke="#000" />`).join('')}${plan.cells.flatMap((cell) => cell.lines.map((line) => `<text x="${line.x}" y="${line.y}" font-size="${line.fontSize}" font-family="${escapeXml(line.family)}" font-weight="${line.bold ? 700 : 400}" font-style="${line.italic ? 'italic' : 'normal'}" fill="#000">${escapeXml(line.text)}</text>`)).join('')}</g>`;
+}
+
 function drawTitleStripCanvas(ctx, scene, scale) {
   if (scene.project.layout?.showTitle === false) return;
+  if (scene.project.layout?.technicalReportVersion === 1) return drawReportStripCanvas(ctx, scene, scale);
   const layout = scene.project.layout || {};
   const stripPos = layout.titleStripPosition || 'bottom';
   const canvasW = Math.round(scene.width * scale);
@@ -1705,6 +2052,7 @@ function drawTitleStripCanvas(ctx, scene, scale) {
 
 function renderTitleStripSvg(scene, scale) {
   if (scene.project.layout?.showTitle === false) return '';
+  if (scene.project.layout?.technicalReportVersion === 1) return reportStripSvg(scene, scale);
   const layout = scene.project.layout || {};
   const stripPos = layout.titleStripPosition || 'bottom';
   const canvasW = Math.round(scene.width * scale);
@@ -1780,36 +2128,30 @@ function drawDistanceTicksCanvas(ctx, scene, scale) {
 
   const tickLen = 10 * scale;
   ctx.fillStyle = '#000000';
-  ctx.font = `${FRAME_FONT_PX * scale}px ${FRAME_FONT}`;
+  ctx.font = `${FRAME_FONT_PX * scale}px ${frameFont(scene.project.layout)}`;
   ctx.lineWidth = scale;
   ctx.strokeStyle = '#000000';
 
-  for (const { px, label } of ticks.x) {
-    ctx.beginPath(); ctx.moveTo(px, mapTop); ctx.lineTo(px, mapTop - tickLen); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(px, mapBottom); ctx.lineTo(px, mapBottom + tickLen); ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.fillText(label, px, mapTop - tickLen - 2 * scale);
-    ctx.textBaseline = 'top';
-    ctx.fillText(label, px, mapBottom + tickLen + 2 * scale);
+  // Each edge has its own crossings (computeGridTicks): grid lines converge.
+  ctx.textAlign = 'center';
+  for (const [list, y, dir, base] of [[ticks.top, mapTop, -1, 'bottom'], [ticks.bottom, mapBottom, 1, 'top']]) {
+    for (const { px, label } of list) {
+      ctx.beginPath(); ctx.moveTo(px, y); ctx.lineTo(px, y + dir * tickLen); ctx.stroke();
+      ctx.textBaseline = base;
+      ctx.fillText(label, px, y + dir * (tickLen + 2 * scale));
+    }
   }
-  for (const { py, label } of ticks.y) {
-    ctx.beginPath(); ctx.moveTo(mapLeft, py); ctx.lineTo(mapLeft - tickLen, py); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(mapRight, py); ctx.lineTo(mapRight + tickLen, py); ctx.stroke();
-    ctx.save();
-    ctx.translate(mapLeft - tickLen - 2 * scale, py);
-    ctx.rotate(-Math.PI / 2);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.fillText(label, 0, 0);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(mapRight + tickLen + 2 * scale, py);
-    ctx.rotate(Math.PI / 2);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.fillText(label, 0, 0);
-    ctx.restore();
+  for (const [list, x, dir] of [[ticks.left, mapLeft, -1], [ticks.right, mapRight, 1]]) {
+    for (const { py, label } of list) {
+      ctx.beginPath(); ctx.moveTo(x, py); ctx.lineTo(x + dir * tickLen, py); ctx.stroke();
+      ctx.save();
+      ctx.translate(x + dir * (tickLen + 2 * scale), py);
+      ctx.rotate(dir * Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(label, 0, 0);
+      ctx.restore();
+    }
   }
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -1822,7 +2164,7 @@ function renderDistanceTicksSvg(scene, scale) {
   const ticks = computeGridTicks(scene.map, getMapFrame(scene.project.layout || {}, { width: scene.width, height: scene.height }, { sidebarFrac: scene.template?.sidebarFrac }), scale);
   if (!ticks) return '';
   const tickLen = 10 * scale;
-  const fontSize = FRAME_FONT_PX * scale;
+  const fontSize = FRAME_FONT_PX * scale, FRAME_FONT = frameFont(scene.project.layout);
   const t = (x, y, extra, label) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="${FRAME_FONT}" font-size="${fontSize}" fill="#000"${extra}>${escapeXml(label)}</text>`;
   const parts = [
     `<rect x="${area.left}" y="${area.top}" width="${area.right - area.left}" height="${mapTop - area.top}" fill="#ffffff" />`,
@@ -1831,21 +2173,22 @@ function renderDistanceTicksSvg(scene, scale) {
     `<rect x="${mapRight}" y="${mapTop}" width="${area.right - mapRight}" height="${mapBottom - mapTop}" fill="#ffffff" />`,
     `<rect x="${mapLeft}" y="${mapTop}" width="${mapRight - mapLeft}" height="${mapBottom - mapTop}" fill="none" stroke="#000000" stroke-width="${1.5 * scale}" />`,
   ];
-  for (const { px, label } of ticks.x) {
-    parts.push(
-      `<line x1="${px}" y1="${mapTop}" x2="${px}" y2="${mapTop - tickLen}" stroke="#000" stroke-width="${scale}" />`,
-      `<line x1="${px}" y1="${mapBottom}" x2="${px}" y2="${mapBottom + tickLen}" stroke="#000" stroke-width="${scale}" />`,
-      t(px, mapTop - tickLen - 2 * scale, ' dominant-baseline="auto"', label),
-      t(px, mapBottom + tickLen + 2 * scale, ' dominant-baseline="hanging"', label),
-    );
+  // Each edge has its own crossings (computeGridTicks): grid lines converge.
+  for (const [list, y, dir, base] of [[ticks.top, mapTop, -1, 'auto'], [ticks.bottom, mapBottom, 1, 'hanging']]) {
+    for (const { px, label } of list) {
+      parts.push(
+        `<line x1="${px}" y1="${y}" x2="${px}" y2="${y + dir * tickLen}" stroke="#000" stroke-width="${scale}" />`,
+        t(px, y + dir * (tickLen + 2 * scale), ` dominant-baseline="${base}"`, label),
+      );
+    }
   }
-  for (const { py, label } of ticks.y) {
-    parts.push(
-      `<line x1="${mapLeft}" y1="${py}" x2="${mapLeft - tickLen}" y2="${py}" stroke="#000" stroke-width="${scale}" />`,
-      `<line x1="${mapRight}" y1="${py}" x2="${mapRight + tickLen}" y2="${py}" stroke="#000" stroke-width="${scale}" />`,
-      `<text text-anchor="middle" font-family="${FRAME_FONT}" font-size="${fontSize}" fill="#000" transform="translate(${mapLeft - tickLen - 2 * scale},${py}) rotate(-90)">${escapeXml(label)}</text>`,
-      `<text text-anchor="middle" font-family="${FRAME_FONT}" font-size="${fontSize}" fill="#000" transform="translate(${mapRight + tickLen + 2 * scale},${py}) rotate(90)">${escapeXml(label)}</text>`,
-    );
+  for (const [list, x, dir] of [[ticks.left, mapLeft, -1], [ticks.right, mapRight, 1]]) {
+    for (const { py, label } of list) {
+      parts.push(
+        `<line x1="${x}" y1="${py}" x2="${x + dir * tickLen}" y2="${py}" stroke="#000" stroke-width="${scale}" />`,
+        `<text text-anchor="middle" font-family="${FRAME_FONT}" font-size="${fontSize}" fill="#000" transform="translate(${x + dir * (tickLen + 2 * scale)},${py}) rotate(${dir * 90})">${escapeXml(label)}</text>`,
+      );
+    }
   }
   return `<g id="em-coordinate-frame">${parts.join('')}</g>`;
 }
@@ -1896,12 +2239,28 @@ function drawDistanceLinesCanvas(ctx, scene, scale) {
 // while Inter was still downloading set its text in Arial — narrower glyphs,
 // different wraps, callout boxes sized for the wrong font. Bounded, so a font
 // that never arrives cannot hang the export.
+// Resolves { timedOut, missing }: the families still not loaded are a finding
+// for the publication check, not a reason to wait longer.
 export async function ensureExportFonts(scene, timeoutMs = 3000) {
   const fonts = typeof document !== 'undefined' ? document.fonts : null;
-  if (!fonts?.load) return;
-  const families = new Set(['Inter', ...Object.values(scene?.project?.layout?.fonts || {})].filter((f) => typeof f === 'string' && f));
-  const loads = [...families].flatMap((family) => ['400', '700'].map((w) => fonts.load(`${w} 12px "${family}"`).catch(() => null)));
-  await Promise.race([Promise.all(loads).then(() => fonts.ready), new Promise((r) => setTimeout(r, timeoutMs))]);
+  if (!fonts?.load) return { timedOut: false, missing: [] };
+  // Studio sets its type in the brand family at 300 to 800 and its numerals in IBM Plex Mono: their
+  // stylesheets go on the page first (the editor's own loads its usual weights only).
+  const studio = studioOn(scene?.project?.layout);
+  const families = new Set(studio ? studioFontFamilies(scene.project.layout) : ['Inter', ...Object.values(scene?.project?.layout?.fonts || {})].filter((f) => typeof f === 'string' && f));
+  const sheets = studio && loadStudioFonts(scene.project.layout);
+  const loads = studio
+    ? STUDIO_WEIGHTS.flatMap((w) => [...families].map((family) => sheets.then(() => fonts.load(`${w} 12px "${family}"`)).catch(() => null)))
+    : [...families].flatMap((family) => ['400', '700'].map((w) => fonts.load(`${w} 12px "${family}"`).catch(() => null)));
+  let timer;
+  const timedOut = await Promise.race([Promise.all(loads).then(() => fonts.ready).then(() => false), new Promise((r) => { timer = setTimeout(() => r(true), timeoutMs); })]);
+  clearTimeout(timer);
+  // check() is true for a family with no web font at all (a system font).
+  const missing = [...families].filter((f) => { try { return fonts.check?.(`400 12px "${f}"`) === false; } catch { return false; } });
+  if (timedOut || missing.length) {
+    note(scene, { code: 'font-timeout', severity: 'warning', message: missing.length ? `font ${missing.join(', ')} had not loaded when the export was drawn` : 'fonts were still loading when the export was drawn', action: 'text may be set in a fallback font: check the connection and export again' });
+  }
+  return { timedOut, missing };
 }
 
 // An SVG names its fonts but carries none, so any viewer without Montserrat,
@@ -1910,9 +2269,17 @@ export async function ensureExportFonts(scene, timeoutMs = 3000) {
 // Latin subset of each Google font the map uses as @font-face data URLs. If a
 // font cannot be fetched, the SVG still exports and says so.
 const GOOGLE_FONTS = new Set(['Inter', 'Montserrat', 'Lato', 'Open Sans', 'Roboto', 'Source Sans 3', 'IBM Plex Mono']);
-async function embeddedFontCss(scene) {
+async function embeddedFontCss(scene, options = {}) {
   if (typeof globalThis.fetch !== 'function') return '';
-  const families = [...new Set(['Inter', ...Object.values(scene?.project?.layout?.fonts || {})])].filter((f) => GOOGLE_FONTS.has(f));
+  const studio = studioOn(scene?.project?.layout);
+  // exportSVG appends branding after this render. Include its fonts now, but not
+  // for the clean annotations layer, even when its parent figure is branded.
+  const branding = new Set();
+  if (options.layer !== 'annotations') {
+    if (options.watermarkBand) branding.add(String(options.watermarkBand.font || 'Source Sans 3').split(',')[0].trim().replace(/^['"]|['"]$/g, ''));
+    if (options.draftOverlay) branding.add('Source Sans 3');
+  }
+  const families = [...new Set([...(studio ? studioFontFamilies(scene.project.layout) : ['Inter', ...Object.values(scene?.project?.layout?.fonts || {})]), ...branding])].filter((f) => GOOGLE_FONTS.has(f));
   // Bounded: a slow or blocked font host must not stall the export.
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = setTimeout(() => ctrl?.abort(), 5000);
@@ -1934,7 +2301,9 @@ async function embeddedFontCss(scene) {
   const blocks = await Promise.all(families.map(async (family) => {
     try {
       const q = encodeURIComponent(family).replace(/%20/g, '+');
-      let res = await fetch(`https://fonts.googleapis.com/css2?family=${q}:wght@400;500;600;700&display=swap`);
+      // Branding, like Studio, needs light (300) and heavy (800) text as well.
+      let res = studio || branding.has(family) ? await fetch(`https://fonts.googleapis.com/css2?${studioFontQuery(family)}&display=swap`) : { ok: false };
+      if (!res.ok) res = await fetch(`https://fonts.googleapis.com/css2?family=${q}:wght@400;500;600;700&display=swap`);
       if (!res.ok) res = await fetch(`https://fonts.googleapis.com/css2?family=${q}:wght@400;700&display=swap`);
       if (!res.ok) throw new Error(String(res.status));
       const css = await res.text();
@@ -1946,7 +2315,7 @@ async function embeddedFontCss(scene) {
       }));
       return out.join('');
     } catch {
-      _exportWarnings.push(`font ${family} could not be embedded in the SVG — viewers without it installed will substitute another font`);
+      warn(scene, 'font-not-embedded', `font ${family} could not be embedded in the SVG`, 'viewers without it installed will substitute another font');
       return '';
     }
   }));
@@ -1954,33 +2323,68 @@ async function embeddedFontCss(scene) {
   return blocks.join('').trim();
 }
 
-export async function renderSceneToCanvas(scene, options = {}) {
-  _exportWarnings = [];
+export async function renderSceneToCanvas(sourceScene, options = {}) {
+  const scene = withExportContext(sourceScene, options);
   await ensureExportFonts(scene);
   const scale = resolveExportScale(scene, options);
   const canvas = document.createElement('canvas'); canvas.width = Math.round(scene.width * scale); canvas.height = Math.round(scene.height * scale); const ctx = canvas.getContext('2d');
   const mapBg = scene.project.layout?.basemap === 'blank' ? (scene.project.layout?.blankBg || '#ffffff') : '#ffffff';
-  ctx.fillStyle = mapBg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // options.background "transparent" (a PNG over a blank basemap): no page fill, so the map's own layers and
+  // panels sit on transparency. Tile basemaps cover the frame anyway; the PDF always passes an opaque page.
+  // options.layer (the designer layers ZIP, export/exportLayers.js): "map" draws the basemap and the data layers
+  // only, "annotations" everything else (labels, annotations, cards and panels) on transparency. Unset: the figure.
+  const layer = options.layer, mapOn = layer !== 'annotations', notesOn = layer !== 'map';
+  if (options.background !== 'transparent' && mapOn) { ctx.fillStyle = mapBg; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   const isNI = scene.template?.id === 'ni_43101_technical';
   const isSP = scene.template?.id === 'side_panel';
-  await drawTilesCanvas(ctx, scene, scale); await drawRastersCanvas(ctx, scene, scale); drawRegionHighlightsCanvas(ctx, scene, scale); await drawVectorsCanvas(ctx, scene, scale); drawEllipsesCanvas(ctx, scene, scale); drawPolygonsCanvas(ctx, scene, scale); await drawMarkersCanvas(ctx, scene, scale); await drawCalloutsCanvas(ctx, scene, scale); drawDistanceLinesCanvas(ctx, scene, scale);
+  const plan = await drillPlanFor(scene);
+  const fx = scene.fx = await fxFor(scene);
+  if (mapOn) {
+    await drawTilesCanvas(ctx, scene, scale);
+    if (fx) fx.mod.paintFxCanvas(ctx, fx.wash, scale);
+    await drawRastersCanvas(ctx, scene, scale); drawRegionHighlightsCanvas(ctx, scene, scale);
+    if (fx) fx.mod.paintFxCanvas(ctx, fx.band, scale);
+    await drawVectorsCanvas(ctx, scene, scale);
+    if (fx) fx.mod.paintFxCanvas(ctx, fx.boundary, scale);
+  }
+  if (fx && notesOn) fx.mod.paintFxCanvas(ctx, fx.labels, scale);
+  if (plan && mapOn) await paintCanvas(ctx, plan.base, scale);
+  if (notesOn) await drawNotesCanvas(ctx, scene, scale, plan, isNI, isSP);
+  // The corner credit goes on the map layer, so the two layers stacked carry it once.
+  if (mapOn) drawCornerCredit(ctx, scene, scale, options, canvas);
+  return canvas;
+}
+async function drawNotesCanvas(ctx, scene, scale, plan, isNI, isSP) {
+  drawEllipsesCanvas(ctx, scene, scale); drawPolygonsCanvas(ctx, scene, scale); await drawMarkersCanvas(ctx, scene, scale);
+  if (plan) await paintCanvas(ctx, plan.over, scale);
+  await drawCalloutsCanvas(ctx, scene, scale); drawDistanceLinesCanvas(ctx, scene, scale);
   if (isSP) { drawSidebarPanelCanvas(ctx, scene, scale); }
-  if (!isNI) { drawTitleBlockCanvas(ctx, scene, scale); drawFooterCanvas(ctx, scene, scale); }
+  // Awaited: Atlas's title lockup paints the logo (an image) in its badge.
+  if (!isNI) { await drawTitleBlockCanvas(ctx, scene, scale); drawFooterCanvas(ctx, scene, scale); }
   drawScaleBarCanvas(ctx, scene, scale);
   await drawLegendCanvas(ctx, scene, scale); drawNorthArrowCanvas(ctx, scene, scale); await drawInsetCanvas(ctx, scene, scale); await drawLogoCanvas(ctx, scene, scale);
   drawDistanceTicksCanvas(ctx, scene, scale);
   if (isNI) drawTitleStripCanvas(ctx, scene, scale);
+  drawSourceCreditCanvas(ctx, scene, scale);
+}
+function drawCornerCredit(ctx, scene, scale, options, canvas) {
   const niFrame = exportFrame(scene, scale);
   const wmX = niFrame ? niFrame.mapRight - 8 * scale : canvas.width - 8 * scale;
   const wmY = niFrame ? niFrame.mapBottom - 5 * scale : canvas.height - 5 * scale;
-  drawSourceCreditCanvas(ctx, scene, scale);
-  const watermark = options.noWatermark
-    ? (options.paidTier ? null : { text: 'explorationmaps.com', font: `${6.5 * scale}px Arial, sans-serif`, fill: 'rgba(148,163,184,0.6)', shadow: 'rgba(255,255,255,0.5)' })
-    : { text: 'explorationmaps.com', font: `bold ${9 * scale}px Arial, sans-serif`, fill: 'rgba(100,116,139,0.72)', shadow: 'rgba(255,255,255,0.6)' };
+  // The opt-in credit replaces the small corner mark (or adds one on a paid export); the large pre-email
+  // watermark stays as it is.
+  const credit = options.creditLink && options.noWatermark;
+  const watermark = credit
+    ? { text: CREDIT_TEXT, font: `600 ${7 * scale}px Arial, sans-serif`, fill: 'rgba(71,85,105,0.85)', shadow: 'rgba(255,255,255,0.7)' }
+    : options.noWatermark
+      ? (options.paidTier ? null : { text: 'explorationmaps.com', font: `${6.5 * scale}px Arial, sans-serif`, fill: 'rgba(148,163,184,0.6)', shadow: 'rgba(255,255,255,0.5)' })
+      : { text: 'explorationmaps.com', font: `bold ${9 * scale}px Arial, sans-serif`, fill: 'rgba(100,116,139,0.72)', shadow: 'rgba(255,255,255,0.6)' };
   if (watermark) {
-    ctx.save(); ctx.font = watermark.font; ctx.fillStyle = watermark.fill; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.shadowColor = watermark.shadow; ctx.shadowBlur = 3 * scale; ctx.fillText(watermark.text, wmX, wmY); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.restore();
+    ctx.save(); ctx.font = watermark.font; ctx.fillStyle = watermark.fill; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.shadowColor = watermark.shadow; ctx.shadowBlur = 3 * scale; ctx.fillText(watermark.text, wmX, wmY); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+    // Where the credit sits, so the PDF export can put a link over it (pdfPage).
+    if (credit) { const w = ctx.measureText(watermark.text).width; canvas.emCreditBox = { x: wmX - w, y: wmY - 9 * scale, w, h: 9 * scale, url: creditUrl('figure') }; }
+    ctx.restore();
   }
-  return canvas;
 }
 
 // ── Source credit (permanent, rendered INTO the export) ─────────────────────
@@ -1999,13 +2403,20 @@ export async function renderSceneToCanvas(scene, options = {}) {
 const CREDIT_FONT_PX = 7.5;
 const CREDIT_LINE_PX = 9.5;
 
-function creditLinesFor(scene) {
+export function creditLinesFor(scene) {
   // Layer provenance first — it is about the map's subject. The reference
   // overlays are backdrop, and say what the extra colours under the claims are.
+  // Last, the map's own footer note when the layout has no footer strip for it
+  // (no room along the bottom, or a template without one): the note is always
+  // exported. A standalone map has it in the legend instead.
+  const layout = scene.project?.layout || {};
+  const note = layout.footerText && layout.footerEnabled !== false && !noteInLegend(layout) && !exportFooterBox(scene) ? [layout.footerText] : [];
   return [
     ...exportCreditLines(scene.project?.layers || []),
-    ...referenceOverlayCredits(scene.project?.layout?.referenceOverlays),
+    ...referenceOverlayCredits(layout.referenceOverlays),
     ...tileLayerCredits(scene.project?.layers || []),
+    ...figureCredits(scene.project?.layers || []),
+    ...note,
   ];
 }
 
@@ -2082,11 +2493,16 @@ async function drawTilesCanvas(ctx, scene, scale) {
     ctx.clip();
   }
   const tiles = getTileImages(scene.container);
-  for (const tile of tiles) {
-    const img = await loadImage(tile.href, 'anonymous').catch(() => null);
-    if (!img) continue;
+  // Fetched together and drawn in order: one slow tile host costs one timeout,
+  // not one per tile, and the picture is the same as drawing them one by one.
+  const images = await Promise.all(tiles.map((tile) => loadImage(tile.href, 'anonymous').catch(() => null)));
+  tiles.forEach((tile, i) => {
+    const img = images[i];
+    if (!img) return;
     ctx.save(); ctx.globalAlpha = tile.opacity; ctx.drawImage(img, tile.x * scale, tile.y * scale, tile.width * scale, tile.height * scale); ctx.restore();
-  }
+  });
+  const failed = images.filter((img) => !img).length;
+  if (failed) note(scene, { code: 'imagery-tile-failed', message: `${failed} of ${tiles.length} imagery tile${tiles.length === 1 ? '' : 's'} could not be drawn`, action: 'wait for the map to finish loading, or try another basemap' });
   if (f) ctx.restore();
 }
 // Where a georeferenced image sits in export pixels, from the same bounds
@@ -2094,6 +2510,14 @@ async function drawTilesCanvas(ctx, scene, scale) {
 function rasterPlacement(scene, layer, scale) {
   const r = layer?.raster;
   if (!r?.dataUri || !r?.bounds || !scene.map) return null;
+  if (r.corners) {
+    // An imported figure turned by its fit: placed by its top-left, top-right
+    // and bottom-left corners, as the editor's overlay places it.
+    const [tl, tr, bl] = ['tl', 'tr', 'bl'].map((k) => scene.map.latLngToContainerPoint(r.corners[k]));
+    const w = r.width, h = r.height;
+    return { w, h, opacity: r.opacity ?? 0.85, href: r.dataUri,
+      matrix: [(tr.x - tl.x) * scale / w, (tr.y - tl.y) * scale / w, (bl.x - tl.x) * scale / h, (bl.y - tl.y) * scale / h, tl.x * scale, tl.y * scale] };
+  }
   const sw = scene.map.latLngToContainerPoint([r.bounds.south, r.bounds.west]);
   const ne = scene.map.latLngToContainerPoint([r.bounds.north, r.bounds.east]);
   return { x: sw.x * scale, y: ne.y * scale, w: (ne.x - sw.x) * scale, h: (sw.y - ne.y) * scale, opacity: r.opacity ?? 0.85, href: r.dataUri };
@@ -2112,7 +2536,9 @@ async function drawRastersCanvas(ctx, scene, scale) {
     if (!pl) continue;
     const img = await loadImage(pl.href).catch(() => null);
     if (!img) continue;
-    ctx.save(); ctx.globalAlpha = pl.opacity; ctx.drawImage(img, pl.x, pl.y, pl.w, pl.h); ctx.restore();
+    ctx.save(); ctx.globalAlpha = pl.opacity;
+    if (pl.matrix) { ctx.transform(...pl.matrix); ctx.drawImage(img, 0, 0, pl.w, pl.h); } else ctx.drawImage(img, pl.x, pl.y, pl.w, pl.h);
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -2120,6 +2546,7 @@ function renderRastersSvg(scene, scale) {
   return visibleRasterLayers(scene).map((layer) => {
     const pl = rasterPlacement(scene, layer, scale);
     if (!pl) return '';
+    if (pl.matrix) return `<image href="${escapeXml(pl.href)}" width="${pl.w}" height="${pl.h}" transform="matrix(${pl.matrix.map((v) => +v.toFixed(5)).join(' ')})" opacity="${pl.opacity}" preserveAspectRatio="none" />`;
     return `<image href="${escapeXml(pl.href)}" x="${pl.x.toFixed(1)}" y="${pl.y.toFixed(1)}" width="${pl.w.toFixed(1)}" height="${pl.h.toFixed(1)}" opacity="${pl.opacity}" preserveAspectRatio="none" />`;
   }).join('');
 }
@@ -2156,7 +2583,7 @@ async function drawVectorsCanvas(ctx, scene, scale) {
       iconCache.set(uri, await loadImage(uri).catch(() => null));
     }
   }
-  (scene.project.layers || []).filter((layer) => layer.visible !== false && layer.geojson).forEach((layer) => {
+  (scene.project.layers || []).filter((layer) => layer.visible !== false && layer.geojson && !layer.fx).forEach((layer) => {
     const lo = layer.style?.layerOpacity ?? 1;
     const customImg = iconCache.get(layer.style?.customMarkerDataUri) || null;
     ctx.save(); ctx.globalAlpha = lo;
@@ -2169,7 +2596,8 @@ async function drawVectorsCanvas(ctx, scene, scale) {
 }
 async function drawLogoCanvas(ctx, scene, scale) {
   const logo = scene.project.layout?.logo; if (!logo) return;
-  const zone = getOverlayMetrics(scene).logo; const x = zone.left * scale, y = zone.top * scale, w = zone.width * scale, h = zone.height * scale, padding = 10 * scale;
+  const zone = getOverlayMetrics(scene).logo; if (!zone?.width || !zone?.height) return;
+  const x = zone.left * scale, y = zone.top * scale, w = zone.width * scale, h = zone.height * scale, padding = 10 * scale;
   const theme = getTheme(scene);
   // In the technical rail the logo belongs to the title block, so it gets no
   // plate and hangs off the rail's left rule — the same rule the on-screen
@@ -2177,7 +2605,7 @@ async function drawLogoCanvas(ctx, scene, scale) {
   const inRail = scene.project.layout?.templateId === 'side_panel';
   const logoPlain = inRail || scene.project.layout?.logoTransparent;
   if (!logoPlain) drawPanelRect(ctx, x, y, w, h, (theme.panelRadius ?? 10) * scale, theme.logoFill, theme.logoBorder, scale);
-  const img = await new Promise((resolve, reject) => { const el = new Image(); el.onload = () => resolve(el); el.onerror = reject; el.src = logo; }).catch(() => { _exportWarnings.push('logo could not be embedded'); return null; });
+  const img = await new Promise((resolve, reject) => { const el = new Image(); el.onload = () => resolve(el); el.onerror = reject; el.src = logo; }).catch(() => { warn(scene, 'asset-missing', 'logo could not be embedded', '', { elementId: 'logo', bounds: zone }); return null; });
   if (img) {
     // Aspect-fit: scale to fill available space preserving ratio, centered (mirrors SVG preserveAspectRatio="xMidYMid meet")
     const pad = logoPlain ? 0 : padding;
@@ -2229,7 +2657,7 @@ async function renderBasemapImageSvg(scene, scale) {
     const pngDataUrl = canvas.toDataURL('image/png', 1.0);
     return `<image href="${escapeXml(pngDataUrl)}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="none" />`;
   } catch {
-    _exportWarnings.push('basemap omitted from SVG (CORS restriction on tile server)');
+    warn(scene, 'imagery-tile-failed', 'basemap omitted from SVG (CORS restriction on tile server)');
     return '';
   }
 }
@@ -2261,16 +2689,18 @@ export function getLayerGeojson(layer) {
   if (!canDissolve(layer) || layer.type === 'line' || layer.role === 'drillholes') return source;
   try {
     const fc = source.type === 'FeatureCollection' ? source : { type: 'FeatureCollection', features: [source] };
-    const dissolved = dissolveGeo(fc);
-    if (dissolved?.features?.length) return dissolved;
+    const dissolved = dissolvePolygons(fc);
+    if (dissolved) return dissolved;
   } catch (_) {}
   return source;
 }
 
-function renderVectorsSvg(scene, scale) {
-  return (scene.project.layers || []).filter((layer) => layer.visible !== false && layer.geojson).map((layer) => {
+// Exported for test: the legend swatch must carry the tile this draws.
+export function renderVectorsSvg(scene, scale) {
+  return (scene.project.layers || []).filter((layer) => layer.visible !== false && layer.geojson && !layer.fx).map((layer, i) => {
     const lo = layer.style?.layerOpacity ?? 1;
-    const paths = featureCollectionFeatures(getLayerGeojson(layer)).map((feature) => geometryToSvg(scene.map, feature, getFeatureStyle(scene.template, layer, feature), scale)).join('\n');
+    const patterns = svgPatternRegistry(`em-pat-${i}`);
+    const paths = featureCollectionFeatures(getLayerGeojson(layer)).map((feature) => geometryToSvg(scene.map, feature, getFeatureStyle(scene.template, layer, feature), scale, patterns)).join('\n');
     return lo < 1 ? `<g opacity="${lo}">${paths}</g>` : paths;
   }).join('\n');
 }
@@ -2283,6 +2713,7 @@ function renderMarkerLabelSvg(scene, marker, point, scale) {
   return `<g><rect x="${labelX}" y="${point.y - labelHeight / 2}" width="${estimatedWidth}" height="${labelHeight}" rx="${11 * scale}" fill="#ffffff" fill-opacity="0.96" stroke="#0f172a" stroke-opacity="0.12" stroke-width="${Math.max(1, scale * 0.8)}" /><text x="${labelX + 8 * scale}" y="${point.y}" dominant-baseline="middle" fill="#0f172a" font-family="${escapeXml(scene.project.layout?.fonts?.label || 'Inter')}, Arial, sans-serif" font-size="${fontSize}" font-weight="700">${escapeXml(marker.label)}</text></g>`;
 }
 function renderMarkersSvg(scene, scale) {
+  const halo = labelHalo(scene.project.layout);
   return (scene.project.markers || []).map((marker) => {
     const point = clonePoint(scene.map.latLngToContainerPoint([marker.lat, marker.lng]), scale);
     const size = (marker.size || 18) * scale;
@@ -2291,7 +2722,7 @@ function renderMarkersSvg(scene, scale) {
     if (marker.type === 'maplabel') {
       const labelFont = escapeXml(scene.project.layout?.fonts?.label || 'Inter');
       const rotate = marker.rotation ? ` transform="rotate(${marker.rotation}, ${point.x}, ${point.y})"` : '';
-      return `<text x="${point.x}" y="${point.y}" text-anchor="middle" dominant-baseline="middle" fill="${safeColor(marker.color, '#1e293b')}" fill-opacity="${marker.opacity ?? 0.35}" font-size="${(marker.size || 28) * scale}" font-weight="${marker.bold !== false ? '700' : '400'}" font-family="${labelFont}, Arial, sans-serif" letter-spacing="${(marker.tracking ?? 0.12)}em"${rotate}>${escapeXml((marker.label || '').toUpperCase())}</text>`;
+      return `<text x="${point.x}" y="${point.y}" text-anchor="middle" dominant-baseline="middle" fill="${safeColor(marker.color, '#1e293b')}" fill-opacity="${marker.opacity ?? 0.35}" font-size="${(marker.size || 28) * scale}" font-weight="${marker.bold !== false ? '700' : '400'}" font-family="${labelFont}, Arial, sans-serif" letter-spacing="${(marker.tracking ?? 0.12)}em"${rotate}${haloSvg(halo, scale)}>${escapeXml((marker.label || '').toUpperCase())}</text>`;
     }
 
     if (marker.type === 'image') {
@@ -2342,7 +2773,7 @@ function renderPolygonsSvg(scene, scale) {
       const lc = escapeXml(g.color);
       const font = `fill="${lc}" font-family="${escapeXml(g.fontFamily)}" font-size="${g.fontSize}" font-weight="${g.fontWeight}"`;
       if (g.arc) {
-        labelSvg = `<text x="${g.x.toFixed(1)}" y="${g.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" ${font} stroke="#ffffff" stroke-opacity="0.85" stroke-width="${3 * scale}" stroke-linejoin="round" paint-order="stroke" transform="rotate(${g.angle.toFixed(2)} ${g.x.toFixed(1)} ${g.y.toFixed(1)})">${escapeXml(poly.label)}</text>`;
+        labelSvg = `<text x="${g.x.toFixed(1)}" y="${g.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" ${font}${haloSvg(labelHalo(scene.project.layout), scale) || ` stroke="#ffffff" stroke-opacity="0.85" stroke-width="${3 * scale}" stroke-linejoin="round" paint-order="stroke"`} transform="rotate(${g.angle.toFixed(2)} ${g.x.toFixed(1)} ${g.y.toFixed(1)})">${escapeXml(poly.label)}</text>`;
       } else {
         const pw = poly.label.length * g.fontSize * 0.6 + g.padX * 2;
         labelSvg = `<rect x="${(g.x - pw / 2).toFixed(1)}" y="${(g.y - g.pillH / 2).toFixed(1)}" width="${pw.toFixed(1)}" height="${g.pillH.toFixed(1)}" rx="${(g.pillH / 2).toFixed(1)}" fill="#ffffff" fill-opacity="0.95" stroke="#142126" stroke-opacity="0.12" stroke-width="${scale}" /><text x="${g.x.toFixed(1)}" y="${g.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" ${font}>${escapeXml(poly.label)}</text>`;
@@ -2408,7 +2839,7 @@ function renderEllipsesSvg(scene, scale, svgDefs) {
         const pid = `svg-arc-${safeId}`;
         if (svgDefs) svgDefs.push(`<path id="${pid}" d="${arcPath}" />`);
         const defsInline = svgDefs ? '' : `<defs><path id="${pid}" d="${arcPath}" /></defs>`;
-        label = `${defsInline}<text font-size="${labelFontSize}" font-weight="${fontWeight}" fill="${labelColor}" font-family="${labelFontFamily}, Arial, sans-serif"><textPath href="#${pid}" startOffset="${offset}" text-anchor="middle">${escapeXml(effectiveLabel)}</textPath></text>`;
+        label = `${defsInline}<text font-size="${labelFontSize}" font-weight="${fontWeight}" fill="${labelColor}" font-family="${labelFontFamily}, Arial, sans-serif"${haloSvg(labelHalo(scene.project.layout), scale)}><textPath href="#${pid}" startOffset="${offset}" text-anchor="middle">${escapeXml(effectiveLabel)}</textPath></text>`;
       } else {
         const pos = ellipseLabelPlacement(center, width, height, rotation, scale);
         const finalX = pos.labelX + (ellipse.labelOffsetX || 0) * scale;
@@ -2429,6 +2860,7 @@ function renderEllipsesSvg(scene, scale, svgDefs) {
 }
 function renderTitleSvg(scene, scale, svgDefs) {
   if (scene.project.layout?.showTitle === false) return '';
+  if (studioOn(scene.project.layout)) return renderStudioSvg(scene, scale, svgDefs, 'title');
   const theme = getTheme(scene);
   const layout = scene.project.layout || {};
   const { title } = getOverlayMetrics(scene);
@@ -2466,28 +2898,35 @@ export function renderLegendSvg(scene, scale, svgDefs) {
   if (scene.project.layout?.showLegend === false) return '';
   const { legend } = getOverlayMetrics(scene); const items = scene.project.layout?.legendItems || []; if (!items.length) return '';
   const x = legend.left * scale, y = legend.top * scale, w = legend.width * scale, h = legend.height * scale;
-  const theme = getTheme(scene);
+  const st = studioLegend(scene), theme = st?.theme || getTheme(scene);
   const legendFont = `${scene.project.layout?.fonts?.legend || 'Inter'}, Arial, sans-serif`;
   const lfs = scene.project.layout?.legendFontScale ?? 1;
   const lp = (theme.panelAccentLeft ? 20 : 16) * scale;
   const rows = legendRowLayout(items, scene.project.layout, y, scale).map(({ heading, item, y: rowY }, index) => {
     if (heading) {
-      return `<text class="em-legend-heading" x="${x + lp}" y="${rowY + (LEGEND_ROW.headingPitch / 2) * scale}" dominant-baseline="middle" fill="${theme.mutedText || theme.bodyText}" font-family="${legendFont}" font-size="${LEGEND_ROW.headingFont * scale * lfs}" font-weight="700">${escapeXml(String(heading).toUpperCase())}</text>`;
+      const strip = st?.strip ? paintSvg(st.strip(legend, rowY, scale), scale, svgDefs) : '';
+      return `${strip}<text class="em-legend-heading" x="${x + lp}" y="${rowY + (LEGEND_ROW.headingPitch / 2) * scale}" dominant-baseline="middle" fill="${theme.mutedText || theme.bodyText}" font-family="${legendFont}" font-size="${LEGEND_ROW.headingFont * scale * lfs}" font-weight="${st ? `${st.headingWeight}" letter-spacing="${st.headingLs * scale * lfs}` : 700}">${escapeXml(String(heading).toUpperCase())}</text>`;
     }
     // Canvas centres the label on the row; matching that with the same y and an
     // explicit middle baseline keeps the two in step at any legendFontScale.
-    return `<g id="em-legend-item-${index}" class="em-legend-item">${legendSwatchSvg(item, x + lp, rowY, scale)}<text x="${x + lp + LEGEND_ROW.labelX * scale}" y="${rowY + LEGEND_ROW.labelCentreY * scale}" dominant-baseline="middle" fill="${theme.bodyText}" font-family="${legendFont}" font-size="${13 * scale * lfs}">${escapeXml(item.label || 'Layer')}</text></g>`;
+    const swatch = item.fx && scene.fx ? fxSwatch(scene, item, (x + lp) / scale, rowY / scale).svg(scale, svgDefs) : legendSwatchSvg(item, x + lp, rowY, scale, svgDefs);
+    return `<g id="em-legend-item-${index}" class="em-legend-item">${swatch}<text x="${x + lp + LEGEND_ROW.labelX * scale}" y="${rowY + LEGEND_ROW.labelCentreY * scale}" dominant-baseline="middle" fill="${theme.bodyText}" font-family="${legendFont}" font-size="${13 * scale * lfs}">${escapeXml(item.label || 'Layer')}</text></g>`;
   }).join('\n');
   const clipId = pushRoundedClip(svgDefs, x, y, w, h, (theme.panelRadius ?? 10) * scale);
   // The canvas honours legendTransparent; the SVG drew the panel regardless, so
   // a legend set to transparent came out with a filled card behind it.
   const panel = scene.project.layout?.legendTransparent
     ? '' : svgRect(x, y, w, h, (theme.panelRadius ?? 10) * scale, theme.panelFill, theme.panelBorder, scale);
-  const titleSize = 15 * scale * lfs;
-  return `<g id="em-legend" class="em-panel" clip-path="url(#${clipId})">${panel}${svgPanelAccentLeft(x, y, h, theme, scale)}<text x="${x + lp}" y="${baselineFromTop(y + 14 * scale, titleSize)}" fill="${theme.panelTitle}" font-family="${legendFont}" font-size="${titleSize}" font-weight="700">${escapeXml(scene.project.layout?.legendTitle || 'Legend')}</text>${rows}</g>`;
+  const titleSize = 15 * scale * lfs, noteSize = LEGEND_NOTE.font * scale;
+  const note = legendNote(scene, y + h, scale).map(([t, ty]) => `<text class="em-legend-note" x="${x + lp}" y="${baselineFromTop(ty, noteSize)}" fill="${theme.mutedText || theme.bodyText}" font-family="${legendFont}" font-size="${noteSize}">${escapeXml(t)}</text>`).join('');
+  const content = `<text x="${x + lp}" y="${baselineFromTop(y + 14 * scale, titleSize)}" fill="${theme.panelTitle}" font-family="${legendFont}" font-size="${titleSize}" font-weight="${st ? 650 : 700}">${escapeXml(scene.project.layout?.legendTitle || 'Legend')}</text>${rows}${note}`;
+  // Studio's card is drawn outside the clip, which would cut its shadow off.
+  if (st) return `<g id="em-legend" class="em-panel">${paintSvg(st.shell(legend), scale, svgDefs)}<g clip-path="url(#${clipId})">${content}</g></g>`;
+  return `<g id="em-legend" class="em-panel" clip-path="url(#${clipId})">${panel}${svgPanelAccentLeft(x, y, h, theme, scale)}${content}</g>`;
 }
 function renderNorthArrowSvg(scene, scale, svgDefs) {
   if (scene.project.layout?.showNorthArrow === false) return '';
+  if (studioOn(scene.project.layout)) return renderStudioSvg(scene, scale, svgDefs, 'north');
   const theme = getTheme(scene);
   const { northArrow } = getOverlayMetrics(scene);
   const x = northArrow.left * scale, y = northArrow.top * scale, w = northArrow.width * scale, h = northArrow.height * scale;
@@ -2528,8 +2967,9 @@ function renderNorthArrowSvg(scene, scale, svgDefs) {
   const clipId = pushRoundedClip(svgDefs, x, y, w, h, (theme.panelRadius ?? 10) * scale);
   return `<g id="em-north-arrow" class="em-panel" clip-path="url(#${clipId})">${panel}<g transform="translate(${x} ${y})">${rose}</g></g>`;
 }
-function renderScaleBarSvg(scene, scale) {
+function renderScaleBarSvg(scene, scale, svgDefs) {
   if (scene.project.layout?.showScaleBar === false) return '';
+  if (studioOn(scene.project.layout)) return renderStudioSvg(scene, scale, svgDefs, 'scale');
   const theme = getTheme(scene); const { scaleBar } = getOverlayMetrics(scene); const x = scaleBar.left * scale, y = scaleBar.top * scale, w = scaleBar.width * scale, h = scaleBar.height * scale, scaleState = pickScaleLabel(scene.map);
   // Center bar + label inside the panel (mirrors the editor's flex layout)
   const barH = 6 * scale, gap = 4 * scale, textH = 11 * scale;
@@ -2554,12 +2994,12 @@ function renderScaleBarSvg(scene, scale) {
 }
 function renderFooterSvg(scene, scale) {
   const theme = getTheme(scene);
-  const box = exportFooterBox(scene); if (!box) return ''; const text = box.text;
+  const box = exportFooterBox(scene); if (!box) return '';
   const x = box.left * scale, y = box.top * scale, w = box.width * scale, h = box.height * scale;
   // Centred in the panel and in the footer font, as the canvas does. A fixed
   // y + 25 only agreed with it at one panel height, and Arial disagreed always.
   const footerFont = `${scene.project.layout?.fonts?.footer || 'Inter'}, Arial, sans-serif`;
-  return `<g id="em-footer" class="em-panel">${svgRect(x, y, w, h, (theme.panelRadius ?? 10) * scale, theme.footerFill, theme.panelBorder, scale)}<text x="${x + 12 * scale}" y="${y + h / 2}" dominant-baseline="middle" fill="${theme.footerText}" font-family="${footerFont}" font-size="${12 * scale}">${escapeXml(text)}</text></g>`;
+  return `<g id="em-footer" class="em-panel">${svgRect(x, y, w, h, (theme.panelRadius ?? 10) * scale, theme.footerFill, theme.panelBorder, scale)}${box.lines.map((t, i) => `<text x="${x + 12 * scale}" y="${footerLineY(box, i, scale)}" dominant-baseline="middle" fill="${theme.footerText}" font-family="${footerFont}" font-size="${12 * scale}">${escapeXml(t)}</text>`).join('')}</g>`;
 }
 function insetBackdropSvg(innerX, innerY, innerW, innerH, scale, svgDefs) {
   const px = (n) => n / 100;
@@ -2587,20 +3027,22 @@ async function renderSatelliteInsetImageSvg(scene, scale) {
   if ((scene.project.layout || {}).insetMode !== 'satellite_locator') return null;
   const zone = getOverlayMetrics(scene).inset;
   if (!zone || !zone.width || !zone.height) return null;
-  const innerW = Math.round((zone.width - 20) * scale), innerH = Math.round((zone.height - 56) * scale);
+  // Studio's locator card has its own picture area (utils/studioCards.js insetArea).
+  const area = studioOn(scene.project.layout) ? insetArea(scene.project.layout, { x: zone.left, y: zone.top, w: zone.width, h: zone.height }) : null;
+  const innerW = Math.round((area ? area.w : zone.width - 20) * scale), innerH = Math.round((area ? area.h : zone.height - 56) * scale);
   if (innerW <= 0 || innerH <= 0) return null;
 
   const canvas = document.createElement('canvas');
   canvas.width = innerW; canvas.height = innerH;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  const ok = await drawSatelliteInsetCanvas(ctx, 0, 0, innerW, innerH, scale);
+  const ok = await drawSatelliteInsetCanvas(ctx, 0, 0, innerW, innerH, scale, scene, area ? Math.max(2, studioCard(scene.project.layout, 'inset').radius - 4) : 8);
   if (!ok) return null;
   try {
     return canvas.toDataURL('image/png');
   } catch {
     // A tainted canvas means a tile came back without CORS headers.
-    _exportWarnings.push('satellite inset could not be embedded in the SVG');
+    warn(scene, 'asset-missing', 'satellite inset could not be embedded in the SVG', '', { elementId: 'inset' });
     return null;
   }
 }
@@ -2610,6 +3052,7 @@ async function renderSatelliteInsetImageSvg(scene, scale) {
 // life of the satellite locator.
 export function renderInsetSvg(scene, scale, svgDefs, satelliteImage = null) {
   const zone = getOverlayMetrics(scene).inset; if (!zone || !zone.width || !zone.height) return '';
+  if (studioOn(scene.project.layout)) return renderStudioSvg(scene, scale, svgDefs, 'inset', satelliteImage);
   const x = zone.left * scale, y = zone.top * scale, w = zone.width * scale, h = zone.height * scale, innerX = x + 10 * scale, innerY = y + 30 * scale, innerW = w - 20 * scale, innerH = h - 56 * scale;
   const { insetImage, insetMode, autoInsetRegion, insetTitle, insetLabel } = scene.project.layout || {};
   const customInset = insetMode === 'custom_image' && insetImage;
@@ -2620,8 +3063,7 @@ export function renderInsetSvg(scene, scale, svgDefs, satelliteImage = null) {
   if (customInset) {
     return `<g id="em-inset" class="em-panel">${panelSvg}${titleSvg}<image href="${escapeXml(insetImage)}" x="${innerX}" y="${innerY}" width="${innerW}" height="${innerH}" preserveAspectRatio="xMidYMid slice" /></g>`;
   }
-  const visible = (scene.project.layers || []).filter((layer) => layer.visible !== false && layer.geojson);
-  const bounds = unionBounds(visible.map((layer) => geojsonBounds(visibleGeojson(layer))).filter(Boolean));
+  const { contextBounds: bounds, markerBounds } = locatorBounds(scene.project.layers, scene.project.layout);
   if (insetMode === 'satellite_locator' && satelliteImage) {
     const clipId = pushRoundedClip(svgDefs, innerX, innerY, innerW, innerH, 8 * scale);
     const labelSvg = `<text x="${x + 12 * scale}" y="${y + h - 10 * scale}" fill="${theme.insetMuted}" font-family="Arial" font-size="${11 * scale}">${escapeXml(insetLabel || autoInsetRegion?.name || 'Satellite locator')}</text>`;
@@ -2631,11 +3073,11 @@ export function renderInsetSvg(scene, scale, svgDefs, satelliteImage = null) {
   // exactly as the canvas path does.
   if (autoInsetRegion) {
     const insetColors = { bgFill: scene.project.layout?.insetBgFill, regionFill: scene.project.layout?.insetRegionFill, regionStroke: scene.project.layout?.insetRegionStroke, markerColor: scene.project.layout?.insetMarkerColor };
-    const innerSvg = autoInsetSvg(innerX, innerY, innerW, innerH, scale, autoInsetRegion, bounds, insetColors);
+    const innerSvg = autoInsetSvg(innerX, innerY, innerW, innerH, scale, autoInsetRegion, markerBounds, insetColors);
     const labelSvg = `<text x="${x + 12 * scale}" y="${y + h - 10 * scale}" fill="${theme.insetMuted}" font-family="Arial" font-size="${11 * scale}">${escapeXml(insetLabel || autoInsetRegion.name)}</text>`;
     return `<g id="em-inset" class="em-panel">${panelSvg}${titleSvg}${innerSvg}${labelSvg}</g>`;
   }
-  const ref = resolveReferenceBounds(bounds, insetMode); const marker = normalizeInset(bounds, ref);
+  const ref = resolveReferenceBounds(bounds, insetMode); const marker = normalizeInset(markerBounds, ref);
   const markerSvg = marker ? `<rect x="${Math.max(innerX + 8 * scale, innerX + (marker.x / 100) * innerW)}" y="${Math.max(innerY + 8 * scale, innerY + (marker.y / 100) * innerH)}" width="${Math.max(8 * scale, Math.max(10 * scale, (marker.w / 100) * innerW))}" height="${Math.max(8 * scale, Math.max(10 * scale, (marker.h / 100) * innerH))}" fill="#60a5fa" fill-opacity="0.16" stroke="#2563eb" stroke-width="${1.5 * scale}" rx="${2 * scale}" /><circle cx="${Math.min(innerX + innerW - 8 * scale, Math.max(innerX + 8 * scale, innerX + (marker.x / 100) * innerW + Math.max(10 * scale, (marker.w / 100) * innerW) / 2))}" cy="${Math.min(innerY + innerH - 8 * scale, Math.max(innerY + 8 * scale, innerY + (marker.y / 100) * innerH + Math.max(10 * scale, (marker.h / 100) * innerH) / 2))}" r="${3.2 * scale}" fill="#0f2c56" stroke="#ffffff" stroke-width="${1.2 * scale}" />` : '';
   return `<g id="em-inset" class="em-panel">${panelSvg}${titleSvg}${insetBackdropSvg(innerX, innerY, innerW, innerH, scale, svgDefs)}${markerSvg}<text x="${x + 12 * scale}" y="${y + h - 10 * scale}" fill="${theme.insetMuted}" font-family="Arial" font-size="${11 * scale}">${escapeXml(insetLabel || ref.label)}</text></g>`;
 }
@@ -2654,13 +3096,36 @@ function renderLogoSvg(scene, scale) {
   const align = inRail ? 'xMinYMid' : 'xMidYMid';
   return `<g id="em-logo" class="em-panel">${panel}<image href="${escapeXml(logo)}" x="${x + padding}" y="${y + padding}" width="${w - padding * 2}" height="${h - padding * 2}" preserveAspectRatio="${align} meet" opacity="${Number(scene.project.layout?.logoOpacity ?? 1)}" /></g>`;
 }
-function renderCalloutsSvg(scene, scale, svgDefs) {
+// Mirrors drawCalloutLeaderCanvas. A straight leader stays a <line>, exactly
+// as before; a bent or curved one is a <path> of the same geometry.
+export function calloutLeaderSvg(c, scale) {
+  const g = leaderGeometry(c.anchorPx, c, c.style?.leaderShape, scale);
+  const color = c.style?.border || '#102640';
+  const stroke = `stroke="${color}" stroke-width="${1.4 * scale}" ${c.type === 'leader' ? `stroke-dasharray="${5 * scale} ${3 * scale}"` : ''}`;
+  const line = g.bend
+    ? `<path d="${leaderSvgD(g)}" fill="none" ${stroke} />`
+    : `<line x1="${g.start.x}" y1="${g.start.y}" x2="${g.end.x}" y2="${g.end.y}" ${stroke} />`;
+  const head = c.style?.arrowhead
+    ? `<polygon points="${arrowheadPoints(leaderTangentFrom(g), g.start, 9 * scale).map((pt) => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ')}" fill="${color}" />`
+    : '';
+  const mark = anchorMark(c.style);
+  const dot = mark ? `<circle cx="${g.start.x}" cy="${g.start.y}" r="${mark.r * scale}" ${mark.filled ? `fill="${color}"` : `fill="none" stroke="${color}" stroke-width="${1.4 * scale}"`} />` : '';
+  return `${line}${head}${dot}`;
+}
+export function renderCalloutsSvg(scene, scale, svgDefs) {
   const calloutFont = `${scene.project.layout?.fonts?.callout || 'Inter'}, Arial, sans-serif`;
   const leaders = [];
+  const sc = studioCallout(scene), halo = labelHalo(scene.project.layout);
+  const haloAttrs = haloSvg(halo, scale);
   const cards = placeCallouts(scene, scale).map((c) => {
     const safeId = String(c.id || '').replace(/[^a-zA-Z0-9]/g, '');
     const leaderColor = c.style?.border || '#102640';
     const dot = `<circle cx="${c.anchorPx.x}" cy="${c.anchorPx.y}" r="${4 * scale}" fill="${leaderColor}" />`;
+    if (c.type === 'tag') {
+      const t = tagCalloutPrims(unscaleBox(c, scale), scene.project.layout);
+      leaders.push(paintSvg(t.leader, scale, svgDefs));
+      return `<g id="em-callout-${safeId}" class="em-callout em-callout-tag">${paintSvg(t.card, scale, svgDefs)}</g>`;
+    }
 
     if (c.type === 'badge') {
       const chipChars = (c.badgeValue || '').length;
@@ -2677,19 +3142,15 @@ function renderCalloutsSvg(scene, scale, svgDefs) {
       return `<g id="em-callout-${safeId}" class="em-callout">${line}${dot}${chipRect}${labelRect}${chipText}${labelText}</g>`;
     }
 
-    const svgEp = leaderEndpoint(c.anchorPx, c);
-    const hasLeader = c.type === 'leader' || c.type === 'boxed';
-    const head = hasLeader && c.style?.arrowhead
-      ? `<polygon points="${arrowheadPoints(svgEp, c.anchorPx, 9 * scale).map((pt) => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ')}" fill="${leaderColor}" />`
-      : '';
-    if (hasLeader) leaders.push(`<line x1="${c.anchorPx.x}" y1="${c.anchorPx.y}" x2="${svgEp.x}" y2="${svgEp.y}" stroke="${leaderColor}" stroke-width="${1.4 * scale}" ${c.type === 'leader' ? `stroke-dasharray="${5 * scale} ${3 * scale}"` : ''} />${head}`);
+    if (c.type === 'leader' || c.type === 'boxed' || c.pushLeader) leaders.push(calloutLeaderSvg(c, scale));
     // Mirrors drawCalloutsCanvas line for line — same theme colours, corner
     // radius, measured wrapping and text tops — so PNG and SVG cards match.
     const theme = getTheme(scene);
-    const radius = Math.max(0, (theme.panelRadius ?? 10) - 4) * scale;
+    const radius = sc ? sc.c.radius * scale : Math.max(0, (theme.panelRadius ?? 10) - 4) * scale;
     const rawBoxFill = c.style?.background || theme.calloutFill || 'rgba(255,255,255,0.97)';
     const boxStroke = c.style?.border || theme.calloutBorder || '#17304f';
-    const textFill = c.style?.textColor || theme.calloutText || '#102640';
+    const dark = sc?.dark && c.type !== 'plain', plainHalo = c.type === 'plain' ? haloAttrs : '';
+    const textFill = dark ? '#ffffff' : c.style?.textColor || theme.calloutText || '#102640';
     const svgPadX = (c.style?.paddingX ?? Math.max(4, Math.min(10, (c.width || 160) * 0.06))) * scale;
     const svgAlign = c.style?.textAlign === 'center' ? 'center' : 'left';
     const textX = svgAlign === 'center' ? c.left + c.width / 2 : c.left + svgPadX;
@@ -2708,43 +3169,49 @@ function renderCalloutsSvg(scene, scale, svgDefs) {
     const logo = c.logo?.image && /^data:image\//.test(c.logo.image) ? calloutLogoSize(c, wrapWidth / scale) : null;
     const logoBlockH = logo ? (logo.h + logo.gap) * scale : 0;
     if (c.type !== 'plain') c.height = Math.max(c.height, (c.style?.paddingY || 8) * scale * 2 + logoBlockH + titleBlockH + subBlockH);
-    const box = c.type !== 'plain' ? `<rect x="${c.left}" y="${c.top}" width="${c.width}" height="${c.height}" rx="${radius}" ${toSvgFill(rawBoxFill)} stroke="${boxStroke}" stroke-width="${scale}" />` : '';
+    const box = c.type === 'plain' ? '' : sc ? paintSvg(sc.shell(c, rawBoxFill, scale), scale, svgDefs) : `<rect x="${c.left}" y="${c.top}" width="${c.width}" height="${c.height}" rx="${radius}" ${toSvgFill(rawBoxFill)} stroke="${boxStroke}" stroke-width="${scale}" />`;
     const contentTop = c.top + (c.type === 'plain' ? (c.style?.paddingY || 8) * scale : c.height / 2 - (logoBlockH + titleBlockH + subBlockH) / 2);
     const logoEl = logo
       ? `<image x="${svgAlign === 'center' ? c.left + (c.width - logo.w * scale) / 2 : textX}" y="${contentTop}" width="${logo.w * scale}" height="${logo.h * scale}" preserveAspectRatio="xMidYMid meet" href="${escapeXml(c.logo.image)}" />`
       : '';
     const blockTop = contentTop + logoBlockH;
     const mainText = titleLines.map((tl, i) =>
-      `<text x="${textX}" y="${baselineFromTop(blockTop + i * titleLineH, svgFontSz)}" text-anchor="${textAnchor}" fill="${textFill}" font-family="${calloutFont}" font-size="${svgFontSz}" font-weight="700">${escapeXml(tl)}</text>`
+      `<text x="${textX}" y="${baselineFromTop(blockTop + i * titleLineH, svgFontSz)}" text-anchor="${textAnchor}" fill="${textFill}" font-family="${calloutFont}" font-size="${svgFontSz}" font-weight="700"${plainHalo}>${escapeXml(tl)}</text>`
     ).join('');
     const subTop = blockTop + titleBlockH + 4 * scale;
     const subtextEl = subtextLines.map((sl, i) =>
-      `<text x="${textX}" y="${baselineFromTop(subTop + i * subLineH, svgSubFontSz)}" text-anchor="${textAnchor}" fill="${c.style?.subtextColor || '#475569'}" font-family="${calloutFont}" font-size="${svgSubFontSz}">${escapeXml(sl)}</text>`
+      `<text x="${textX}" y="${baselineFromTop(subTop + i * subLineH, svgSubFontSz)}" text-anchor="${textAnchor}" fill="${dark ? '#ffffff" fill-opacity="0.78' : c.style?.subtextColor || '#475569'}" font-family="${calloutFont}" font-size="${svgSubFontSz}"${plainHalo}>${escapeXml(sl)}</text>`
     ).join('');
     const clipId = c.type !== 'plain' ? pushRoundedClip(svgDefs, c.left, c.top, c.width, c.height, radius) : null;
     const textGroup = clipId ? `<g clip-path="url(#${clipId})">${logoEl}${mainText}${subtextEl}</g>` : `${logoEl}${mainText}${subtextEl}`;
     return `<g id="em-callout-${safeId}" class="em-callout">${box}${textGroup}</g>`;
   });
-  // All leaders under all cards, as the editor draws them. No anchor dot on a
-  // leader: neither the editor nor the PNG draws one.
+  // All leaders under all cards, as the editor draws them. An anchor mark is
+  // drawn only when the callout asks for one, in all three renderers.
   return `${leaders.length ? `<g id="em-callout-leaders">${leaders.join('')}</g>` : ''}\n${cards.join('\n')}`;
 }
 
-export async function renderSceneToSvg(scene, options = {}) {
+export async function renderSceneToSvg(sourceScene, options = {}) {
+  const scene = withExportContext(sourceScene, options);
   await ensureExportFonts(scene);
-  _exportWarnings = [];
   const scale = resolveExportScale(scene, options); const width = Math.round(scene.width * scale), height = Math.round(scene.height * scale);
   const isNI = scene.template?.id === 'ni_43101_technical';
-  const basemapImage = await renderBasemapImageSvg(scene, scale);
+  // options.layer "annotations" (the layers ZIP's annotations.svg): no basemap, data layers or corner credit.
+  const notesOnly = options.layer === 'annotations';
+  const basemapImage = notesOnly ? '' : await renderBasemapImageSvg(scene, scale);
   // Rasterised up front: renderInsetSvg is synchronous and threaded through two
   // template branches, so the await belongs here rather than in either of them.
   const satelliteInset = await renderSatelliteInsetImageSvg(scene, scale);
 
   const svgDefs = [];
-  const fontCss = options.embedFonts === false ? '' : await embeddedFontCss(scene);
+  const fontCss = options.embedFonts === false ? '' : await embeddedFontCss(scene, options);
   if (fontCss) svgDefs.push(`<style type="text/css"><![CDATA[${fontCss}]]></style>`);
   const frame = exportFrame(scene, scale);
-  const mapLayers = `${basemapImage}${renderRastersSvg(scene, scale)}${renderRegionHighlightsSvg(scene, scale)}${renderVectorsSvg(scene, scale)}${renderEllipsesSvg(scene, scale, svgDefs)}${renderPolygonsSvg(scene, scale)}${renderMarkersSvg(scene, scale)}${renderCalloutsSvg(scene, scale, svgDefs)}${renderDistanceLinesSvg(scene, scale)}`;
+  const plan = await drillPlanFor(scene);
+  const planSvg = (layer) => (plan ? `<g id="em-drill-plan-${layer}">${paintSvg(plan[layer], scale, svgDefs)}</g>` : '');
+  const fx = scene.fx = await fxFor(scene);
+  const dataLayers = notesOnly ? '' : `${basemapImage}${fxSvg(scene, fx?.wash, 'em-fx-wash', scale, svgDefs)}${renderRastersSvg(scene, scale)}${renderRegionHighlightsSvg(scene, scale)}${fxSvg(scene, fx?.band, 'em-fx-layers', scale, svgDefs)}${renderVectorsSvg(scene, scale)}${fxSvg(scene, fx?.boundary, 'em-property-boundary', scale, svgDefs)}`;
+  const mapLayers = `${dataLayers}${fxSvg(scene, fx?.labels, 'em-fx-labels', scale, svgDefs)}${notesOnly ? '' : planSvg('base')}${renderEllipsesSvg(scene, scale, svgDefs)}${renderPolygonsSvg(scene, scale)}${renderMarkersSvg(scene, scale)}${planSvg('over')}${renderCalloutsSvg(scene, scale, svgDefs)}${renderDistanceLinesSvg(scene, scale)}`;
   let mapContentGroup;
   if (frame) {
     const clipId = 'em-mapframe-clip';
@@ -2760,16 +3227,18 @@ export async function renderSceneToSvg(scene, options = {}) {
   // Attribution: pre-email shows the removable watermark; after email
   // (noWatermark) a smaller persistent mark stays on all free exports; a
   // future paid tier (options.paidTier) is the only thing that removes it.
-  const watermark = options.noWatermark
+  const watermark = notesOnly ? '' : (options.creditLink && options.noWatermark)
+    ? `<a href="${creditUrl('figure').replace(/&/g, '&amp;')}" xlink:href="${creditUrl('figure').replace(/&/g, '&amp;')}" target="_blank"><text x="${wmX}" y="${wmY}" font-family="Arial,sans-serif" font-size="${7 * wmScale}" font-weight="600" fill="#475569" fill-opacity="0.85" text-anchor="end" dominant-baseline="auto" paint-order="stroke" stroke="#ffffff" stroke-opacity="0.7" stroke-width="${2 * wmScale}" stroke-linejoin="round">${CREDIT_TEXT}</text></a>`
+    : options.noWatermark
     ? (options.paidTier ? '' : `<text x="${wmX}" y="${wmY}" font-family="Arial,sans-serif" font-size="${6.5 * wmScale}" font-weight="600" fill="#94a3b8" fill-opacity="0.6" text-anchor="end" dominant-baseline="auto" paint-order="stroke" stroke="#ffffff" stroke-opacity="0.5" stroke-width="${2 * wmScale}" stroke-linejoin="round">explorationmaps.com</text>`)
     : `<text x="${wmX}" y="${wmY}" font-family="Arial,sans-serif" font-size="${9 * wmScale}" font-weight="bold" fill="#64748b" fill-opacity="0.72" text-anchor="end" dominant-baseline="auto" paint-order="stroke" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2.5" stroke-linejoin="round">explorationmaps.com</text>`;
   const panels = isNI
-    ? `<g id="em-overlay-panels">${renderLegendSvg(scene, scale, svgDefs)}${renderNorthArrowSvg(scene, scale, svgDefs)}${renderInsetSvg(scene, scale, svgDefs, satelliteInset)}${renderLogoSvg(scene, scale)}${renderScaleBarSvg(scene, scale)}${renderDistanceTicksSvg(scene, scale)}${renderTitleStripSvg(scene, scale)}</g>`
-    : `<g id="em-overlay-panels">${renderSidebarPanelSvg(scene, scale)}${renderTitleSvg(scene, scale, svgDefs)}${renderLegendSvg(scene, scale, svgDefs)}${renderNorthArrowSvg(scene, scale, svgDefs)}${renderInsetSvg(scene, scale, svgDefs, satelliteInset)}${renderScaleBarSvg(scene, scale)}${renderFooterSvg(scene, scale)}${renderLogoSvg(scene, scale)}${renderDistanceTicksSvg(scene, scale)}</g>`;
+    ? `<g id="em-overlay-panels">${renderLegendSvg(scene, scale, svgDefs)}${renderNorthArrowSvg(scene, scale, svgDefs)}${renderInsetSvg(scene, scale, svgDefs, satelliteInset)}${renderLogoSvg(scene, scale)}${renderScaleBarSvg(scene, scale, svgDefs)}${renderDistanceTicksSvg(scene, scale)}${renderTitleStripSvg(scene, scale)}</g>`
+    : `<g id="em-overlay-panels">${renderSidebarPanelSvg(scene, scale)}${renderTitleSvg(scene, scale, svgDefs)}${renderLegendSvg(scene, scale, svgDefs)}${renderNorthArrowSvg(scene, scale, svgDefs)}${renderInsetSvg(scene, scale, svgDefs, satelliteInset)}${renderScaleBarSvg(scene, scale, svgDefs)}${renderFooterSvg(scene, scale)}${renderLogoSvg(scene, scale)}${renderDistanceTicksSvg(scene, scale)}</g>`;
   const mapContent = `${mapContentGroup}${panels}${renderSourceCreditSvg(scene, scale)}${watermark}`;
 
   const defsBlock = svgDefs.length ? `<defs>${svgDefs.join('')}</defs>` : '';
-  return `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${defsBlock}<rect width="100%" height="100%" fill="${scene.project.layout?.basemap === 'blank' ? (scene.project.layout?.blankBg || '#ffffff') : '#ffffff'}" />${mapContent}</svg>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${defsBlock}${options.background === 'transparent' || notesOnly ? '' : `<rect width="100%" height="100%" fill="${scene.project.layout?.basemap === 'blank' ? (scene.project.layout?.blankBg || '#ffffff') : '#ffffff'}" />`}${mapContent}</svg>`;
 }
 export function downloadCanvas(filename, canvas) {
   canvas.toBlob((blob) => {

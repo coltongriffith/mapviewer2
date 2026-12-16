@@ -4,7 +4,7 @@
     "fullTitle": "Mining Map Software for Exploration Teams | Exploration Maps",
     "h1": "Mining Map Software for Exploration Teams",
     "label": "Mining Map Software",
-    "metaDescription": "Browser-based mining and mineral exploration map software. Build claim maps, drill collar plans, target and infrastructure maps from your own GIS files or public registry data, and export figures for decks, reports and news releases.",
+    "metaDescription": "Browser-based mining map software. Build claim, drill, target and infrastructure maps from GIS files or registry data, and export for decks and reports.",
     "intro": "Exploration Maps is browser-based mining map software for building clean, investor-ready project maps from claim boundaries, drillholes, targets, and your own GIS files — without learning a full desktop GIS system.",
     "softwareApp": true,
     "sections": [
@@ -19,6 +19,15 @@
       {
         "h2": "Claim maps, drillhole maps, target maps, and project overview maps",
         "html": "Most exploration programs need a few recurring map types, and Exploration Maps handles each one. A <a href=\"/bc-mineral-claims-map/\">claims map</a> shows the land position and tenure outline. A <a href=\"/drill-results-map/\">drill results map</a> shows collars, intercepts, and assay highlights. A target map shows priority areas and anomalies over the claim block. A project overview, or location map, places the property in its regional and infrastructure context. You can build all of these from the same imported data and reuse a consistent style across them."
+      },
+      {
+        "h2": "Example maps made with Exploration Maps",
+        "image": {
+          "src": "/gallery/claims.png",
+          "alt": "Cedar Ridge sample claims map: mineral claims block on a light basemap with a land-position inset, legend, scale bar and branded title bar",
+          "caption": "Claims and land position, from the built-in sample project. All names are fictional."
+        },
+        "html": "Each map type opens as a finished example you can restyle: <a href=\"/?demo=claims&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=mining-map-software\">claims and land position</a>, <a href=\"/?demo=drill_plan&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=mining-map-software\">drill results</a>, <a href=\"/?demo=target&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=mining-map-software\">target generation</a>, <a href=\"/?demo=regional&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=mining-map-software\">regional location</a> and <a href=\"/?demo=infrastructure&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=mining-map-software\">infrastructure and access</a>. For drill holes in three dimensions, <a href=\"/3d\">Exploration Maps 3D</a> builds a 3D figure and section from the same collar, survey and assay files."
       },
       {
         "h2": "From data to investor decks, websites, reports, and news releases",
@@ -68,6 +77,14 @@
           ]
         },
         "html": "A map that shows all six at once usually communicates less than one that shows three. See <a href=\"/blog/how-to-make-a-professional-exploration-map/\">how to make a professional exploration map</a> for the layout elements that go around them."
+      },
+      {
+        "h2": "Claim data from public registries",
+        "html": "Claim search reads each jurisdiction's public tenure data: British Columbia, Ontario, Quebec, Saskatchewan, Manitoba, Newfoundland and Labrador and Yukon. Each has a guide to its registry, starting from <a href=\"/blog/canadian-mineral-claim-registries/\">the Canadian claim registries compared</a>. Registry data can lag the official record, so every map points back to the registry to confirm ownership, status and deadlines."
+      },
+      {
+        "h2": "How it compares with desktop GIS",
+        "html": "Exploration Maps does one job: turning exploration data into a finished figure. Desktop GIS does analysis it does not attempt. The comparisons set out where each fits: <a href=\"/blog/exploration-maps-vs-qgis/\">vs QGIS</a>, <a href=\"/blog/exploration-maps-vs-arcgis/\">vs ArcGIS</a>, <a href=\"/blog/exploration-maps-vs-mapinfo/\">vs MapInfo</a>, <a href=\"/blog/exploration-maps-3d-vs-leapfrog-viewer-geoscience-analyst/\">3D vs Leapfrog Viewer and Geoscience ANALYST</a>, and the <a href=\"/blog/best-mining-map-software-junior-exploration/\">mining map software round-up</a>."
       }
     ],
     "disclaimer": null,
@@ -83,6 +100,22 @@
       {
         "q": "What can I export?",
         "a": "You can export PNG images for presentations and websites and print-ready PDFs for technical reports. Common ratios such as 16:9 landscape and letter portrait are available for decks and report figures."
+      },
+      {
+        "q": "How much does it cost?",
+        "a": "You can start free. Free PNG exports carry a small Exploration Maps credit. Pro removes the credit and adds HD, SVG and PDF export for US$29 a month or US$290 a year."
+      },
+      {
+        "q": "Which jurisdictions can I search for mineral claims?",
+        "a": "British Columbia, Ontario, Quebec, Saskatchewan, Manitoba (claim-number lookup), Newfoundland and Labrador, and Yukon quartz claims, each from its public tenure data. You can also upload claim files from any jurisdiction."
+      },
+      {
+        "q": "Can it make 3D drill hole figures?",
+        "a": "Yes. Exploration Maps 3D turns collar, survey and assay files into a 3D drill hole figure and cross-section for news releases and investor presentations."
+      },
+      {
+        "q": "Is it a replacement for QGIS or ArcGIS?",
+        "a": "Not for GIS analysis. It is built for producing finished claim, drill, target and location figures quickly. Many teams keep a desktop GIS for analysis and use Exploration Maps for the figures."
       }
     ],
     "related": [
@@ -92,14 +125,15 @@
       "drill-results-map",
       "shapefile-to-map"
     ],
-    "updatedDate": "2026-09-05"
+    "updatedDate": "2026-11-30",
+    "faqSchema": true
   },
   {
     "slug": "bc-mineral-claims-map",
     "fullTitle": "BC Mineral Claims Map & Claim Search | Exploration Maps",
     "h1": "BC Mineral Claims Map Tool",
     "label": "BC Mineral Claims",
-    "metaDescription": "Search British Columbia mineral claims by tenure number or registered owner, map the boundaries, and track good-to-dates. Public MTO tenure data — verify in Mineral Titles Online.",
+    "metaDescription": "Search BC mineral claims by tenure number or owner, map the boundaries and track good-to-dates. Public MTO tenure data; verify in Mineral Titles Online.",
     "intro": "Exploration Maps helps you turn public British Columbia mineral claim data into a clean project map — search claims, style the blocks, add project details, and export for decks, websites, and reports.",
     "softwareApp": false,
     "sections": [
@@ -148,14 +182,96 @@
       "mining-claim-search-by-company-name",
       "mining-map-software"
     ],
-    "updatedDate": "2026-09-05"
+    "updatedDate": "2026-11-30",
+    "searchBox": {
+      "region": "british-columbia",
+      "label": "Search BC mineral claims by owner, tenure number or area",
+      "placeholder": "e.g. Teck, 1044501, or 56.6, -130.4",
+      "note": "Free · no login · public registry data (live DataBC tenure query, verify in MTO)"
+    },
+    "actionLabel": "Search claims →"
+  },
+  {
+    "slug": "bc-placer-claims-map",
+    "fullTitle": "BC Placer Claims Map: Search Gold & Placer Tenure",
+    "h1": "BC Placer and Mineral Claims Map",
+    "label": "BC Placer Claims",
+    "metaDescription": "Map BC placer and mineral claims from public registry data: search by owner, tenure number or area, see each tenure's type and good-to date, and export.",
+    "intro": "Search British Columbia's public tenure data by owner, tenure number or area and see placer and mineral claims on one map, each labelled with its tenure type and good-to date. Free, no login.",
+    "softwareApp": false,
+    "searchBox": {
+      "region": "british-columbia",
+      "label": "Search BC placer and mineral claims by owner, tenure number or area",
+      "placeholder": "e.g. owner name, 1044501, or 53.0, -121.5",
+      "note": "Free · no login · public registry data (live DataBC tenure query, verify in MTO)"
+    },
+    "actionLabel": "Search claims →",
+    "sections": [
+      {
+        "h2": "What the map shows",
+        "body": "The BC search reads the province's public acquired-tenure layer, the Mineral Titles Online data published through DataBC. It holds both mineral tenure and placer tenure, so placer claims and placer leases appear alongside mineral claims. Click any claim to see its owner, claim name, tenure number, type (for example Placer Claim or Placer Lease), area, issue date and good-to date. The layer holds more than 30,000 mineral tenures and about 9,000 placer tenures; almost all of the placer tenures are claims, with a couple of hundred leases.",
+        "html": "How the underlying registry works is covered in the <a href=\"/blog/bc-mineral-titles-online-guide/\">BC Mineral Titles Online guide</a>."
+      },
+      {
+        "h2": "Placer tenure and mineral tenure",
+        "body": "BC registers placer and mineral tenure as separate titles. Under the Mineral Tenure Act, a placer mineral is ore of metal or another natural substance that can be mined and is loose or in fragmentary or broken rock, as in loose earth, gravel and sand. A mineral is a natural substance that can be mined and is still in the place where it formed or was deposited. A placer claim gives its holder the placer minerals in the claim and a mineral claim gives the minerals, and BC's Mineral Titles office notes that a mineral claim cannot be used for placer work or the reverse. A placer claim and a mineral claim can both be registered over the same cell. The map labels each claim with the type the registry records for it."
+      },
+      {
+        "h2": "Looking for gold claims",
+        "body": "The registry records who holds a claim and what kind of tenure it is, not which mineral it was staked for, so there is no separate 'gold claims' layer to search. To see placer ground in an area, search the area and look at the claim types; to see what a company or prospector holds, search the owner's registered name."
+      },
+      {
+        "h2": "Abandoned and forfeited claims",
+        "body": "This map shows tenure as it is currently registered, not a history of past claims. A claim forfeits to the government at the end of its expiry date if the required exploration and development has not been registered, and BC's Mineral Titles office says the cells of a forfeited cell claim then become available for registration as a new cell claim. A gap between claims still does not mean the ground is open: reserves, parks and other interests can prevent registration. Confirm the status of any ground in Mineral Titles Online before planning work or staking.",
+        "box": {
+          "kind": "verify",
+          "title": "The registry is the record",
+          "html": "Public tenure data can lag the official record. Confirm ownership, status and good-to dates in <a href=\"https://www.mtonline.gov.bc.ca/mtov/home\" rel=\"noopener\">Mineral Titles Online</a>."
+        }
+      },
+      {
+        "h2": "Map, monitor and export",
+        "body": "Add the claims you need to a map, style placer and mineral ground differently, add roads and a location inset, and export a PNG for a report or deck. Free PNG exports keep a small Exploration Maps credit; Pro removes it.",
+        "html": "Placer claims and leases can be added to <a href=\"/mineral-tenure-monitoring/\">mineral tenure monitoring</a> by tenure number, the same way as mineral claims, to get reminders before good-to dates. For claim maps in other provinces, see <a href=\"/blog/canadian-mineral-claim-registries/\">the Canadian claim registries compared</a>."
+      }
+    ],
+    "disclaimer": null,
+    "faqs": [
+      {
+        "q": "Does the map show BC placer claims?",
+        "a": "Yes. The BC search reads the public acquired-tenure layer, which includes placer claims and placer leases as well as mineral claims. Each claim shows its tenure type."
+      },
+      {
+        "q": "Can I see only gold claims?",
+        "a": "No. BC tenure records do not say which mineral a claim was staked for. You can see placer and mineral tenure, and search by owner or area."
+      },
+      {
+        "q": "Does it show abandoned or expired BC gold claims?",
+        "a": "No. It shows tenure as it is currently registered. Check the history and status of any ground in Mineral Titles Online."
+      },
+      {
+        "q": "Is it free?",
+        "a": "Searching and mapping claims is free with no login. Free PNG exports carry a small Exploration Maps credit; Pro removes it and adds HD, SVG and PDF export."
+      }
+    ],
+    "related": [
+      "bc-mineral-claims-map",
+      "mineral-tenure-monitoring",
+      "mining-claim-search-by-company-name"
+    ],
+    "updatedDate": "2026-11-30",
+    "_sources": [
+      "Mineral Tenure Act (RSBC 1996, c. 292) s.1 definitions of 'placer mineral', 'mineral' and 'placer claim'; s.6.7(d)(i) a mineral claim and a placer claim on one cell; s.12 separate titles; s.28(1) rights; s.35(1) forfeiture. https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/96292_01 (read 30 Nov 2026)",
+      "gov.bc.ca Claims: Mineral and Placer Titles (updated 26 Jun 2025): mineral claims cannot be used for placer activity and vice versa; forfeited cell-claim cells become available for registration. https://www2.gov.bc.ca/gov/content/industry/mineral-exploration-mining/mineral-titles/mineral-placer-titles/claims-mineral-placer-titles",
+      "Tenure monitoring by tenure number covers BC placer claims and leases: api/tenure-search.js searches the tenures table by number with no type filter, and that table holds every BC placer claim and lease, thousands of claims and a couple of hundred leases."
+    ]
   },
   {
     "slug": "mining-claim-search-by-company-name",
     "fullTitle": "Mining Claim Search by Company Name | Exploration Maps",
     "h1": "Mining Claim Search by Company Name",
     "label": "Claim Search",
-    "metaDescription": "Search mineral claims by company or claimholder name in six Canadian jurisdictions — BC, Ontario, Quebec, Saskatchewan, Newfoundland & Labrador and Yukon — then map the results. Confirm ownership with the responsible provincial registry.",
+    "metaDescription": "Search mineral claims by company name in six Canadian jurisdictions: BC, Ontario, Quebec, Saskatchewan, Newfoundland & Labrador and Yukon. Then map them.",
     "intro": "Search published mineral claim records by registered holder, review the candidate titles, and map the ones relevant to your project. Company names, subsidiaries and tickers do not always match the registry’s recorded owner name.",
     "softwareApp": false,
     "sections": [
@@ -193,7 +309,7 @@
           "height": 640,
           "caption": "Company-page map snapshot for Goliath Resources. This separately generated snapshot is an example of the output; it is not the 94-record search observation below or a current ownership certification."
         },
-        "html": "<a href=\"/companies/got/\">View the Goliath company-page snapshot</a> or verify individual tenures in <a href=\"https://www.mtonline.gov.bc.ca/\">Mineral Titles Online</a>. Search results can change as the published record changes."
+        "html": "<a href=\"/companies/got/\">View the Goliath company-page snapshot</a> or verify individual tenures in <a href=\"https://www.mtonline.gov.bc.ca/mtov/home\">Mineral Titles Online</a>. Search results can change as the published record changes. Or browse all <a href=\"/companies/\">mineral claim maps by company</a>."
       },
       {
         "h2": "Choose the right jurisdiction and search field",
@@ -360,11 +476,11 @@
   },
   {
     "slug": "drill-results-map",
-    "fullTitle": "Drill Results Map Tool for Exploration Updates | Exploration Maps",
+    "fullTitle": "Drill Map Maker for Drill Results | Exploration Maps",
     "h1": "Drill Results Map Tool for Exploration Updates",
     "label": "Drill Results",
-    "metaDescription": "Create clear drillhole and assay maps for mining presentations, reports, news releases, and investor updates.",
-    "intro": "Turn a drill collar CSV into a map with hole locations, selected result labels and a property boundary. Use the downloadable 14-hole example to try the workflow, then import your own reviewed collar and assay data.",
+    "metaDescription": "Make a drill results map from a collar CSV: plot holes, label selected intercepts, add the claim boundary and export a figure for news releases and decks.",
+    "intro": "Turn a drill collar CSV into a drill map with hole locations, traces, selected result labels and a property boundary. Use the downloadable 14-hole example to try the workflow, then import your own reviewed collar, survey and assay data.",
     "softwareApp": false,
     "sections": [
       {
@@ -407,11 +523,34 @@
           "Import the boundary; label the results that need explanation.",
           "Choose a layout, save the project and check the exported figure at publication size."
         ],
-        "html": "The <a href=\"/blog/how-to-make-a-drill-results-map/\">drill-results guide</a> walks through coordinates, labels and export checks. <a href=\"/?demo=drill_plan&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=drill-results-map\">Open the finished demonstration map</a> to inspect the example layout."
+        "html": "The <a href=\"/blog/how-to-make-a-drill-results-map/\">drill-results guide</a> walks through coordinates, labels and export checks. <a href=\"/?demo=drill_plan&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=drill-results-map\">Open the finished demonstration map</a> to inspect the example layout. For a 3D view of the same holes, with terrain, grade-coloured traces and a section, see <a href=\"/blog/how-to-make-a-3d-drill-hole-figure/\">how to make a 3D drill hole figure</a>."
+      },
+      {
+        "h2": "What the drill results map does",
+        "items": [
+          "Imports collars from CSV, GeoJSON or KML. A column mapper assigns the hole ID, longitude and latitude, and optional elevation, azimuth, dip and hole length.",
+          "Draws a surface trace from each collar that has an azimuth, dip and length.",
+          "Colours collars by any column, as ranges (for example Au g/t) or unique values (for example hole status).",
+          "Adds hole-ID and intercept callouts. Badge labels lift the two to four holes that carry the news, and a priority setting keeps labels from colliding on dense programs.",
+          "Builds a drill plan from collar, survey, assay and published-results files: assay bars along the traces in grade bins, a results card with tags, a highlight star and card for a discovery hole, and a section line A–A′ drawn on the map or taken from a saved 3D figure.",
+          "Lays out the figure with a legend, scale bar, north arrow and title block, in the Drill Results Map mode or the NI 43-101 template.",
+          "Exports a PNG on the free plan with a small Exploration Maps credit. Pro removes the credit and adds HD, SVG and PDF export."
+        ],
+        "body": "From a collar file to a published figure, the drill results map:"
+      },
+      {
+        "h2": "Example figures",
+        "image": {
+          "src": "/gallery/target.png",
+          "alt": "Cedar Ridge sample target map: classed soil geochemistry on hillshade, three dashed target areas, drill collars with traces, intercept callouts, a UTM frame and a location inset",
+          "caption": "Drill results in context: collars, traces and intercept callouts over soil geochemistry and target areas. Sample project; all names and values are fictional."
+        },
+        "html": "Open the finished examples in the editor: <a href=\"/?demo=drill_plan&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=drill-results-map\">drill results on satellite</a> and <a href=\"/?demo=target&amp;utm_source=blog&amp;utm_medium=example&amp;utm_campaign=drill-results-map\">target map with drilling</a>. Both use fictional sample data you can restyle and export."
       },
       {
         "h2": "Use the map to explain the program",
-        "body": "Keep the collar pattern visible, use a small number of readable labels, and include the program date and source. An imported boundary provides spatial context; it does not certify title ownership. The issuer and its reviewers remain responsible for the information published."
+        "body": "Keep the collar pattern visible, use a small number of readable labels, and include the program date and source. An imported boundary provides spatial context; it does not certify title ownership. The issuer and its reviewers remain responsible for the information published.",
+        "html": "For the conventions behind each label (drilled width versus true width, g/t and %, metal equivalents) see the <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">CuEq calculator</a>, the <a href=\"/blog/copper-equivalent-cueq-formula-calculator/\">CuEq formula guide</a> and <a href=\"/blog/how-to-show-assays-pending-drill-holes/\">how to show assays-pending holes</a>."
       },
       {
         "h2": "Return for the next update",
@@ -432,6 +571,22 @@
       {
         "q": "Can I update the map when new holes come in?",
         "a": "Yes. Save the project first, then add new collar data and update the labels and source date when you reopen it. Check the exported map against the latest reviewed data."
+      },
+      {
+        "q": "What is the difference between a drill map and a drill plan?",
+        "a": "A drill map shows collar locations, and usually traces and labelled intercepts, on the property. A drill plan in Exploration Maps adds assay bars along each trace, a results card with tags and a section line, built from your collar, survey and assay files."
+      },
+      {
+        "q": "Can my collars be in UTM rather than latitude and longitude?",
+        "a": "Yes. When you load drill files into the drill plan, choose the coordinate system the collars are in. The app does not guess a projection, so state it rather than relying on a default."
+      },
+      {
+        "q": "Does the map check my assay values?",
+        "a": "No. Labels and results are shown as you enter or import them. Check every value on the figure against your reviewed source table, and leave what the figure must state to your qualified person."
+      },
+      {
+        "q": "Can I show the same holes in 3D?",
+        "a": "Yes. Exploration Maps 3D turns the same collar, survey and assay files into a 3D drill hole figure and section, and a section line drawn there can be reused on the 2D drill plan."
       }
     ],
     "related": [
@@ -439,16 +594,17 @@
       "shapefile-to-map",
       "bc-mineral-claims-map"
     ],
-    "updatedDate": "2026-09-15",
+    "updatedDate": "2026-11-30",
     "ogImage": "/gallery/drill-results@2x.webp",
-    "ctaSummary": "Upload your collar CSV, check the locations, add result labels, and export your drill map."
+    "ctaSummary": "Upload your collar CSV, check the locations, add result labels, and export your drill map.",
+    "faqSchema": true
   },
   {
     "slug": "mineral-tenure-monitoring",
     "label": "Tenure Monitor",
     "h1": "Mineral Tenure Monitoring & Claim Expiry Reminders",
     "fullTitle": "Mineral Tenure Monitoring & Reminders",
-    "metaDescription": "Track mineral claim expiry dates and get email reminders before each good-to-date. Monitor 10 British Columbia claims free, including ground you do not own. Verify deadlines in Mineral Titles Online.",
+    "metaDescription": "Track mineral claim expiry dates with email reminders before each good-to-date. Monitor 3 BC claims free, including ground you don't own.",
     "intro": "Tenure Monitor watches a saved group of British Columbia mineral claims, reads their published good-to-dates, and emails you before each deadline. It also tells you when the government record for a monitored claim changes — a date that moved, an owner added or removed, a title that stopped appearing in the published dataset.",
     "softwareApp": true,
     "sections": [
@@ -616,7 +772,7 @@
       },
       {
         "h2": "Official sources and detailed guides",
-        "html": "BC: <a href=\"https://www.mtonline.gov.bc.ca/\">Mineral Titles Online</a> · Ontario: <a href=\"https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/MLAS/mlas_op/MapServer\">MLAS mapping service</a> · Saskatchewan: <a href=\"https://gis.saskatchewan.ca/arcgis/rest/services/Economy/P_Mineral_Tenure_Crown_Dispositions/MapServer\">mineral-tenure service</a> · Manitoba: <a href=\"https://rdmaps.gov.mb.ca/arcgis/rest/services/iMaQs/imaqsMining/MapServer\">iMaQs mapping service</a> · Newfoundland &amp; Labrador: <a href=\"https://dnrmaps.gov.nl.ca/arcgis/rest/services/GeoAtlas/Mineral_Lands/MapServer\">GeoAtlas mineral lands</a> · Yukon: <a href=\"https://mapservices.gov.yk.ca/arcgis/rest/services/GeoYukon/GY_Mining/MapServer\">GeoYukon mining service</a>. See the <a href=\"/blog/canadian-mineral-claim-registries/\">Canadian registry guide</a> for official registry links including Quebec, and <a href=\"https://reports.blm.gov/report/MLRS/103/Mining-Claims-Customer-Info-Report\">BLM’s claimant report</a> for claimant records."
+        "html": "BC: <a href=\"https://www.mtonline.gov.bc.ca/mtov/home\">Mineral Titles Online</a> · Ontario: <a href=\"https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/MLAS/mlas_op/MapServer\">MLAS mapping service</a> · Saskatchewan: <a href=\"https://gis.saskatchewan.ca/arcgis/rest/services/Economy/P_Mineral_Tenure_Crown_Dispositions/MapServer\">mineral-tenure service</a> · Manitoba: <a href=\"https://rdmaps.gov.mb.ca/arcgis/rest/services/iMaQs/imaqsMining/MapServer\">iMaQs mapping service</a> · Newfoundland &amp; Labrador: <a href=\"https://dnrmaps.gov.nl.ca/arcgis/rest/services/GeoAtlas/Mineral_Lands/MapServer\">GeoAtlas mineral lands</a> · Yukon: <a href=\"https://mapservices.gov.yk.ca/arcgis/rest/services/GeoYukon/GY_Mining/MapServer\">GeoYukon mining service</a>. See the <a href=\"/blog/canadian-mineral-claim-registries/\">Canadian registry guide</a> for official registry links including Quebec, and <a href=\"https://reports.blm.gov/report/MLRS/103/Mining-Claims-Customer-Info-Report\">BLM’s claimant report</a> for claimant records."
       },
       {
         "h2": "Search results, company snapshots and saved maps have different dates",

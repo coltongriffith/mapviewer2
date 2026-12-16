@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { getSessionId } from './session';
+import { postTrack } from './trackCore';
 
 // Lightweight, fire-and-forget product analytics. Never throws, never blocks UI.
 //
@@ -12,32 +12,17 @@ import { getSessionId } from './session';
 //  * rate-limits by IP.
 // Failures are silent in production and logged in development.
 
+// The request itself (body, flags, error handling) is postTrack in
+// ./trackCore, which the /3d page shares.
 async function post(payload) {
-  try {
-    let token = null;
-    if (supabase) {
-      try {
-        const { data } = await supabase.auth.getSession();
-        token = data?.session?.access_token || null;
-      } catch { token = null; }
-    }
-    const res = await fetch('/api/track', {
-      method: 'POST',
-      keepalive: true,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ session_id: getSessionId(), ...payload }),
-    });
-    if (import.meta.env.DEV && !res.ok && res.status !== 204) {
-      console.warn(`[track] ${payload.kind} rejected: ${res.status}`);
-    }
-    return res.ok;
-  } catch (e) {
-    if (import.meta.env.DEV) console.warn('[track] failed:', e?.message);
-    return false;
+  let token = null;
+  if (supabase) {
+    try {
+      const { data } = await supabase.auth.getSession();
+      token = data?.session?.access_token || null;
+    } catch { token = null; }
   }
+  return postTrack(payload, token);
 }
 
 /**
@@ -53,7 +38,35 @@ async function post(payload) {
  */
 export function trackEvent(event, props = {}, _userId = null) {
   if (!event) return;
+  sendGa4ForEvent(event, props);
   return post({ kind: 'event', event, props: props && Object.keys(props).length ? props : undefined });
+}
+
+// ── GA4 ─────────────────────────────────────────────────────────────────────
+// Four named GA4 events for key-event reporting, sent through the gtag already
+// loaded by /gtag-init.js (no new vendor). Each is built from an allowlist of
+// parameters: no names, project ids, emails or search text go to Google; the
+// first-party /api/track record above keeps the detail.
+const GA4_FOR_EVENT = {
+  signup_completed: () => ['sign_up', { method: 'email' }],
+  export_completed: (p) => ['map_export', { format: p.format, source: p.source || 'editor' }],
+  project_created: () => ['map_saved', { save_type: 'new' }],
+  project_saved: () => ['map_saved', { save_type: 'update' }],
+};
+
+export function sendGa4(name, params = {}) {
+  try {
+    if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
+    const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+    window.gtag('event', name, clean);
+  } catch { /* analytics never breaks the app */ }
+}
+
+function sendGa4ForEvent(event, props) {
+  const build = GA4_FOR_EVENT[event];
+  if (!build) return;
+  const [name, params] = build(props || {});
+  sendGa4(name, params);
 }
 
 // Per-tab-session dedupe: this module-scoped Set lives as long as the tab, so
@@ -82,6 +95,10 @@ export function trackEventOnce(event, dedupeKey, props = {}) {
  * Only the query LENGTH is stored, never the text.
  */
 export function trackSearch({ kind, province, mode, query, resultCount, outcome }) {
+  sendGa4('claim_search', {
+    search_kind: kind || 'registry', province, mode, outcome,
+    result_count: Number.isFinite(resultCount) ? resultCount : undefined,
+  });
   post({
     kind: 'search',
     search_kind: kind || 'registry',
@@ -134,4 +151,9 @@ export function trackLandingClick({ xPct, yPct, element, viewportW, pageH }) {
 /** Lead capture (email from the export gate). Validated + rate-limited server-side. */
 export function trackLead({ email, projectTitle }) {
   return post({ kind: 'lead', email, project_title: projectTitle || undefined });
+}
+
+/** "Tell us the project" from an empty claim search. Resolves true when stored. */
+export function sendClaimRequest({ email, query, province, mode, note }) {
+  return post({ kind: 'claim_request', email: email || undefined, query_text: query, province, mode, note: note || undefined });
 }

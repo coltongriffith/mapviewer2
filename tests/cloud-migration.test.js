@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { runCloudMigration, readMigrationState } from '../src/utils/cloudMigration.js';
+import { runCloudMigration, readMigrationState, recordCloudMigrationSource } from '../src/utils/cloudMigration.js';
 
 const USER = 'user-abc';
 const proj = (id) => ({ id, name: `Project ${id}`, payload: { layers: [{}], layout: { title: id } } });
@@ -87,6 +88,15 @@ describe('local → cloud migration reliability', () => {
     expect(second.complete).toBe(true);
   });
 
+  it('does not duplicate a source already saved by the signup handoff', async () => {
+    recordCloudMigrationSource(USER, 'draft', 'cloud-handoff');
+    const upload = vi.fn();
+    const draft = { payload: { layers: [{}], layout: { title: 'WIP' } }, projectId: null };
+    const result = await runCloudMigration({ userId: USER, localProjects: [], draft, uploadProject: upload });
+    expect(upload).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ migrated: 0, skipped: 1, complete: true });
+  });
+
   it("reports where each map landed, so the open one can be re-pointed instead of duplicated", async () => {
     // saveCloudProject resolves {id, revision}; recording that object as the
     // cloudId is what the editor used to get back.
@@ -95,5 +105,89 @@ describe('local → cloud migration reliability', () => {
     const result = await runCloudMigration({ userId: USER, localProjects: [proj('p1')], draft, uploadProject: upload });
     expect(result.uploaded).toEqual({ p1: { id: 'cloud-Project p1', revision: 1 }, draft: { id: 'cloud-WIP', revision: 1 } });
     expect(readMigrationState(USER).projects.p1.cloudId).toBe('cloud-Project p1');
+  });
+});
+
+// docs/state-machines.md, ED-6.
+describe('migration passes are bounded but complete', () => {
+  it('uploads at most maxUploads per pass and finishes the rest on the next pass', async () => {
+    const { runCloudMigration } = await import('../src/utils/cloudMigration');
+    const projects = Array.from({ length: 13 }, (_, i) => ({ id: `p${i}`, name: `Map ${i}`, payload: { layers: [] } }));
+    let n = 0;
+    const uploadProject = async () => ({ id: `c${n++}` });
+    const first = await runCloudMigration({ userId: 'u-many', localProjects: projects, draft: null, uploadProject, maxUploads: 10 });
+    expect(first.migrated).toBe(10);
+    expect(first.complete).toBe(false);
+    const second = await runCloudMigration({ userId: 'u-many', localProjects: projects, draft: null, uploadProject, maxUploads: 10 });
+    expect(second.migrated).toBe(3);
+    expect(second.complete).toBe(true);
+    expect(n).toBe(13);
+  });
+
+  it('a second tab skips the pass while one is running', async () => {
+    const { runCloudMigrationExclusive } = await import('../src/utils/cloudMigration');
+    const held = new Set();
+    const original = navigator.locks;
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: async (name, opts, fn) => {
+      if (held.has(name)) return fn(null);
+      held.add(name);
+      try { return await fn({ name }); } finally { held.delete(name); }
+    } } });
+    try {
+      let release; const gate = new Promise((r) => { release = r; });
+      let uploads = 0;
+      const uploadProject = async () => { uploads += 1; await gate; return { id: 'c' }; };
+      const opts = { userId: 'u-tabs', localProjects: [{ id: 'a', name: 'A', payload: { layers: [] } }], draft: null, uploadProject };
+      const tabA = runCloudMigrationExclusive(opts);
+      const tabB = await runCloudMigrationExclusive(opts);
+      expect(tabB.busy).toBe(true);
+      release();
+      await tabA;
+      expect(uploads).toBe(1);
+    } finally {
+      Object.defineProperty(navigator, 'locks', { configurable: true, value: original });
+    }
+  });
+});
+
+// docs/state-machines.md, ED-8.
+describe('the plan limit stops a pass and backs off', () => {
+  const projects = Array.from({ length: 4 }, (_, i) => ({ id: `m${i}`, name: `Map ${i}`, payload: { layers: [] } }));
+  const limit = () => Object.assign(new Error('The free plan saves up to 2 cloud projects'), { code: 'PROJECT_LIMIT' });
+
+  it('stops at the first limit refusal and skips uploads on the next sign-ins', async () => {
+    const { runCloudMigration } = await import('../src/utils/cloudMigration');
+    let calls = 0;
+    const uploadProject = async () => { calls += 1; if (calls > 2) throw limit(); return { id: `c${calls}` }; };
+    const t0 = Date.parse('2026-11-06T12:00:00Z');
+    const first = await runCloudMigration({ userId: 'u-limit', localProjects: projects, draft: null, uploadProject, now: t0 });
+    expect([first.migrated, first.failed, calls]).toEqual([2, 1, 3]);
+    const next = await runCloudMigration({ userId: 'u-limit', localProjects: projects, draft: null, uploadProject, now: t0 + 86_400_000 });
+    expect(calls).toBe(3);
+    expect(next.complete).toBe(false);
+  });
+
+  it('retries after the back-off, or at once on an unlimited plan', async () => {
+    const { runCloudMigration } = await import('../src/utils/cloudMigration');
+    let calls = 0;
+    const t0 = Date.parse('2026-11-06T12:00:00Z');
+    await runCloudMigration({ userId: 'u-up', localProjects: projects, draft: null, now: t0,
+      uploadProject: async () => { calls += 1; if (calls > 1) throw limit(); return { id: 'c1' }; } });
+    const upgraded = await runCloudMigration({ userId: 'u-up', localProjects: projects, draft: null, now: t0 + 1000, unlimited: true,
+      uploadProject: async () => ({ id: `u${++calls}` }) });
+    expect(upgraded.complete).toBe(true);
+  });
+});
+
+
+describe('the editor starts migration with resolved entitlements', () => {
+  it('waits for the plan and reruns when the tier changes', () => {
+    const source = readFileSync('src/App.jsx', 'utf8');
+    const start = source.indexOf('// Local → cloud migration on sign-in');
+    const end = source.indexOf('// Funnel: editor_opened', start);
+    const effect = source.slice(start, end);
+
+    expect(effect).toContain('if (!user || !supabase || !planReady) return;');
+    expect(effect).toContain('}, [user?.id, planReady, tier]);');
   });
 });

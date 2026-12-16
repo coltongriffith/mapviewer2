@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { lazyGuarded } from '../utils/preloadGuard';
 import { LegendPointSwatch, LegendLineSwatch, LegendAreaSwatch } from './LegendSwatches.jsx';
 import AnnotationOverlay from './AnnotationOverlay';
 import CalloutsOverlay from './CalloutsOverlay';
@@ -9,27 +10,48 @@ import NorthArrow from './NorthArrow';
 import { getTemplate } from '../templates';
 import { buildLegendItems, resolveTemplateZones } from '../templates/technicalResultsTemplate';
 import { resolveNI43101Zones } from '../templates/technicalReportTemplate';
+import TechnicalReportStrip from './TechnicalReportStrip.jsx';
+import { technicalStripHeight } from '../utils/technicalStripLayout.js';
 import { resolveSidePanelZones } from '../templates/sidePanelTemplate';
 import { getThemeTokens } from '../utils/themeTokens';
-import { applyLegendCustomization, groupLegendItems } from '../utils/legendCustomization.js';
+import { studioOn, atlasLockupLogo } from '../utils/studioLayout.js';
+import { applyLegendCustomization, groupLegendItems, noteInLegend } from '../utils/legendCustomization.js';
 import { getMapFrame, scaleBarHeight } from '../utils/coordinateFrame.js';
 import CoordinateFrameOverlay from './CoordinateFrameOverlay.jsx';
+import { useTechnicalStripFields } from '../utils/useTechnicalStripFields.js';
 import { fitProjectToTemplate } from '../utils/frameMapForTemplate';
 import { projectStageSize, savedViewFor, zoomForSize } from '../utils/savedView';
+import { useLazyDrillLegend } from '../utils/useDrillLegend.js';
+import { layersWithNearbyClaims, nearbyClaimsLegendItems } from '../utils/nearbyClaims.js';
 
-const MapCanvas = React.lazy(() => import('./MapCanvas'));
+const MapCanvas = lazyGuarded(() => import('./MapCanvas'));
+const StudioCard = lazyGuarded(() => import('./StudioCard'));
+const DrillPlanOverlay = lazyGuarded(() => import('./DrillPlanOverlay'));
 
 // ── Helpers (mirrored from App.jsx) ──────────────────────────────────────────
+
+// Wait until the visible tiles have loaded (or give up after `timeoutMs`), so
+// a PNG is not drawn over a half-painted basemap.
+async function tilesSettled(container, timeoutMs = 15000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    if (!container?.querySelector('img.leaflet-tile:not(.leaflet-tile-loaded)')) return;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
 
 function zoneStyle(zone) {
   if (!zone || !zone.width || !zone.height) return { display: 'none' };
   return { position: 'absolute', top: zone.top, left: zone.left, width: zone.width, height: zone.height, zIndex: 400 };
 }
 
-export default function ReadOnlyMapStage({ project }) {
+// nearbyClaims: draw and list the project's nearby claims (project.areaClaims) as the editor's export does. The
+// dashboard's package export sets it; a shared map has them baked into its layers already, so the share page does not.
+export default function ReadOnlyMapStage({ project, onExportReady, nearbyClaims = false }) {
   const containerRef = useRef(null);
   const leafletMapRef = useRef(null);
   const [map, setMap] = useState(null);
+  const reportStripFields = useTechnicalStripFields(map, project.layout);
   const [mapSize, setMapSize] = useState({ width: 800, height: 600 });
   const fittedRef = useRef(false);
   // The author's fixed stage (export shape), shown whole and scaled to fit the
@@ -67,9 +89,10 @@ export default function ReadOnlyMapStage({ project }) {
   // A shared project has to show the legend its author edited, not the raw
   // derivation — otherwise entries they renamed or removed reappear for the
   // reader.
+  const drillPlanLegend = useLazyDrillLegend(project.drillPlan);
   const legendItems = useMemo(
-    () => applyLegendCustomization(buildLegendItems(template, project.layers, project.layout), project.layout),
-    [template, project.layers, project.layout]
+    () => applyLegendCustomization([...buildLegendItems(template, project.layers, project.layout), ...(nearbyClaims ? nearbyClaimsLegendItems(project.areaClaims) : []), ...drillPlanLegend], project.layout),
+    [template, project.layers, project.layout, project.areaClaims, nearbyClaims, drillPlanLegend]
   );
   const legendGroups = useMemo(() => groupLegendItems(legendItems, project.layout), [legendItems, project.layout]);
   const resolvedZones = useMemo(() => {
@@ -161,10 +184,49 @@ export default function ReadOnlyMapStage({ project }) {
     fitProjectToTemplate(project, map, { ...template, zones: resolvedZones }, 'balanced', { focusRoles: true });
   }, [map, project, template, resolvedZones]);
 
+  // Hand the viewer a PNG download of exactly this stage, built the way the
+  // editor builds its export scene and under the same plan rules (the
+  // viewer's plan sets the credit and the largest size).
+  useEffect(() => {
+    if (!map || !onExportReady) return;
+    const prepare = async (entitlements) => {
+      const container = containerRef.current;
+      await tilesSettled(container);
+      const [{ buildScene }, png, { clampExportSize }] = await Promise.all([
+        import('../export/buildScene'), import('../export/exportPNG'), import('../utils/entitlements'),
+      ]);
+      const opts = { ...(project.layout?.exportSettings || {}), noWatermark: true, paidTier: Boolean(entitlements?.clean_export) };
+      const baseW = opts.customWidth > 0 ? opts.customWidth : (container?.offsetWidth || 1600);
+      const baseH = opts.customHeight > 0 ? opts.customHeight : (container?.offsetHeight || 1000);
+      const ratio = opts.customWidth > 0 ? 1 : (Number(opts.pixelRatio) || 1);
+      const fit = clampExportSize(entitlements, baseW * ratio, baseH * ratio);
+      if (fit.clamped) Object.assign(opts, { customWidth: fit.width, customHeight: fit.height, pixelRatio: 1 });
+      const layers = nearbyClaims ? layersWithNearbyClaims(project) : project.layers;
+      const scene = buildScene(container, { ...project, layers, layout: { ...project.layout, legendItems } }, map);
+      return { png, opts, scene, fit };
+    };
+    onExportReady({
+      downloadPng: async (entitlements) => {
+        const { png, opts, scene, fit } = await prepare(entitlements);
+        await png.exportPNG(scene, opts);
+        return { clamped: fit.clamped };
+      },
+      // The figure as a canvas, under the same plan rules, for the dashboard's package export. extra: more export
+      // options (watermarkBand).
+      renderCanvas: async (entitlements, extra = {}) => {
+        const { png, opts, scene } = await prepare(entitlements);
+        return png.figureCanvas(scene, { ...opts, ...extra });
+      },
+    });
+  }, [map, onExportReady, project, legendItems, nearbyClaims]);
+
   const layout = project.layout || {};
+  // The Studio look's cards (components/StudioCard.jsx), drawn as the editor and the exports draw them.
+  const studio = studioOn(layout);
+  const sc = (kind) => <React.Suspense fallback={null}><StudioCard kind={kind} layout={layout} zones={resolvedZones} map={map} layers={project.layers} /></React.Suspense>;
 
   // NI 43-101 strip values
-  const STRIP_H = 72;
+  const STRIP_H = technicalStripHeight(layout, mapSize?.width || 1000);
   const niStripPos = layout.titleStripPosition || 'bottom';
   const niStageH = mapSize?.height || 600;
   const niStageW = mapSize?.width || 1000;
@@ -189,6 +251,8 @@ export default function ReadOnlyMapStage({ project }) {
           onFeatureClick={null}
           onMapClick={null}
           annotationToolRef={{ current: null }}
+          zones={resolvedZones}
+          legendItems={legendItems}
         />
       </React.Suspense>
 
@@ -219,6 +283,11 @@ export default function ReadOnlyMapStage({ project }) {
             onSelectDistanceLine={null}
             onRemoveDistanceLine={null}
           />
+          {project.drillPlan && (
+            <React.Suspense fallback={null}>
+              <DrillPlanOverlay map={map} plan={project.drillPlan} zones={resolvedZones} layout={layout} />
+            </React.Suspense>
+          )}
           <CalloutsOverlay
             map={map}
             callouts={project.callouts || []}
@@ -236,9 +305,12 @@ export default function ReadOnlyMapStage({ project }) {
       <ShadeOverlay map={map} ellipses={project.ellipses || []} polygons={project.polygons || []} />
 
       <CoordinateFrameOverlay map={map} frame={getMapFrame(layout, mapSize, { sidebarFrac: template?.sidebarFrac })} stage={mapSize} />
+      {(studio || layout.labelHalo) && sc('style')}
 
       {/* NI 43-101 template */}
       {layout.templateId === 'ni_43101_technical' && (() => {
+        if (layout.technicalReportVersion === 1) return layout.showTitle === false ? null
+          : <TechnicalReportStrip layout={layout} fields={reportStripFields} width={niStageW} height={niStageH} />;
         const scaleDisplay = layout.manualScaleDenom
           ? '1:' + Number(String(layout.manualScaleDenom).replace(/[^0-9]/g, '')).toLocaleString()
           : 'Auto';
@@ -289,14 +361,14 @@ export default function ReadOnlyMapStage({ project }) {
       {/* Title card */}
       {layout.templateId !== 'ni_43101_technical' && layout.showTitle !== false && (
         <div className="template-zone" style={{ ...zoneStyle(resolvedZones.title), zIndex: 410 }}>
-          <div className={`template-card title-card${layout.titleTransparent ? ' panel--transparent' : ''}`}>
+          {studio ? sc('title') : <div className={`template-card title-card${layout.titleTransparent ? ' panel--transparent' : ''}`}>
             <h2 style={{ fontSize: Math.round(22 * (layout.titleFontScale ?? 1)) + 'px' }}>{layout.title}</h2>
             <p style={{ fontSize: Math.round(12 * (layout.titleFontScale ?? 1)) + 'px' }}>{layout.subtitle}</p>
             {(() => {
               const meta = [layout.mapDate, layout.projectNumber, layout.mapScaleNote].filter(Boolean);
               return meta.length ? <div className="title-meta-row" style={{ fontSize: Math.round(10 * (layout.titleFontScale ?? 1)) + 'px' }}>{meta.join('  ·  ')}</div> : null;
             })()}
-          </div>
+          </div>}
         </div>
       )}
 
@@ -314,9 +386,9 @@ export default function ReadOnlyMapStage({ project }) {
                       {item.type === 'points' ? (
                         <LegendPointSwatch style={item.style} size={item.swatchSize || 14} />
                       ) : item.type === 'line' ? (
-                        <LegendLineSwatch style={item.style} />
+                        <LegendLineSwatch style={item.style} fx={item.fx} />
                       ) : (
-                        <LegendAreaSwatch style={item.style} />
+                        <LegendAreaSwatch style={item.style} fx={item.fx} />
                       )}
                       <span>{item.label}</span>
                     </div>
@@ -332,6 +404,7 @@ export default function ReadOnlyMapStage({ project }) {
                 </div>
               )}
             </div>
+            {noteInLegend(layout, legendItems) && <div className="legend-note">{layout.footerText}</div>}
           </div>
         </div>
       )}
@@ -339,15 +412,16 @@ export default function ReadOnlyMapStage({ project }) {
       {/* North arrow */}
       {layout.showNorthArrow !== false && resolvedZones.northArrow?.width > 0 && (
         <div className={`template-zone${layout.northArrowTransparent ? ' panel--transparent' : ''}`} style={zoneStyle(resolvedZones.northArrow)}>
-          <NorthArrow scale={layout.northArrowHeightPx ?? 100} style={layout.northArrowStyle || 'classic'} />
+          {studio ? sc('north') : <NorthArrow scale={layout.northArrowHeightPx ?? 100} style={layout.northArrowStyle || 'classic'} />}
         </div>
       )}
 
       {/* Locator inset */}
       {layout.insetEnabled !== false && resolvedZones.inset?.width ? (
         <div className="template-zone" style={zoneStyle(resolvedZones.inset)}>
-          <LocatorInset
+          {studio ? sc('inset') : <LocatorInset
             layers={project.layers}
+            layout={layout}
             insetMode={layout.insetMode}
             insetBasemap={layout.insetBasemap}
             insetImage={layout.insetImage}
@@ -360,26 +434,26 @@ export default function ReadOnlyMapStage({ project }) {
             regionStroke={layout.insetRegionStroke}
             bgFill={layout.insetBgFill}
             markerColor={layout.insetMarkerColor}
-          />
+          />}
         </div>
       ) : null}
 
       {/* Scale bar */}
-      {layout.showScaleBar !== false && (
+      {layout.showScaleBar !== false && resolvedZones.scaleBar?.height > 0 && (
         <div className={`template-zone${layout.scaleBarTransparent ? ' panel--transparent' : ''}`} style={{ ...zoneStyle(resolvedZones.scaleBar), width: layout.scaleBarWidthPx || resolvedZones.scaleBar?.width }}>
-          <ScaleBar map={map} height={scaleBarHeight(layout)} projection={!!layout.showProjectionLabel} projectionName={layout.projectionName} />
+          {studio ? sc('scale') : <ScaleBar map={map} height={scaleBarHeight(layout)} projection={!!layout.showProjectionLabel} projectionName={layout.projectionName} />}
         </div>
       )}
 
       {/* Footer */}
-      {layout.templateId !== 'ni_43101_technical' && layout.footerText && layout.footerEnabled !== false && (
+      {layout.templateId !== 'ni_43101_technical' && layout.footerText && layout.footerEnabled !== false && !noteInLegend(layout, legendItems) && (
         <div className="template-zone" style={{ ...zoneStyle(resolvedZones.footer), zIndex: 408, height: layout.footerHeightPx || resolvedZones.footer?.height }}>
           <div className="template-card footer-card">{layout.footerText}</div>
         </div>
       )}
 
       {/* Logo */}
-      {layout.logo && (
+      {layout.logo && !atlasLockupLogo(layout) && (
         <div className="template-zone" style={zoneStyle(resolvedZones.logo)}>
           <div className={`template-card logo-card${layout.logoTransparent ? ' panel--transparent' : ''}`}>
             <img src={layout.logo} alt="Logo" style={{ opacity: layout.logoOpacity ?? 1 }} />

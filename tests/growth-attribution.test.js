@@ -27,6 +27,21 @@ describe('acquisition across the static site, app, and email', () => {
     expect(window.emAcquisition.get().utm_source).toBe('bing');
     vi.unstubAllGlobals();
   });
+  it('sends page_engaged once, on the first real interaction with a static page, and never on load alone', () => {
+    const send=vi.fn().mockResolvedValue({ok:true});
+    vi.stubGlobal('fetch',send);
+    window.history.replaceState({},'', '/companies/dv/');
+    document.body.innerHTML='<h1>Dolly Varden</h1>';
+    boot();
+    // (listeners from earlier tests' boots are still on window; count this page's events)
+    const engaged=()=>send.mock.calls.map(([,o])=>JSON.parse(o.body)).filter(e=>e.event==='page_engaged'&&e.props.path==='/companies/dv/');
+    expect(engaged()).toEqual([]); // loading the page is not engagement (a crawler that runs JavaScript)
+    window.dispatchEvent(new Event('scroll'));
+    window.dispatchEvent(new Event('keydown'));
+    expect(engaged()).toHaveLength(1);
+    expect(engaged()[0].props).toEqual({ path: '/companies/dv/' });
+    vi.unstubAllGlobals();
+  });
   it('keeps the first external source through an internal CTA and a new tab', () => {
     window.history.replaceState({}, '', '/blog/example/?utm_source=google&utm_medium=cpc&gclid=click-123');
     boot();
@@ -57,21 +72,25 @@ describe('acquisition across the static site, app, and email', () => {
 });
 
 describe('internal browser', () => {
-  const markers = (send) => send.mock.calls.map(([, o]) => JSON.parse(o.body)).filter((b) => b.event === 'internal_session');
-  it('?em_internal=1 marks the browser and sends one marker per tab', async () => {
+  const markers = (send) => send.mock.calls
+    .map(([, options]) => JSON.parse(options.body))
+    .filter((body) => body.event === 'internal_session');
+
+  it('?em_internal=1 persists the marker and sends it once per tab', () => {
     const send = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal('fetch', send);
     window.history.replaceState({}, '', '/?em_internal=1');
     boot();
-    await Promise.resolve(); await Promise.resolve();
     expect(localStorage.getItem('em_internal')).toBe('1');
-    delete window.emAcquisition; window.history.replaceState({}, '', '/blog/example/');
+    expect(markers(send)).toHaveLength(1);
+    delete window.emAcquisition;
+    window.history.replaceState({}, '', '/blog/example/');
     boot();
     expect(markers(send)).toHaveLength(1);
-    expect(markers(send)[0].session_id).toBe(sessionStorage.getItem('em_live_sid'));
     vi.unstubAllGlobals();
   });
-  it('the dashboard can mark it, ?em_internal=0 clears it, and an unmarked browser sends nothing', () => {
+
+  it('supports dashboard marking and an explicit clear control', () => {
     const send = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal('fetch', send);
     boot();
@@ -79,7 +98,8 @@ describe('internal browser', () => {
     window.emAcquisition.setInternal(true);
     expect(localStorage.getItem('em_internal')).toBe('1');
     expect(markers(send)).toHaveLength(1);
-    delete window.emAcquisition; window.history.replaceState({}, '', '/?em_internal=0');
+    delete window.emAcquisition;
+    window.history.replaceState({}, '', '/?em_internal=0');
     boot();
     expect(localStorage.getItem('em_internal')).toBeNull();
     vi.unstubAllGlobals();

@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
-import { geojsonBounds, unionBounds } from '../utils/geometry';
-import { visibleGeojson } from '../utils/featureIdentity.js';
-const SatelliteInset = React.lazy(() => import('./SatelliteInset'));
+import React, { useEffect, useMemo, useState } from 'react';
+import { lazyGuarded } from '../utils/preloadGuard';
+import { locatorBounds } from '../utils/locatorBounds.js';
+import { detectRegion } from '../utils/detectRegion';
+const SatelliteInset = lazyGuarded(() => import('./SatelliteInset'));
 
 const REFERENCE_PRESETS = {
   province_state: { label: 'Project in State', expand: 3.8 },
@@ -103,30 +104,46 @@ function buildAutoSvg(region, visibleBounds) {
   return { paths, markerEl, svgW, svgH };
 }
 
-export default function LocatorInset({ layers, insetMode, insetBasemap, mode, insetImage, autoInsetRegion, insetTitle, insetLabel, zone, regionFill, regionStroke, bgFill, markerColor }) {
-  const { visibleBounds, referenceBounds } = useMemo(() => {
-    const visible = (layers || []).filter((layer) => layer.visible !== false);
+export default function LocatorInset({ layers, layout, insetMode, insetBasemap, mode, insetImage, autoInsetRegion, insetTitle, insetLabel, zone, regionFill, regionStroke, bgFill, markerColor }) {
+  const { visibleBounds, markerBounds, referenceBounds } = useMemo(() => {
     // Removed shapes are not part of the map's extent, so the locator must not
     // draw its "you are here" box around them either.
-    const visibleBounds = unionBounds(visible.map((layer) => geojsonBounds(visibleGeojson(layer))).filter(Boolean));
-    if (!visibleBounds) return { visibleBounds: null, referenceBounds: null };
+    const { contextBounds: visibleBounds, markerBounds } = locatorBounds(layers, layout);
+    if (!visibleBounds) return { visibleBounds: null, markerBounds: null, referenceBounds: null };
     const preset = REFERENCE_PRESETS[insetMode] || REFERENCE_PRESETS.province_state;
-    return { visibleBounds, referenceBounds: { ...expandBounds(visibleBounds, preset.expand), label: preset.label } };
-  }, [layers, insetMode]);
+    return { visibleBounds, markerBounds, referenceBounds: { ...expandBounds(visibleBounds, preset.expand), label: preset.label } };
+  }, [layers, layout, insetMode]);
 
-  const marker = normalize(visibleBounds, referenceBounds);
+  const marker = normalize(markerBounds, referenceBounds);
   const backdrop = buildBackdrop(mode);
   const wantsCustom = insetMode === 'custom_image';
   const showCustom = wantsCustom && insetImage;
   // insetMode alone decides, as it does in export (renderScene); insetBasemap
   // only picks the tiles, so the share page, editor and PNG agree.
   const showSatellite = !showCustom && insetMode === 'satellite_locator';
-  const showAuto = !showCustom && !showSatellite && !!autoInsetRegion;
+
+  // Maps made outside the editor (MCP connector, shared links) can arrive
+  // without a detected region; find it here, as SatelliteInset does, rather than
+  // drawing the generic placeholder for a place we can name. null = looking,
+  // false = no province or state found.
+  const [detected, setDetected] = useState(null);
+  const needsRegion = !autoInsetRegion && !showCustom && !showSatellite && !wantsCustom && !!visibleBounds;
+  useEffect(() => {
+    if (!needsRegion) { setDetected(null); return undefined; }
+    let cancelled = false;
+    detectRegion(visibleBounds)
+      .then((region) => { if (!cancelled) setDetected(region || false); })
+      .catch(() => { if (!cancelled) setDetected(false); });
+    return () => { cancelled = true; };
+  }, [needsRegion, visibleBounds?.minLng, visibleBounds?.minLat, visibleBounds?.maxLng, visibleBounds?.maxLat]); // eslint-disable-line react-hooks/exhaustive-deps
+  const region = autoInsetRegion || detected || null;
+  const detecting = needsRegion && detected === null;
+  const showAuto = !showCustom && !showSatellite && !!region;
 
   const autoSvg = useMemo(() => {
     if (!showAuto) return null;
-    return buildAutoSvg(autoInsetRegion, visibleBounds);
-  }, [showAuto, autoInsetRegion, visibleBounds]);
+    return buildAutoSvg(region, markerBounds);
+  }, [showAuto, region, markerBounds]);
 
   return (
     <div className="template-card inset-card polished" style={zone}>
@@ -140,7 +157,7 @@ export default function LocatorInset({ layers, insetMode, insetBasemap, mode, in
       ) : showSatellite ? (
         <div className="inset-satellite-wrap">
           <React.Suspense fallback={null}>
-            <SatelliteInset layers={layers} region={autoInsetRegion} markerColor={markerColor} basemap={insetBasemap || 'satellite'} />
+            <SatelliteInset layers={layers} layout={layout} region={autoInsetRegion} markerColor={markerColor} basemap={insetBasemap || 'satellite'} />
           </React.Suspense>
         </div>
       ) : showAuto ? (
@@ -174,6 +191,10 @@ export default function LocatorInset({ layers, insetMode, insetBasemap, mode, in
         </svg>
       ) : wantsCustom ? (
         <div className="inset-empty-state">No custom inset image loaded yet.</div>
+      ) : detecting ? (
+        <svg viewBox="0 0 100 100" className="inset-svg" preserveAspectRatio="none">
+          <rect x="0" y="0" width="100" height="100" rx="8" fill={bgFill || '#f0f4f8'} />
+        </svg>
       ) : (
         <svg viewBox="0 0 100 100" className="inset-svg" preserveAspectRatio="none">
           <defs>
@@ -218,7 +239,7 @@ export default function LocatorInset({ layers, insetMode, insetBasemap, mode, in
       {!showCustom ? (
         <div className="inset-mode-label">
           {insetLabel
-            || (showAuto ? autoInsetRegion.name : null)
+            || (showAuto ? region.name : null)
             || (showSatellite ? (autoInsetRegion?.name || 'Satellite locator') : null)
             || referenceBounds?.label || 'Project in State'}
         </div>

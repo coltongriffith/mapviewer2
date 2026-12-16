@@ -178,8 +178,8 @@ export default function AlertSettings({ portfolio, entitlements, onClose, onUpgr
               }}
             />
             <span>
-              Tell me when a monitored claim changes
-              <span className="tm-field-hint">
+              <strong className="tm-check-title">Tell me when a monitored claim changes</strong>
+              <span className="tm-field-hint tm-field-hint--block">
                 Good-to-date, status, ownership, area and boundary changes detected in the
                 government record. Change notices are held back automatically whenever a
                 government data import looks incomplete, so a bad night at the province

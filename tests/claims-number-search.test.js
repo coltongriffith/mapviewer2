@@ -239,6 +239,8 @@ describe('LIKE wildcards in a company/holder term', () => {
       }
       if (/MapServer\/1\/query/.test(u)) {
         queryUrls.push(decodeURIComponent(u.replace(/\+/g, ' ')));
+        // Ontario fetches ids first, then rows by objectIds.
+        if (/returnIdsOnly=true/.test(u)) return json({ objectIdFieldName: 'OBJECTID', objectIds: null });
         return json({ type: 'FeatureCollection', features: [] });
       }
       throw new Error(`unexpected url ${u}`);

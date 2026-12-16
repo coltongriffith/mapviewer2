@@ -28,6 +28,18 @@ function writeMigrationState(userId, state) {
   try { localStorage.setItem(stateKey(userId), JSON.stringify(state)); } catch { /* best-effort */ }
 }
 
+/**
+ * A different save flow persisted one of this browser's migration sources.
+ * Record the association so a later migration pass does not upload it again.
+ */
+export function recordCloudMigrationSource(userId, sourceId, cloudId) {
+  if (!userId || !sourceId || !cloudId) return false;
+  const state = readMigrationState(userId);
+  state.projects[String(sourceId)] = { status: 'done', cloudId: String(cloudId), at: new Date().toISOString() };
+  writeMigrationState(userId, state);
+  return true;
+}
+
 function legacyFlagSet(userId) {
   try { return Boolean(localStorage.getItem(`${LEGACY_FLAG_PREFIX}${userId}`)); } catch { return false; }
 }
@@ -43,7 +55,12 @@ function legacyFlagSet(userId) {
  * @returns {{ attempted:number, migrated:number, failed:number, skipped:number, complete:boolean,
  *   uploaded: Object<string, {id:string, revision:?number}> }}  uploaded: this pass, by local id ('draft' for the draft)
  */
-export async function runCloudMigration({ userId, localProjects, draft, uploadProject }) {
+// After the plan's map limit refuses an upload, the remaining maps would be
+// refused too: stop the pass and wait this long before trying again, unless
+// the account is on an unlimited plan (ED-8). The maps stay in this browser.
+const LIMIT_BACKOFF_MS = 7 * 24 * 3600 * 1000;
+
+export async function runCloudMigration({ userId, localProjects, draft, uploadProject, maxUploads = Infinity, unlimited = false, now = Date.now() }) {
   // Users migrated under the old single-flag scheme are treated as complete:
   // re-uploading everything they already migrated would create duplicates.
   if (legacyFlagSet(userId)) {
@@ -65,16 +82,31 @@ export async function runCloudMigration({ userId, localProjects, draft, uploadPr
   let skipped = 0;
   const uploaded = {};
 
+  // maxUploads bounds the work of ONE pass. The remaining maps stay in the
+  // job list, so completion is still judged over every map and the next pass
+  // picks them up. Slicing the input instead dropped the 11th map onward and
+  // then recorded the migration as complete (ED-6).
+  let uploads = 0;
+  const blockedAt = Date.parse(state.limitBlockedAt || '');
+  if (!unlimited && Number.isFinite(blockedAt) && now - blockedAt < LIMIT_BACKOFF_MS) maxUploads = 0;
+  let limitHit = false;
   for (const job of jobs) {
     const prior = state.projects[job.key];
     if (prior?.status === 'done' && prior.cloudId) { skipped += 1; continue; }
+    if (uploads >= maxUploads || limitHit) continue;
+    uploads += 1;
     try {
       const result = await uploadProject({ name: job.name, payload: job.payload });
       const cloudId = typeof result === 'object' ? result?.id : result;
       state.projects[job.key] = { status: 'done', cloudId, at: new Date().toISOString() };
       uploaded[job.key] = { id: cloudId, revision: typeof result === 'object' ? result?.revision ?? null : null };
       migrated += 1;
+      delete state.limitBlockedAt;
     } catch (e) {
+      if (e?.code === 'PROJECT_LIMIT') {
+        limitHit = true;
+        state.limitBlockedAt = new Date(now).toISOString();
+      }
       state.projects[job.key] = {
         status: 'failed',
         error: String(e?.message || e).slice(0, 200),
@@ -92,4 +124,18 @@ export async function runCloudMigration({ userId, localProjects, draft, uploadPr
   }
 
   return { attempted: jobs.length - skipped, migrated, failed, skipped, complete, uploaded };
+}
+
+/**
+ * Run a pass in at most one tab at a time. The email sign-in reaches every
+ * open tab, and each used to upload every local map (ED-6). Without Web Locks
+ * (older browsers) the pass runs unguarded, as before.
+ */
+export async function runCloudMigrationExclusive(opts) {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : null;
+  if (!locks?.request) return runCloudMigration(opts);
+  return locks.request(`em-cloud-migration:${opts.userId}`, { ifAvailable: true }, async (lock) => {
+    if (!lock) return { attempted: 0, migrated: 0, failed: 0, skipped: 0, complete: false, uploaded: {}, busy: true };
+    return runCloudMigration(opts);
+  });
 }

@@ -27,9 +27,13 @@
 // AREA_IN_HECTARES, GOOD_TO_DATE, TITLE_TYPE_DESCRIPTION).
 
 import { fetchAllPages, fetchWfsAll, MAX_TOTAL_FEATURES, MAX_PAGES } from './_lib/paging.js';
-import { applyCors, handleMethods, queryTooLong, validateTerm, validateBbox, rateLimited, diagnosticsAllowed, publicErrorMessage } from './_lib/guard.js';
+import { applyCors, handleMethods, queryTooLong, validateTerm, MAX_TERM_LENGTH, validateBbox, rateLimited, diagnosticsAllowed, publicErrorMessage } from './_lib/guard.js';
 import { esriGeometryToGeoJSON } from './_lib/esri.js';
 import { resolveUsCompanyTiers, matchesCompany } from './_lib/us-aliases.js';
+import { parseClaimNumbers, cleanSingleNumber, MAX_CLAIM_NUMBERS, MAX_NUMBER_LIST_LENGTH } from '../shared/claimNumbers.js';
+import { US_STATE_CODES, US_SERIAL_PREFIXES, legalDescriptionStates } from '../shared/usClaimStates.js';
+
+export { legalDescriptionStates };
 
 const ARCGIS_PROVINCES = {
   on: {
@@ -44,6 +48,11 @@ const ARCGIS_PROVINCES = {
     // old outlines on this layer; see legacyClaimResult. Verified Sept 2026:
     // layer 8 "Legacy Claim", string CLAIM_NUM.
     legacyClaims: { layerId: 8, numberField: 'CLAIM_NUM' },
+    // Offset paging three at a time took 21-23 s for a 9,238-claim holder
+    // (AGNICO, Dec 2026). Ids first (~3.5 s), then 180-id batches six at a
+    // time (~2 s), returns the same rows. MLAS 404s a GET over ~2,000
+    // characters, which is about 200 seven-digit ids, so keep chunk under that.
+    paging: { strategy: 'ids', chunk: 180, concurrency: 6, timeoutMs: 30000 },
   },
   sk: {
     service: 'https://gis.saskatchewan.ca/arcgis/rest/services/Economy/P_Mineral_Tenure_Crown_Dispositions/MapServer',
@@ -89,29 +98,41 @@ const ARCGIS_PROVINCES = {
 };
 
 // ── United States — federal mining claims (BLM MLRS) ────────────────────────
-// One national ArcGIS FeatureServer, scoped per state with a WHERE filter.
-// Source: BLM Mineral & Land Records System "Mining Claims Not Closed" HUB
-// service (pre-filtered upstream to not-closed cases, so closed claims can
-// never surface as active here). Endpoint overridable via env for schema
-// migrations on BLM's side.
+// One national ArcGIS map service, scoped per state (see resolveUsScoping).
+// Source: BLM National Lands Spatial Database public service
+// Mining_Claims/MiningClaims/MapServer, layer 1 "Active Mining Claims" — the
+// equivalent of the old "Mining Claims Not Closed" HUB layer, so closed claims
+// can never surface as active here (layer 2 is "Closed Mining Claims", layer 0
+// "Case"). Service and layer are both overridable via env, because BLM moves
+// this service without notice.
+//
+// MOVED 2026-10: the old HUB FeatureServer at
+//   gis.blm.gov/nlsdb/rest/services/HUB/BLM_Natl_MLRS_Mining_Claims_Not_Closed
+// started answering every request with a 301 to the bare REST root of
+// nlsdbpubgis.blm.gov (path dropped), and the HUB folder now says "Token
+// Required". fetch followed the redirect, got a catalogue page with no fields,
+// and every US search failed. The HTTP layer now refuses a redirect that
+// changes the path (see fetchJsonOnce), so the next move fails loudly.
 //
 // Field names are resolved at runtime against the live layer metadata from
 // the candidate lists below (the same self-configuring mechanism used for
 // ON/SK/MB/NL/YT — see resolveLayerAndFields). Verify post-deploy with the
-// gated diagnostics: /api/claims?schema=1&province=us-nv (x-admin-secret).
+// gated diagnostics: /api/claims?schema=1&province=us-nv (x-admin-secret),
+// which also reports the resolved service, layer and field fill rates.
 //
-// No claimant/owner search in v1: the BLM spatial service does not publish
-// claimant names (those live in separate MLRS reports keyed by serial
-// number — a future enrichment). ownerFields stays empty so a company
-// search degrades to the standard "not available here" message.
+// No claimant/owner field: the BLM spatial service does not publish claimant
+// names (those live in separate MLRS reports keyed by serial number — see the
+// us_claim_claimants store below).
 //
 // Alaska is deliberately not listed: Alaska has extensive STATE-managed
 // mining claims that this federal dataset does not cover, and listing it
 // would misrepresent coverage. Any other state is one line to add.
 const BLM_MLRS_SERVICE = process.env.BLM_MLRS_SERVICE_URL
-  || 'https://gis.blm.gov/nlsdb/rest/services/HUB/BLM_Natl_MLRS_Mining_Claims_Not_Closed/FeatureServer';
+  || 'https://nlsdbpubgis.blm.gov/arcgis/rest/services/Mining_Claims/MiningClaims/MapServer';
+const BLM_MLRS_LAYER_ID = /^\d+$/.test(String(process.env.BLM_MLRS_LAYER_ID ?? '').trim())
+  ? Number(process.env.BLM_MLRS_LAYER_ID)
+  : 1;
 
-const US_STATE_CODES = ['NV', 'AZ', 'UT', 'ID', 'MT', 'WY', 'CO', 'NM', 'CA', 'OR', 'WA'];
 
 // ── Serial-prefix scoping table (degraded fallback only) ─────────────────────
 // MLRS case serials and BLM legacy (LR2000) serials both carry a state-scoped
@@ -134,38 +155,52 @@ const US_STATE_CODES = ['NV', 'AZ', 'UT', 'ID', 'MT', 'WY', 'CO', 'NM', 'CA', 'O
 // carrying legacy values would also match Nevada's NMC…, so each prefix is
 // only ever applied to the field whose format it belongs to.
 //
-// OREGON AND WASHINGTON HAVE NO SERIAL FALLBACK, on purpose. A single BLM state
-// office (Oregon/Washington, in Portland — blm.gov/office/oregonwashington-state-office)
-// administers claims in both states, so an office-derived prefix cannot tell
-// Oregon ground from Washington ground: 'WA%' would return nothing and 'ORMC%'
-// would return Oregon claims labelled Washington. Those states get a hard error
-// instead. A wrong-but-plausible claim set is the worst outcome this product can
-// produce, so it is not on the menu.
-const US_SERIAL_PREFIXES = {
-  NV: { mlrs: 'NV', legacyOffice: 'NMC' },
-  AZ: { mlrs: 'AZ', legacyOffice: 'AMC' },
-  UT: { mlrs: 'UT', legacyOffice: 'UMC' },
-  ID: { mlrs: 'ID', legacyOffice: 'IMC' },
-  MT: { mlrs: 'MT', legacyOffice: 'MMC' },
-  WY: { mlrs: 'WY', legacyOffice: 'WMC' },
-  CO: { mlrs: 'CO', legacyOffice: 'CMC' },
-  NM: { mlrs: 'NM', legacyOffice: 'NMMC' },
-  CA: { mlrs: 'CA', legacyOffice: 'CAMC' },
-  OR: null,  // shared OR/WA state office — see comment above
-  WA: null,
-};
+// OREGON AND WASHINGTON SHARE ONE PREFIX. A single BLM state office
+// (Oregon/Washington, in Portland) administers claims in both states, so every
+// Washington claim carries an Oregon serial: on the live layer (Oct 2026)
+// CSE_NR LIKE 'WA%' matches nothing, and all 2,636 claims whose legal
+// description is in Washington have OR… serials. The prefix therefore only
+// NARROWS the query to the shared office (sharedOffice: true); which of the two
+// states a claim is in is decided per row from its geographic state or its PLSS
+// legal description (see usRowState), and a claim with neither is left out
+// rather than guessed. A wrong-but-plausible claim set is the worst outcome
+// this product can produce, so it is not on the menu.
+// The prefix table itself lives in shared/usClaimStates.js (US_SERIAL_PREFIXES),
+// shared with the mirror loader.
 
 const US_JURISDICTIONS = Object.fromEntries(US_STATE_CODES.map((code) => [
   `us-${code.toLowerCase()}`,
   {
     service: BLM_MLRS_SERVICE,
-    layerId: 0,
+    layerId: BLM_MLRS_LAYER_ID,
     provider: 'blm-mlrs',
     usState: code,
+    // BLM's database compares text case-insensitively (verified Oct 2026:
+    // CSE_NAME <> UPPER(CSE_NAME) matches no rows although names such as
+    // "Jericho" are stored mixed-case, and LIKE '%JERICHO%' finds them).
+    // Serials are stored in capitals. So the raw column is compared against an
+    // upper-cased term, which lets the server use its index: CSE_NR = 'X'
+    // answers in ~0.5 s where UPPER(CSE_NR) LIKE '%X%' took ~25 s.
+    valuesUpperCase: true,
+    // Offset paging (resultOffset + orderByFields) is pathologically slow on
+    // this layer: ~35 s for 500 rows of a small bbox, with or without geometry.
+    // returnIdsOnly answers the same bbox in ~3-5 s and objectIds batches of
+    // 250 in ~1 s each, so US queries always run ids-first, batches in parallel.
+    paging: { strategy: 'ids', chunk: 250, concurrency: 6, timeoutMs: 45000 },
+    // Only what the app renders or scopes on. CSE_META (the PLSS legal
+    // description) carries the geographic state; QLTY and the Salesforce id are
+    // large and unused, so '*' would only make every response slower.
+    outFields: ['OBJECTID', 'CSE_NR', 'LEG_CSE_NR', 'CSE_NAME', 'BLM_PROD', 'CSE_DISP',
+      'CSE_TYPE_NR', 'RCRD_ACRS', 'LOC_DT', 'GEO_STATE', 'ADMIN_STATE', 'CSE_META'],
+    // Legal land description, e.g. "NV 21 0330N 0510E 033 A SE|NV 21 …": one
+    // PLSS description per aliquot, each led by the state the land is in.
+    legalDescriptionFields: ['CSE_META'],
     // Candidate field names, resolved against live metadata at runtime.
-    // First names verified against the live layer's documented schema
-    // (July 2026): GEO_STATE / ADMIN_STATE / CSE_DISP / BLM_PROD / CSE_NR /
-    // CSE_NAME / RCRD_ACRS.
+    // First names verified against the live layer (Oct 2026, MapServer/1):
+    // GEO_STATE / ADMIN_STATE / CSE_DISP / BLM_PROD / CSE_NR / LEG_CSE_NR /
+    // CSE_NAME / RCRD_ACRS / LOC_DT / CSE_META. GEO_STATE and ADMIN_STATE exist
+    // but are mostly NULL (12% and 36% filled), so neither is trusted on its
+    // own — see resolveUsScoping.
     //
     // Geographic and administrative state candidates are kept in SEPARATE
     // lists because which one answered decides whether the result set is
@@ -220,6 +255,15 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // query itself is too broad — a narrower term usually succeeds) from an
 // unreachable one, instead of labeling both "failed to reach".
 function upstreamErrorResponse(res, e, fallback) {
+  if (e?.registryMoved) {
+    // Loud in the function logs (the full from → to is what an operator needs),
+    // short and honest for the user.
+    console.error('[claims] registry moved:', e.message);
+    return res.status(502).json({
+      error: 'The registry service has moved, so this search is temporarily unavailable. Try again later.',
+      code: 'registry_moved',
+    });
+  }
   if (e?.name === 'TimeoutError' || /timed?\s?out/i.test(String(e?.message || ''))) {
     return res.status(504).json({
       error: 'The registry is responding slowly right now — try a more specific search (full claim name or exact serial number), or try again shortly.',
@@ -263,7 +307,7 @@ function cacheSet(key, value, ttl = META_TTL_MS) {
   metaCache.set(key, { value, expires: Date.now() + ttl });
 }
 
-async function fetchJson(url) {
+async function fetchJson(url, opts = {}) {
   // Try the URL as given, then (only if it fails outright) upgraded to https.
   // Some provincial gov ArcGIS hosts answer on https even when http is the
   // documented endpoint — notably maps.gov.mb.ca. The reverse downgrade is
@@ -276,15 +320,72 @@ async function fetchJson(url) {
   let lastErr;
   for (const u of variants) {
     try {
-      return await fetchJsonOnce(u);
+      return await fetchJsonOnce(u, opts);
     } catch (e) {
       lastErr = e;
+      // A moved service is not fixed by trying the other scheme.
+      if (e?.registryMoved) break;
     }
   }
   throw lastErr;
 }
 
-async function fetchJsonOnce(url) {
+/**
+ * A redirect is only followed when it keeps the request's path.
+ *
+ * BLM moved its national claims service in October 2026 by answering every
+ * request with a 301 to the bare REST root of a new host — path and query
+ * dropped. fetch followed it, got a service catalogue instead of a layer, and
+ * the failure surfaced as "the schema changed", far from its cause. A redirect
+ * that keeps the path (http → https, a host rename) is harmless and followed;
+ * one that changes it means the thing we asked for is not there any more, and
+ * it is reported as exactly that.
+ */
+export class RegistryMovedError extends Error {
+  constructor(from, location, status) {
+    let to = location || '(no Location header)';
+    try { to = new URL(location, from).href; } catch { /* keep raw */ }
+    let fromShort = from;
+    try { const f = new URL(from); fromShort = `${f.origin}${f.pathname}`; } catch { /* keep raw */ }
+    super(`The registry service has moved (HTTP ${status} from ${fromShort} to ${to}). Try again later.`);
+    this.name = 'RegistryMovedError';
+    this.registryMoved = true;
+    this.from = from;
+    this.location = to;
+    this.status = status;
+  }
+}
+
+/** null = not a redirect; {follow} = same path elsewhere; {error} = moved. */
+export function redirectTarget(fromUrl, response) {
+  const status = Number(response?.status);
+  if (!(status >= 300 && status < 400)) return null;
+  const location = response.headers?.get?.('location') || null;
+  let target = null;
+  try { target = location ? new URL(location, fromUrl) : null; } catch { target = null; }
+  const from = new URL(fromUrl);
+  const trim = (p) => p.replace(/\/+$/, '');
+  if (target && trim(target.pathname) === trim(from.pathname)) {
+    // Same resource elsewhere: follow, keeping our query if the target dropped it.
+    if (!target.search) target.search = from.search;
+    return { follow: target.href };
+  }
+  return { error: new RegistryMovedError(fromUrl, location, status) };
+}
+
+async function fetchFollowingSafeRedirects(url, init) {
+  let current = url;
+  for (let hop = 0; hop < 3; hop++) {
+    const r = await fetch(current, { ...init, redirect: 'manual' });
+    const redirect = redirectTarget(current, r);
+    if (!redirect) return r;
+    if (redirect.error) throw redirect.error;
+    current = redirect.follow;
+  }
+  throw new RegistryMovedError(url, current, 310);
+}
+
+async function fetchJsonOnce(url, { timeoutMs = 20000 } = {}) {
   // Transient gateway errors (502/503/504) are common on older provincial
   // ArcGIS stacks — notably maps.gov.mb.ca, whose front-end reverse proxy
   // intermittently returns "502 invalid response while acting as a gateway"
@@ -293,7 +394,7 @@ async function fetchJsonOnce(url) {
   let r;
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt > 0) await sleep(400 * attempt);
-    r = await fetch(url, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(20000) });
+    r = await fetchFollowingSafeRedirects(url, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(timeoutMs) });
     if (r.ok) return r.json();
 
     let body = await r.text().catch(() => '');
@@ -302,7 +403,8 @@ async function fetchJsonOnce(url) {
     // a generic browser identity before surfacing anything as unavailable.
     const looksBlocked = looksLikeHtml(body, r.headers.get('content-type')) || r.status === 403 || r.status === 406;
     if (looksBlocked) {
-      const retry = await fetch(url, { headers: FALLBACK_FETCH_HEADERS, signal: AbortSignal.timeout(20000) }).catch(() => null);
+      const retry = await fetchFollowingSafeRedirects(url, { headers: FALLBACK_FETCH_HEADERS, signal: AbortSignal.timeout(timeoutMs) })
+        .catch((e) => { if (e?.registryMoved) throw e; return null; });
       if (retry?.ok) return retry.json();
       if (retry) { r = retry; body = await retry.text().catch(() => ''); }
     }
@@ -351,7 +453,10 @@ async function resolveLayerMeta(layerUrl) {
 //  1. supportsPagination → resultOffset/resultRecordCount loop
 //  2. otherwise         → returnIdsOnly (authoritative total) + objectIds batches
 //  3. ids query failed  → single legacy capped query, marked truncated if full
-async function arcgisQueryAll(layerUrl, baseParams, maxTotal = undefined) {
+// A config may force strategy 2 (`paging: { strategy: 'ids' }`) where offset
+// paging is supported but unusably slow — see arcgisQueryByIds.
+async function arcgisQueryAll(layerUrl, baseParams, maxTotal = undefined, paging = null) {
+  if (paging?.strategy === 'ids') return arcgisQueryByIds(layerUrl, baseParams, maxTotal, paging);
   const layerMeta = await resolveLayerMeta(layerUrl);
   const pageSize = Math.min(Math.max(layerMeta.maxRecordCount, 1), 1000, maxTotal || Infinity);
   const idField = layerMeta.objectIdField;
@@ -360,6 +465,9 @@ async function arcgisQueryAll(layerUrl, baseParams, maxTotal = undefined) {
     return fetchAllPages({
       provider: 'arcgis',
       pageSize,
+      // A large holder's LIKE search costs the registry ~5s a page, paged in
+      // order that is 15-20s; three at a time is about one page's wait.
+      concurrency: 3,
       ...(maxTotal ? { maxTotal } : {}),
       idField,
       fetchPage: async (offset, count) => {
@@ -431,6 +539,101 @@ async function arcgisQueryAll(layerUrl, baseParams, maxTotal = undefined) {
   }
 }
 
+// Short-lived, per-process cache of ids-first query results. A US search is
+// usually followed within a minute by the nearby-claims overlay or a re-run
+// with a filter, and every one of those costs BLM seconds. Five minutes keeps
+// the answer current enough for an active-claims layer that changes daily.
+const queryCache = new Map();
+const QUERY_TTL_MS = 5 * 60 * 1000;
+const QUERY_CACHE_MAX = 60;
+
+function queryCacheGet(key) {
+  const hit = queryCache.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expires) { queryCache.delete(key); return null; }
+  return hit.value;
+}
+
+function queryCacheSet(key, value) {
+  if (queryCache.size >= QUERY_CACHE_MAX) queryCache.delete(queryCache.keys().next().value);
+  queryCache.set(key, { value, expires: Date.now() + QUERY_TTL_MS });
+}
+
+/**
+ * Ids first, then the rows in parallel objectIds batches.
+ *
+ * Measured against BLM's MapServer/1 (Oct 2026), for one 0.3° bbox of 3,013
+ * claims near Carlin NV:
+ *   resultOffset page of 500, with or without geometry   31-36 s
+ *   returnIdsOnly for the whole bbox                       3-5 s
+ *   2,000 rows as 8 objectIds batches of 250, in parallel  ~1.2 s
+ * so the same answer costs ~5 s instead of minutes. Batches are fetched
+ * `concurrency` at a time; a batch that fails after the first succeeded marks
+ * the result truncated rather than failing the search.
+ */
+async function arcgisQueryByIds(layerUrl, baseParams, maxTotal, paging) {
+  const cacheKey = `${layerUrl}|${JSON.stringify(baseParams)}|${maxTotal || ''}`;
+  const cached = queryCacheGet(cacheKey);
+  if (cached) return { features: cached.features, meta: { ...cached.meta, cached: true } };
+
+  const timeoutMs = paging.timeoutMs || 20000;
+  const { outFields = '*', returnGeometry = 'true', outSR = '4326', geometryPrecision, ...filter } = baseParams;
+  const idsUrl = `${layerUrl}/query?${new URLSearchParams({ ...filter, returnIdsOnly: 'true', f: 'json' })}`;
+  let idResp = await fetchJson(idsUrl, { timeoutMs });
+  if (idResp?.error) {
+    // Same intermittent in-body SDE error fetchQueryGeoJSON retries once.
+    await sleep(700);
+    idResp = await fetchJson(idsUrl, { timeoutMs });
+  }
+  if (idResp?.error) throw new Error(`ArcGIS error: ${JSON.stringify(idResp.error).slice(0, 480)}`);
+  // ArcGIS answers "no matches" with objectIds: null (not []), next to the
+  // objectIdFieldName that marks it as a real ids response.
+  const ids = Array.isArray(idResp?.objectIds) ? [...idResp.objectIds].sort((a, b) => a - b)
+    : (idResp && 'objectIdFieldName' in idResp && idResp.objectIds == null ? [] : null);
+  if (!ids) throw new Error('Unexpected response from the registry (no object ids).');
+  const ceiling = Math.min(MAX_TOTAL_FEATURES, maxTotal || MAX_TOTAL_FEATURES);
+  const capped = ids.slice(0, ceiling);
+
+  const chunkSize = paging.chunk || 250;
+  const chunks = [];
+  for (let i = 0; i < capped.length; i += chunkSize) chunks.push(capped.slice(i, i + chunkSize));
+  const results = new Array(chunks.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < chunks.length) {
+      const idx = next++;
+      const url = `${layerUrl}/query?${new URLSearchParams({
+        objectIds: chunks[idx].join(','),
+        outFields,
+        returnGeometry,
+        outSR,
+        ...(geometryPrecision ? { geometryPrecision } : {}),
+        f: 'geojson',
+      })}`;
+      try {
+        results[idx] = { features: (await fetchQueryGeoJSON(url, { timeoutMs })).features || [] };
+      } catch (error) {
+        results[idx] = { error };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(paging.concurrency || 4, chunks.length) }, worker));
+
+  const ok = results.filter((r) => r && !r.error);
+  if (chunks.length && !ok.length) throw results.find((r) => r?.error)?.error || new Error('Registry query failed');
+  const features = ok.flatMap((r) => r.features);
+  const failed = results.length - ok.length;
+  const meta = {
+    totalKnown: ids.length,
+    returned: features.length,
+    truncated: failed > 0 || ids.length > capped.length || features.length < capped.length,
+    pagesFetched: ok.length + 1,
+    provider: 'arcgis',
+  };
+  if (!failed) queryCacheSet(cacheKey, { features, meta });
+  return { features, meta };
+}
+
 /**
  * The service's real layer catalogue, for diagnostics only.
  *
@@ -479,7 +682,11 @@ async function resolveLayerAndFields(cfg, type) {
     let fields;
     try {
       fields = await resolveFields(layerUrl);
-    } catch {
+    } catch (e) {
+      // A moved service is not a layer with unreadable metadata: carrying on
+      // with an empty field list is exactly how the October 2026 BLM move
+      // surfaced as "the schema changed" instead of "the service moved".
+      if (e?.registryMoved) throw e;
       // Keep the layer URL even if field metadata is unavailable — the bbox path
       // only needs a valid query endpoint, not field names.
       if (!urlOnlyFallback) urlOnlyFallback = { layerUrl, layerName: layer.name, fields: [] };
@@ -633,12 +840,25 @@ export function ownerSearchTokens(term) {
  * risk turning every working search into a 400 to fix a case that almost never
  * occurs. A term with no metacharacter produces byte-identical SQL to before.
  */
-function likeClause(fieldName, rawTerm, { prefix = false } = {}) {
+function likeClause(fieldName, rawTerm, { prefix = false, storedUpper = false } = {}) {
   const raw = String(rawTerm);
   const escaped = raw.replace(/[\\%_]/g, '\\$&');
   const body = escapeSql(escaped);
   const pattern = prefix ? `${body}%` : `%${body}%`;
-  return `UPPER(${fieldName}) LIKE UPPER('${pattern}')${escaped === raw ? '' : " ESCAPE '\\'"}`;
+  const esc = escaped === raw ? '' : " ESCAPE '\\'";
+  // A registry that stores identifiers in capitals and compares text
+  // case-insensitively (BLM — cfg.valuesUpperCase) gets the column compared
+  // raw against an upper-cased pattern: wrapping the column in UPPER()
+  // stops the server from using its index, which on BLM's national layer turns
+  // a one-second prefix lookup into a 25-second scan.
+  if (storedUpper) return `${fieldName} LIKE '${pattern.toUpperCase()}'${esc}`;
+  return `UPPER(${fieldName}) LIKE UPPER('${pattern}')${esc}`;
+}
+
+/** Exact match on an identifier, index-friendly where the column is stored upper-case. */
+function equalsClause(fieldName, rawTerm, { storedUpper = false } = {}) {
+  const v = escapeSql(String(rawTerm).toUpperCase());
+  return storedUpper ? `${fieldName} = '${v}'` : `UPPER(${fieldName}) = '${v}'`;
 }
 
 function isStringType(field) {
@@ -660,9 +880,9 @@ function esriToGeoJSON(esriResult) {
 
 // Fetch a query URL, trying f=geojson first and falling back to f=json + convert
 // if the server returns a non-2xx (older ArcGIS servers pre-10.3).
-async function fetchQueryGeoJSONOnce(queryUrl) {
+async function fetchQueryGeoJSONOnce(queryUrl, opts = {}) {
   try {
-    const data = await fetchJson(queryUrl);
+    const data = await fetchJson(queryUrl, opts);
     if (data.error) throw new Error(`ArcGIS error: ${JSON.stringify(data.error).slice(0, 480)}`);
     // Real GeoJSON has a `type` key; esri JSON has `objectIdFieldName` etc.
     if (data.type === 'FeatureCollection') return data;
@@ -674,7 +894,7 @@ async function fetchQueryGeoJSONOnce(queryUrl) {
     // Replace f=geojson with f=json in the URL and retry
     const fallbackUrl = queryUrl.replace(/([?&])f=geojson(&|$)/, '$1f=json$2');
     if (fallbackUrl === queryUrl) throw firstErr; // no replacement → rethrow
-    const data = await fetchJson(fallbackUrl);
+    const data = await fetchJson(fallbackUrl, opts);
     if (data.error) throw new Error(`ArcGIS error: ${JSON.stringify(data.error).slice(0, 480)}`);
     return esriToGeoJSON(data);
   }
@@ -684,13 +904,13 @@ async function fetchQueryGeoJSONOnce(queryUrl) {
 // return HTTP 200 with an in-body {error} on expensive scans; a single retry
 // after a short pause recovers most of them, so one flaky page doesn't fail
 // the whole search.
-async function fetchQueryGeoJSON(queryUrl) {
+async function fetchQueryGeoJSON(queryUrl, opts = {}) {
   try {
-    return await fetchQueryGeoJSONOnce(queryUrl);
+    return await fetchQueryGeoJSONOnce(queryUrl, opts);
   } catch (e) {
     if (!/^ArcGIS error/.test(e?.message || '')) throw e;
     await sleep(700);
-    return fetchQueryGeoJSONOnce(queryUrl);
+    return fetchQueryGeoJSONOnce(queryUrl, opts);
   }
 }
 
@@ -709,6 +929,12 @@ function normalizeUsClaimType(text) {
 }
 
 const ACRES_PER_HECTARE = 2.47105;
+
+// BLM render-field candidates (normalizeProps), also used to build the US
+// outFields projection so a renamed column is still fetched.
+const US_TYPE_FIELDS = ['BLM_PROD', 'CSE_TYPE_TXT', 'CASETYPE_TXT', 'CSE_TYPE', 'CASE_TYPE', 'CASE_TYPE_TXT'];
+const US_DISP_FIELDS = ['CSE_DISP', 'CSE_DISP_TXT', 'DISP_TXT', 'CASE_DISP', 'DISPOSITION'];
+const US_ACRES_FIELDS = ['RCRD_ACRS', 'ACRES', 'RECORD_ACRES', 'RCRD_ACRES'];
 
 function normalizeProps(props, cfg = null) {
   if (!props) return {};
@@ -735,9 +961,9 @@ function normalizeProps(props, cfg = null) {
     // BLM_PROD ("BLM Product", e.g. lode/placer claim wording) and CSE_DISP
     // ("Case Disposition") are the names on the live layer; the rest are
     // drift tolerance.
-    const typeText = pick(['BLM_PROD', 'CSE_TYPE_TXT', 'CASETYPE_TXT', 'CSE_TYPE', 'CASE_TYPE', 'CASE_TYPE_TXT']);
-    const disp = pick(['CSE_DISP', 'CSE_DISP_TXT', 'DISP_TXT', 'CASE_DISP', 'DISPOSITION']);
-    const acres = pick(['RCRD_ACRS', 'ACRES', 'RECORD_ACRES', 'RCRD_ACRES']);
+    const typeText = pick(US_TYPE_FIELDS);
+    const disp = pick(US_DISP_FIELDS);
+    const acres = pick(US_ACRES_FIELDS);
     const stateVal = pick([...(cfg.geoStateFields || []), ...(cfg.adminStateFields || [])]);
     const recordDate = pick(cfg.recordDateFields);
 
@@ -832,9 +1058,26 @@ function normalizeProps(props, cfg = null) {
 //   serial_prefix Prefix of the case serial. Same administrative caveat, plus
 //                 it depends on the serial format itself not having drifted.
 //
+//   legal_description  Per row, from the claim's own location: GEO_STATE where
+//                 BLM filled it in, otherwise the state that leads each PLSS
+//                 legal description in CSE_META ("NV 21 0330N 0510E 033 A SE").
+//                 Geographic, like geo_state. See usRowState.
+//
 // Both degraded modes are surfaced to the user rather than silently applied.
+//
+// A FIELD THAT EXISTS IS NOT A FIELD THAT IS FILLED. The October 2026 layer
+// publishes GEO_STATE and ADMIN_STATE, but GEO_STATE is NULL on 88% of rows and
+// ADMIN_STATE on 64% (GEO_STATE = 'NV' matched one claim out of ~280,000).
+// Filtering on either in SQL returned an almost empty, perfectly plausible
+// Nevada. So when the layer carries a geographic field or a legal description,
+// the state is decided per row instead (resolveUsRowScoping), where a NULL
+// simply falls through to the next source of truth, and SQL only narrows the
+// query by serial prefix. The whole-set SQL modes below remain for a layer
+// that carries neither.
 function resolveUsScoping(cfg, fields) {
   if (!cfg.usState) return null;
+  const perRow = resolveUsRowScoping(cfg, fields);
+  if (perRow) return perRow;
   const stateCode = escapeSql(cfg.usState).toUpperCase();
   const usable = (f) => f && /^[A-Za-z0-9_.]+$/.test(f.name);
 
@@ -858,7 +1101,8 @@ function resolveUsScoping(cfg, fields) {
   // state prefix on the case serial. Applied per field format — MLRS prefix on
   // the MLRS serial, office prefix on the legacy serial (see US_SERIAL_PREFIXES).
   const prefixes = US_SERIAL_PREFIXES[stateCode];
-  if (prefixes) {
+  // A shared-office prefix cannot tell Oregon from Washington on its own.
+  if (prefixes && !prefixes.sharedOffice) {
     const clauses = [];
     const serialField = pickField(cfg.numberFields, fields);
     if (usable(serialField) && isStringType(serialField) && prefixes.mlrs) {
@@ -878,15 +1122,237 @@ function resolveUsScoping(cfg, fields) {
       };
     }
   }
+  // No field list at all means the layer metadata could not be read — an
+  // outage, not a schema change, and the user should be told which.
+  if (!fields?.length) throw new Error('The BLM registry is temporarily unavailable. Try again shortly.');
   throw new Error('The BLM registry schema changed and state filtering is unavailable. Try again later.');
+}
+
+/**
+ * Where one row is, as far as the layer can say, and how we know.
+ * Returns { in: boolean|null, via } — `in: null` means nothing on the row
+ * locates it (the caller then decides between a serial prefix and leaving it out).
+ */
+export function usRowState(props, scoping) {
+  const p = props || {};
+  if (scoping.geoField) {
+    const v = p[scoping.geoField];
+    if (v != null && String(v).trim()) {
+      return { in: String(v).trim().toUpperCase() === scoping.stateCode, via: 'geo_state' };
+    }
+  }
+  if (scoping.legalField) {
+    const states = legalDescriptionStates(p[scoping.legalField]);
+    if (states.length) return { in: states.includes(scoping.stateCode), via: 'legal_description' };
+  }
+  if (!scoping.prefixes || scoping.prefixes.sharedOffice) return { in: null, via: null };
+  const serial = scoping.serialField ? String(p[scoping.serialField] ?? '').toUpperCase() : '';
+  const legacy = scoping.legacyField ? String(p[scoping.legacyField] ?? '').toUpperCase() : '';
+  if (serial) return { in: serial.startsWith(scoping.prefixes.mlrs), via: 'serial_prefix' };
+  if (legacy) return { in: legacy.startsWith(scoping.prefixes.legacyOffice), via: 'serial_prefix' };
+  return { in: null, via: null };
+}
+
+function resolveUsRowScoping(cfg, fields) {
+  const ident = (f) => (f && /^[A-Za-z0-9_.]+$/.test(f.name) ? f : null);
+  const geo = ident(pickField(cfg.geoStateFields || [], fields));
+  const legal = ident(pickField(cfg.legalDescriptionFields || [], fields));
+  if (!geo && !legal) return null;
+  const stateCode = String(cfg.usState).toUpperCase();
+  const prefixes = US_SERIAL_PREFIXES[stateCode] || null;
+  const serial = ident(pickField(cfg.numberFields || [], fields));
+  const legacy = ident(pickField(cfg.legacyNumberFields || [], fields));
+  const storedUpper = Boolean(cfg.valuesUpperCase);
+
+  // SQL narrowing by administering office. Every MLRS case has an MLRS serial,
+  // so the serial column alone is enough; the legacy column is the fallback for
+  // a layer without one. Not a scope on its own — rows are still placed by
+  // usRowState — but it keeps a common claim name from paging back the nation.
+  let where = null;
+  if (prefixes && serial && isStringType(serial)) {
+    where = likeClause(serial.name, prefixes.mlrs, { prefix: true, storedUpper });
+  } else if (prefixes && legacy && isStringType(legacy)) {
+    where = likeClause(legacy.name, prefixes.legacyOffice, { prefix: true, storedUpper });
+  }
+
+  // The projection is the fixed allowlist PLUS whatever each candidate list
+  // actually resolved to, so a layer that publishes an alias (STATE_GEO,
+  // LGCY_CSE_NR, CLAIM_NAME …) still returns the column that scoping and
+  // normalizeProps read. Deduplicated, case-insensitively, against the layer.
+  const byUpper = new Map(fields.map((f) => [f.name.toUpperCase(), f.name]));
+  const resolvedNames = [
+    ...(cfg.outFields || []),
+    fields.find((f) => f.type === 'esriFieldTypeOID')?.name,
+    geo?.name, legal?.name, serial?.name, legacy?.name,
+    ...[cfg.nameFields, cfg.ownerFields, cfg.adminStateFields, cfg.recordDateFields,
+      US_TYPE_FIELDS, US_DISP_FIELDS, US_ACRES_FIELDS]
+      .map((list) => pickField(list || [], fields)?.name),
+  ];
+  const outFields = [...new Set(resolvedNames
+    .filter(Boolean)
+    .map((n) => byUpper.get(String(n).toUpperCase()))
+    .filter((n) => n && /^[A-Za-z0-9_.]+$/.test(n)))];
+
+  return {
+    perRow: true,
+    where,
+    stateCode,
+    prefixes,
+    geoField: geo?.name || null,
+    legalField: legal?.name || null,
+    serialField: serial?.name || null,
+    legacyField: legacy?.name || null,
+    outFields: outFields.length ? outFields.join(',') : '*',
+    // Declared before any row is seen; withScopingMeta refines it from the rows.
+    method: legal ? 'legal_description' : 'geo_state',
+    field: [geo?.name, legal?.name].filter(Boolean).join('+'),
+    degraded: false,
+  };
+}
+
+/**
+ * How full the US state fields actually are, for ?schema=1 and the canary.
+ *
+ * Count queries cost BLM 2-20 s each (a NULL test is a full scan), so this
+ * never runs on a search: it runs on the gated diagnostics only, in parallel,
+ * and is cached per process for six hours. Searches do not need it — they
+ * place each row individually (usRowState) and so cannot be fooled by a field
+ * that exists but is empty.
+ */
+async function usFieldFillRates(cfg, layerUrl, fields) {
+  const key = `fill:${layerUrl}:${cfg.usState}`;
+  const cached = cacheGet(key);
+  if (cached) return { ...cached, cached: true };
+  const scoping = resolveUsRowScoping(cfg, fields) || {};
+  const has = (n) => n && fields.some((f) => f.name.toUpperCase() === n.toUpperCase());
+  const geo = pickField(cfg.geoStateFields || [], fields)?.name;
+  const admin = pickField(cfg.adminStateFields || [], fields)?.name;
+  const legal = pickField(cfg.legalDescriptionFields || [], fields)?.name;
+  const st = String(cfg.usState).toUpperCase();
+  const queries = {
+    total: '1=1',
+    ...(has(geo) ? { geoStateFilled: `${geo} IS NOT NULL`, geoStateIsThisState: `${geo} = '${st}'` } : {}),
+    ...(has(admin) ? { adminStateFilled: `${admin} IS NOT NULL` } : {}),
+    ...(has(legal) ? { legalDescriptionFilled: `${legal} IS NOT NULL AND ${legal} <> ''`, legalDescriptionInThisState: `${legal} LIKE '${st} %'` } : {}),
+    ...(scoping.where ? { serialPrefixMatches: scoping.where } : {}),
+  };
+  const started = Date.now();
+  const entries = await Promise.all(Object.entries(queries).map(async ([name, where]) => {
+    try {
+      const r = await fetchJson(`${layerUrl}/query?${new URLSearchParams({ where, returnCountOnly: 'true', f: 'json' })}`, { timeoutMs: 40000 });
+      return [name, Number.isFinite(Number(r?.count)) ? Number(r.count) : { error: JSON.stringify(r?.error || r).slice(0, 200) }];
+    } catch (e) {
+      return [name, { error: String(e?.message || e).slice(0, 200) }];
+    }
+  }));
+  const counts = Object.fromEntries(entries);
+  const rate = (n) => (typeof counts[n] === 'number' && typeof counts.total === 'number' && counts.total > 0
+    ? Math.round((counts[n] / counts.total) * 1000) / 10 : null);
+  const out = {
+    counts,
+    percentOfLayer: {
+      geoStateFilled: rate('geoStateFilled'),
+      adminStateFilled: rate('adminStateFilled'),
+      legalDescriptionFilled: rate('legalDescriptionFilled'),
+    },
+    ms: Date.now() - started,
+  };
+  const complete = entries.every(([, v]) => typeof v === 'number');
+  cacheSet(key, out, complete ? 6 * 60 * 60 * 1000 : META_DEGRADED_TTL_MS);
+  return out;
+}
+
+function mergeUsScope(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  return Object.fromEntries(Object.keys({ ...a, ...b }).map((k) => [k, (a[k] || 0) + (b[k] || 0)]));
+}
+
+/** Keep the rows that are in the state; count how each was placed. */
+function applyUsRowScope(features, scoping) {
+  const counts = { geo_state: 0, legal_description: 0, serial_prefix: 0, unplaced: 0, otherState: 0 };
+  const kept = [];
+  for (const f of features) {
+    const r = usRowState(f.properties, scoping);
+    if (r.in === null) { counts.unplaced += 1; continue; }
+    if (!r.in) { counts.otherState += 1; continue; }
+    counts[r.via] += 1;
+    kept.push(f);
+  }
+  return { kept, counts };
+}
+
+/**
+ * One query against a claims layer, with the jurisdiction's scoping applied.
+ *
+ * Canadian layers: exactly arcgisQueryAll. US layers: the scoping's SQL
+ * narrowing is ANDed in (unless `narrow` is false — a bbox is already
+ * geographic), only the fields the app uses are requested, and rows are then
+ * placed in or out of the state one by one (applyUsRowScope). The per-row
+ * counts travel on meta.usScope for withScopingMeta to turn into a declaration.
+ */
+async function queryLayer(cfg, layerUrl, params, { maxTotal, scoping = null, narrow = true } = {}) {
+  let { where } = params;
+  if (scoping?.where && narrow) where = where ? `(${where}) AND ${scoping.where}` : scoping.where;
+  const p = { ...params, ...(where ? { where } : {}) };
+  if (scoping?.perRow) {
+    if (!p.outFields || p.outFields === '*') p.outFields = scoping.outFields;
+    p.geometryPrecision = p.geometryPrecision || '6';   // ~0.1 m; claims are 20-acre rectangles
+  }
+  const result = await arcgisQueryAll(layerUrl, p, maxTotal, cfg.paging || null);
+  if (!scoping?.perRow) return result;
+  const { kept, counts } = applyUsRowScope(result.features, scoping);
+  const dropped = result.features.length - kept.length;
+  return {
+    ...result,
+    features: kept,
+    meta: {
+      ...result.meta,
+      returned: kept.length,
+      // The upstream total counted rows we have now placed outside the state.
+      totalKnown: result.meta?.truncated ? result.meta.totalKnown : (result.meta?.totalKnown != null ? result.meta.totalKnown - dropped : kept.length),
+      usScope: counts,
+    },
+  };
 }
 
 // Attach the scoping declaration to a response's meta. Canadian provinces pass
 // scoping=null and their meta is left exactly as it was.
+//
+// Per-row scoping is declared from what the rows actually needed: geo_state
+// when every kept claim had GEO_STATE, legal_description when some needed the
+// PLSS description (both geographic), and serial_prefix — degraded, with the
+// count — when any claim could only be placed by its administering office. A
+// shared-office state (OR/WA) never falls back to a prefix; a claim there with
+// no location on record is left out and the set is declared degraded for it.
 function withScopingMeta(meta, scoping) {
   if (!scoping) return meta;
+  const { usScope, ...rest } = meta || {};
+  if (scoping.perRow && usScope) {
+    const kept = usScope.geo_state + usScope.legal_description + usScope.serial_prefix;
+    let method = scoping.method;
+    let degraded = false;
+    let note = null;
+    if (usScope.serial_prefix > 0) {
+      method = 'serial_prefix';
+      degraded = true;
+      note = `${usScope.serial_prefix} of ${kept} claims have no geographic state or legal description on record at BLM and were placed by case-serial prefix, which follows the administering BLM office rather than the claim location.`;
+    } else if (usScope.unplaced > 0 && scoping.prefixes?.sharedOffice) {
+      degraded = true;
+      note = `${usScope.unplaced} claims administered by the Oregon/Washington BLM office have no location on record and were left out, because the serial cannot tell Oregon ground from Washington ground.`;
+    } else if (kept > 0 && usScope.legal_description === 0 && scoping.geoField) {
+      method = 'geo_state';
+    }
+    return {
+      ...rest,
+      scopingMethod: method,
+      scopingField: scoping.field,
+      scopingDegraded: degraded,
+      ...(note ? { scopingNote: note } : {}),
+    };
+  }
   return {
-    ...meta,
+    ...rest,
     scopingMethod: scoping.method,
     scopingField: scoping.field,
     scopingDegraded: Boolean(scoping.degraded),
@@ -933,14 +1399,25 @@ async function resolveClaimantSerials(cfg, company, tiers) {
     if (!terms.length) continue;
     // or=(claimant_name.ilike.*a*,claimant_name.ilike.*b*)
     const or = terms.map((t) => `claimant_name.ilike.*${encodeURIComponent(t)}*`).join(',');
-    const qs = `select=${select}&or=(${or})&state=eq.${encodeURIComponent(stateCode)}&limit=5000`;
-    let rows;
+    const qs = `select=${select}&or=(${or})&state=eq.${encodeURIComponent(stateCode)}&order=serial,claimant_name,claimant_role`;
+    // Up to 5,000 rows, a page at a time: PostgREST returns at most max-rows
+    // (1000) per request whatever limit is asked, so one limit=5000 call
+    // silently stopped at 1,000.
+    const CLAIMANT_MAX = 5000;
+    const rows = [];
+    let truncated = false;
     try {
-      rows = await get(qs);
+      for (let offset = 0; offset < CLAIMANT_MAX; offset += US_MIRROR_PAGE_ROWS) {
+        const page = await get(`${qs}&limit=${US_MIRROR_PAGE_ROWS}&offset=${offset}`);
+        if (page === null) return null;   // table absent
+        rows.push(...page);
+        if (page.length < US_MIRROR_PAGE_ROWS) break;
+        if (offset + US_MIRROR_PAGE_ROWS >= CLAIMANT_MAX) truncated = true;
+      }
     } catch {
-      return null;   // store unreachable — fall through to the claim-name path
+      if (!rows.length) return null;   // store unreachable — fall through to the claim-name path
+      truncated = true;                // a later page failed: keep what arrived, say so
     }
-    if (rows === null) return null;   // table absent
     const kept = tier.scored
       ? rows.filter((row) => matchesCompany(company, row.claimant_name, `us-${stateCode.toLowerCase()}`))
       : rows;
@@ -957,9 +1434,10 @@ async function resolveClaimantSerials(cfg, company, tiers) {
       claimants: [...new Set(kept.map((r) => r.claimant_name).filter(Boolean))].slice(0, 25),
       roles: [...new Set(kept.map((r) => r.claimant_role).filter(Boolean))],
       matchedRows: kept.length,
+      truncated,
     };
   }
-  return { serials: [], method: null, snapshotDate: null, sources: [], claimants: [], roles: [], matchedRows: 0 };
+  return { serials: [], method: null, snapshotDate: null, sources: [], claimants: [], roles: [], matchedRows: 0, truncated: false };
 }
 
 // ── US company search ───────────────────────────────────────────────────────
@@ -996,20 +1474,35 @@ async function searchUsCompany(cfg, company, res, { layerUrl, fields, scoping })
       for (let i = 0; i < claimantHit.serials.length && i < 5000; i += CHUNK) {
         const chunk = claimantHit.serials.slice(i, i + CHUNK)
           .map((s) => `'${escapeSql(s)}'`).join(',');
-        let where = `UPPER(${serialField.name}) IN (${chunk})`;
-        if (scoping) where = `(${where}) AND ${scoping.where}`;
-        const { features, meta } = await arcgisQueryAll(layerUrl, {
+        // An extract may carry legacy LR2000 serials (NMC…) rather than MLRS
+        // ones; both columns are indexed, so match either.
+        const legacyField = pickField(cfg.legacyNumberFields || [], fields);
+        const cols = [serialField, legacyField && /^[A-Za-z0-9_.]+$/.test(legacyField.name) && isStringType(legacyField) ? legacyField : null]
+          .filter(Boolean)
+          .map((f) => (cfg.valuesUpperCase ? `${f.name} IN (${chunk})` : `UPPER(${f.name}) IN (${chunk})`));
+        const where = cols.length > 1 ? `(${cols.join(' OR ')})` : cols[0];
+        const { features, meta } = await queryLayer(cfg, layerUrl, {
           where, outFields: '*', returnGeometry: 'true', outSR: '4326',
-        });
+        }, { scoping });
         for (const f of features) all.push(f);
         metaAcc = metaAcc
-          ? { ...meta, returned: all.length, truncated: metaAcc.truncated || meta.truncated, pagesFetched: (metaAcc.pagesFetched || 0) + (meta.pagesFetched || 0) }
+          ? {
+            ...meta,
+            returned: all.length,
+            truncated: metaAcc.truncated || meta.truncated,
+            pagesFetched: (metaAcc.pagesFetched || 0) + (meta.pagesFetched || 0),
+            ...(meta.usScope ? { usScope: mergeUsScope(metaAcc.usScope, meta.usScope) } : {}),
+          }
           : { ...meta, returned: all.length };
       }
+      // Serials past the first 5,000, or claimant rows the store did not hand
+      // over, are claims this response does not carry.
+      const partial = claimantHit.serials.length > 5000 || Boolean(claimantHit.truncated);
+      const accMeta = partial ? { ...(metaAcc || {}), truncated: true, totalKnown: null } : (metaAcc || {});
       return res.status(200).json({
         type: 'FeatureCollection',
         features: all.map((f) => ({ ...f, properties: normalizeProps(f.properties || {}, cfg) })),
-        meta: withScopingMeta({ ...(metaAcc || {}), provider: cfg.provider, returned: all.length }, scoping),
+        meta: withScopingMeta({ ...accMeta, provider: cfg.provider, returned: all.length }, scoping),
         resolution: {
           status: 'resolved',
           company,
@@ -1050,18 +1543,17 @@ async function searchUsCompany(cfg, company, res, { layerUrl, fields, scoping })
   const attempted = [];
 
   for (const tier of tiers) {
-    const clauses = tier.terms.map((t) => likeClause(field.name, t));
+    const clauses = tier.terms.map((t) => likeClause(field.name, t, { storedUpper: Boolean(cfg.valuesUpperCase) }));
     if (!clauses.length) continue;
-    let where = clauses.length > 1 ? `(${clauses.join(' OR ')})` : clauses[0];
-    if (scoping) where = `(${where}) AND ${scoping.where}`;
+    const where = clauses.length > 1 ? `(${clauses.join(' OR ')})` : clauses[0];
     attempted.push({ method: tier.method, terms: tier.terms.length });
 
-    const { features, meta } = await arcgisQueryAll(layerUrl, {
+    const { features, meta } = await queryLayer(cfg, layerUrl, {
       where,
       outFields: '*',
       returnGeometry: 'true',
       outSR: '4326',
-    });
+    }, { scoping });
 
     // The fuzzy tier queries broadly on a two-token stem, so its rows are
     // scored against the parent + every alias variant and anything below the
@@ -1107,7 +1599,363 @@ async function searchUsCompany(cfg, company, res, { layerUrl, fields, scoping })
   });
 }
 
-async function searchArcgis(cfg, term, type, res) {
+// ── US claims mirror (public.us_claims, loaded weekly) ──────────────────────
+// scripts/update-us-claims.mjs copies BLM's Active Mining Claims into Supabase
+// every week (supabase/migrations/20261031100000_us_claims_mirror.sql). When
+// that copy is populated and fresh, US searches are answered from it — indexed
+// Postgres, independent of BLM's uptime and of its 13-20 s name scans — and
+// every response says so (meta.source = 'mirror', with the copy's date). When
+// it is empty, stale, unconfigured or failing, the live BLM path below answers
+// instead (meta.source = 'live'). The mirror never makes a search fail. If the
+// copy is stale AND live BLM is down, the stale copy answers and says so
+// (meta.mirrorStale = true, with its date and age).
+//
+// Rows carry the states each claim is in and how that was known, computed at
+// load time by the same shared/usClaimStates.js the live path uses, so both
+// paths place a claim identically and declare scoping the same way.
+
+const US_MIRROR_MAX_AGE_DAYS = Number(process.env.US_CLAIMS_MAX_AGE_DAYS) > 0 ? Number(process.env.US_CLAIMS_MAX_AGE_DAYS) : 10;
+const US_MIRROR_SELECT = 'id,serial,legacy_serial,claim_name,states,state_source,claim_type,disposition,case_type_nr,acres,location_date,geometry';
+// Rows per request. Never above PostgREST's max-rows (1000 on this project):
+// a capped page looks like a short last page, and paging would stop early.
+const US_MIRROR_PAGE_ROWS = 1000;
+
+/**
+ * The mirror's freshness, or null when it should not be used. Cached per
+ * process: ten minutes when it answered, one when it did not.
+ */
+async function usMirrorStatus() {
+  if (process.env.US_CLAIMS_MIRROR === 'off') return null;
+  const cached = cacheGet('us-mirror-status');
+  if (cached !== undefined) return cached?.usable ? cached : null;
+  const creds = qcSupabaseCreds();
+  if (!creds) return null;
+  let status;
+  try {
+    const r = await fetch(`${creds.base}/rest/v1/us_claims?select=source_updated_at&limit=1`, {
+      headers: { apikey: creds.key, Authorization: `Bearer ${creds.key}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(5000),
+    });
+    // 404 = migration not applied yet: simply "no mirror".
+    const rows = r.ok ? await r.json() : [];
+    const date = rows?.[0]?.source_updated_at || null;
+    const ageDays = date ? Math.floor((Date.now() - Date.parse(`${date}T00:00:00Z`)) / 86400000) : null;
+    status = {
+      usable: Boolean(date) && ageDays != null && ageDays <= US_MIRROR_MAX_AGE_DAYS,
+      retrievedAt: date,
+      ageDays,
+      reason: !r.ok ? `store ${r.status}` : !date ? 'empty' : ageDays > US_MIRROR_MAX_AGE_DAYS ? `stale (${ageDays} days)` : null,
+    };
+  } catch (e) {
+    status = { usable: false, reason: String(e?.message || e).slice(0, 120) };
+  }
+  cacheSet('us-mirror-status', status, status.usable ? META_TTL_MS : META_DEGRADED_TTL_MS);
+  return status.usable ? status : null;
+}
+
+function usMirrorMeta(status) {
+  return {
+    source: 'mirror',
+    mirrorRetrievedAt: status.retrievedAt,
+    mirrorAgeDays: status.ageDays,
+    ...(status.usable ? {} : { mirrorStale: true }),
+  };
+}
+
+/**
+ * The copy that is past its freshness limit but still holds claims, or null.
+ * Live BLM is preferred over it; it answers only when live BLM cannot, so a
+ * missed weekly refresh plus a BLM outage is an older answer, not a 502.
+ * Reads the status usMirrorStatus() just cached.
+ */
+function usStaleMirror() {
+  if (process.env.US_CLAIMS_MIRROR === 'off') return null;
+  const cached = cacheGet('us-mirror-status');
+  return cached && !cached.usable && cached.retrievedAt ? cached : null;
+}
+
+/** A mirror row as the raw BLM attributes normalizeProps already knows. */
+function usMirrorRowToFeature(row, cfg) {
+  return {
+    type: 'Feature',
+    geometry: row.geometry,
+    properties: normalizeProps({
+      OBJECTID: row.id,
+      CSE_NR: row.serial,
+      LEG_CSE_NR: row.legacy_serial,
+      CSE_NAME: row.claim_name,
+      BLM_PROD: row.claim_type,
+      CSE_DISP: row.disposition,
+      CSE_TYPE_NR: row.case_type_nr,
+      RCRD_ACRS: row.acres == null ? null : Number(row.acres),
+      LOC_DT: row.location_date,
+      US_STATE_SOURCE: row.state_source,
+    }, cfg),
+  };
+}
+
+// Scoping as withScopingMeta expects it, counted from how each row was placed.
+function usMirrorScoping(cfg) {
+  return {
+    perRow: true,
+    method: 'legal_description',
+    field: 'us_claims.states',
+    prefixes: US_SERIAL_PREFIXES[String(cfg.usState).toUpperCase()] || null,
+    geoField: null,
+  };
+}
+
+function usMirrorScopeCounts(rows) {
+  const counts = { geo_state: 0, legal_description: 0, serial_prefix: 0, unplaced: 0, otherState: 0 };
+  for (const r of rows) if (counts[r.state_source] != null) counts[r.state_source] += 1;
+  return counts;
+}
+
+// PostgREST filter values: identifiers are capitals and digits only; free text
+// loses every character PostgREST's or=() grammar or ilike gives meaning to.
+const mirrorIdent = (v) => String(v ?? '').toUpperCase().replace(/[\s-]/g, '');
+const mirrorText = (v) => String(v ?? '').replace(/[*%,()"\\]/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** Every page of a us_claims filter (state-scoped), as rows. */
+async function usMirrorRows(cfg, filter, { maxTotal } = {}) {
+  const { base, key } = qcSupabaseCreds();
+  const st = encodeURIComponent(`{${String(cfg.usState).toUpperCase()}}`);
+  const rows = [];
+  const { meta } = await fetchAllPages({
+    provider: 'us-mirror',
+    pageSize: Math.min(US_MIRROR_PAGE_ROWS, maxTotal || US_MIRROR_PAGE_ROWS),
+    ...(maxTotal ? { maxTotal } : {}),
+    idField: 'OBJECTID',
+    fetchPage: async (offset, count) => {
+      // us_claims_v: the table with its GeoJSON produced from the PostGIS shape (20261202200000).
+      const url = `${base}/rest/v1/us_claims_v?select=${US_MIRROR_SELECT}&states=cs.${st}&${filter}&order=id&limit=${count}&offset=${offset}`;
+      const r = await fetch(url, {
+        headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!r.ok) throw new Error(`US claims mirror ${r.status}: ${(await r.text().catch(() => '')).slice(0, 200)}`);
+      const page = await r.json();
+      rows.push(...page);
+      return { features: page.map((row) => ({ properties: { OBJECTID: row.id } })) };
+    },
+  });
+  return { rows, meta };
+}
+
+function usMirrorResponse(res, cfg, rows, meta, extraMeta = {}, extra = {}) {
+  const scoping = usMirrorScoping(cfg);
+  return res.status(200).json({
+    type: 'FeatureCollection',
+    features: rows.map((row) => usMirrorRowToFeature(row, cfg)),
+    meta: {
+      ...withScopingMeta({ ...meta, provider: cfg.provider, returned: rows.length, usScope: usMirrorScopeCounts(rows) }, scoping),
+      ...extraMeta,
+    },
+    ...extra,
+  });
+}
+
+async function searchUsMirror(cfg, term, type, res, { numberList = null } = {}) {
+  const st = String(cfg.usState).toUpperCase();
+  const pre = US_SERIAL_PREFIXES[st] || {};
+  const inList = (vals) => `(${vals.map((v) => `"${v}"`).join(',')})`;
+  const serialIn = (vals) => `or=${encodeURIComponent(`(serial.in.${inList(vals)},legacy_serial.in.${inList(vals)})`)}`;
+
+  if (type === 'number' && numberList) {
+    const tokens = [...new Set(numberList.numbers.map(mirrorIdent).filter((t) => /^[A-Z0-9]+$/.test(t)))];
+    const { rows, meta } = tokens.length ? await usMirrorRows(cfg, serialIn(tokens)) : { rows: [], meta: {} };
+    const features = rows.map((row) => ({ properties: { TAG_NUMBER: row.serial, LEGACY_NR: row.legacy_serial } }));
+    return usMirrorResponse(res, cfg, rows, meta, {
+      numberList: numberListMeta({ ...numberList, numbers: numberList.numbers.map(mirrorIdent) }, features,
+        (f) => [f.properties.TAG_NUMBER, f.properties.LEGACY_NR]),
+    });
+  }
+
+  if (type === 'number') {
+    const t = mirrorIdent(term);
+    if (!/^[A-Z0-9]+$/.test(t)) return res.status(400).json({ error: 'Enter a BLM serial number (letters and digits), e.g. NV105222372.' });
+    // As typed first, then (bare digits) the state's own prefixed forms.
+    const forms = [t, ...(/^\d{5,}$/.test(t) ? [pre.mlrs, pre.legacyOffice].filter(Boolean).map((p) => `${p}${t}`) : [])];
+    for (const form of forms) {
+      const { rows, meta } = await usMirrorRows(cfg, serialIn([form]));
+      if (rows.length) {
+        return usMirrorResponse(res, cfg, rows, meta,
+          form === t ? {} : relaxationMeta({ kind: 'number', match: 'exact', from: term, to: form }) || {});
+      }
+    }
+    // Not in the copy. It may be a claim BLM has not mapped yet (the mirror
+    // only stores claims with geometry — ~2.4% are not), or one recorded since
+    // the last load. Live BLM answers a serial in about half a second and runs
+    // the full near-miss ladder, so the caller asks it instead.
+    return null;
+  }
+
+  if (type === 'name') {
+    const steps = claimNameFallbacks(term).map((set) => (set.length ? set.join(' ') : term));
+    for (let i = 0; i < steps.length; i += 1) {
+      const needle = mirrorText(steps[i]);
+      if (needle.length < 2) continue;
+      const { rows, meta } = await usMirrorRows(cfg, `claim_name=ilike.${encodeURIComponent(`*${needle}*`)}`);
+      if (rows.length || i === steps.length - 1) {
+        return usMirrorResponse(res, cfg, rows, meta,
+          i > 0 ? relaxationMeta({ kind: 'name', match: 'tokens', from: term, to: steps[i] }) || {} : {});
+      }
+    }
+    return usMirrorResponse(res, cfg, [], { totalKnown: 0, truncated: false, pagesFetched: 0 });
+  }
+
+  // Company: ownership from the claimant store when it holds a match, else the
+  // subsidiary alias ladder against claim names — exactly as searchUsCompany.
+  const province = `us-${st.toLowerCase()}`;
+  const ladder = resolveUsCompanyTiers(term, province);
+  const claimantHit = await resolveClaimantSerials(cfg, term, ladder).catch(() => null);
+  if (claimantHit?.serials.length) {
+    const valid = claimantHit.serials.map(mirrorIdent).filter((s) => /^[A-Z0-9]+$/.test(s));
+    const serials = valid.slice(0, 5000);
+    const rows = [];
+    // Serials past the first 5,000, or claimant rows the store did not hand
+    // over, are claims this response does not carry: say so.
+    let truncated = valid.length > serials.length || Boolean(claimantHit.truncated);
+    for (let i = 0; i < serials.length; i += 150) {
+      const r = await usMirrorRows(cfg, serialIn(serials.slice(i, i + 150)));
+      rows.push(...r.rows);
+      truncated = truncated || Boolean(r.meta?.truncated);
+    }
+    return usMirrorResponse(res, cfg, rows, { totalKnown: truncated ? null : rows.length, truncated, pagesFetched: Math.ceil(serials.length / 150) }, {}, {
+      resolution: {
+        status: 'resolved',
+        company: term,
+        method: claimantHit.method,
+        resolvedAgainst: 'claimant',
+        claimants: claimantHit.claimants,
+        claimantRoles: claimantHit.roles,
+        serialsMatched: claimantHit.serials.length,
+        snapshotDate: claimantHit.snapshotDate,
+        claimantSources: claimantHit.sources,
+      },
+    });
+  }
+  const attempted = [];
+  for (const tier of ladder) {
+    const terms = tier.terms.map(mirrorText).filter((t) => t.length >= 2);
+    if (!terms.length) continue;
+    attempted.push({ method: tier.method, terms: terms.length });
+    const or = `or=${encodeURIComponent(`(${terms.map((t) => `claim_name.ilike."*${t}*"`).join(',')})`)}`;
+    const { rows, meta } = await usMirrorRows(cfg, or);
+    const kept = tier.scored ? rows.filter((r) => matchesCompany(term, r.claim_name, province)) : rows;
+    if (!kept.length) continue;
+    // totalKnown counts what is returned, after the score filter.
+    return usMirrorResponse(res, cfg, kept, { ...meta, totalKnown: meta.truncated ? null : kept.length, returned: kept.length }, {}, {
+      resolution: { status: 'resolved', company: term, method: tier.method, resolvedAgainst: 'claim_name', field: 'CSE_NAME', tiersAttempted: attempted },
+    });
+  }
+  return usMirrorResponse(res, cfg, [], { totalKnown: 0, truncated: false, pagesFetched: attempted.length }, {}, {
+    resolution: {
+      status: 'unresolved', reason: 'no_claim_name_match', company: term, resolvedAgainst: 'claim_name', field: 'CSE_NAME', method: null, tiersAttempted: attempted,
+    },
+  });
+}
+
+// PostgREST caps every response at max-rows (1000 on this project, checked
+// against prod), RPC results included, and gives no sign that it did: a box
+// of 1,207 claims came back as exactly 1,000 with truncated:false. So the
+// bbox read pages. The first page asks for the exact total (Content-Range,
+// counted over the function's own result, which stops at MAX_TOTAL_FEATURES
+// like the live path). The other pages are fetched at offsets stepped by the
+// number of rows the first page actually held, so a lower cap still reads
+// every row. Each page is its own statement under the anon role's 3 s
+// timeout. If a later page fails, the rows that arrived are kept and the
+// response is marked truncated; if the first page fails, live BLM answers.
+//
+// Every page passes the same p_limit (the ceiling). A small p_limit looks
+// cheaper but is not: with LIMIT 1000 the planner walks the primary key and
+// filters (3.6 s, past the anon timeout, on a 29,584-claim NV box), while the
+// ceiling keeps the envelope-index plan.
+const US_MIRROR_BBOX_CONCURRENCY = 4;
+
+function contentRangeTotal(r) {
+  const m = /\/(\d+)\s*$/.exec(String(r.headers?.get?.('content-range') || ''));
+  return m ? Number(m[1]) : null;
+}
+
+async function usMirrorBboxRows(cfg, minLng, minLat, maxLng, maxLat) {
+  const { base, key } = qcSupabaseCreds();
+  const body = JSON.stringify({
+    min_lng: minLng, min_lat: minLat, max_lng: maxLng, max_lat: maxLat,
+    p_state: String(cfg.usState).toUpperCase(), p_limit: MAX_TOTAL_FEATURES,
+  });
+  const page = async (offset, { count = false } = {}) => {
+    const r = await fetch(`${base}/rest/v1/rpc/us_claims_in_bbox?order=id&offset=${offset}&limit=${US_MIRROR_PAGE_ROWS}`, {
+      method: 'POST',
+      headers: {
+        apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json',
+        ...(count ? { Prefer: 'count=exact' } : {}),
+      },
+      body,
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!r.ok) throw new Error(`US claims mirror bbox ${r.status}: ${(await r.text().catch(() => '')).slice(0, 200)}`);
+    const rows = await r.json();
+    return { rows: Array.isArray(rows) ? rows : [], total: count ? contentRangeTotal(r) : null };
+  };
+
+  const first = await page(0, { count: true });   // throws: the caller asks live BLM
+  const step = first.rows.length;
+  const total = first.total;
+  const pages = [first.rows];
+  let failed = false;
+  if (step > 0 && total != null) {
+    const offsets = [];
+    for (let o = step; o < Math.min(total, MAX_TOTAL_FEATURES); o += step) offsets.push(o);
+    for (let i = 0; i < offsets.length && !failed; i += US_MIRROR_BBOX_CONCURRENCY) {
+      const settled = await Promise.allSettled(offsets.slice(i, i + US_MIRROR_BBOX_CONCURRENCY).map((o) => page(o)));
+      for (const s of settled) {
+        if (s.status === 'fulfilled') pages.push(s.value.rows);
+        else failed = true;
+      }
+    }
+  } else if (step > 0) {
+    // No total disclosed: walk until a page comes back short or empty.
+    for (let o = step; o < MAX_TOTAL_FEATURES; o += step) {
+      let next;
+      try {
+        next = await page(o);
+      } catch {
+        failed = true;
+        break;
+      }
+      pages.push(next.rows);
+      if (next.rows.length < step) break;
+    }
+  }
+
+  const seen = new Set();
+  const rows = [];
+  for (const row of pages.flat()) {
+    if (seen.has(row.id) || rows.length >= MAX_TOTAL_FEATURES) continue;
+    seen.add(row.id);
+    rows.push(row);
+  }
+  // The function stops at MAX_TOTAL_FEATURES, so a total that reaches it
+  // means "at least this many": the box holds more than one response carries.
+  const capped = (total ?? rows.length) >= MAX_TOTAL_FEATURES;
+  const truncated = failed || capped || (total != null && rows.length < total);
+  return {
+    rows,
+    meta: {
+      totalKnown: !truncated ? rows.length : (total != null && !capped ? total : null),
+      truncated,
+      pagesFetched: pages.length,
+    },
+  };
+}
+
+async function searchUsMirrorBbox(cfg, minLng, minLat, maxLng, maxLat, res) {
+  const { rows, meta } = await usMirrorBboxRows(cfg, minLng, minLat, maxLng, maxLat);
+  return usMirrorResponse(res, cfg, rows, meta);
+}
+
+async function searchArcgis(cfg, term, type, res, { numberList = null } = {}) {
   const { layerUrl, fields } = await resolveLayerAndFields(cfg, type);
 
   // US state scoping is resolved before anything queries the layer, so every
@@ -1166,6 +2014,7 @@ async function searchArcgis(cfg, term, type, res) {
   const numberFields = type === 'number'
     ? pickFields(candidates, fields).filter((f) => /^[A-Za-z0-9_.]+$/.test(f.name))
     : [];
+  const storedUpper = Boolean(cfg.valuesUpperCase);
 
   function numberClauses(step) {
     // OR across every identifier column on the layer. A string column takes a
@@ -1178,7 +2027,14 @@ async function searchArcgis(cfg, term, type, res) {
     // only", even when a perfectly good string column sat right beside it.
     const clauses = [];
     for (const f of numberFields) {
-      if (isStringType(f)) {
+      if (isStringType(f) && storedUpper) {
+        // BLM: an exact rung is a real equality and a prefix a bare LIKE, both
+        // answered from the serial index in about a second. (Elsewhere the first
+        // rung has always been a contains match, kept as it was.)
+        clauses.push(step.match === 'exact'
+          ? equalsClause(f.name, step.term, { storedUpper })
+          : likeClause(f.name, step.term, { prefix: step.match === 'prefix', storedUpper }));
+      } else if (isStringType(f)) {
         clauses.push(likeClause(f.name, step.term, { prefix: step.match === 'prefix' }));
       } else if (/^\d+$/.test(step.term) && !step.derived) {
         clauses.push(`${f.name} = ${step.term}`);
@@ -1201,6 +2057,42 @@ async function searchArcgis(cfg, term, type, res) {
 
   const orJoin = (clauses) => (clauses.length > 1 ? `(${clauses.join(' OR ')})` : clauses[0]);
 
+  if (type === 'number' && numberList) {
+    // The whole list in one query: an exact IN on every identifier column,
+    // string columns compared in capitals, numeric ones only against all-digit
+    // tokens. No legacy lookup and no near misses (see numberListMeta).
+    const tokens = numberList.numbers.map((n) => (cfg.provider === 'blm-mlrs' ? n.replace(/[\s-]/g, '') : n));
+    const clauses = [];
+    for (const f of numberFields) {
+      if (isStringType(f)) {
+        const list = tokens.map((t) => `'${escapeSql(t.toUpperCase())}'`).join(',');
+        clauses.push(storedUpper ? `${f.name} IN (${list})` : `UPPER(${f.name}) IN (${list})`);
+      } else {
+        const digits = tokens.filter((t) => /^\d+$/.test(t));
+        if (digits.length) clauses.push(`${f.name} IN (${digits.join(',')})`);
+      }
+    }
+    if (!clauses.length) {
+      return res.status(400).json({
+        error: `${numberFields.map((f) => f.name).join(' and ')} `
+          + `${numberFields.length > 1 ? 'are' : 'is'} numeric — enter digits only.`,
+      });
+    }
+    const where = orJoin(clauses);
+    const { features, meta } = await queryLayer(cfg, layerUrl, { where, outFields: '*', returnGeometry: 'true', outSR: '4326' }, { scoping });
+    if (cfg.provider) meta.provider = cfg.provider;
+    const shown = features.map((f) => ({ ...f, properties: normalizeProps(f.properties || {}, cfg) }));
+    return res.status(200).json({
+      type: 'FeatureCollection',
+      features: shown,
+      meta: {
+        ...withScopingMeta(meta, scoping),
+        numberList: numberListMeta({ ...numberList, numbers: tokens }, shown,
+          (f) => [f.properties?.TAG_NUMBER, ...numberFields.map((nf) => f.properties?.[nf.name])]),
+      },
+    });
+  }
+
   let steps;
   let whereFor;
 
@@ -1215,7 +2107,17 @@ async function searchArcgis(cfg, term, type, res) {
     // round trip on the exact searches that are already failing.
     const issued = new Set();
     steps = [];
-    for (const step of numberSearchLadder(effectiveTerm)) {
+    let ladder = numberSearchLadder(effectiveTerm);
+    // A bare BLM serial ("105222372") is the state's serial without its prefix.
+    // Try the state's own prefixed forms right after the term as typed — an
+    // indexed equality each — before any prefix/contains widening.
+    const pre = cfg.usState ? US_SERIAL_PREFIXES[String(cfg.usState).toUpperCase()] : null;
+    if (pre && /^\d{5,}$/.test(effectiveTerm)) {
+      const prefixed = [pre.mlrs, pre.legacyOffice].filter(Boolean)
+        .map((p) => ({ term: `${p}${effectiveTerm}`, derived: false, match: 'exact' }));
+      ladder = [ladder[0], ...prefixed, ...ladder.slice(1)];
+    }
+    for (const step of ladder) {
       const clauses = numberClauses(step);
       if (!clauses.length || clauses.every((c) => issued.has(c))) continue;
       clauses.forEach((c) => issued.add(c));
@@ -1259,9 +2161,18 @@ async function searchArcgis(cfg, term, type, res) {
       ? relaxedTokenSetsPreservingSpelling(tokens)
       : (type === 'name' ? claimNameFallbacks(effectiveTerm) : [tokens]);
     steps = sets.map((set) => ({ match: 'tokens', term: set.join(' ') || effectiveTerm, tokens: set }));
-    whereFor = (step) => (step.tokens.length > 1
-      ? `(${step.tokens.map((t) => likeClause(field.name, t)).join(' AND ')})`
-      : likeClause(field.name, step.tokens[0] ?? effectiveTerm));
+    // Holder names only: one typo allowed per long word, after every exact
+    // rung has failed (see spellingRungs). Never for claim names.
+    if (isOwnerSearch && tokens.length) steps.push(...spellingRungs(sets));
+    whereFor = (step) => (step.fuzzy
+      ? spellingWhere(
+        step.tokens,
+        (pat) => (storedUpper ? `${field.name} LIKE '%${pat}%'` : `UPPER(${field.name}) LIKE '%${pat}%'`),
+        (t) => likeClause(field.name, t, { storedUpper }),
+      )
+      : step.tokens.length > 1
+      ? `(${step.tokens.map((t) => likeClause(field.name, t, { storedUpper })).join(' AND ')})`
+      : likeClause(field.name, step.tokens[0] ?? effectiveTerm, { storedUpper }));
   } else if (/^\d+$/.test(effectiveTerm)) {
     steps = [{ match: 'exact', term: effectiveTerm }];
     whereFor = () => `${field.name} = ${effectiveTerm}`;
@@ -1269,20 +2180,19 @@ async function searchArcgis(cfg, term, type, res) {
     return res.status(400).json({ error: `${field.name} is numeric — enter digits only.` });
   }
 
-  const { features, meta, step } = await runLadder(steps, (attempt) => {
-    let where = whereFor(attempt);
-    if (scoping) where = `(${where}) AND ${scoping.where}`;
-    return arcgisQueryAll(layerUrl, {
-      where,
-      outFields: '*',
-      returnGeometry: 'true',
-      outSR: '4326',
-      // A widened NUMBER rung answers "the closest numbers we hold", and that
-      // answer is capped. Bounding it at FETCH time rather than slicing after
-      // means a three-digit prefix costs one page instead of paging a province
-      // back to throw most of it away.
-    }, attempt !== steps[0] && type === 'number' ? NEAR_MISS_LIMIT : undefined);
-  });
+  const { features, meta, step } = await runLadder(steps, (attempt) => queryLayer(cfg, layerUrl, {
+    where: whereFor(attempt),
+    outFields: '*',
+    returnGeometry: 'true',
+    outSR: '4326',
+  }, {
+    scoping,
+    // A widened NUMBER rung answers "the closest numbers we hold", and that
+    // answer is capped. Bounding it at FETCH time rather than slicing after
+    // means a three-digit prefix costs one page instead of paging a province
+    // back to throw most of it away.
+    maxTotal: attempt !== steps[0] && type === 'number' ? NEAR_MISS_LIMIT : undefined,
+  }));
   if (cfg.provider) meta.provider = cfg.provider;
 
   // The exact number is not a current claim: before offering near misses, see
@@ -1321,7 +2231,7 @@ async function searchArcgis(cfg, term, type, res) {
         kind: type === 'number' ? 'number' : (type === 'name' ? 'name' : 'owner'),
         match: step.match,
         from: term,
-        to: step.term,
+        to: step.fuzzy ? (dominantOwner(features.map((f) => ({ properties: normalizeProps(f.properties || {}, cfg) }))) || step.term) : step.term,
         limited: nearMissLimited,
       }) : {}),
     },
@@ -1403,6 +2313,11 @@ function qcSupabaseCreds() {
   if (!base || !key) return null;
   return { base, key };
 }
+
+// Every column a qc_claims read returns, which is also its page order:
+// tag_number is not unique (co-owners get a row each) and there is no id, so
+// only the whole row is a stable key. Rows tied on all of them are identical.
+const QC_COLUMNS = 'tag_number,owner_name,status,good_to_date,area_hectares,title_type,geometry';
 
 // Map a qc_claims row onto the BC-style property names the UI renders.
 function qcRowToFeature(row) {
@@ -1575,6 +2490,76 @@ export function relaxedTokenSets(tokens) {
   });
 }
 
+// ── Spelling-tolerant holder search ────────────────────────────────────────
+//
+// The last rung of a holder search, run only after every exact rung found
+// nothing. Telemetry had "Zamita, David" return nothing where the registry
+// holds ZAMIDA, DAVID: the visitor retyped it, found the claim, and only then
+// could export. Word order and commas were already handled by the token
+// match; a single wrong letter was not.
+//
+// Each word of five or more letters becomes an OR of the patterns that differ
+// from it by one edit: a wrong letter, an extra letter, a missing letter, or
+// two letters swapped. `_` is the one-character wildcard in both CQL ILIKE and
+// SQL LIKE. Shorter words stay exact: one edit to a four-letter word matches
+// far too much. Words are still ANDed, so "Zamita David" needs both.
+export const SPELLING_MIN_LENGTH = 5;
+
+export function oneEditPatterns(word) {
+  const w = String(word || '').toUpperCase();
+  const out = new Set();
+  for (let i = 0; i < w.length; i += 1) {
+    out.add(w.slice(0, i) + '_' + w.slice(i + 1));       // one letter wrong
+    out.add(w.slice(0, i) + w.slice(i + 1));             // one letter extra
+    if (i < w.length - 1) out.add(w.slice(0, i) + w[i + 1] + w[i] + w.slice(i + 2)); // swapped
+    if (i > 0) out.add(w.slice(0, i) + '_' + w.slice(i)); // one letter missing
+  }
+  out.delete(w);
+  return [...out];
+}
+
+function spellingTolerable(token) {
+  return new RegExp(`^[A-Za-z]{${SPELLING_MIN_LENGTH},}$`).test(token);
+}
+
+/**
+ * The spelling-tolerant rungs for a holder search, or [] when no word is long
+ * enough to tolerate a typo. Each rung is { match: 'spelling', tokens, fuzzy }:
+ * every word as typed, then the single most distinctive word.
+ */
+export function spellingRungs(tokenSets) {
+  const sets = [tokenSets[0], tokenSets[tokenSets.length - 1]].filter(Boolean);
+  const seen = new Set();
+  return sets
+    .filter((set) => set.some(spellingTolerable))
+    .filter((set) => { const k = set.join(' '); if (seen.has(k)) return false; seen.add(k); return true; })
+    .map((set) => ({ match: 'spelling', term: set.join(' '), tokens: set, fuzzy: true }));
+}
+
+/**
+ * WHERE clause for a spelling rung. `like(pattern)` renders one case-insensitive
+ * match of the column against `%pattern%`; patterns hold only A-Z and `_`, so
+ * they need no quoting or escaping.
+ */
+export function spellingWhere(tokens, like, exact) {
+  const groups = tokens.map((t) => (spellingTolerable(t)
+    ? `(${[t.toUpperCase(), ...oneEditPatterns(t)].map(like).join(' OR ')})`
+    : exact(t)));
+  return groups.length > 1 ? `(${groups.join(' AND ')})` : groups[0];
+}
+
+/** The holder name most of the results carry: what a spelling rung actually matched. */
+export function dominantOwner(features, field = 'OWNER_NAME') {
+  const counts = new Map();
+  for (const f of features || []) {
+    const v = f?.properties?.[field];
+    if (v) counts.set(v, (counts.get(v) || 0) + 1);
+  }
+  let best = null;
+  for (const [k, n] of counts) if (!best || n > best[1]) best = [k, n];
+  return best ? best[0] : null;
+}
+
 // ── Near-miss ladders ──────────────────────────────────────────────────────
 //
 // A registry search that answers "0 results" and stops is the single worst
@@ -1598,6 +2583,60 @@ export const MIN_NUMBER_PREFIX_LENGTH = 3;
 // nine thousand claims". The cap is what makes the widened answer readable, and
 // what stops a two-digit-ish prefix from paging an entire province back.
 export const NEAR_MISS_LIMIT = 50;
+
+// ── Claim-number lists ─────────────────────────────────────────────────────
+//
+// A box holding several numbers (parseClaimNumbers in shared/claimNumbers.js)
+// is answered with ONE upstream query of exact matches, never a ladder per
+// number, and the response says which numbers were found and which were not.
+// "Found 28 of 30" with the two missing numbers named is the answer somebody
+// pasting a claim schedule needs; a near miss for each would bury it.
+
+/** meta.numberList: which of the asked-for numbers came back. */
+export function numberListMeta(list, features, idsOf) {
+  const key = (v) => String(v ?? '').toUpperCase().replace(/[\s-]/g, '');
+  const have = new Set(features.flatMap((f) => idsOf(f).filter((v) => v != null && v !== '').map(key)));
+  const found = [];
+  const missing = [];
+  list.numbers.forEach((n) => (have.has(key(n)) ? found : missing).push(n));
+  return {
+    requested: list.numbers.length,
+    total: list.total,
+    truncated: list.truncated,
+    max: MAX_CLAIM_NUMBERS,
+    found,
+    missing,
+  };
+}
+
+// What may go into a Quebec tag filter: the store keeps tags in capitals,
+// digits and letters only ("2654321", "156PTA").
+const QC_TAG_FORM = /^[A-Z0-9-]+$/;
+
+/** The spellings of each listed number the Quebec store may hold. */
+export function qcNumberForms(numbers) {
+  return [...new Set(numbers.flatMap((n) => {
+    const up = String(n).toUpperCase();
+    return [up, up.replace(/-/g, '')];
+  }))].filter((f) => QC_TAG_FORM.test(f));
+}
+
+/**
+ * The smallest string greater than every string that starts with `prefix`, for
+ * an indexed range scan (`>= prefix AND < bound`). Null when there is none
+ * ("999", "ZZ") — the caller then scans from the prefix in order and filters.
+ */
+export function prefixUpperBound(prefix) {
+  const chars = String(prefix ?? '').split('');
+  while (chars.length) {
+    const c = chars.pop();
+    if (/[0-8A-Ya-y]/.test(c)) {
+      chars.push(String.fromCharCode(c.charCodeAt(0) + 1));
+      return chars.join('');
+    }
+  }
+  return null;
+}
 
 /**
  * The ordered attempts for a claim-number search, widest last.
@@ -1775,7 +2814,28 @@ export function relaxedTokenSetsPreservingSpelling(tokens) {
   return relaxedTokenSets(folded).map((set) => set.map((f) => original.get(f) ?? f));
 }
 
-async function searchQc(term, type, res) {
+/**
+ * One feature per Quebec claim. Co-owners arrive as a row each, alike but for
+ * owner_name; they become one feature listing every owner in OWNERS, with
+ * OWNER_NAME naming them all. Counts are claims, not rows.
+ */
+export function mergeQcCoOwners({ features, meta }) {
+  const byTag = new Map();
+  for (const f of features) {
+    const { QC_ROW, ...p } = f.properties;
+    const hit = byTag.get(p.TAG_NUMBER);
+    if (!hit) byTag.set(p.TAG_NUMBER, { ...f, properties: { ...p, OWNERS: p.OWNER_NAME ? [p.OWNER_NAME] : [] } });
+    else if (p.OWNER_NAME && !hit.properties.OWNERS.includes(p.OWNER_NAME)) hit.properties.OWNERS.push(p.OWNER_NAME);
+  }
+  const merged = [...byTag.values()];
+  for (const f of merged) if (f.properties.OWNERS.length > 1) f.properties.OWNER_NAME = f.properties.OWNERS.join('; ');
+  return {
+    features: merged,
+    meta: { ...meta, returned: merged.length, totalKnown: meta?.truncated ? meta.totalKnown : merged.length },
+  };
+}
+
+async function searchQc(term, type, res, { numberList = null } = {}) {
   const creds = qcSupabaseCreds();
   if (!creds) {
     return res.status(503).json({ error: 'Quebec claims data is not available right now.' });
@@ -1809,15 +2869,13 @@ async function searchQc(term, type, res) {
   // the identical `column=ilike.value` shape already proven in production, and
   // PostgREST ANDs duplicate keys. The grouped form would put the tokens inside
   // a comma-separated list, which is parsing surface for no benefit.
-  const runQuery = async (filter, maxTotal = undefined) => fetchAllPages({
+  const runQuery = async (filter, maxTotal = undefined) => mergeQcCoOwners(await fetchAllPages({
     provider: 'qc-store',
     pageSize: Math.min(1000, maxTotal || 1000),
     ...(maxTotal ? { maxTotal } : {}),
-    idField: 'TAG_NUMBER',
+    idField: 'QC_ROW',
     fetchPage: async (offset, count) => {
-      const url = `${base}/rest/v1/qc_claims?` +
-        `select=tag_number,owner_name,status,good_to_date,area_hectares,title_type,geometry` +
-        `&${filter}&limit=${count}&offset=${offset}`;
+      const url = `${base}/rest/v1/qc_claims?select=${QC_COLUMNS}&${filter}&order=${QC_COLUMNS}&limit=${count}&offset=${offset}`;
       const r = await fetch(url, {
         headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' },
         signal: AbortSignal.timeout(20000),
@@ -1828,24 +2886,70 @@ async function searchQc(term, type, res) {
       }
       const rows = await r.json();
       // Keys already match what the UI renders; no normalizeProps pass needed.
-      return { features: rows.map(qcRowToFeature) };
+      return { features: rows.map((row) => {
+        const f = qcRowToFeature(row);
+        f.properties.QC_ROW = JSON.stringify({ ...row, geometry: undefined });
+        return f;
+      }) };
     },
-  });
+  }));
+
+  if (type === 'number' && numberList) {
+    // A pasted list: one indexed IN query for all of them, exact matches only.
+    // A near miss for each of thirty numbers would bury the thirty answers.
+    const forms = qcNumberForms(numberList.numbers);
+    const r = forms.length ? await runQuery(`tag_number=in.(${forms.map(encodeURIComponent).join(',')})`) : { features: [], meta: {} };
+    return res.status(200).json({
+      type: 'FeatureCollection',
+      features: r.features,
+      meta: { ...r.meta, numberList: numberListMeta(numberList, r.features, (f) => [f.properties?.TAG_NUMBER]) },
+    });
+  }
 
   if (type === 'number') {
-    // Exact, then starts-with, then contains. Quebec's store holds 258,608 tag
-    // numbers of which 250,636 are seven digits, so somebody typing the first
-    // five digits off a claim schedule — or a number with a "CDC" prefix the
-    // store does not keep — used to get a blank page. Every QC number search on
-    // record returned nothing.
-    const ladder = numberSearchLadder(cleaned);
-    const { features, meta, step } = await runLadder(ladder, (s) => runQuery(
-      `tag_number=ilike.${encodeURIComponent(
-        s.match === 'prefix' ? `${s.term}*` : s.match === 'contains' ? `*${s.term}*` : s.term,
-      )}`,
-      // The widened rungs answer with the closest numbers, capped.
-      s.match === 'exact' ? undefined : NEAR_MISS_LIMIT,
-    ));
+    // Exact, then starts-with. Quebec's store holds ~253,000 tag numbers, most
+    // of them seven digits, so somebody typing the first five digits off a
+    // claim schedule — or a number with a "CDC" prefix the store does not keep
+    // — used to get a blank page.
+    //
+    // EVERY RUNG MUST USE THE qc_claims_tag BTREE INDEX. Until Oct 2026 the
+    // rungs were `ilike` patterns, which no btree index can serve, so each one
+    // was a sequential scan of the 132 MB table (~0.9 s warm, far longer cold).
+    // A number in the store answered on the first rung; any number NOT in the
+    // store fell through to the prefix scan, which ran into the anon role's
+    // 3 s statement_timeout, came back from PostgREST as a 500 and reached the
+    // user as an error — never as "not found". That was every failing Quebec
+    // number search on record (4527312, 5241271, 1212697, "#4527312", and the
+    // company names typed into the Claim # tab). So: exact is `in.(forms)`,
+    // a prefix is a `gte`/`lt` range in tag order, and there is no contains
+    // rung — a leading wildcard can only ever be a full scan.
+    const ladder = numberSearchLadder(cleaned)
+      .filter((s) => s.match !== 'contains')
+      .map((s) => ({ ...s, term: s.term.toUpperCase() }))
+      .filter((s) => QC_TAG_FORM.test(s.term));
+    const exactForms = [...new Set(ladder.filter((s) => s.match === 'exact').map((s) => s.term))];
+    const steps = [
+      ...(exactForms.length ? [{ match: 'exact', term: exactForms[0], forms: exactForms }] : []),
+      ...ladder.filter((s) => s.match === 'prefix'),
+    ];
+    const { features, meta, step } = await runLadder(steps, async (s) => {
+      if (s.match === 'exact') {
+        return runQuery(`tag_number=in.(${s.forms.map(encodeURIComponent).join(',')})`);
+      }
+      // The range finds the closest numbers in tag order; the startsWith check
+      // keeps only true prefix matches (it matters only when no upper bound
+      // could be formed, e.g. "999").
+      const upper = prefixUpperBound(s.term);
+      const r = await runQuery(
+        `tag_number=gte.${encodeURIComponent(s.term)}`
+          + (upper ? `&tag_number=lt.${encodeURIComponent(upper)}` : ''),
+        NEAR_MISS_LIMIT,
+      );
+      const kept = r.features.filter((f) => String(f.properties?.TAG_NUMBER || '').toUpperCase().startsWith(s.term));
+      // Rows are fetched up to the ceiling and then merged per claim, so test
+      // "every fetched claim is a prefix match" rather than the claim count.
+      return { features: kept, meta: { ...r.meta, truncated: r.meta?.truncated === true && kept.length === r.features.length } };
+    });
     const widened = step && step.match !== 'exact';
     const shown = widened ? features.slice(0, NEAR_MISS_LIMIT) : features;
     return res.status(200).json({
@@ -1940,36 +3044,115 @@ async function searchQc(term, type, res) {
 // Quebec nearby-radius (bbox) query. The store has no live ArcGIS service, so
 // the spatial lookup runs in Postgres via the qc_claims_in_bbox PostGIS RPC
 // (see supabase-qc-claims-setup.sql) and returns the same row shape as search.
+//
+// PostgREST caps every response at max-rows (1000 on this project), RPC
+// results included, and says so only in Content-Range (0-999/*): a box of
+// 1,240 claims came back as exactly 1,000 with no meta at all. So the read
+// pages, as the US mirror's does. The first page asks for the exact total,
+// which is counted over the function's own result and so stops at its
+// `limit 2000`. Later offsets step by the rows the first page actually held,
+// so a lower cap still reads every row. If a later page fails, the rows that
+// arrived are kept and the response says truncated.
+//
+// The function returns no id and tag_number is not unique (co-owners get a
+// row each), so the page order is every column it returns. Rows tied on all
+// of them are identical, so which page they land on changes nothing.
+const QC_BBOX_MAX = 2000;          // the function's own `limit`
+const QC_BBOX_PAGE_ROWS = 1000;    // never above max-rows
+const QC_BBOX_CONCURRENCY = 4;
+
+function postgrestTotal(r) {
+  const m = /\/(\d+)\s*$/.exec(String(r.headers?.get?.('content-range') || ''));
+  return m ? Number(m[1]) : null;
+}
+
 async function searchQcBbox(minLng, minLat, maxLng, maxLat, res) {
   const creds = qcSupabaseCreds();
   if (!creds) {
     return res.status(503).json({ error: 'Quebec claims data is not available right now.' });
   }
   const { base, key } = creds;
-  const r = await fetch(`${base}/rest/v1/rpc/qc_claims_in_bbox`, {
-    method: 'POST',
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({ min_lng: minLng, min_lat: minLat, max_lng: maxLng, max_lat: maxLat }),
-    signal: AbortSignal.timeout(20000),
-  });
-  if (!r.ok) {
-    const body = await r.text().catch(() => '');
-    // PGRST202 = the RPC hasn't been created yet (setup SQL not run)
-    if (r.status === 404 || /PGRST202/.test(body)) {
+  const body = JSON.stringify({ min_lng: minLng, min_lat: minLat, max_lng: maxLng, max_lat: maxLat });
+  const page = async (offset, { count = false } = {}) => {
+    const r = await fetch(`${base}/rest/v1/rpc/qc_claims_in_bbox?order=${QC_COLUMNS}&offset=${offset}&limit=${QC_BBOX_PAGE_ROWS}`, {
+      method: 'POST',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(count ? { Prefer: 'count=exact' } : {}),
+      },
+      body,
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!r.ok) {
+      const text = await r.text().catch(() => '');
+      const err = new Error(`Quebec claims store ${r.status}: ${text.slice(0, 300)}`);
+      // PGRST202 = the RPC hasn't been created yet (setup SQL not run)
+      err.notSetUp = r.status === 404 || /PGRST202/.test(text);
+      throw err;
+    }
+    const rows = await r.json();
+    return { rows: Array.isArray(rows) ? rows : [], total: count ? postgrestTotal(r) : null };
+  };
+
+  let first;
+  try {
+    first = await page(0, { count: true });
+  } catch (e) {
+    if (e.notSetUp) {
       return res.status(503).json({
         error: 'Quebec nearby-claims search is not set up yet. Run the qc_claims spatial setup SQL.',
       });
     }
-    throw new Error(`Quebec claims store ${r.status}: ${body.slice(0, 300)}`);
+    throw e;
   }
-  const rows = await r.json();
-  const features = rows.map(qcRowToFeature);
-  return res.status(200).json({ type: 'FeatureCollection', features });
+  const step = first.rows.length;
+  const total = first.total;
+  const pages = [first.rows];
+  let failed = false;
+  if (step > 0 && total != null) {
+    const offsets = [];
+    for (let o = step; o < Math.min(total, QC_BBOX_MAX); o += step) offsets.push(o);
+    for (let i = 0; i < offsets.length && !failed; i += QC_BBOX_CONCURRENCY) {
+      const settled = await Promise.allSettled(offsets.slice(i, i + QC_BBOX_CONCURRENCY).map((o) => page(o)));
+      for (const s of settled) {
+        if (s.status === 'fulfilled') pages.push(s.value.rows);
+        else failed = true;
+      }
+    }
+  } else if (step > 0) {
+    // No total disclosed: walk until a page comes back short or empty.
+    for (let o = step; o < QC_BBOX_MAX; o += step) {
+      let next;
+      try {
+        next = await page(o);
+      } catch {
+        failed = true;
+        break;
+      }
+      pages.push(next.rows);
+      if (next.rows.length < step) break;
+    }
+  }
+
+  const rows = pages.flat().slice(0, QC_BBOX_MAX);
+  // The function stops at QC_BBOX_MAX, so a total that reaches it means "at
+  // least this many": the box holds more than one response carries.
+  const capped = (total ?? rows.length) >= QC_BBOX_MAX;
+  const truncated = failed || capped || (total != null && rows.length < total);
+  return res.status(200).json({
+    type: 'FeatureCollection',
+    features: rows.map(qcRowToFeature),
+    meta: {
+      totalKnown: !truncated ? rows.length : (total != null && !capped ? total : null),
+      returned: rows.length,
+      truncated,
+      pagesFetched: pages.length,
+      provider: 'qc-store',
+    },
+  });
 }
 
 /**
@@ -2046,7 +3229,15 @@ export function bcCqlFilter(term, type, opts = {}) {
   return clauses.length > 1 ? `(${clauses.join(' AND ')})` : clauses[0];
 }
 
-async function searchBc(term, type, res) {
+/** CQL for a list of B.C. numbers: tenure numbers (numeric, unquoted) or tags. */
+export function bcNumberListFilter(numbers) {
+  const quoted = numbers.map((n) => `'${String(n).replace(/'/g, "''")}'`);
+  const tenures = numbers.filter((n) => /^\d+$/.test(n));
+  const tag = `TAG_NUMBER IN (${quoted.join(',')})`;
+  return tenures.length ? `(TENURE_NUMBER_ID IN (${tenures.join(',')}) OR ${tag})` : tag;
+}
+
+async function searchBc(term, type, res, { numberList = null } = {}) {
   const runFilter = (cqlFilter, maxTotal = undefined) => {
     const buildUrl = (startIndex, count) => [
       'https://openmaps.gov.bc.ca/geo/pub/wfs',
@@ -2067,6 +3258,17 @@ async function searchBc(term, type, res) {
       ...(maxTotal ? { maxTotal } : {}),
     });
   };
+
+  if (type === 'number' && numberList) {
+    // One filter for the whole list: the tenure numbers as a numeric IN, every
+    // token as a tag IN. Exact matches only (see numberListMeta).
+    const { features, meta } = await runFilter(bcNumberListFilter(numberList.numbers));
+    return res.status(200).json({
+      type: 'FeatureCollection',
+      features,
+      meta: { ...meta, numberList: numberListMeta(numberList, features, (f) => [f.properties?.TENURE_NUMBER_ID, f.properties?.TAG_NUMBER]) },
+    });
+  }
 
   if (type === 'number') {
     // Exact on both identifiers, then starts-with, then contains. All three
@@ -2108,18 +3310,30 @@ async function searchBc(term, type, res) {
     // relaxation was never province-specific, only the code was.
     const tokens = ownerSearchTokens(term);
     const attempts = tokens.length ? relaxedTokenSetsPreservingSpelling(tokens) : [[]];
+    // Then, only if every exact rung found nothing, the same words with one
+    // typo allowed each (see spellingRungs).
+    const steps = [
+      ...attempts.map((set) => ({ match: 'tokens', term: set.join(' '), tokens: set })),
+      ...(tokens.length ? spellingRungs(attempts) : []),
+    ];
     const { features, meta, step } = await runLadder(
-      attempts.map((set) => ({ match: 'tokens', term: set.join(' '), tokens: set })),
-      (s) => runFilter(bcCqlFilter(term, 'company', { tokens: s.tokens.length ? s.tokens : null })),
+      steps,
+      (s) => runFilter(s.fuzzy
+        ? spellingWhere(s.tokens, (p) => `OWNER_NAME ILIKE '%${p}%'`, (t) => bcCqlFilter(t, 'company', { tokens: [t] }))
+        : bcCqlFilter(term, 'company', { tokens: s.tokens.length ? s.tokens : null })),
     );
-    const widened = step && step.tokens.length !== tokens.length;
+    const widened = step && (step.fuzzy || step.tokens.length !== tokens.length);
     return res.status(200).json({
       type: 'FeatureCollection',
       features,
       meta: {
         ...meta,
         ...(widened ? relaxationMeta({
-          kind: 'owner', match: 'tokens', from: term, to: step.term,
+          kind: 'owner',
+          match: step.match,
+          from: term,
+          // A spelling rung names the holder it found, not the pattern it ran.
+          to: step.fuzzy ? (dominantOwner(features) || step.term) : step.term,
         }) : {}),
       },
     });
@@ -2127,6 +3341,91 @@ async function searchBc(term, type, res) {
 
   const { features, meta } = await runFilter(bcCqlFilter(term, type));
   return res.status(200).json({ type: 'FeatureCollection', features, meta });
+}
+
+// Canadian jurisdictions whose registry publishes a holder, so text typed into
+// the Claim # box can be answered as the company search it obviously is. Not
+// Manitoba (no holder field) and not the US, where "company" is a claim-NAME
+// match and must stay an explicit choice.
+function companySearchable(province) {
+  if (province === 'bc' || province === 'qc') return true;
+  const cfg = ARCGIS_PROVINCES[province];
+  return Boolean(cfg?.ownerFields?.length);
+}
+
+/**
+ * What a claim-number request should actually search.
+ *
+ *   "#4527312", "No. 627637"      → that one number, markers removed
+ *   "2351771 2351772, 2351773"    → a list (numberList), capped at MAX_CLAIM_NUMBERS
+ *   "big ridge gold corp"         → a company search, flagged meta.searchedAs
+ *                                   (where the registry publishes holders)
+ *   anything else in one piece    → searched exactly as before ("CB12345",
+ *                                   and the escaping tests' "%%" or "CB_2345")
+ *
+ * @returns {{type, term, numberList, extraMeta} | {error: string}}
+ */
+export function claimNumberRequest(term, province) {
+  const asBefore = { type: 'number', term, numberList: null, extraMeta: null };
+  const asCompany = () => {
+    const company = term.trim();
+    if (company.length > MAX_TERM_LENGTH) return { error: `Search term too long (max ${MAX_TERM_LENGTH} characters).` };
+    return { type: 'company', term: company, numberList: null, extraMeta: { searchedAs: 'company', requestedType: 'number' } };
+  };
+  // One piece with no "#" or separator: only a plain word changes meaning
+  // ("destiny" is a company); everything else is the number search it was.
+  if (!/[\s,;|#]/.test(term)) {
+    if (/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ.'&-]*$/.test(term) && companySearchable(province)) return asCompany();
+    if (term.length > MAX_TERM_LENGTH) return { error: `Search term too long (max ${MAX_TERM_LENGTH} characters).` };
+    return asBefore;
+  }
+  const parsed = parseClaimNumbers(term);
+  if (parsed.kind === 'text' && companySearchable(province)) return asCompany();
+  if (parsed.kind !== 'numbers') return term.length > MAX_TERM_LENGTH ? { error: `Search term too long (max ${MAX_TERM_LENGTH} characters).` } : asBefore;
+  if (parsed.total > 1) return { type: 'number', term, numberList: parsed, extraMeta: null };
+  // One number. Keep the spelling as typed ("CB 12345") when it is the same
+  // number, so the ladder still tries the registry's own separator.
+  const single = cleanSingleNumber(term);
+  const same = single.replace(/[\s-]/g, '').toUpperCase() === parsed.numbers[0].replace(/-/g, '').toUpperCase();
+  return { type: 'number', term: same ? single : parsed.numbers[0], numberList: null, extraMeta: null };
+}
+
+// Adds fields to the meta of a FeatureCollection response without the search
+// functions having to know about it.
+function withExtraMeta(res, extra) {
+  const wrapped = {
+    status(code) { res.status(code); return wrapped; },
+    setHeader: (...a) => res.setHeader?.(...a),
+    json(body) {
+      return res.json(body?.type === 'FeatureCollection' ? { ...body, meta: { ...(body.meta || {}), ...extra } } : body);
+    },
+  };
+  return wrapped;
+}
+
+/**
+ * A response that, when about to send a 5xx, first lets `fallback` answer on
+ * the real response instead. `fallback` resolves true when it answered; false
+ * or a throw sends the original failure. json() returns a promise here, so
+ * callers must return/await it.
+ */
+function withFallbackOnFailure(res, fallback) {
+  let code = 200;
+  const wrapped = {
+    status(c) { code = c; return wrapped; },
+    setHeader: (...a) => res.setHeader?.(...a),
+    async json(body) {
+      if (code >= 500) {
+        try {
+          if (await fallback()) return undefined;
+        } catch (e) {
+          console.warn('[claims] fallback failed too:', e?.message);
+        }
+      }
+      return res.status(code).json(body);
+    },
+  };
+  return wrapped;
 }
 
 export default async function handler(req, res) {
@@ -2160,6 +3459,25 @@ export default async function handler(req, res) {
     if (!cfg) {
       return res.status(400).json({ error: `Province '${province}' is not supported.` });
     }
+    // US: the weekly mirror answers when it is fresh; live BLM otherwise.
+    if (cfg.provider === 'blm-mlrs') {
+      const mirror = await usMirrorStatus();
+      if (mirror) {
+        try {
+          return await searchUsMirrorBbox(cfg, minLng, minLat, maxLng, maxLat, withExtraMeta(res, usMirrorMeta(mirror)));
+        } catch (e) {
+          console.warn('[claims] US mirror bbox failed, answering from live BLM:', e?.message);
+        }
+      }
+    }
+    // Live BLM answers. If it fails, a US copy past its freshness limit
+    // answers instead and says how old it is.
+    const staleUs = cfg.provider === 'blm-mlrs' ? usStaleMirror() : null;
+    const liveRes = !staleUs ? res : withFallbackOnFailure(res, async () => {
+      console.warn(`[claims] live BLM bbox failed, answering from the ${staleUs.ageDays}-day-old mirror`);
+      await searchUsMirrorBbox(cfg, minLng, minLat, maxLng, maxLat, withExtraMeta(res, usMirrorMeta(staleUs)));
+      return true;
+    });
     try {
       // 'number' resolves for every jurisdiction (US has no owner fields);
       // the bbox path only needs a valid layer URL + field list.
@@ -2172,10 +3490,13 @@ export default async function handler(req, res) {
       try {
         scoping = resolveUsScoping(cfg, fields);
       } catch (e) {
-        return res.status(502).json({ error: e.message });
+        return await liveRes.status(502).json({ error: e.message });
       }
-      const { features, meta } = await arcgisQueryAll(layerUrl, {
-        ...(scoping ? { where: scoping.where } : {}),
+      // A bbox is already geographic, so a per-row US scope does not narrow it
+      // by serial prefix in SQL — rows are placed by their own location only.
+      const sqlScope = scoping && !scoping.perRow ? scoping.where : (scoping ? '1=1' : null);
+      const { features, meta } = await queryLayer(cfg, layerUrl, {
+        ...(sqlScope ? { where: sqlScope } : {}),
         geometry: JSON.stringify({ xmin: minLng, ymin: minLat, xmax: maxLng, ymax: maxLat, spatialReference: { wkid: 4326 } }),
         geometryType: 'esriGeometryEnvelope',
         spatialRel: 'esriSpatialRelIntersects',
@@ -2183,16 +3504,16 @@ export default async function handler(req, res) {
         outFields: '*',
         returnGeometry: 'true',
         outSR: '4326',
-      });
-      return res.status(200).json({
+      }, { scoping, narrow: false });
+      return await liveRes.status(200).json({
         type: 'FeatureCollection',
         features: features.map((f) => ({ ...f, properties: normalizeProps(f.properties || {}, cfg) })),
         // The nearby-claims overlay is a claim set like any other — it declares
         // its scoping too, so a degraded scope can't slip onto the map here.
-        meta: withScopingMeta(meta, scoping),
+        meta: { ...withScopingMeta(meta, scoping), ...(cfg.provider === 'blm-mlrs' ? { source: 'live' } : {}) },
       });
     } catch (e) {
-      return upstreamErrorResponse(res, e, 'Failed to reach the provincial registry.');
+      return await upstreamErrorResponse(liveRes, e, 'Failed to reach the provincial registry.');
     }
   }
 
@@ -2211,9 +3532,15 @@ export default async function handler(req, res) {
     for (const u of urls) {
       const started = Date.now();
       try {
-        const rr = await fetch(u, { headers: FALLBACK_FETCH_HEADERS, signal: AbortSignal.timeout(15000) });
+        // redirect: 'manual' so a moved service shows up as the 3xx it is.
+        const rr = await fetch(u, { headers: FALLBACK_FETCH_HEADERS, signal: AbortSignal.timeout(15000), redirect: 'manual' });
         const body = await rr.text().catch(() => '');
-        attempts.push({ url: u, ok: rr.ok, status: rr.status, ms: Date.now() - started, contentType: rr.headers.get('content-type'), bodySnippet: body.slice(0, 300) });
+        const moved = redirectTarget(u, rr);
+        attempts.push({
+          url: u, ok: rr.ok, status: rr.status, ms: Date.now() - started, contentType: rr.headers.get('content-type'),
+          ...(moved ? { location: rr.headers.get('location'), redirect: moved.error ? 'moved (path changed)' : 'same path' } : {}),
+          bodySnippet: body.slice(0, 300),
+        });
       } catch (e) {
         attempts.push({ url: u, error: String(e.name || e.message || e), ms: Date.now() - started });
       }
@@ -2268,17 +3595,35 @@ export default async function handler(req, res) {
         // merely administrative — report the resolved scoping verbatim so a
         // post-deploy check can see a degraded mode without guessing.
         ...(cfg.usState ? {
+          service: cfg.service,
+          layerId: cfg.layerId ?? null,
+          layerUrl: numberResolved.layerUrl,
+          layerName: numberResolved.layerName,
+          // Whether searches are being answered from the weekly copy, and why not.
+          mirror: await usMirrorStatus().then(() => cacheGet('us-mirror-status') || { usable: false, reason: process.env.US_CLAIMS_MIRROR === 'off' ? 'disabled (US_CLAIMS_MIRROR=off)' : 'not configured' }),
+          serviceFromEnv: Boolean(process.env.BLM_MLRS_SERVICE_URL),
+          layerFromEnv: Boolean(process.env.BLM_MLRS_LAYER_ID),
           scoping: (() => {
             try {
               const s = resolveUsScoping(cfg, numberResolved.fields);
-              return { method: s.method, field: s.field, degraded: s.degraded, where: s.where };
+              return {
+                method: s.method,
+                field: s.field,
+                degraded: s.degraded,
+                where: s.where,
+                perRow: Boolean(s.perRow),
+                ...(s.perRow ? { rowOrder: [s.geoField, s.legalField, s.prefixes?.sharedOffice ? null : 'serial prefix'].filter(Boolean) } : {}),
+              };
             } catch (e) {
               return { method: null, error: e.message };
             }
           })(),
           geoStateField: pickField(cfg.geoStateFields || [], numberResolved.fields)?.name || null,
           adminStateField: pickField(cfg.adminStateFields || [], numberResolved.fields)?.name || null,
+          legalDescriptionField: pickField(cfg.legalDescriptionFields || [], numberResolved.fields)?.name || null,
           recordDateField: pickField(cfg.recordDateFields || [], numberResolved.fields)?.name || null,
+          // A field that exists can still be empty — the October 2026 failure.
+          fillRates: req.query.fill === '0' ? 'skipped (fill=0)' : await usFieldFillRates(cfg, numberResolved.layerUrl, numberResolved.fields),
         } : {}),
       });
     } catch (e) {
@@ -2305,18 +3650,58 @@ export default async function handler(req, res) {
   if (type === 'name' && province !== 'bc' && !getArcgisJurisdiction(province)?.nameFields?.length) {
     return res.status(400).json({ error: 'Claim-name search is not available for this jurisdiction.' });
   }
-  const checkedTerm = validateTerm(q);
+  // A claim-number box may hold a pasted list, so it gets the longer limit; the
+  // list is then capped by count (shared/claimNumbers.js), not by characters.
+  const checkedTerm = validateTerm(q, type === 'number' ? { max: MAX_NUMBER_LIST_LENGTH } : undefined);
   if (!checkedTerm.ok) return res.status(400).json({ error: checkedTerm.error });
-  const term = checkedTerm.term;
+  let term = checkedTerm.term;
   // No holder is named with digits alone; a bare number typed into company
   // search is a claim number (the one failed Ontario session of 2026-09-22
   // tried exactly that first).
   if ((type || 'company') === 'company' && /^\d{5,}$/.test(term)) type = 'number';
 
+  // Read the Claim # box the way a person means it (see claimNumberRequest).
+  let numberList = null;
+  let extraMeta = null;
+  if (type === 'number') {
+    const read = claimNumberRequest(term, province);
+    if (read.error) return res.status(400).json({ error: read.error });
+    ({ type, term, numberList, extraMeta } = read);
+  }
+  const out = extraMeta ? withExtraMeta(res, extraMeta) : res;
+
   try {
-    if (province === 'bc') return await searchBc(term, type, res);
-    if (province === 'qc') return await searchQc(term, type, res);
-    return await searchArcgis(getArcgisJurisdiction(province), term, type, res);
+    if (province === 'bc') return await searchBc(term, type, out, { numberList });
+    if (province === 'qc') return await searchQc(term, type, out, { numberList });
+    const cfg = getArcgisJurisdiction(province);
+    if (cfg.provider === 'blm-mlrs') {
+      // The weekly mirror answers when it is fresh; a mirror failure falls
+      // through to live BLM rather than failing the search.
+      const mirror = await usMirrorStatus();
+      if (mirror) {
+        try {
+          // null = the mirror has no answer it should give (a serial it does
+          // not hold); live BLM is asked instead.
+          const answered = await searchUsMirror(cfg, term, type, withExtraMeta(out, usMirrorMeta(mirror)), { numberList });
+          if (answered !== null) return answered;
+        } catch (e) {
+          console.warn('[claims] US mirror search failed, answering from live BLM:', e?.message);
+        }
+      }
+      // Live BLM answers. If it fails, a copy past its freshness limit answers
+      // instead and says how old it is; with no copy the failure stands.
+      const stale = usStaleMirror();
+      const liveOut = !stale ? out : withFallbackOnFailure(out, async () => {
+        console.warn(`[claims] live BLM failed, answering from the ${stale.ageDays}-day-old mirror`);
+        return (await searchUsMirror(cfg, term, type, withExtraMeta(out, usMirrorMeta(stale)), { numberList })) !== null;
+      });
+      try {
+        return await searchArcgis(cfg, term, type, withExtraMeta(liveOut, { source: 'live' }), { numberList });
+      } catch (e) {
+        return await upstreamErrorResponse(liveOut, e, 'Failed to reach the provincial registry.');
+      }
+    }
+    return await searchArcgis(cfg, term, type, out, { numberList });
   } catch (e) {
     if (process.env.NODE_ENV !== 'production') console.warn('[claims]', e?.message);
     return upstreamErrorResponse(res, e, 'Failed to reach the provincial registry.');

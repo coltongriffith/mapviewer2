@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Exploration Maps — Mining Maps Without the GIS Headache</title>
-<meta name="description" content="Create investor-ready mining exploration maps in minutes. Import claims, drillholes, and targets — export polished PNG, SVG, or PDF for investor decks, NI 43-101 reports, and news releases. No GIS experience required.">
+<meta name="description" content="Create investor-ready mining exploration maps in minutes. Search public claims, import drillholes and export PNG, SVG or PDF. No GIS experience required.">
 <link rel="canonical" href="https://www.explorationmaps.com/">
 <meta property="og:title" content="Exploration Maps — Mining Maps Without the GIS Headache">
 <meta property="og:description" content="Create investor-ready mining exploration maps in minutes. No GIS experience required.">
@@ -27,9 +27,9 @@
 <!-- Fonts load via preload+onload-free pattern: an inline onload handler is
      blocked by our CSP (script-src 'self'), which previously left this
      stylesheet stuck at media="print" so the fonts never applied. -->
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&family=Lato:wght@400;700&family=Montserrat:wght@500;600;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@300;400;600;650&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&family=Lato:wght@400;700&family=Montserrat:wght@500;600;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@300;400;600;650&display=swap">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&family=Lato:wght@400;700&family=Montserrat:wght@500;600;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@300;400;600;650&display=swap"></noscript>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&family=Lato:wght@400;700&family=Montserrat:wght@500;600;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@300;400;600;650;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&family=Lato:wght@400;700&family=Montserrat:wght@500;600;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@300;400;600;650;800&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&family=Lato:wght@400;700&family=Montserrat:wght@500;600;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=Source+Sans+3:wght@300;400;600;650;800&display=swap"></noscript>
 <!-- Google tag (gtag.js) — config lives in /gtag-init.js (not inline) because
      our CSP is script-src 'self' with no 'unsafe-inline'. -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
@@ -37,14 +37,24 @@
      Without it the browser blocks rendering while it fetches and runs the file
      — PageSpeed measured 240 ms of blocked render, and a 72 ms long task. -->
 <script defer src="/gtag-init.js"></script>
+<!-- Ahrefs reports each page's full address, and some app addresses carry
+     one-time codes (Stripe's checkout return, the connector consent page,
+     sign-in links). So the app sends its first pageview from
+     /ahrefs-pageview.js, only for an address without them. -->
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Nj1JOEhHV5bRKYBBoUJVVg" data-no-pageview-on-load async></script>
+<script defer src="/ahrefs-pageview.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "Organization",
+      "@id": "https://www.explorationmaps.com/#organization",
       "name": "Exploration Maps",
       "url": "https://www.explorationmaps.com",
+      "sameAs": [
+        "https://www.linkedin.com/company/exploration-maps"
+      ],
       "logo": "https://www.explorationmaps.com/og-image.png",
       "description": "Browser-based mapping tool for junior mining and exploration companies.",
       "contactPoint": {
@@ -54,26 +64,68 @@
       }
     },
     {
-      "@type": "SoftwareApplication",
+      "@type": "WebSite",
+      "@id": "https://www.explorationmaps.com/#website",
       "name": "Exploration Maps",
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Web",
+      "url": "https://www.explorationmaps.com/",
+      "publisher": {
+        "@id": "https://www.explorationmaps.com/#organization"
+      }
+    },
+    {
+      "@type": "Service",
+      "name": "Exploration Maps",
+      "provider": {
+        "@id": "https://www.explorationmaps.com/#organization"
+      },
       "url": "https://www.explorationmaps.com",
       "description": "Create investor-ready mining exploration maps — claims, drillholes, targets — and export as PNG, SVG, or PDF in minutes. No GIS experience required.",
-      "offers": [
-        { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD" },
-        { "@type": "Offer", "name": "Pro (monthly)", "price": "29", "priceCurrency": "USD",
-          "priceSpecification": { "@type": "UnitPriceSpecification", "price": "29", "priceCurrency": "USD", "billingDuration": 1, "billingIncrement": 1, "unitCode": "MON" } },
-        { "@type": "Offer", "name": "Pro (annual)", "price": "290", "priceCurrency": "USD",
-          "priceSpecification": { "@type": "UnitPriceSpecification", "price": "290", "priceCurrency": "USD", "billingDuration": 1, "billingIncrement": 1, "unitCode": "ANN" } }
-      ],
-      "featureList": [
+      "serviceType": [
         "Mining claims map creation",
         "Drill results map with callout labels",
         "NI 43-101-ready figure layouts",
         "PNG, SVG, and PDF export",
-        "5 professional mining map themes",
+        "6 map themes, including the Studio card style",
+        "3D drill hole figures and block sections",
+        "Live share links and embeds for 3D figures",
+        "Company workspace for properties, maps, 3D figures and data",
         "No GIS training required"
+      ],
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Free",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro (monthly)",
+          "price": "29",
+          "priceCurrency": "USD",
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "price": "29",
+            "priceCurrency": "USD",
+            "billingDuration": 1,
+            "billingIncrement": 1,
+            "unitCode": "MON"
+          }
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro (annual)",
+          "price": "290",
+          "priceCurrency": "USD",
+          "priceSpecification": {
+            "@type": "UnitPriceSpecification",
+            "price": "290",
+            "priceCurrency": "USD",
+            "billingDuration": 1,
+            "billingIncrement": 1,
+            "unitCode": "ANN"
+          }
+        }
       ]
     }
   ]
@@ -121,9 +173,89 @@
       Washington. U.S. coverage is federal claims only — state-managed tenure
       (including Alaska state claims) is not yet included.</li>
       <li>Drill results maps with grade/interval callout labels</li>
+      <li>3D drill hole figures, block sections and sections for news releases, with
+      <a href="/3d">Exploration Maps 3D</a>, shared as live links or embedded on a website</li>
       <li>Technical report figures with scale bar, north arrow, and legend, for review by the report author</li>
       <li>Target generation and infrastructure/access maps</li>
     </ul>
+
+    <h2>Features</h2>
+    <ul>
+      <li><strong>Mineral claim search.</strong> Look up claims in the public
+      registries by claim number, property name or registered owner, and drop
+      the boundaries straight onto the map with their good-to or expiry dates.</li>
+      <li><strong>Drill collars and intercepts.</strong> Import a collar table as
+      CSV, fix UTM or latitude/longitude columns, and label the holes that matter
+      with grade and interval callouts.</li>
+      <li><strong>Targets and anomalies.</strong> Draw target outlines,
+      geochemical anomalies and structural trends over the claim block, or class
+      a soil or rock sample file by value.</li>
+      <li><strong>Infrastructure and access.</strong> Show roads, rail,
+      transmission lines, ports and the nearest town, with distance rings for
+      project access.</li>
+      <li><strong>Your own data.</strong> CSV, KML, KMZ, GeoJSON and multi-file
+      shapefiles, read in the projection they came in.</li>
+      <li><strong>Report-ready exports.</strong> PNG, SVG, Illustrator-ready SVG
+      and PDF from one editable layout, with coordinate frames, scale bars, north
+      arrows, legends and title blocks. A brand kit keeps your logo, colours and
+      fonts consistent from map to map.</li>
+      <li><strong>Studio style.</strong> A card layout for 2D maps: a title card
+      that can carry the scale bar and north arrow, a dark project locator, a
+      legend card and true UTM ticks on the frame.</li>
+      <li><strong>Company workspace.</strong> Each property keeps its maps, 3D
+      figures, data files and drill data in one place the team shares, and a 3D
+      figure can be published as a frozen, dated version for each release.</li>
+      <li><strong>Tenure monitoring.</strong> Save a watch list of British
+      Columbia claims, including ground you do not own, and get email reminders
+      at 90, 30 and 1 day before each published good-to-date.</li>
+    </ul>
+
+    <h2>Supported jurisdictions</h2>
+    <p>Claim search reads each jurisdiction's public tenure data. In Canada:
+    British Columbia (Mineral Titles Online), Ontario (MLAS), Quebec (GESTIM),
+    Saskatchewan (MARS), Manitoba (claim-number lookup), Newfoundland and
+    Labrador (GeoAtlas mineral licences) and Yukon quartz claims. In the United
+    States: federal mining claims from the BLM MLRS for Nevada, Arizona, Utah,
+    Idaho, Montana, Wyoming, Colorado, New Mexico, California, Oregon and
+    Washington. Public data can lag the official record, so every map points
+    you back to the registry to confirm ownership, status and deadlines. See
+    <a href="/data-coverage/">data coverage and methodology</a> for sources and
+    update timing.</p>
+
+    <h2>Claim search by jurisdiction</h2>
+    <ul>
+      <li><a href="/bc-mineral-claims-map/">British Columbia claims map</a> (Mineral Titles Online)</li>
+      <li><a href="/blog/how-to-map-bc-mineral-claims-live-registry/">BC claims search</a> (MTO, live)</li>
+      <li><a href="/blog/bc-mineral-titles-online-guide/">BC Mineral Titles Online guide</a> (MTO)</li>
+      <li><a href="/blog/how-to-search-ontario-mining-claims/">Ontario</a> (MLAS)</li>
+      <li><a href="/blog/how-to-search-quebec-mining-claims/">Quebec</a> (GESTIM)</li>
+      <li><a href="/blog/how-to-search-manitoba-mining-claims/">Manitoba</a> (iMaQs)</li>
+      <li><a href="/blog/how-to-search-saskatchewan-mineral-claims/">Saskatchewan</a> (MARS)</li>
+      <li><a href="/blog/how-to-search-newfoundland-mineral-claims/">Newfoundland and Labrador</a> (GeoAtlas)</li>
+      <li><a href="/blog/how-to-search-yukon-quartz-claims/">Yukon quartz claims</a> (quartz only)</li>
+      <li><a href="/blog/canadian-mineral-claim-registries/">All Canadian claim registries compared</a></li>
+    </ul>
+
+    <h2>Use cases</h2>
+    <ul>
+      <li><strong>Investor decks and news releases.</strong> A property map that
+      matches the deck it sits in, re-exported in minutes when the claims change
+      or new drill results arrive.</li>
+      <li><strong>Technical reports.</strong> Figures with a coordinate grid,
+      scale, projection and title block, prepared for review by the qualified
+      person.</li>
+      <li><strong>Website project pages.</strong> The same map at web resolution,
+      updated without going back to a GIS contractor.</li>
+      <li><strong>Competitor and land research.</strong> Search a company's
+      registered claims, map a neighbour's ground, and see who holds the
+      surrounding land before a deal or a staking program.</li>
+      <li><strong>Exploration planning.</strong> Claims, targets, collars and
+      access in one view while you decide where the next holes go.</li>
+    </ul>
+    <p>Start free: free PNG exports carry a small Exploration Maps credit. Pro
+    removes the credit and unlocks HD, SVG and PDF export for US$29 a month or
+    US$290 a year. AI assistants can build maps too, through the
+    <a href="/mcp/">Claude connector</a> or the <a href="/agent/">agent API</a>.</p>
 
     <h2>Guides &amp; resources</h2>
     <ul>
@@ -136,6 +268,8 @@
       <li><a href="/bc-mineral-claims-map/">BC mineral claims map</a></li>
       <li><a href="/drill-results-map/">Drill results map</a></li>
       <li><a href="/companies/">Mineral claim maps by company</a></li>
+      <li><a href="/blog/how-to-make-a-3d-drill-hole-figure/">How to make a 3D drill hole figure</a></li>
+      <li><a href="/teams/">Exploration Maps for Teams</a></li>
     </ul>
     <p>Built for mineral exploration teams, IR professionals, geologists,
     consultants, and mining executives.</p>

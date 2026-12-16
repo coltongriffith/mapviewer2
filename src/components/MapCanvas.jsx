@@ -1,7 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { resolvePointSymbol, symbolSvg } from '../utils/pointSymbol.js';
+// The Canvas renderer's pending-frame fix: a redraw requested before a view change ran after the map was
+// removed ("reading 'clearRect'" of a deleted context). See the module.
+import '../utils/leafletRenderers.js';
 
 // Leaflet rounds a circle marker's radius to a whole pixel, so a size-13 point
 // (radius 6.5) drew 14 px across on screen and 13 px in every export. Draw the
@@ -37,6 +40,7 @@ import { featureKey } from '../utils/featureIdentity.js';
 import { REFERENCE_OVERLAY_CONFIG, overlayAttribution } from '../utils/referenceOverlayConfig.js';
 import { basemapConfig } from '../utils/basemapConfig.js';
 import { getTemplateStyle, getFeatureStyle, canDissolve } from '../utils/featureStyle.js';
+import { fillPatternSpec, hasFillPattern, patternIdPart } from '../../shared/fillPattern.js';
 
 // Leaflet path options for one feature: template role defaults, then the
 // layer's style, then that feature's own override — the same resolution the
@@ -63,9 +67,10 @@ function pathStyle(template, layer, feature, geomType) {
     color: style.stroke || '#54a6ff',
     weight: style.strokeWidth ?? 2,
     fillColor: style.fill || '#54a6ff',
-    fillOpacity: geomType === 'line' ? 0 : (style.fillOpacity ?? 0.22) * lo,
+    // A layer with geology styling (layer.fx) is painted by utils/fxLayers.js; its paths stay, unseen, to be clicked.
+    fillOpacity: geomType === 'line' || layer.fx ? 0 : (style.fillOpacity ?? 0.22) * lo,
     dashArray: style.dashArray || '',
-    opacity: (style.opacity ?? 1) * lo,
+    opacity: layer.fx ? 0 : (style.opacity ?? 1) * lo,
   };
 }
 
@@ -86,8 +91,10 @@ function detectGeomType(geojson) {
   return 'polygon';
 }
 
-export default function MapCanvas({ onReady, project, template, onFeatureClick, onMapClick, annotationToolRef, trimLayerId = null, featureStyleLayerId = null, onOverlayError }) {
+export default function MapCanvas({ onReady, project, template, onFeatureClick, onMapClick, annotationToolRef, trimLayerId = null, featureStyleLayerId = null, onOverlayError, zones = null, legendItems = null }) {
   const mapRef = useRef(null);
+  // Pattern ids are document-wide; two maps on one page must not share them.
+  const idPrefix = patternIdPart(useId());
   const geometryCache = useRef(null);
   if (!geometryCache.current) geometryCache.current = createLayerGeometryCache();
   const onMapClickRef = useRef(onMapClick);
@@ -105,6 +112,7 @@ export default function MapCanvas({ onReady, project, template, onFeatureClick, 
   const svgRendererRefs = useRef([]);
   const prevLayersRef = useRef([]);
   const leafletLayerRefsMap = useRef(new Map());
+  const fxRef = useRef(null);
 
   useEffect(() => { onMapClickRef.current = onMapClick; }, [onMapClick]);
   useEffect(() => { onFeatureClickRef.current = onFeatureClick; }, [onFeatureClick]);
@@ -250,8 +258,8 @@ export default function MapCanvas({ onReady, project, template, onFeatureClick, 
           if (reportedTileErrors.current.has(key)) return;
           reportedTileErrors.current.add(key);
           reportError(`Reference overlay "${key}" failed to load tiles`, {
-            kind: 'tile_error',
-            context: { overlay: key, url: cfg.url },
+            kind: 'warning',
+            context: { tiles: true, overlay: key, url: cfg.url },
           });
           onOverlayErrorRef.current?.(key);
         });
@@ -280,7 +288,7 @@ export default function MapCanvas({ onReady, project, template, onFeatureClick, 
     for (const [id, existing] of Object.entries(rasterRefs.current)) {
       const w = wanted.get(id);
       if (!w || w.layer.visible === false || w.layer !== existing.layer) {
-        map.removeLayer(existing.leaflet);
+        if (existing.leaflet) map.removeLayer(existing.leaflet);
         delete rasterRefs.current[id];
       }
     }
@@ -290,6 +298,16 @@ export default function MapCanvas({ onReady, project, template, onFeatureClick, 
       if (layer.type === 'raster') {
         const r = layer.raster || {};
         if (!r.dataUri || !r.bounds) return;
+        if (r.corners) {
+          // An imported figure, turned by its fit: a lazy overlay of its own.
+          const entry = { layer, leaflet: null };
+          rasterRefs.current[id] = entry;
+          import('../utils/figureOverlay.js').then(({ figureOverlay }) => {
+            if (rasterRefs.current[id] !== entry || mapRef.current !== map) return;
+            entry.leaflet = figureOverlay(r, { pane: 'rasterPane', zIndex: index }).addTo(map);
+          }).catch(() => reportError('Imported figure overlay could not load', { kind: 'asset_load' }));
+          return;
+        }
         leaflet = L.imageOverlay(r.dataUri, [[r.bounds.south, r.bounds.west], [r.bounds.north, r.bounds.east]], {
           opacity: r.opacity ?? 0.85, pane: 'rasterPane', zIndex: index, interactive: false,
         });
@@ -367,7 +385,10 @@ export default function MapCanvas({ onReady, project, template, onFeatureClick, 
                nl.style?.markerSize === ol.style?.markerSize &&
                nl.style?.customMarkerDataUri === ol.style?.customMarkerDataUri &&
                (nl.style?.fillPattern || 'none') === (ol.style?.fillPattern || 'none') &&
-               !!nl.style?.dissolve === !!ol.style?.dissolve;
+               // A pattern's colour and spacing live in its <pattern> tile,
+               // which only a rebuild redraws; setStyle would leave it stale.
+               (!hasFillPattern(nl.style) || nl.style === ol.style) &&
+               !!nl.style?.dissolve === !!ol.style?.dissolve && !nl.fx === !ol.fx;
       });
 
     if (isStyleOnly) {
@@ -398,7 +419,7 @@ export default function MapCanvas({ onReady, project, template, onFeatureClick, 
       const isDrillholes = POINT_ROLES.has(layer.role) || layer.type === 'points';
 
       const lo = style.layerOpacity ?? 1;
-      const hasPattern = style.fillPattern && style.fillPattern !== 'none' && geomType !== 'line';
+      const hasPattern = hasFillPattern(style) && geomType !== 'line' && !layer.fx;
       const svgRenderer = hasPattern ? L.svg({ padding: 0.1 }) : undefined;
       if (svgRenderer) svgRendererRefs.current.push(svgRenderer);
 
@@ -414,8 +435,10 @@ export default function MapCanvas({ onReady, project, template, onFeatureClick, 
       // Styling one shape needs that shape's identity, which a dissolved
       // outline does not have — so, like trim mode, it lifts the dissolve.
       const styling = featureStyleLayerId === layer.id;
+      // An embedded registry layer answers a click with each claim's record, so it keeps them too.
+      const registry = layer.claimInfo === 'registry';
       const geojsonData = geometryCache.current(layer, {
-        dissolve: canDissolve(layer) && !trimming && !styling && geomType !== 'line' && !isDrillholes,
+        dissolve: canDissolve(layer) && !trimming && !styling && !registry && geomType !== 'line' && !isDrillholes,
       });
 
       const geoLayer = L.geoJSON(geojsonData, {
@@ -472,7 +495,7 @@ export default function MapCanvas({ onReady, project, template, onFeatureClick, 
         onEachFeature: isDrillholes ? undefined : (feature, featureLayer) => {
           if (layer.claimInfo) {
             const props = feature.properties || {};
-            const ownerName = layer.displayName || layer.name || null;
+            const ownerName = layer.claimInfo === 'registry' ? null : (layer.displayName || layer.name || null);
             featureLayer.bindTooltip(claimTooltipHtml(props, ownerName), { sticky: true, className: 'area-claims-tooltip' });
             featureLayer.bindPopup(`<div class="area-claims-popup">${claimPopupRowsHtml(props, ownerName)}</div>`);
           }
@@ -498,32 +521,34 @@ export default function MapCanvas({ onReady, project, template, onFeatureClick, 
       leafletLayerRefsMap.current.set(layer.id, geoLayer);
 
       if (hasPattern && svgRenderer) {
-        const spacing = style.fillPatternSpacing || 6;
         const svgEl = svgRenderer._container;
         if (svgEl) {
+          const NS = 'http://www.w3.org/2000/svg';
           let defs = svgEl.querySelector('defs');
-          if (!defs) { defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs'); svgEl.insertBefore(defs, svgEl.firstChild); }
+          if (!defs) { defs = document.createElementNS(NS, 'defs'); svgEl.insertBefore(defs, svgEl.firstChild); }
           defs.innerHTML = '';
           // One pattern per fill colour and opacity actually used, so a shape
           // given its own fill hatches in that fill — as it does on export.
+          // The tile is shared/fillPattern.js, as the legend swatch draws it.
           const patterns = new Map();
           const patternFor = (fillColor, fillOpacity) => {
             const key = `${fillColor}|${fillOpacity}`;
             if (patterns.has(key)) return patterns.get(key);
-            const patternId = `lf-pat-${layer.id}-${style.fillPattern}-${patterns.size}`;
-            const patEl = document.createElementNS('http://www.w3.org/2000/svg', 'pattern');
+            const spec = fillPatternSpec({ ...style, fill: fillColor, fillOpacity });
+            const patternId = `lf-pat-${idPrefix}-${patternIdPart(layer.id)}-${spec.kind}-${patterns.size}`;
+            const patEl = document.createElementNS(NS, 'pattern');
             patEl.setAttribute('id', patternId);
             patEl.setAttribute('patternUnits', 'userSpaceOnUse');
-            patEl.setAttribute('width', spacing * 2);
-            patEl.setAttribute('height', spacing * 2);
-            const makeL = (x1, y1, x2, y2) => { const l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2); l.setAttribute('stroke', fillColor); l.setAttribute('stroke-width', 1.5); l.setAttribute('stroke-opacity', fillOpacity); patEl.appendChild(l); };
-            if (style.fillPattern === 'hatch') {
-              makeL(0, spacing * 2, spacing * 2, 0); makeL(-spacing, spacing, spacing, -spacing); makeL(spacing, spacing * 3, spacing * 3, spacing);
-            } else if (style.fillPattern === 'cross') {
-              makeL(0, spacing, spacing * 2, spacing); makeL(spacing, 0, spacing, spacing * 2);
-            } else if (style.fillPattern === 'dots') {
-              const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('cx', spacing); c.setAttribute('cy', spacing); c.setAttribute('r', 2); c.setAttribute('fill', fillColor); c.setAttribute('fill-opacity', fillOpacity); patEl.appendChild(c);
-            }
+            patEl.setAttribute('width', spec.size);
+            patEl.setAttribute('height', spec.size);
+            spec.shapes.forEach((sh) => {
+              const el = document.createElementNS(NS, sh.type === 'dot' ? 'circle' : 'line');
+              const attrs = sh.type === 'dot'
+                ? { cx: sh.cx, cy: sh.cy, r: sh.r, fill: spec.color, 'fill-opacity': spec.opacity }
+                : { x1: sh.x1, y1: sh.y1, x2: sh.x2, y2: sh.y2, stroke: spec.color, 'stroke-width': spec.strokeWidth, 'stroke-opacity': spec.opacity };
+              Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+              patEl.appendChild(el);
+            });
             defs.appendChild(patEl);
             patterns.set(key, patternId);
             return patternId;
@@ -531,7 +556,7 @@ export default function MapCanvas({ onReady, project, template, onFeatureClick, 
           const applyPattern = (l) => {
             if (!l._path) return;
             const fs = getFeatureStyle(template, layer, l.feature, featureKey(l.feature));
-            const patternId = patternFor(fs.fill || '#54a6ff', fs.fillOpacity ?? 0.6);
+            const patternId = patternFor(fs.fill, fs.fillOpacity);
             l._path.style.fill = `url(#${patternId})`;
             l._path.style.fillOpacity = '1';
             const orig = l._updateStyle?.bind(l);
@@ -549,7 +574,20 @@ export default function MapCanvas({ onReady, project, template, onFeatureClick, 
       }
     });
     prevLayersRef.current = newLayers;
-  }, [project?.layers, template, trimLayerId, featureStyleLayerId, annotationToolRef]);
+  }, [project?.layers, template, trimLayerId, featureStyleLayerId, annotationToolRef, idPrefix]);
+
+  // Geology and label styling (layer.fx) and the basemap wash (layout.wash), lazy: a map without them loads nothing.
+  const layers = project?.layers, layout = project?.layout;
+  const callouts = layout?.claimKey ? project?.callouts : undefined;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || (!fxRef.current && !layout?.wash && !layout?.claimKey && layout?.propertyBoundaryOutline !== true && !layers?.some((l) => l.fx))) return undefined;
+    let live = true;
+    import('../utils/fxLayers.js').then(({ syncFx }) => {
+      if (live && mapRef.current === map) fxRef.current = syncFx(map, fxRef.current, { project: { layers, layout, callouts }, template, zones, legendItems, geometry: geometryCache.current, trimLayerId, featureStyleLayerId });
+    }).catch(() => reportError('Geology styling could not load', { kind: 'asset_load' }));
+    return () => { live = false; };
+  }, [layers, layout, callouts, template, zones, legendItems, trimLayerId, featureStyleLayerId]);
 
   return <div ref={mapElRef} className="leaflet-map-canvas" />;
 }

@@ -218,10 +218,10 @@
   <text x="20" y="34" font-size="21" font-weight="bold" fill="#ffffff">Eskay Mining Corp. — Mineral Claims</text>
   <text x="980" y="34" font-size="15" fill="#cfe3df" text-anchor="end">ESK</text>
   <!-- scale bar -->
-  <g transform="translate(760.1624460744958, 596)">
-    <rect x="0" y="0" width="99.91877696275209" height="8" fill="#173042" />
-    <rect x="99.91877696275209" y="0" width="99.91877696275209" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
-    <text x="99.91877696275209" y="-6" font-size="12" fill="#173042" text-anchor="middle">20 km</text>
+  <g transform="translate(760.1624460744777, 596)">
+    <rect x="0" y="0" width="99.91877696276116" height="8" fill="#173042" />
+    <rect x="99.91877696276116" y="0" width="99.91877696276116" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
+    <text x="99.91877696276116" y="-6" font-size="12" fill="#173042" text-anchor="middle">20 km</text>
   </g>
   <!-- north arrow -->
   <g transform="translate(956, 92)">

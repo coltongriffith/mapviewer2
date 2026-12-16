@@ -1,18 +1,25 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
-import { useClaims } from '../hooks/useClaims';
+import { lazyGuarded } from '../utils/preloadGuard';
+import { useClaims, NETWORK_ERROR } from '../hooks/useClaims';
 import { trackSearch, trackEvent } from '../utils/track';
 import {
   US_CLAIMS_ENABLED, US_STATES, US_GROUP_LABEL,
   US_CLAIM_TYPES, isUsJurisdiction,
 } from '../utils/jurisdictions';
 import { bestJurisdictionHit, autoAdoptionNotice } from '../utils/claimRanking';
-import { scopingWarning, emptyResultMessage } from '../utils/scopingNotice';
+import { scopingWarning, emptyResultMessage, officialRegistry } from '../utils/scopingNotice';
+import { parseClaimNumbers, MAX_CLAIM_NUMBERS } from '../../shared/claimNumbers.js';
 import { relaxationNotice } from '../utils/relaxationNotice';
+import { searchProgressMessage } from '../utils/searchProgress';
 import { claimNamePrefix, sourceCredit, CLAIM_NAME_CAVEAT } from '../utils/claimProvenance';
 import { claimNotices } from '../utils/claimNotices';
 import ClaimNoticeStrip from './ClaimNoticeStrip';
-const ClaimSearchHelp = React.lazy(() => import('./FeedbackModal'));
+import ClaimRequestForm from './ClaimRequestForm';
+const ClaimSearchHelp = lazyGuarded(() => import('./FeedbackModal'));
 import { clusterFeatures, clusterLabels } from '../utils/featureClusters.js';
+import { readSearchQuery } from '../utils/searchIntent.js';
+// Suggestions + the matcher (and its index) load on first use, never with the route.
+const HolderSuggest = lazyGuarded(() => import('./HolderSuggest'));
 
 // ── Spatial clustering helpers ─────────────────────────────────────────────
 //
@@ -168,6 +175,8 @@ function autoDetectMode(q, allowedModes) {
   if (/^\d+$/.test(t) && allowedModes.includes('number')) return 'number';
   // US MLRS serials: two-letter state prefix + digits (NV105331298, "nv 105331298")
   if (/^[A-Za-z]{2}[\s-]?\d{4,}$/.test(t) && allowedModes.includes('number')) return 'number';
+  // "#4527312", or a pasted list of claim numbers ("2351771 2351772, 2351773").
+  if (allowedModes.includes('number') && /\d/.test(t) && parseClaimNumbers(t).kind === 'numbers') return 'number';
   return fallback;
 }
 
@@ -175,7 +184,61 @@ function autoDetectMode(q, allowedModes) {
 
 const LAST_PROVINCE_KEY = 'em_last_province';
 
-export default function RegistrySearch({ onImport, onBack, initialProvince, initialQuery = '', autoSearch = false }) {
+// A claim-number search for text that is plainly not a number: what to do
+// instead. Exported for tests.
+//   → { mode: 'company', query, notice }   search it as the company it is
+//   → { blocked: notice }                   no company search here (Manitoba)
+//   → { mode: 'number', query, notice? }    one number, or a capped list
+export function planNumberSearch(raw, cfg) {
+  const read = parseClaimNumbers(raw);
+  if (read.kind === 'text' && !isUsJurisdiction(cfg.value)) {
+    if (cfg.modes.includes('company')) {
+      return { mode: 'company', query: raw.trim(), notice: `"${raw.trim()}" isn't a claim number, so we searched it as a company name.` };
+    }
+    return { blocked: `Claim numbers contain digits (e.g. ${(cfg.placeholders.number || '').replace(/^e\.g\.\s*/, '')}). ${cfg.label} doesn't publish owner names, so it can't be searched by company.` };
+  }
+  if (read.kind === 'numbers' && read.total > 1) {
+    return {
+      mode: 'number',
+      query: read.numbers.join(' '),
+      notice: read.truncated
+        ? `Searched the first ${MAX_CLAIM_NUMBERS} of ${read.total} numbers. Paste the rest in a second search.`
+        : null,
+    };
+  }
+  return { mode: 'number', query: raw.trim(), notice: null };
+}
+
+// The other direction: a claim number typed into the company box. Telemetry
+// had "1019406", "5059672" and "552752" searched as company names, which can
+// only come back empty. Exported for tests.
+//   → { mode: 'number', query, notice }   searched as the number it is
+//   → null                                 search it as typed
+export function planCompanySearch(raw, cfg, previous = null) {
+  const q = raw.trim();
+  if (isUsJurisdiction(cfg.value) || !cfg.modes.includes('number')) return null;
+  if (readSearchQuery(q).type !== 'number') return null;
+  // Somebody who has just searched these digits as a claim number and is now
+  // trying them as a name has already had the number search; don't loop back.
+  if (previous && previous.mode === 'number' && previous.query === q && previous.province === cfg.value) return null;
+  return { mode: 'number', query: q, notice: `"${q}" looks like a claim number, so we searched it as one.` };
+}
+
+// Up to three plain words: the shape of a township, town or lake name ("Chapel",
+// "lake temiskaming"), which a holder search cannot match.
+const looksLikePlaceName = (q) => {
+  const words = String(q || '').trim().split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.length <= 3 && words.every((w) => /^[\p{L}'’.-]+$/u.test(w));
+};
+
+const PLACE_KIND_LABELS = {
+  point: 'coordinates',
+  nts: 'an NTS map sheet',
+  bcgs: 'a BCGS map tile',
+  cell: 'an Ontario cell ID',
+};
+
+export default function RegistrySearch({ onImport, onBack, initialProvince, initialQuery = '', autoSearch = false, initialMode = null, onSearchNear = null, onPickArea = null, onEmptySearch = null }) {
   // Default to a deep-link province, else the last province this browser used,
   // else BC — so a repeat visitor isn't reset to BC every time.
   const [province, setProvince] = useState(() => {
@@ -186,8 +249,20 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     try { localStorage.setItem(LAST_PROVINCE_KEY, province); } catch { /* ignore */ }
   }, [province]);
   const [query, setQuery] = useState(initialQuery);
-  const [mode, setMode] = useState('company');
-  const [manualMode, setManualMode] = useState(false);
+  // A deep link may name the tab (?mode=number). Only a mode the jurisdiction
+  // offers is honoured; without one the tab follows the query as before.
+  const [linkedMode] = useState(() => {
+    const cfg = ALL_JURISDICTIONS.find((p) => p.value === (initialProvince || province));
+    return initialMode && cfg?.modes.includes(initialMode) ? initialMode : null;
+  });
+  const [mode, setMode] = useState(linkedMode || 'company');
+  const [manualMode, setManualMode] = useState(Boolean(linkedMode));
+  // Why the search that ran is not quite the one typed (a company name in the
+  // Claim # box, a list over the cap) — or why nothing ran.
+  const [searchNotice, setSearchNotice] = useState(null);
+  // A query that names a place (coordinates, a map sheet, a cell ID) rather
+  // than a holder or a claim: offered as a Nearby Claims search instead.
+  const [placeOffer, setPlaceOffer] = useState(null);
   const [selectedOwner, setSelectedOwner] = useState(null);
   const [selectedGroups, setSelectedGroups] = useState(new Set());
   const [showSearchHelp, setShowSearchHelp] = useState(false);
@@ -198,6 +273,19 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     crossProvinceHits, crossProvinceLoading, searchOtherProvinces, adoptResults,
   } = useClaims();
   const pendingSearchRef = useRef(null);
+  // Seconds since the current search started, for the progress line.
+  const [searchSeconds, setSearchSeconds] = useState(0);
+  useEffect(() => {
+    if (!loading) { setSearchSeconds(0); return undefined; }
+    const started = Date.now();
+    const t = setInterval(() => setSearchSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [loading]);
+
+  // ── Holder suggestions (type-ahead while typing, "did you mean" when empty) ──
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [pendingPick, setPendingPick] = useState(null);
+  const inputRef = useRef(null);
   // What the results on screen are answers to — not what the form now says.
   //
   // CAPTURED AT DISPATCH, alongside pendingSearchRef, and that timing is the
@@ -239,16 +327,26 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     // supported mode (claim name) instead of firing a request the server
     // rejects with 400.
     const cfg = ALL_JURISDICTIONS.find((p) => p.value === province) || ALL_JURISDICTIONS[0];
-    const autoMode = cfg.modes.includes('company') ? 'company' : autoDetectMode(q, cfg.modes);
+    // A deep link that names the tab searches that tab; one that does not
+    // keeps the company search it has always run.
+    const autoMode = linkedMode || (cfg.modes.includes('company') ? 'company' : autoDetectMode(q, cfg.modes));
     // auto: true → a zero-result outcome may adopt a cross-province hit
     // automatically (the visitor didn't choose this province, a deep link did).
-    pendingSearchRef.current = { province, mode: autoMode, query: q, auto: true };
-    setSubmitted({ province, mode: autoMode, query: q });
-    search(q, autoMode, province);
+    runSearch(q, autoMode, { auto: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const provinceCfg = ALL_JURISDICTIONS.find(p => p.value === province) || ALL_JURISDICTIONS[0];
+
+
+  // A suggestion from another province switches province first; the search
+  // runs once that state has landed.
+  useEffect(() => {
+    if (!pendingPick || pendingPick.province.toLowerCase() !== province) return;
+    setPendingPick(null);
+    runSearch(pendingPick.name, 'company', { asTyped: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingPick, province]);
 
   // Record the outcome of a submitted search once it resolves (results or error).
   useEffect(() => {
@@ -434,6 +532,20 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
   const recoverySearch = submitted || { mode, query, province };
   const recoveryCfg = ALL_JURISDICTIONS.find(p => p.value === recoverySearch.province) || provinceCfg;
 
+  // Tell the parent which search came back empty (or that the last one did
+  // not), so the lookup card can carry "tell us the project" after the
+  // dialog closes.
+  const emptySearchKey = results && submitted
+    ? (allFeatures.length === 0 ? JSON.stringify([recoverySearch.query, recoverySearch.province, recoverySearch.mode]) : '')
+    : null;
+  useEffect(() => {
+    if (!onEmptySearch || emptySearchKey === null) return;
+    onEmptySearch(emptySearchKey ? {
+      query: recoverySearch.query, province: recoverySearch.province, provinceLabel: recoveryCfg.label, mode: recoverySearch.mode,
+    } : null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emptySearchKey]);
+
   // ── Company mode: owner picker + clustering ──
   // Holder label for a feature. US federal records carry no claimant, so their
   // bucket is labelled with the company the server actually resolved (falling
@@ -500,17 +612,100 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     setAdoptionNotice(null);
   }
 
+  // Every search goes through here. A Claim # search is read first
+  // (planNumberSearch): a company name typed into that tab is searched as a
+  // company, and a pasted list is sent as a capped list.
+  function runSearch(raw, searchMode, { auto = false, asTyped = false } = {}) {
+    let q = raw.trim();
+    let m = searchMode;
+    let notice = null;
+    setPlaceOffer(null);
+    // Coordinates and map sheets are places, not registry fields: every one of
+    // them searched as a holder or number came back empty. Offer the search
+    // that answers "what is staked there" instead of running one that cannot.
+    const read = readSearchQuery(q);
+    if (!asTyped && onSearchNear && (read.type === 'point' || read.type === 'sheet')) {
+      reset();
+      clearSelections();
+      setSearchNotice(null);
+      setSubmitted(null);
+      setPlaceOffer({ ...read, query: q, province });
+      trackEvent('search_place_offered', { province, kind: read.type === 'point' ? 'point' : read.kind, mode: searchMode });
+      return;
+    }
+    if (m === 'company') {
+      const plan = planCompanySearch(q, provinceCfg, submitted);
+      if (plan) {
+        ({ query: q, mode: m, notice } = plan);
+        setMode(m);
+        setManualMode(true);
+      }
+    }
+    if (m === 'number') {
+      const plan = planNumberSearch(q, provinceCfg);
+      if (plan.blocked) {
+        reset();
+        setSearchNotice(plan.blocked);
+        return;
+      }
+      // Keep the company-tab redirect's notice unless this plan has its own.
+      ({ query: q, mode: m } = plan);
+      notice = plan.notice || notice;
+      if (m !== searchMode) { setMode(m); setManualMode(true); }
+    }
+    setSearchNotice(notice);
+    clearSelections();
+    pendingSearchRef.current = { province, mode: m, query: q, ...(auto ? { auto: true } : {}) };
+    setSubmitted({ province, mode: m, query: q });
+    search(q, m, province);
+  }
+
+  function pickHolder(h, source) {
+    trackEvent('search_recovery_clicked', { province, mode: 'company', source });
+    setSuggestOpen(false);
+    setQuery(h.name);
+    if (h.province.toLowerCase() !== province && ALL_JURISDICTIONS.some((p) => p.value === h.province.toLowerCase())) {
+      handleProvinceChange(h.province.toLowerCase());
+      setMode('company');
+      setPendingPick({ name: h.name, province: h.province });
+      return;
+    }
+    runSearch(h.name, 'company', { asTyped: true });
+  }
+
   function handleSearch(e) {
     e.preventDefault();
+    setSuggestOpen(false);
     if (query.trim().length < 2) return;
+    runSearch(query, mode);
+  }
+
+  // Pasting a column of numbers into a one-line box would run them together
+  // ("2351771\n2351772" becomes "23517712351772"), so line breaks become spaces.
+  function handlePaste(e) {
+    const text = e.clipboardData?.getData('text');
+    if (!text || !/[\r\n\t]/.test(text)) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    const flat = text.replace(/[\r\n\t]+/g, ' ').trim();
+    const start = el.selectionStart ?? query.length;
+    const end = el.selectionEnd ?? query.length;
+    handleQueryChange(query.slice(0, start) + flat + query.slice(end));
+  }
+
+  // The same search again, after a dropped connection.
+  function retrySearch() {
     clearSelections();
-    pendingSearchRef.current = { province, mode, query: query.trim() };
-    setSubmitted({ province, mode, query: query.trim() });
-    search(query.trim(), mode, province);
+    pendingSearchRef.current = { ...submitted };
+    setSubmitted({ ...submitted });
+    search(submitted.query, submitted.mode, submitted.province);
   }
 
   function handleQueryChange(val) {
     setQuery(val);
+    setSuggestOpen(true);
+    setSearchNotice(null);
+    setPlaceOffer(null);
     if (results || error) {
       reset();
       clearSelections();
@@ -519,6 +714,8 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
 
   function handleProvinceChange(val) {
     setProvince(val);
+    setSearchNotice(null);
+    setPlaceOffer(null);
     setManualMode(false);
     // ALL_JURISDICTIONS, not PROVINCES: a US state must resolve its own modes
     // (name/number), never fall back to BC's (company/number/map).
@@ -531,6 +728,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
   function handleModeChange(newMode) {
     setMode(newMode);
     setManualMode(true);
+    setSearchNotice(null);
     if (results || error) {
       reset();
       clearSelections();
@@ -616,13 +814,17 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
         : features[0]?.properties?.CLAIM_NAME || query;
       return `${usName} Claims (BLM)`;
     }
+    if (mode === 'number' && results?.meta?.numberList) return `${provinceCfg.label} claims (${features.length})`;
     if (mode === 'number') return `Claim ${query}`;
     return groupLabel ? `${holder} – ${groupLabel}` : `${holder} Claims`;
   }
 
+  // Nothing ticked adds every result: phone searchers saw a list and a
+  // greyed-out button, and left without adding anything.
   function handleAddGroups() {
     const provenance = importProvenance();
-    const items = [...selectedGroups].sort((a, b) => a - b).map(i => {
+    const picked = selectedGroups.size ? [...selectedGroups] : groups.map((_, i) => i);
+    const items = picked.sort((a, b) => a - b).map(i => {
       const g = groups[i];
       return {
         geojson: { type: 'FeatureCollection', features: g.features },
@@ -634,6 +836,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     trackEvent('registry_claims_imported', {
       province,
       mode: 'groups',
+      picked: selectedGroups.size ? 'some' : 'all',
       groups: items.length,
       features: items.reduce((n, it) => n + (it.geojson.features?.length || 0), 0),
       resolved_against: provenance.resolvedAgainst || 'n/a',
@@ -642,10 +845,12 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
   }
 
   function handleAddFlat() {
-    const features = [...selectedFlat].sort((a, b) => a - b).map(i => allFeatures[i]);
+    const features = selectedFlat.size
+      ? [...selectedFlat].sort((a, b) => a - b).map(i => allFeatures[i])
+      : allFeatures;
     const provenance = importProvenance();
     trackEvent('registry_claims_imported', {
-      province, mode: 'flat', groups: 1, features: features.length,
+      province, mode: 'flat', picked: selectedFlat.size ? 'some' : 'all', groups: 1, features: features.length,
       resolved_against: provenance.resolvedAgainst || 'n/a',
     });
     onImport([{
@@ -655,6 +860,9 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     }]);
   }
 
+  const allGroupClaims = groups.reduce((n, g) => n + g.features.length, 0);
+  // "all 18 claims", "1 claim": "all" only reads right for more than one.
+  const countLabel = (n, all = 'all ') => `${n > 1 ? all : ''}${n} claim${n !== 1 ? 's' : ''}`;
   const allGroupsSelected = groups.length > 0 && selectedGroups.size === groups.length;
   const allFlatSelected = allFeatures.length > 0 && selectedFlat.size === allFeatures.length;
   const showOwnerPicker = mode === 'company' && results && owners.length > 1 && !activeOwner;
@@ -723,7 +931,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
         ))}
       </div>
 
-      <form onSubmit={handleSearch}>
+      <form onSubmit={handleSearch} style={{ position: 'relative' }}>
         <div className="claims-search-row">
           <input
             className="export-hd-input claims-search-input"
@@ -731,6 +939,11 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
             placeholder={provinceCfg.placeholders[mode] || provinceCfg.placeholders.company}
             value={query}
             onChange={e => handleQueryChange(e.target.value)}
+            onPaste={handlePaste}
+            ref={inputRef}
+            onBlur={() => setSuggestOpen(false)}
+            autoComplete="off"
+            aria-autocomplete="list"
             autoFocus
           />
           <button
@@ -739,12 +952,62 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
             disabled={loading || query.trim().length < 2}
             style={{ whiteSpace: 'nowrap' }}
           >
-            {loading ? '…' : 'Search'}
+            {loading ? 'Searching…' : 'Search'}
           </button>
         </div>
+        {loading && (() => {
+          const p = searchProgressMessage(searchSeconds, { registry: provinceCfg.registry, query: query.trim(), mode });
+          return (
+            <p className={`claims-progress${p.slow ? ' is-slow' : ''}`} role="status" aria-live="polite">
+              <span className="claims-progress-spinner" aria-hidden="true" />
+              <span>{p.text}</span>
+              {searchSeconds >= 4 && <span className="claims-progress-time">{searchSeconds} s</span>}
+            </p>
+          );
+        })()}
+        {suggestOpen && mode === 'company' && query.trim().length >= 3 && !isUsJurisdiction(province) && (
+          <React.Suspense fallback={null}>
+            <HolderSuggest variant="typeahead" query={query.trim()} province={province} inputRef={inputRef}
+              onPick={pickHolder} onClose={() => setSuggestOpen(false)} />
+          </React.Suspense>
+        )}
       </form>
 
-      {error && <p className="claims-error">⚠ {error}</p>}
+      {searchNotice && <p className="claims-relaxed" role="status">{searchNotice}</p>}
+
+      {placeOffer && (
+        <div className="claims-place-offer" role="status">
+          <p className="claims-place-offer-text">
+            <strong>
+              {placeOffer.type === 'point'
+                ? `That looks like coordinates (${placeOffer.label}).`
+                : `"${placeOffer.query}" looks like ${PLACE_KIND_LABELS[placeOffer.kind] || 'a map sheet'}${placeOffer.kind === 'cell' ? ` on sheet ${placeOffer.label}` : ''}.`}
+            </strong>
+            <span>
+              Registries don't record claims by {placeOffer.type === 'point' ? 'location' : 'map sheet'}, so a
+              holder or number search can't find them. We can show every claim within {placeOffer.radiusKm} km of
+              {placeOffer.type === 'point' ? ' that point' : ' the sheet centre'} instead.
+            </span>
+          </p>
+          <div className="claims-recovery-actions">
+            <button type="button" className="ui-btn ui-btn--primary" onClick={() => {
+              trackEvent('search_place_accepted', { province: placeOffer.province, kind: placeOffer.type === 'point' ? 'point' : placeOffer.kind });
+              onSearchNear({
+                lat: placeOffer.lat, lng: placeOffer.lng, radiusKm: placeOffer.radiusKm,
+                province: placeOffer.province, label: placeOffer.type === 'point' ? placeOffer.label : placeOffer.query,
+              });
+            }}>Show claims within {placeOffer.radiusKm} km</button>
+            <button type="button" className="ui-btn" onClick={() => runSearch(placeOffer.query, mode, { asTyped: true })}>
+              Search it as typed
+            </button>
+          </div>
+        </div>
+      )}
+
+      {error && <p className="claims-error">⚠ {error}{error === NETWORK_ERROR && submitted?.query && (
+        <> <button type="button" className="claims-error-retry" disabled={loading}
+          onClick={retrySearch}>Try again</button></>
+      )}</p>}
 
 
       {/* Claim-name resolution is not an ownership finding. The user has to say
@@ -819,7 +1082,19 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
             {emptyMessage.headline}
             {emptyMessage.detail ? <><br /><span className="claims-empty-detail">{emptyMessage.detail}</span></> : null}
             {emptyMessage.hint ? <><br /><span className="claims-empty-hint">{emptyMessage.hint}</span></> : null}
+            {recoverySearch.mode === 'number' && officialRegistry(recoverySearch.province) ? (
+              <><br /><a href={officialRegistry(recoverySearch.province).url} target="_blank" rel="noopener noreferrer"
+                onClick={() => trackEvent('search_recovery_clicked', { province: recoverySearch.province, mode: 'number', action: 'official_registry' })}>
+                Look it up in {officialRegistry(recoverySearch.province).name} ↗</a></>
+            ) : null}
           </p>
+          {recoverySearch.mode === 'company' && !isUsJurisdiction(recoverySearch.province) && (
+            <React.Suspense fallback={null}>
+              <HolderSuggest variant="didyoumean" query={recoverySearch.query} onPick={pickHolder} />
+            </React.Suspense>
+          )}
+          <ClaimRequestForm query={recoverySearch.query} province={recoverySearch.province}
+            provinceLabel={recoveryCfg.label} mode={recoverySearch.mode} />
           <div className="claims-recovery-actions">
             {recoveryCfg.modes.filter(m => m !== recoverySearch.mode).map(m => (
               <button type="button" className="ui-btn" key={m} onClick={() => {
@@ -829,6 +1104,13 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
                 trackEvent('search_recovery_clicked', { province: recoverySearch.province, mode: recoverySearch.mode, action: m });
               }}>{m === 'number' ? (recoverySearch.province === 'yt' ? 'Try a grant number' : 'Try a claim number') : m === 'name' ? 'Try a claim name' : 'Try an owner name'}</button>
             ))}
+            {onPickArea && recoverySearch.mode === 'company' && !isUsJurisdiction(recoverySearch.province)
+              && looksLikePlaceName(recoverySearch.query) && (
+              <button type="button" className="ui-btn" onClick={() => {
+                trackEvent('search_recovery_clicked', { province: recoverySearch.province, mode: recoverySearch.mode, action: 'location' });
+                onPickArea({ province: recoverySearch.province, query: recoverySearch.query });
+              }}>Is it a place? Search by location</button>
+            )}
             {recoverySearch.province === 'yt' && <a href="https://yukon.ca/en/mining" target="_blank" rel="noopener noreferrer"
               onClick={() => trackEvent('search_recovery_clicked', { province: recoverySearch.province, mode: recoverySearch.mode, action: 'official_registry' })}>Yukon mining resources ↗</a>}
             <button type="button" className="ui-btn" onClick={() => {
@@ -984,18 +1266,41 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
                 })}
               </div>
 
-              <button className="share-generate-btn" disabled={selectedGroups.size === 0 || importBlocked} onClick={handleAddGroups}>
-                {importBlocked
-                  ? 'Confirm the claim-name notice above to continue'
-                  : selectedGroups.size === 0
-                    ? 'Select areas to add'
-                    : selectedGroups.size === 1
-                      ? `Add ${totalSelectedClaims} claims to map`
-                      : `Add ${selectedGroups.size} areas to map (${totalSelectedClaims} claims)`}
-              </button>
+              <div className="claims-add-bar">
+                <button className="share-generate-btn" disabled={importBlocked} onClick={handleAddGroups}>
+                  {importBlocked
+                    ? 'Confirm the claim-name notice above to continue'
+                    : selectedGroups.size === 0
+                      ? groups.length === 1
+                        ? `Add ${countLabel(groups[0].features.length)} to map`
+                        : `Add all ${groups.length} areas to map (${allGroupClaims} claims)`
+                      : selectedGroups.size === 1
+                        ? `Add ${countLabel(totalSelectedClaims, '')} to map`
+                        : `Add ${selectedGroups.size} areas to map (${totalSelectedClaims} claims)`}
+                </button>
+              </div>
             </>
           )}
         </>
+      )}
+
+      {/* A pasted list: which numbers came back, and which did not. */}
+      {results?.meta?.numberList && (
+        <p className="claims-relaxed" role="status">
+          Found {results.meta.numberList.found.length} of {results.meta.numberList.requested} claim numbers.
+          {results.meta.numberList.missing.length > 0 && (
+            <>
+              <br />
+              <span className="claims-empty-hint">
+                Not in our {recoveryCfg.label} data: {results.meta.numberList.missing.slice(0, 20).join(', ')}
+                {results.meta.numberList.missing.length > 20 ? ` and ${results.meta.numberList.missing.length - 20} more` : ''}.
+                {officialRegistry(recoverySearch.province) ? (
+                  <> Check them in <a href={officialRegistry(recoverySearch.province).url} target="_blank" rel="noopener noreferrer">{officialRegistry(recoverySearch.province).name} ↗</a>.</>
+                ) : ' Check them in the official registry.'}
+              </span>
+            </>
+          )}
+        </p>
       )}
 
       {/* Flat list for claim # and map sheet searches */}
@@ -1032,13 +1337,13 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
             })}
           </div>
 
-          <button className="share-generate-btn" disabled={selectedFlat.size === 0 || importBlocked} onClick={handleAddFlat}>
-            {importBlocked
-              ? 'Confirm the claim-name notice above to continue'
-              : selectedFlat.size === 0
-                ? 'Select claims to add'
-                : `Add ${selectedFlat.size} claim${selectedFlat.size !== 1 ? 's' : ''} to map`}
-          </button>
+          <div className="claims-add-bar">
+            <button className="share-generate-btn" disabled={importBlocked} onClick={handleAddFlat}>
+              {importBlocked
+                ? 'Confirm the claim-name notice above to continue'
+                : `Add ${countLabel(selectedFlat.size || allFeatures.length, selectedFlat.size ? '' : 'all ')} to map`}
+            </button>
+          </div>
         </>
       )}
 

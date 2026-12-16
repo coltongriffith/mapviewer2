@@ -12,6 +12,10 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Exploration Maps">
   <meta property="og:image" content="https://www.explorationmaps.com/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ExplorationMaps MCP — Mining Maps for AI Agents">
+  <meta name="twitter:description" content="One remote MCP server for mineral claim search and professional mining map generation.">
+  <meta name="twitter:image" content="https://www.explorationmaps.com/og-image.png">
   <style>
     *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;color:#142126;background:#fff;line-height:1.6}
     .wrap{max-width:980px;margin:0 auto;padding:52px 24px 84px}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#c65322}
@@ -22,22 +26,27 @@
     a{color:#142126}.cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0}.btn{padding:10px 15px;border-radius:8px;border:1px solid #142126;text-decoration:none;font-weight:700}.btn.primary{background:#142126;color:#fff}
     footer{border-top:1px solid #dde3e3;margin-top:54px;padding-top:22px;color:#5f6e72;font-size:14px}
   </style>
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Nj1JOEhHV5bRKYBBoUJVVg" async></script>
 </head>
 <body><main class="wrap">
   <div class="eyebrow">Universal agent connection</div>
   <h1>One mining MCP server for ChatGPT, Claude, Gemini and other agents.</h1>
   <p class="lead">ExplorationMaps exposes mining-specific outcomes instead of generic GIS primitives: search mineral claims, create claim and tenure maps, generate investor-ready property maps, and return shareable ExplorationMaps results.</p>
   <div class="endpoint">https://www.explorationmaps.com/mcp/server</div>
+  <p class="muted">No sign-in needed: 10 free map previews per hour. For more, add the account connector instead and sign in with your ExplorationMaps account: 30 previews per hour on the Free plan, 200 on Pro, maps are saved to your account, and they use your brand kit (logo, colours, fonts) or the look of one of your saved maps.</p>
+  <div class="endpoint">https://www.explorationmaps.com/mcp/account</div>
   <div class="cta">
     <a class="btn primary" href="/muse/">Muse integration</a>
+    <a class="btn" href="/agent/">Agent API</a>
     <a class="btn" href="/agent/openapi.json">Raw API OpenAPI</a>
     <a class="btn" href="/privacy/">Privacy</a>
   </div>
 
   <div class="grid">
-    <section class="card"><h3>preview_exploration_map</h3><p class="muted">Creates a registry-backed claims, investor, or infrastructure map and returns a shareable URL.</p></section>
+    <section class="card"><h3>preview_exploration_map</h3><p class="muted">Creates a registry-backed claims, investor, or infrastructure map and returns a shareable URL and a one-click PNG download link.</p></section>
     <section class="card"><h3>search_mineral_claims</h3><p class="muted">Searches supported official mineral registries by company/holder, claim number, claim name, or bounding box.</p></section>
     <section class="card"><h3>get_mapping_capabilities</h3><p class="muted">Returns supported jurisdictions, map types, overlays, search modes and styles.</p></section>
+    <section class="card"><h3>list_my_maps</h3><p class="muted">Account connector only. Lists your saved maps and brand kits so a new map can match one of them.</p></section>
   </div>
 
   <h2>Example requests</h2>
@@ -48,11 +57,11 @@
 
   <h2>Client setup</h2>
   <p class="muted"><strong>ChatGPT / Codex:</strong> use the remote MCP URL above when creating a custom app or when submitting ExplorationMaps to the public app directory.</p>
-  <p class="muted"><strong>Claude:</strong> add the URL above as a custom web connector. The same endpoint is suitable for Connectors Directory review.</p>
+  <p class="muted"><strong>Claude:</strong> Settings → Connectors → Add custom connector. Use <code>/mcp/server</code> for anonymous use, or <code>/mcp/account</code> to sign in and use your brand kit and saved maps. If you already added <code>/mcp/server</code>, add <code>/mcp/account</code> as a second connector: reconnecting the first one does not sign you in.</p>
   <p class="muted"><strong>Gemini:</strong> register the endpoint as a remote <code>mcp_server</code> using Streamable HTTP in the Gemini Interactions API or supported agent surfaces.</p>
 
   <h2>Safety and data</h2>
-  <p class="muted">Public map previews use supported public mineral registries, are rate limited, and produce expiring unlisted share links. Registry results are informational and are not legal title opinions or legal surveys. ExplorationMaps publishes a privacy policy and terms covering agent/API usage.</p>
+  <p class="muted">Public map previews use supported public mineral registries and produce expiring unlisted share links. Free use allows 10 map previews per hour: each preview reports how many remain, and a capped request says when the next one is available. Map-making in the ExplorationMaps editor is not subject to this limit. Registry results are informational and are not legal title opinions or legal surveys. ExplorationMaps publishes a privacy policy and terms covering agent/API usage.</p>
 
-  <footer>ExplorationMaps · Remote MCP endpoint: <strong>/mcp/server</strong> · Streamable HTTP · version 1.1.1</footer>
+  <footer>ExplorationMaps · Remote MCP endpoint: <strong>/mcp/server</strong> · Streamable HTTP · version 1.1.1<br><a href="/">Home</a> · <a href="/mining-map-software/">Mining map software</a> · <a href="/blog/canadian-mineral-claim-registries/">Claim search by jurisdiction</a> · <a href="/agent/">Agent API</a> · <a href="/muse/">Muse</a> · <a href="/blog/">Guides</a> · <a href="/privacy/">Privacy</a></footer>
 </main></body></html>

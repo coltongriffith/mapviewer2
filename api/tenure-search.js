@@ -37,7 +37,7 @@ const MAX_TENURE_NUMBERS = 100;
 // 200-row owner search does not need 200 polygons to render a confirmation
 // list.
 const SUMMARY_COLUMNS = 'id, tenure_number, tenure_name, tenure_type, tenure_subtype, '
-  + 'status, issue_date, good_to_date, area_hectares, map_unit, missing_run_count';
+  + 'status, issue_date, good_to_date, area_hectares, map_unit, missing_run_count, is_protected';
 
 function client() {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;

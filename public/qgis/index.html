@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>QGIS Mining Claims Plugin: Tenure Layers and Investor Figures | ExplorationMaps</title>
+  <meta name="description" content="Free QGIS mining claims plugin. Load mineral tenure by company, holder or ticker, see neighbouring holders and expiring claims, and export an investor-ready exploration map from QGIS as PNG or PDF.">
+  <link rel="canonical" href="https://www.explorationmaps.com/qgis/">
+  <meta property="og:title" content="QGIS Mining Claims Plugin | ExplorationMaps">
+  <meta property="og:description" content="Load mineral tenure by company or ticker in QGIS and export an investor-ready exploration map.">
+  <meta property="og:url" content="https://www.explorationmaps.com/qgis/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Exploration Maps">
+  <meta property="og:image" content="https://www.explorationmaps.com/qgis/figure-free.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="QGIS Mining Claims Plugin | ExplorationMaps">
+  <meta name="twitter:description" content="Load mineral tenure by company or ticker in QGIS and export an investor-ready exploration map.">
+  <meta name="twitter:image" content="https://www.explorationmaps.com/qgis/figure-free.png">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"ExplorationMaps Claims & Investor Figures","applicationCategory":"GIS plugin","operatingSystem":"Windows, macOS, Linux (QGIS 3.34 or later)","softwareVersion":"0.2.0","license":"https://www.gnu.org/licenses/old-licenses/gpl-2.0.html","url":"https://www.explorationmaps.com/qgis/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <style>
+    *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;color:#142126;background:#fff;line-height:1.6}
+    .wrap{max-width:1020px;margin:0 auto;padding:52px 24px 84px}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#c65322}
+    h1{font-size:clamp(2.1rem,5.4vw,4rem);line-height:1.04;margin:14px 0 20px;max-width:880px}h2{margin:52px 0 10px;font-size:1.6rem}h3{margin:0 0 6px}
+    .lead{font-size:1.15rem;color:#5f6e72;max-width:760px}.muted{color:#5f6e72}
+    a{color:#142126}.cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0}.wrap{overflow-wrap:break-word}.btn{padding:10px 15px;border-radius:8px;border:1px solid #142126;text-decoration:none;font-weight:700}.btn.primary{background:#142126;color:#fff}
+    figure{margin:26px 0}figure img{display:block;width:100%;height:auto;border:1px solid #dde3e3;border-radius:12px}figcaption{font-size:14px;color:#5f6e72;margin-top:8px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin:22px 0}.card{border:1px solid #dde3e3;border-radius:14px;padding:20px;background:#f8faf9}
+    .two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start}@media(max-width:760px){.two{grid-template-columns:1fr}}
+    ol.steps{padding-left:22px}ol.steps li{margin:8px 0}code{background:#f1f4f3;padding:2px 6px;border-radius:5px;font-size:.92em}
+    table{border-collapse:collapse;width:100%;margin:16px 0;table-layout:fixed}th,td{text-align:left;padding:11px 10px;overflow-wrap:anywhere;border-bottom:1px solid #dde3e3;vertical-align:top}th{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#5f6e72}
+    .note{border-left:4px solid #c65322;padding:10px 15px;background:#fbf7f3;margin:18px 0}
+    details{border-bottom:1px solid #dde3e3;padding:14px 0}summary{font-weight:700;cursor:pointer}details p{margin:10px 0 0;color:#5f6e72}
+    footer{border-top:1px solid #dde3e3;margin-top:54px;padding-top:22px;color:#5f6e72;font-size:14px}
+  </style>
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Nj1JOEhHV5bRKYBBoUJVVg" async></script>
+</head>
+<body><main class="wrap">
+  <div class="eyebrow">Free QGIS plugin</div>
+  <h1>Mining claims in QGIS, by company name or ticker.</h1>
+  <p class="lead">Type a company, holder or ticker. The plugin loads that holder's mineral tenure and the neighbouring claims as styled QGIS layers, flags claims with a good-to date inside 12 months, and exports the view as an investor-ready figure.</p>
+  <div class="cta">
+    <a class="btn primary" href="#install">Install from QGIS</a>
+    <a class="btn" href="/qgis/explorationmaps-0.2.0.zip">Download ZIP (v0.2.0)</a>
+    <a class="btn" href="#api-key">Connect your account</a>
+  </div>
+  <div class="note">British Columbia is available now. Ontario and Quebec are built and get switched on as each registry's data licence is confirmed. Requires QGIS 3.34 or later.</div>
+
+  <figure>
+    <img src="/qgis/qgis-claims.png" width="1500" height="950" alt="QGIS with the ExplorationMaps dock: Goliath Resources mineral claims highlighted, neighbouring claim holders labelled">
+    <figcaption>A ticker search for GOT in QGIS: subject claims highlighted, neighbours muted and labelled by holder, two tenures past their good-to date hatched in red.</figcaption>
+  </figure>
+
+  <h2>What it does</h2>
+  <div class="grid">
+    <section class="card"><h3>Loads claims by holder</h3><p class="muted">Search a company or holder name, a ticker from the ExplorationMaps company directory, or the current map extent. No API key needed.</p></section>
+    <section class="card"><h3>Shows the neighbours</h3><p class="muted">Claims around the subject ground load as a second layer, labelled by holder, so you can see who is next door.</p></section>
+    <section class="card"><h3>Flags expiring tenure</h3><p class="muted">Every claim carries holder, claim ID, hectares, good-to date and province. Good-to dates that have passed or fall within 12 months are flagged.</p></section>
+    <section class="card"><h3>Exports the figure</h3><p class="muted">Sends the frame and the layers you tick to ExplorationMaps and saves a laid-out PNG and vector PDF: title, legend, scale bar, north arrow, locator and source line.</p></section>
+    <section class="card"><h3>Opens in the editor</h3><p class="muted"><strong>Open in ExplorationMaps</strong> saves the loaded claims and the layers you tick as a map in your account and opens it in the web editor, ready for basemaps, callouts and your branding.</p></section>
+    <section class="card"><h3>Watches the claims</h3><p class="muted"><strong>Watch claims</strong> adds a holder's B.C. claims to your tenure monitor, which emails you ahead of their good-to dates.</p></section>
+  </div>
+
+  <h2>The exported figure</h2>
+  <figure>
+    <img src="/qgis/figure-free.png" width="1320" height="1020" alt="Investor-ready exploration map exported from QGIS: Goliath Resources mineral claims with neighbouring holders, legend, scale bar, north arrow and locator inset">
+    <figcaption>Free-plan export, Letter landscape. Labels are placed so they do not overlap each other or the legend. Pro exports drop the ExplorationMaps footer.</figcaption>
+  </figure>
+  <p class="muted">Layouts: Letter landscape, A4 landscape and 16:9 slide. Frame the figure on the subject claims or on your current map view. Your own vector layers (drill collars, roads, targets) can be ticked into the figure, and visible raster layers can be sent as the backdrop.</p>
+
+  <h2 id="install">Install</h2>
+  <ol class="steps">
+    <li>In QGIS open <strong>Plugins → Manage and Install Plugins</strong>, search for <strong>ExplorationMaps</strong> and click <strong>Install Plugin</strong>.</li>
+    <li>Open the panel from <strong>Plugins → ExplorationMaps</strong> or the toolbar button.</li>
+    <li>Search a company or ticker, select a result and click <strong>Load Claims</strong>.</li>
+    <li>For figures, click <strong>Settings → Sign in with browser</strong>, approve the connection, then <strong>Export Figure</strong>.</li>
+  </ol>
+  <p class="muted">Prefer a file? Download <a href="/qgis/explorationmaps-0.2.0.zip">explorationmaps-0.2.0.zip</a> and use <strong>Install from ZIP</strong> in the same window. Do not unzip it first.</p>
+
+  <div class="two">
+    <div>
+      <h2 id="api-key">Connect your account</h2>
+      <ol class="steps">
+        <li>In the plugin, open <strong>Settings</strong> and click <strong>Sign in with browser</strong>.</li>
+        <li>Your browser opens ExplorationMaps. Sign in or create a free account, then click <strong>Allow</strong>.</li>
+        <li>Back in QGIS the dialog shows your plan and the exports you have left.</li>
+      </ol>
+      <p class="muted">The plugin gets its own API key, which you can revoke under <a href="/account">Account</a> → Agent Connections. You can also create a key there and paste it into Settings. Loading claims never needs an account.</p>
+    </div>
+    <figure><img src="/qgis/qgis-export.png" width="480" height="483" alt="ExplorationMaps export dialog in QGIS with title, layers, layout, frame and format options"><figcaption>The export dialog.</figcaption></figure>
+  </div>
+
+  <h2>Free and Pro</h2>
+  <table>
+    <thead><tr><th></th><th>Free</th><th>Pro</th></tr></thead>
+    <tbody>
+      <tr><td>Claim search and layer loading</td><td>Included, no key</td><td>Included</td></tr>
+      <tr><td>Figure exports per 24 hours</td><td>20</td><td>400</td></tr>
+      <tr><td>PNG and vector PDF</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Footer</td><td>"Made with ExplorationMaps"</td><td>Clean, no ExplorationMaps footer</td></tr>
+      <tr><td>Your brand kit on figures</td><td>No</td><td>Logo and colours from your default kit</td></tr>
+      <tr><td>Maps opened in the editor</td><td>2 saved maps</td><td>Unlimited</td></tr>
+      <tr><td>Claims watched for good-to dates (B.C.)</td><td>3</td><td>50</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">A PNG and a PDF of the same figure count as two exports. The tier comes from the plan on the account that owns the key. <a href="/account">Upgrade from your account</a>.</p>
+
+  <h2>What the plugin sends</h2>
+  <p class="muted">Searches send the search text or map extent. An export sends the frame, the title, and the geometry and a few attributes of the layers you tick, plus a rendered backdrop image if you include one. <strong>Open in ExplorationMaps</strong> uploads the loaded claims and the layers you tick, and saves them as a map in your account. <strong>Watch claims</strong> sends the claim numbers. Each request carries a random install ID and the plugin and QGIS versions. Exports are logged against your key with your email domain so the free limit can be enforced. See the <a href="/privacy/">privacy policy</a>.</p>
+
+  <h2>FAQ</h2>
+  <details><summary>Is the QGIS mining claims plugin free?</summary><p>Yes. The plugin is open source under GPL v2 or later; the full source is in the zip. Claim loading is free without an account, and a free account gives 20 figure exports per 24 hours.</p></details>
+  <details><summary>Where does the tenure data come from?</summary><p>British Columbia claims come from Mineral Titles Online through the BC Data Catalogue, under the Open Government Licence – British Columbia. The data is public registry information, not a legal survey or title opinion. Check the registry before relying on it.</p></details>
+  <details><summary>How is this different from other QGIS geology plugins?</summary><p>Plugins such as Geoscience and OpenLog work with drillhole data and sections. This one does two other things: it finds tenure by who holds it, and it produces a finished investor figure. They work well side by side.</p></details>
+  <details><summary>How is an expiring claim defined?</summary><p>A claim is flagged when its registry good-to date has passed or is less than 12 calendar months away. The plugin reads the live registry, so a tenure the registry still lists after its good-to date is shown and flagged.</p></details>
+  <details><summary>Which QGIS versions work?</summary><p>QGIS 3.34 LTR and later, including QGIS 4 on Qt 6. The plugin is pure Python with no compiled parts.</p></details>
+  <details><summary>Can I put my own layers on the figure?</summary><p>Yes. Any visible vector layer can be ticked in the export dialog, and visible raster layers can be used as the backdrop. Check that you have the right to publish any basemap you include.</p></details>
+  <details><summary>When will Ontario and Quebec be available?</summary><p>The loaders are built. Each province is switched on once its registry's terms for redistributing claim data are confirmed.</p></details>
+
+  <footer>
+    <a href="/">ExplorationMaps</a> · <a href="/contact/">Report an issue</a> · <a href="/data-coverage/">Data coverage</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a>
+  </footer>
+</main></body>
+</html>

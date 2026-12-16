@@ -22,7 +22,7 @@ export const POINT_ROLES = new Set([
 export const TEMPLATE_MODES = {
   project_overview: 'Regional Location Map',
   regional_claims: 'Claims Map',
-  drill_plan: 'Drill Results Map',
+  drill_plan: 'Exploration & Drill Map',
   target_anomaly: 'Target Generation Map',
   access_location: 'Infrastructure Map',
 };
@@ -41,28 +41,29 @@ export const CALLOUT_TYPES = {
   leader: 'Leader Label',
   boxed: 'Boxed Annotation',
   badge: 'Badge Label',
+  tag: 'Result Tag',
 };
 
 export const MAP_TYPES = {
   investor: {
     label: 'Investor / presentation map',
     note: 'Property in district context for decks and news releases.',
-    templateId: 'technical_results_v2', mode: 'project_overview', themeId: 'investor_clean',
+    templateId: 'technical_results_v2', mode: 'project_overview', themeId: 'atlas', legacyThemeIds: ['investor_clean'],
   },
   claims: {
-    label: 'Claims and tenure map',
-    note: 'Claim blocks and ownership over regional context.',
-    templateId: 'technical_results_v2', mode: 'regional_claims', themeId: 'investor_clean',
+    label: 'Property & Neighbours',
+    note: 'A ready-to-refine property map using supplied labels and company branding.',
+    templateId: 'technical_results_v2', mode: 'regional_claims', themeId: 'atlas', legacyThemeIds: ['investor_clean'],
   },
   drill: {
-    label: 'Drill results map',
-    note: 'Collars and intercepts with a technical data rail.',
+    label: 'Exploration & Drill',
+    note: 'Supplied drilling, samples and targets with a branded technical rail.',
     templateId: 'side_panel', mode: 'drill_plan', themeId: 'technical_sharp',
   },
   infrastructure: {
-    label: 'Infrastructure and access map',
-    note: 'Roads, rail, power and the route to the property.',
-    templateId: 'technical_results_v2', mode: 'access_location', themeId: 'investor_clean',
+    label: 'Location & Access',
+    note: 'Regional project context and supplied access routes, coordinated with your brand.',
+    templateId: 'technical_results_v2', mode: 'access_location', themeId: 'atlas', legacyThemeIds: ['investor_clean'],
   },
   ni_43101: {
     label: 'NI 43-101 figure',
@@ -71,20 +72,27 @@ export const MAP_TYPES = {
   },
 };
 
+// The theme new maps start in. A saved map carries its own themeId; one saved without any reads as the old
+// default (investor_clean) wherever a theme is resolved.
+export const DEFAULT_THEME_ID = 'atlas';
+
 export function mapTypeOf(layout) {
   const templateId = layout?.templateId || 'technical_results_v2';
   const themeId = layout?.themeId || 'investor_clean';
   const mode = layout?.mode || 'project_overview';
+  // A map made before Atlas became these types' theme still reads as its type.
   const hit = Object.entries(MAP_TYPES).find(([, t]) =>
-    t.templateId === templateId && t.mode === mode && t.themeId === themeId);
+    t.templateId === templateId && t.mode === mode && (t.themeId === themeId || t.legacyThemeIds?.includes(themeId)));
   return hit ? hit[0] : 'custom';
 }
 
 export const TEMPLATE_THEMES = {
+  atlas: 'Atlas',
   investor_clean: 'Clean',
   technical_sharp: 'Technical',
   modern_dark: 'Dark',
   warm_terrain: 'Warm',
+  studio: 'Studio',
 };
 
 export const FONT_OPTIONS = {
@@ -104,7 +112,7 @@ export function createInitialProjectState() {
       basemap: 'light',
       blankBg: '#ffffff',
       templateId: 'technical_results_v2',
-      themeId: 'investor_clean',
+      themeId: DEFAULT_THEME_ID,
       mode: 'project_overview',
       compositionPreset: 'balanced',
       insetMode: 'province_state',
@@ -185,12 +193,20 @@ export function createInitialProjectState() {
       legendWidth: 'standard',
       legendWidthPx: 300,
       legendHeightPx: null,
+      // New maps fit the legend to its entries; a saved map without the field keeps
+      // the older, roomier estimate until "Fit to entries" is ticked.
+      legendFit: true,
       legendTransparent: false,
       logoWidthPx: 168,
       logoHeightPx: 74,
       logoTransparent: true,
       insetWidthPx: 244,
       insetHeightPx: 190,
+      // Scored callout layout (src/utils/calloutScorer.js). New projects only:
+      // a saved project without the field keeps the legacy placement, and one
+      // saved with 2 keeps layout 2's, until the user runs Auto-arrange. 3 adds
+      // ID labels (hole IDs) placed at their own collar.
+      layoutAlgorithm: 3,
       exportSettings: {
         pixelRatio: 2,
         filename: 'exploration-maps-export',

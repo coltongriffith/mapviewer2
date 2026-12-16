@@ -73,7 +73,7 @@ Inside the editor these sections start closed. Click the heading to open them: *
 1. Type a company (e.g. `Dolly Varden`) in `Search mineral claims` and press `Search`. The editor opens with the registry search already running.
 2. Click the hero map. The Cedar Ridge demo loads.
 3. Click each of the three example cards (`Open this example →`). Each loads its own demo.
-4. Click a company tile (`DV`, `GOT`, `ESK`, `BBB`, `SCOT`, `TUD`) and `All mapped companies →`.
+4. Click a company tile (`DV`, `GOT`, `ESK`, `BBB`, `SCOT`, `TUD`) and `Browse all companies →`.
 **Gotchas.** The `Registry search is available across seven Canadian jurisdictions` disclosure lists the regions. The U.S. sentence only appears when the U.S. flag is on. The pricing buttons open the editor, not Stripe.
 **Film it.** Hero search → claims appear on a map in under ten seconds. Hook: "Type a company name. Get its claims on a map."
 
@@ -424,7 +424,7 @@ Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y redo (30 steps), Delete/Backspac
 ### 8.1 Portfolio and adding claims
 **Where.** Nav `Tenure Monitor`. First run: `Never lose track of a mineral claim deadline.` → `Create a claim group`. Toolbar: `Add claims`, `Search a map extent`, filter box, `Table` / `Map` / `Activity`, `Export CSV`, `Open in Exploration Maps`.
 **Add modes.** `Tenure number`, `Several numbers`, `Registered owner` (results grouped `Exact name match`, `Possible match — check before adding`, `Weak match — probably a different company`), `Client number`, `Upload CSV` (a claim schedule; every row reported back as Matched, Several possible matches, Not found, Found but not in good standing, Duplicate, Already monitored, Could not be read).
-**Gotchas.** Free: 10 claims, 1 group, 1 recipient. Pro: 50 claims, unlimited groups, 2 recipients. `Search a map extent` only counts; it does not add. All dates are computed in Pacific time.
+**Gotchas.** Free: 3 claims, 1 group, 1 recipient. Pro: 50 claims, unlimited groups, 2 recipients. `Search a map extent` only counts; it does not add. All dates are computed in Pacific time.
 
 ### 8.2 Table, map, activity
 **Table.** Columns `Tenure`, `Claim`, `Registered owner`, `Project`, `Area (ha)`, `Good-to-date`, `Days remaining`, `Decision` (Undecided, Review required, Intend to maintain, Intend to allow lapse, Maintenance completed, Needs official verification), `Last change`, `Actions` (`Verify in MTO`, `Open map`, `Stop monitoring`). Urgency bands with icon and label: Expired, 0–7 days, 8–30, 31–90, 91–180, More than 180, Date unavailable.
@@ -451,7 +451,7 @@ Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y redo (30 steps), Delete/Backspac
 | Watermark | Large mark, or small credit after email | Small credit | None |
 | Cloud projects | 0 | 2 | Unlimited |
 | Brand kits | preview | preview | Save and apply |
-| Tenure Monitor | search only | 10 claims, 1 group, 1 recipient, 90/30/1-day reminders | 50 claims, unlimited groups, 2 recipients, adds 7-day |
+| Tenure Monitor | search only | 3 claims, 1 group, 1 recipient, 90/30/1-day reminders | 50 claims, unlimited groups, 2 recipients, adds 7-day |
 
 **Where.** `Upgrade to Pro` modal (from any gate), landing `#pricing`, `/account` → `Plan & Billing` (`Upgrade — $290/yr (≈ $24.17/mo)`, `$29/month`, `Manage subscription`).
 **Test.** On a free account, press `Export SVG` → upgrade modal → choose an interval → Stripe checkout (test card) → return; the SVG export resumes on its own.

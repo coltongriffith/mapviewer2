@@ -46,7 +46,12 @@
     "/mining-exploration-map-software": "/mining-map-software/",
     "_predating this file — pages retired before the redirect map existed": null,
     "/blog/mineral-exploration-map-for-investor-deck": "/blog/how-to-create-exploration-map-investor-presentation/",
-    "/blog/turn-public-mineral-claim-data-into-project-map": "/blog/how-to-make-a-mining-claims-map/"
+    "/blog/turn-public-mineral-claim-data-into-project-map": "/blog/how-to-make-a-mining-claims-map/",
+    "_company directory hubs merged into /companies/ (thin-pages review, Nov 2026: docs/seo/thin-pages.md section B)": null,
+    "/companies/cse": "/companies/#cse",
+    "/companies/ontario": "/companies/#ontario",
+    "/companies/tsxv": "/companies/#tsxv",
+    "/cueq-calculator": "/blog/copper-equivalent-cueq-formula-calculator/"
   },
   "patterns": [
     {
@@ -73,6 +78,45 @@
       "_note": "As above.",
       "source": "/blog/infrastructure-map-:region",
       "destination": "/blog/how-to-create-infrastructure-map/"
+    }
+  ],
+  "_canonical_comment": [
+    "One URL per page. Vercel serves a directory page at both /page and /page/, and /page/index.html,",
+    "while every canonical tag and sitemap entry uses the trailing-slash form (except /3d, whose canonical",
+    "has none). These rules send the other forms there with a 308. Written to vercel.json verbatim (no",
+    "`{/}?` is added): Vercel matches the trailing slash strictly unless the source says `{/}?`, checked",
+    "against @vercel/routing-utils, so /blog/:slug -> /blog/:slug/ cannot match its own destination.",
+    "They come after `exact` and `patterns`, so a retired URL still goes straight to its replacement.",
+    "/3d/ is left serving: the 3D app opens and fetches /3d/ itself, and its canonical tag already points to /3d."
+  ],
+  "canonical": [
+    {
+      "source": "/index.html",
+      "destination": "/"
+    },
+    {
+      "source": "/3d/index.html",
+      "destination": "/3d"
+    },
+    {
+      "source": "/:path*/index.html",
+      "destination": "/:path*/"
+    },
+    {
+      "source": "/blog",
+      "destination": "/blog/"
+    },
+    {
+      "source": "/blog/:slug([a-z0-9-]+)",
+      "destination": "/blog/:slug/"
+    },
+    {
+      "source": "/companies/:slug([a-z0-9-]+)",
+      "destination": "/companies/:slug/"
+    },
+    {
+      "source": "/:page(mining-map-software|bc-mineral-claims-map|bc-placer-claims-map|mining-claim-search-by-company-name|shapefile-to-map|drill-results-map|mineral-tenure-monitoring|data-coverage|agent|muse|mcp|qgis|about|contact|privacy|terms|refunds|companies|teams|nuclear-fuel-cycle|earthquakes|volcanoes|copper-deposits|ring-of-fire)",
+      "destination": "/:page/"
     }
   ]
 }

@@ -1,0 +1,347 @@
+<title>3D Hero Mock-up</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* VOICE occasion: a launch-style product page, quiet and confident
+   IDEA a mission-control view of one drill program: the camera flies the block like a launch broadcast
+   PICTURE a live three.js block model of a fictional deposit, full-bleed, looping district > drilling > below the surface
+   COLOUR night slate #070d0f / brand slate #142126, map-white ink, brand copper #c65322, assay ramp for the data
+   TYPE Source Sans 3 800 display + Source Sans 3 text, IBM Plex Mono for data only (brand fonts)
+   LAYOUT laptop: scene full-bleed, headline + one button bottom-left, chapters bottom-right, callouts upper-left; phone: scene top 60%, copy below */
+:root{color-scheme:dark;--bg:#070d0f;--slate:#142126;--ink:#f4f1ea;--mute:#9aa7a9;--line:rgba(244,241,234,.14);--copper:#c65322;--copper-hi:#e0662f;--font:"Source Sans 3","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font:16px/1.5 var(--font);overflow-x:clip}
+a{color:inherit}
+.hero{position:relative;height:100svh;min-height:600px;max-height:1100px;overflow:hidden;background:radial-gradient(120% 90% at 62% 38%,#13262b 0%,#0a1315 55%,var(--bg) 100%)}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+.hero canvas:active{cursor:grabbing}
+.scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(7,13,15,.75) 0%,rgba(7,13,15,0) 16%),linear-gradient(0deg,rgba(7,13,15,.92) 0%,rgba(7,13,15,.35) 34%,rgba(7,13,15,0) 55%),radial-gradient(140% 100% at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.grain{position:absolute;inset:-50%;pointer-events:none;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+nav{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:22px;padding:calc(18px + env(safe-area-inset-top,0px)) max(4vw,16px,env(safe-area-inset-right,0px)) 0 max(4vw,16px,env(safe-area-inset-left,0px));z-index:3}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;text-decoration:none;letter-spacing:-.01em}
+.brand svg{width:28px;height:28px}
+.tag{font:600 11px var(--mono);border:1px solid rgba(198,83,34,.7);color:#f0a07a;border-radius:4px;padding:1px 6px}
+nav .links{margin-left:auto;display:flex;gap:22px;font-size:15px;color:var(--mute)}
+nav .links a{text-decoration:none}
+nav .links a:hover{color:var(--ink)}
+.copy{position:absolute;left:max(4vw,16px,env(safe-area-inset-left,0px));bottom:max(6vh,40px);z-index:3;max-width:620px}
+h1{font-weight:800;font-size:clamp(40px,5.6vw,76px);line-height:1.02;letter-spacing:-.03em;margin:0 0 18px;text-wrap:balance}
+.lede{font-size:clamp(17px,1.4vw,20px);color:#c9d1d1;margin:0 0 28px;max-width:31em}
+.cta{display:inline-flex;align-items:center;gap:12px;background:var(--copper);color:#fff;text-decoration:none;font-weight:700;font-size:18px;padding:17px 26px 17px 28px;border-radius:999px;box-shadow:0 0 0 0 rgba(198,83,34,.5);transition:background .2s,transform .2s,box-shadow .3s}
+.cta:hover{background:var(--copper-hi);transform:translateY(-1px);box-shadow:0 10px 40px -8px rgba(224,102,47,.65)}
+.cta:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.cta svg{width:18px;height:18px;transition:transform .2s}
+.cta:hover svg{transform:translateX(3px)}
+.fine{margin:16px 0 0;font-size:14px;color:var(--mute)}
+.rail{position:absolute;right:max(4vw,16px,env(safe-area-inset-right,0px));bottom:max(6vh,40px);z-index:3;width:min(360px,34vw);display:grid;gap:12px}
+.chapters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ch{border:0;background:none;color:var(--mute);font:600 14px var(--font);text-align:left;padding:10px 0 0;cursor:pointer;position:relative}
+.ch::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:var(--line)}
+.ch i{position:absolute;top:0;left:0;height:2px;width:0;background:var(--ink)}
+.ch[aria-current="true"]{color:var(--ink)}
+.ch:focus-visible{outline:2px solid var(--copper);outline-offset:4px}
+.meta{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--mute)}
+.meta button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;font:600 13px var(--font);padding:4px 12px;cursor:pointer}
+.legend{display:flex;align-items:center;gap:10px;font:500 12px var(--mono);color:var(--mute)}
+.ramp{display:grid;grid-template-columns:repeat(5,22px);gap:2px}
+.ramp span{height:5px;border-radius:1px}
+#lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.callouts{position:absolute;left:max(4vw,16px,env(safe-area-inset-left,0px));top:110px;z-index:3;display:grid;gap:12px;pointer-events:none}
+.co{background:rgba(10,20,23,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-left:3px solid var(--copper);border-radius:6px;padding:9px 14px 10px;width:270px;opacity:0;transform:translateX(-8px);transition:opacity .7s,transform .7s}
+.co.on{opacity:1;transform:none}
+.co b{display:block;font:600 17px var(--font);letter-spacing:-.01em}
+.co small{display:flex;justify-content:space-between;font:500 12px var(--mono);color:var(--mute);margin-top:2px}
+.hint{position:absolute;left:50%;top:calc(74px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:3;font-size:13px;color:var(--mute);background:rgba(10,20,23,.55);border:1px solid var(--line);border-radius:999px;padding:4px 12px;transition:opacity .6s;pointer-events:none}
+.poster{position:absolute;inset:0;display:none;place-items:center;color:var(--mute)}
+.band{padding-block:clamp(56px,7vw,110px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));background:var(--bg)}
+.wrap{max-width:1240px;margin:0 auto}
+.band h2{font-weight:800;font-size:clamp(30px,3.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;max-width:18em}
+.band>.wrap>p{color:#c9d1d1;font-size:18px;max-width:38em;margin:0 0 44px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.trio article{background:#0b1517;padding:28px 26px 30px}
+.trio .media,.trio svg{display:block;width:100%;aspect-ratio:16/9;height:auto;margin-bottom:22px;border-radius:6px;background:#081114}
+.trio .media{overflow:hidden}.trio video{display:block;width:100%;height:100%;object-fit:cover}
+.trio h3{margin:0 0 6px;font-size:21px;letter-spacing:-.01em}
+.trio p{margin:0;color:var(--mute);font-size:16px}
+.close{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;margin-top:56px;padding-top:40px;border-top:1px solid var(--line)}
+.close h2{margin:0}
+footer{padding:28px max(4vw,16px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(4vw,16px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;color:var(--mute);font-size:14px;background:var(--bg)}
+@media(max-width:1000px){.rail{display:none}.callouts{display:none}}
+@media(max-height:760px){.callouts{display:none}}
+@media(max-width:760px){
+  nav .links a:not(:last-child){display:none}
+  .hero{height:auto;min-height:0;max-height:none;display:grid;grid-template-rows:62svh auto;background:var(--bg)}
+  .hero .stage{position:relative;grid-row:1;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#13262b 0%,#0a1315 60%,var(--bg) 100%)}
+  .copy{position:relative;grid-row:2;left:auto;bottom:auto;padding:4px 16px 40px;max-width:none}
+  .cta{width:100%;justify-content:center}
+  .trio{grid-template-columns:minmax(0,1fr)}
+  .hint{top:auto;bottom:16px}
+}
+@media(min-width:761px){.hero .stage{position:absolute;inset:0}}
+/* card clip mode: canvas only */
+.card .scrim,.card .grain,.card nav,.card .copy,.card .rail,.card .hint,.card .callouts,.card #lead,.card .band,.card footer{display:none!important}
+.card .hero{height:100vh;min-height:0;max-height:none}
+@media(prefers-reduced-motion:reduce){.co{transition:none}.cta,.cta svg{transition:none}}
+</style>
+
+<section class="hero" aria-label="Exploration Maps 3D">
+  <div class="stage">
+    <canvas id="c" aria-label="Animated 3D block model of the fictional Example Ridge copper project: terrain, claims, drill holes coloured by grade and a grade shell. Drag to look around." role="img"></canvas>
+    <div class="poster" id="poster">3D preview needs WebGL</div>
+    <div class="scrim"></div>
+    <div class="grain"></div>
+    <svg id="lead" aria-hidden="true"></svg>
+    <div class="callouts" id="callouts" aria-hidden="true"></div>
+    <div class="hint" id="hint">Drag to look around</div>
+    <div class="rail">
+      <div class="chapters" role="group" aria-label="Tour chapters">
+        <button class="ch" data-t="0">District<i></i></button>
+        <button class="ch" data-t="13">Drilling<i></i></button>
+        <button class="ch" data-t="19.5">Below surface<i></i></button>
+      </div>
+      <div class="meta">
+        <div class="legend"><span>Cu %</span><div class="ramp"><span style="background:#56656a"></span><span style="background:#d9cf4a"></span><span style="background:#f0962e"></span><span style="background:#e2452f"></span><span style="background:#e24bd0"></span></div></div>
+        <button id="pp" type="button" aria-pressed="false">Pause</button>
+      </div>
+      <div class="meta"><span>Example Ridge · fictional project, illustrative data</span></div>
+    </div>
+  </div>
+  <nav>
+    <a class="brand" href="https://www.explorationmaps.com"><svg viewBox="0 0 480 480" aria-hidden="true"><rect width="480" height="480" rx="77" fill="#fcfbf7"/><svg x="52.8" y="52.8" width="374.4" height="374.4" viewBox="18 40 427 450"><path fill="#142126" d="M60 40H180V85H410V250H445V480H30V385H60Z"/><path fill="none" stroke="#fff" stroke-width="22" d="M18 180H132L205 250H240V325L320 400V490"/><path fill="none" stroke="#fff" stroke-width="22" d="M205 250L260 195"/><rect x="250" y="145" width="90" height="90" fill="#fff"/><rect x="273" y="168" width="44" height="44" fill="#c65322"/></svg></svg>Exploration Maps <span class="tag">3D</span></a>
+    <div class="links"><a href="https://www.explorationmaps.com/blog/how-to-make-a-3d-drill-hole-figure">How it works</a><a href="https://www.explorationmaps.com/pricing">Pricing</a><a href="https://www.explorationmaps.com/">2D maps</a><a href="https://www.explorationmaps.com/3d">Sign in</a></div>
+  </nav>
+  <div class="copy">
+    <h1>Put investors inside your drill program.</h1>
+    <p class="lede">Upload collars, surveys and assays. Get a 3D tour you can embed on your site, plus figures sized for your news release and deck.</p>
+    <a class="cta" href="https://www.explorationmaps.com/3d">Create your 3D map <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"/></svg></a>
+    <p class="fine">Free to build and export. Runs in your browser, no install.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>One upload, three things to publish.</h2>
+    <p>The tour above is the same model you get. Everything below comes from the same drill data, so the figure in your release matches the tour on your website.</p>
+    <div class="trio">
+      <article>
+        <div class="media"><video src="live-tour-card.mp4" poster="live-tour-card.jpg" width="640" height="360" autoplay muted loop playsinline preload="metadata" aria-label="Sped-up tour clip: the camera starts straight above the claims, dives in and the drill holes drill down into the deposit"></video></div>
+        <h3>Live 3D tour</h3>
+        <p>A looping tour where the holes drill down as the ground turns to glass. Share a link or paste one embed code.</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="30" y="8" width="240" height="104" rx="4" fill="#f4f1ea"/><rect x="42" y="20" width="70" height="8" fill="#142126"/><rect x="42" y="32" width="46" height="5" fill="#9aa7a9"/><rect x="42" y="50" width="64" height="16" fill="#fff" stroke="#c65322"/><rect x="42" y="72" width="64" height="16" fill="#fff" stroke="#c65322"/><path d="M130 50 190 34 250 50 190 66Z" fill="#7c8a6b"/><path d="M130 50v40l60 16V66Z" fill="#c6cecf"/><path d="M250 50v40l-60 16V66Z" fill="#dde3e3"/><path d="M175 60l6 34M195 56l-3 36" stroke="#e2452f" stroke-width="3"/><path d="M106 58l70 12M106 80l88-4" stroke="#142126" stroke-width="1"/></svg>
+        <h3>Release-ready figures</h3>
+        <p>PNG exports at news release, slide, square and A4 sizes, with intercept callouts and your logo.</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="30" y="12" width="240" height="96" fill="#0e1b1e" stroke="#3b4d50"/><path d="M30 34c40-10 70 6 110-4s80 2 130-6" stroke="#9aa7a9" fill="none"/><ellipse cx="160" cy="72" rx="62" ry="24" fill="rgba(240,150,46,.18)" stroke="#f0962e" stroke-dasharray="4 3"/><path d="M110 30l24 72M160 28l-6 76M205 26l-20 70" stroke="#56656a" stroke-width="3"/><path d="M122 56l10 30M157 52l-2 36M197 52l-8 28" stroke="#e2452f" stroke-width="3"/><text x="38" y="28" fill="#f4f1ea" font-family="IBM Plex Mono,monospace" font-size="11">A</text><text x="254" y="28" fill="#f4f1ea" font-family="IBM Plex Mono,monospace" font-size="11">A′</text></svg>
+        <h3>Cross-section A–A′</h3>
+        <p>A section through the same holes with a stated projection width, ready for the technical slide.</p>
+      </article>
+    </div>
+    <div class="close">
+      <h2>Your project, in 3D, this afternoon.</h2>
+      <a class="cta" href="https://www.explorationmaps.com/3d">Create your 3D map <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 10h13M11 4.5 16.5 10 11 15.5"/></svg></a>
+    </div>
+  </div>
+</section>
+<footer><span>Exploration Maps · explorationmaps.com</span><span>Mock-up. Example Ridge is a fictional project; grades and intercepts are illustrative.</span></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+{
+const canvas = document.getElementById('c');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reduce) document.querySelectorAll('video').forEach((v) => { v.removeAttribute('autoplay'); v.pause(); });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+catch (e) { document.getElementById('poster').style.display = 'grid'; }
+if (renderer) {
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 10, 20000);
+
+// ---------- deterministic world (fictional Example Ridge) ----------
+let seed = 20261201; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const HALF = 600, BOTTOM = -650;
+const h = (x, z) => 0.62 * (55 * Math.sin(x * 0.004 + 1) * Math.cos(z * 0.0032) + 32 * Math.sin(x * 0.011 + z * 0.007) + 12 * Math.sin(x * 0.027 - z * 0.019) + 90 * Math.exp(-(((x * 0.6 + z * 0.8 - 120) / 260) ** 2)));
+const C = new THREE.Vector3(40, -290, -10), R = [270, 150, 190], TH = 0.5, PH = 0.22;
+const local = (p) => { const v = p.clone().sub(C); v.applyAxisAngle(new THREE.Vector3(0, 1, 0), -TH); v.applyAxisAngle(new THREE.Vector3(0, 0, 1), -PH); return v; };
+const grade = (p, n) => { const v = local(p); const d2 = (v.x / R[0]) ** 2 + (v.y / R[1]) ** 2 + (v.z / R[2]) ** 2; const c2 = ((v.x + 40) / 110) ** 2 + ((v.y - 10) / 60) ** 2 + (v.z / 80) ** 2; return Math.max(0, 0.42 * Math.exp(-1.6 * d2) + 0.55 * Math.exp(-2.2 * c2) + 0.012 + n); };
+const BINS = [[0.5, 0xe24bd0], [0.2, 0xe2452f], [0.1, 0xf0962e], [0.05, 0xd9cf4a], [-1, 0x56656a]];
+const binColor = (g) => new THREE.Color(BINS.find((b) => g >= b[0])[1]);
+
+// terrain top
+const tg = new THREE.PlaneGeometry(HALF * 2, HALF * 2, 180, 180); tg.rotateX(-Math.PI / 2);
+const tp = tg.attributes.position; for (let i = 0; i < tp.count; i++) tp.setY(i, h(tp.getX(i), tp.getZ(i))); tg.computeVertexNormals();
+const tmat = new THREE.ShaderMaterial({
+  transparent: true, extensions: { derivatives: true },
+  uniforms: { uA: { value: 1 }, uClaim: { value: 1 } },
+  vertexShader: 'varying vec3 vP;varying vec3 vN;void main(){vP=position;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `uniform float uA;uniform float uClaim;varying vec3 vP;varying vec3 vN;
+  float gridLine(float v,float s){float d=abs(fract(v/s+.5)-.5)*s;return 1.-smoothstep(0.,fwidth(v)*1.4,d);}
+  void main(){vec3 L=normalize(vec3(-.55,.75,.35));float sh=clamp(dot(normalize(vN),L),0.,1.);
+  float e=clamp((vP.y+90.)/290.,0.,1.);vec3 c=mix(vec3(.07,.12,.11),vec3(.33,.34,.27),e)*(.3+.95*sh);
+  float f=vP.y/10.;float cl=1.-min(abs(fract(f-.5)-.5)/fwidth(f),1.);float f5=vP.y/50.;float ci=1.-min(abs(fract(f5-.5)-.5)/fwidth(f5),1.);
+  c+=vec3(.85,.72,.55)*(cl*.07+ci*.16);
+  float inR=step(abs(vP.x+30.),330.)*step(abs(vP.z-20.),330.);
+  float cg=max(gridLine(vP.x+30.+330.,220.),gridLine(vP.z-20.+330.,220.))*inR;
+  c=mix(c,vec3(.98,.52,.27),cg*.85*uClaim);c+=vec3(.78,.33,.13)*inR*.05*uClaim;
+  gl_FragColor=vec4(c,uA);}`
+});
+const terrain = new THREE.Mesh(tg, tmat); terrain.renderOrder = 5; scene.add(terrain);
+
+// block walls, edges, depth rings
+const wallPos = [], wallCol = [], edgeTop = [];
+const sides = [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]];
+const top = new THREE.Color(0x2a3a36), bot = new THREE.Color(0x0b1416);
+for (const [ax, az, bx, bz] of sides) {
+  const N = 90;
+  for (let i = 0; i < N; i++) {
+    const p = (k) => { const t = k / N; const x = HALF * (ax + (bx - ax) * t), z = HALF * (az + (bz - az) * t); return [x, z, h(x, z)]; };
+    const [x0, z0, y0] = p(i), [x1, z1, y1] = p(i + 1);
+    wallPos.push(x0, y0, z0, x0, BOTTOM, z0, x1, y1, z1, x1, y1, z1, x0, BOTTOM, z0, x1, BOTTOM, z1);
+    for (const c of [top, bot, top, top, bot, bot]) wallCol.push(c.r, c.g, c.b);
+    edgeTop.push(new THREE.Vector3(x0, y0 + 0.5, z0));
+  }
+}
+const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3)); wg.setAttribute('color', new THREE.Float32BufferAttribute(wallCol, 3));
+scene.add(new THREE.Mesh(wg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })));
+const edgeMat = new THREE.LineBasicMaterial({ color: 0xe9dcc6, transparent: true, opacity: 0.5 });
+edgeTop.push(edgeTop[0].clone()); scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(edgeTop), edgeMat));
+const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [a * HALF, b * HALF]);
+const vl = []; for (const [x, z] of corners) vl.push(x, h(x, z), z, x, BOTTOM, z);
+corners.forEach(([x, z], i) => { const [x2, z2] = corners[(i + 1) % 4]; vl.push(x, BOTTOM, z, x2, BOTTOM, z2); });
+const vg = new THREE.BufferGeometry(); vg.setAttribute('position', new THREE.Float32BufferAttribute(vl, 3));
+scene.add(new THREE.LineSegments(vg, new THREE.LineBasicMaterial({ color: 0xe9dcc6, transparent: true, opacity: 0.22 })));
+const rl = []; for (let y = -100; y > BOTTOM; y -= 100) corners.forEach(([x, z], i) => { const [x2, z2] = corners[(i + 1) % 4]; rl.push(x, y, z, x2, y, z2); });
+const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rl, 3));
+scene.add(new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xe9dcc6, transparent: true, opacity: 0.06 })));
+
+// floor grid + soft shadow
+const grid = new THREE.GridHelper(9000, 90, 0x2d4a50, 0x1a2d31); grid.position.y = BOTTOM - 40; grid.material.transparent = true; grid.material.opacity = 0.35; scene.add(grid);
+const sc = document.createElement('canvas'); sc.width = sc.height = 256; const sx = sc.getContext('2d');
+const gr = sx.createRadialGradient(128, 128, 10, 128, 128, 128); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); sx.fillStyle = gr; sx.fillRect(0, 0, 256, 256);
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3400, 3400), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; shadow.position.y = BOTTOM - 39; scene.add(shadow);
+
+// grade shell
+const sg = new THREE.SphereGeometry(1, 96, 64); const sp = sg.attributes.position;
+for (let i = 0; i < sp.count; i++) { const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i); const k = 1 + 0.13 * Math.sin(3 * x + 1) * Math.sin(2.6 * y) * Math.cos(2.1 * z + 0.5) + 0.06 * Math.sin(7 * x + 4 * z); sp.setXYZ(i, x * R[0] * k, y * R[1] * k, z * R[2] * k); }
+sg.computeVertexNormals();
+const smat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uO: { value: 0 } },
+  vertexShader: 'varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+  fragmentShader: 'uniform float uO;varying vec3 vN;varying vec3 vV;void main(){float f=pow(1.-abs(dot(vN,vV)),2.4);gl_FragColor=vec4(vec3(.98,.5,.2)*(.012+.5*f)*uO,1.);}'
+});
+const shell = new THREE.Mesh(sg, smat); shell.position.copy(C); shell.rotation.order = 'YZX'; shell.rotation.set(0, TH, PH); shell.renderOrder = 3; scene.add(shell);
+
+// drill holes
+const holes = [], collarGroup = new THREE.Group(); scene.add(collarGroup);
+const ringGeo = new THREE.RingGeometry(7, 11, 28); ringGeo.rotateX(-Math.PI / 2);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false });
+const SEG = 140;
+for (let k = 0; k < 26; k++) {
+  const a = rnd() * Math.PI * 2, r = 90 + rnd() * 330;
+  const x = C.x + Math.cos(a) * r - 40, z = C.z + Math.sin(a) * r * 0.85 + 30, y = h(x, z);
+  const toC = new THREE.Vector3(C.x - x, 0, C.z - z).normalize();
+  const dip = (55 + rnd() * 25) * Math.PI / 180, len = 480 + rnd() * 300;
+  const dir = new THREE.Vector3(toC.x * Math.cos(dip), -Math.sin(dip), toC.z * Math.cos(dip)).normalize();
+  const bend = new THREE.Vector3(rnd() - 0.5, 0.05, rnd() - 0.5).multiplyScalar(0.25);
+  const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(new THREE.Vector3(x, y, z).add(dir.clone().add(bend.clone().multiplyScalar(t)).normalize().multiplyScalar(len * t))); }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const geo = new THREE.TubeGeometry(curve, SEG, 2.6, 6, false), halo = new THREE.TubeGeometry(curve, SEG, 7, 6, false);
+  const gs = [], ph = rnd() * 10;
+  for (let i = 0; i <= SEG; i++) { const p = curve.getPointAt(i / SEG); gs.push(grade(p, 0.035 * Math.sin(i * 0.9 + ph) * Math.sin(i * 0.23 + k))); }
+  for (const g of [geo, halo]) { const cols = []; for (let i = 0; i <= SEG; i++) { const c = binColor(gs[i]); for (let j = 0; j <= 6; j++) cols.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); }
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+  const glow = new THREE.Mesh(halo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false }));
+  scene.add(mesh, glow);
+  const ring = new THREE.Mesh(ringGeo, ringMat); ring.position.set(x, y + 3, z); ring.renderOrder = 9; collarGroup.add(ring);
+  // longest run at or above 0.2 % Cu
+  let best = null, s = -1;
+  for (let i = 0; i <= SEG + 1; i++) { const on = i <= SEG && gs[i] >= 0.2; if (on && s < 0) s = i; if (!on && s >= 0) { if (!best || i - s > best[1] - best[0]) best = [s, i]; s = -1; } }
+  const step = len / SEG;
+  holes.push({ id: 'EX-' + String(k + 1).padStart(3, '0'), mesh, glow, curve, best, m: best ? (best[1] - best[0]) * step : 0, g: best ? gs.slice(best[0], best[1]).reduce((A, B) => A + B, 0) / (best[1] - best[0]) : 0, from: best ? best[0] * step : 0 });
+}
+holes.forEach((o) => { if (o.best) o.anchor = o.curve.getPointAt((o.best[0] + o.best[1]) / 2 / SEG); });
+const picks = [];
+for (const o of holes.filter((o) => o.best && o.m >= 120).sort((a, b) => b.m * b.g - a.m * a.g)) if (picks.length < 3 && picks.every((q) => q.anchor.distanceTo(o.anchor) > 80)) picks.push(o);
+picks.sort((a, b) => b.anchor.y - a.anchor.y);
+const callouts = document.getElementById('callouts');
+callouts.innerHTML = picks.map((o) => `<div class="co"><b>${o.m.toFixed(1)} m @ ${o.g.toFixed(2)}% Cu</b><small><span>${o.id}</span><span>from ${o.from.toFixed(0)} m</span></small></div>`).join('');
+const coEls = [...callouts.children];
+
+// ---------- camera timeline ----------
+// ?card=1 renders the homepage card clip: straight down from above, dive in, holes drill down (frames rendered with window.__seek).
+const CARD = new URLSearchParams(location.search).has('card');
+if (CARD) document.documentElement.classList.add('card');
+const LOOP = CARD ? 10 : 40, D = Math.PI / 180;
+const CARD_KEYS = [[0, 88, 3900, -120, 1, 0, 0, 1], [1.2, 86, 3700, -120, 1, 0, 0, 1], [3.6, 42, 2900, -170, 1, 0, 0, 0.8], [5, 28, 2500, -220, 0.5, 0.15, 0.15, 0.3], [7.2, 15, 2300, -260, 0.12, 0.8, 1, 0.15], [10, 15, 2250, -260, 0.12, 0.8, 1, 0.15]];
+const KEYS = CARD ? CARD_KEYS : [ // t, pitch, dist, targetY, surface alpha, shell, reveal, claims
+  [0, 34, 3300, -180, 1, 0, 0, 1], [9, 30, 2900, -180, 1, 0, 0, 1], [13, 27, 2600, -200, 1, 0, 0.05, 0.6],
+  [17.5, 20, 2250, -240, 0.45, 0.25, 1, 0.2], [21, 15, 2550, -260, 0.12, 0.8, 1, 0.15], [33, 17, 2450, -260, 0.12, 0.8, 1, 0.15],
+  [37.5, 30, 3000, -190, 1, 0, 1, 1], [40, 34, 3300, -180, 1, 0, 0, 1]];
+const ease = (x) => x * x * (3 - 2 * x);
+function pose(t) { let i = 0; while (i < KEYS.length - 2 && t > KEYS[i + 1][0]) i++; const a = KEYS[i], b = KEYS[i + 1]; const u = ease(Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])))); return a.map((v, j) => v + (b[j] - v) * u); }
+
+const seek = parseFloat(new URLSearchParams(location.search).get('t'));
+let t = reduce ? 24 : 0, yaw = 0.7, playing = !reduce, offYaw = 0, offPitch = 0, lastInput = -1e9, last = performance.now(), W = 1, H = 1;
+const chs = [...document.querySelectorAll('.ch')], chT = [0, 13, 19.5, LOOP];
+chs.forEach((b, i) => b.onclick = () => { t = chT[i] + 0.01; if (!playing) frame(performance.now(), true); });
+const pp = document.getElementById('pp');
+pp.onclick = () => { playing = !playing; pp.textContent = playing ? 'Pause' : 'Play'; pp.setAttribute('aria-pressed', String(!playing)); if (playing) { last = performance.now(); requestAnimationFrame(frame); } };
+if (!isNaN(seek)) { t = seek; playing = false; }
+if (reduce || !playing) { pp.textContent = 'Play'; pp.setAttribute('aria-pressed', 'true'); }
+
+let drag = null; const hint = document.getElementById('hint');
+canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); hint.style.opacity = 0; });
+canvas.addEventListener('pointermove', (e) => { if (!drag) return; offYaw -= (e.clientX - drag.x) * 0.005; offPitch = Math.max(-0.25, Math.min(0.4, offPitch + (e.clientY - drag.y) * 0.003)); drag = { x: e.clientX, y: e.clientY }; lastInput = performance.now(); if (!playing) frame(performance.now(), true); });
+canvas.addEventListener('pointerup', () => { drag = null; });
+setTimeout(() => { hint.style.opacity = 0; }, 6000);
+
+function resize() { const r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); renderer.setSize(W, H, false); camera.aspect = W / H; const wide = W > 760 && !CARD; camera.setViewOffset(W, H, wide ? -W * 0.1 : 0, wide ? H * 0.04 : -H * 0.02, W, H); camera.updateProjectionMatrix(); }
+const ro = new ResizeObserver(() => { resize(); if (!playing) frame(performance.now(), true); }); ro.observe(canvas);
+const lead = document.getElementById('lead'), v3 = new THREE.Vector3();
+
+function frame(now, once) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (playing && !drag) { t = (t + dt) % LOOP; yaw += dt * (Math.PI * 2 / 90); if (now - lastInput > 3000) { const k = Math.exp(-dt * 1.2); offYaw *= k; offPitch *= k; } }
+  const [, pitch, dist0, ty, surf, sh, rev, claim] = pose(t);
+  const dist = dist0 * (W / H < 1 ? 1 + (1 - W / H) * 0.9 : 1);
+  const p = pitch * D + offPitch, y = CARD ? 0.4 + t * 0.09 : yaw + offYaw;
+  camera.position.set(Math.sin(y) * Math.cos(p) * dist, ty + Math.sin(p) * dist, Math.cos(y) * Math.cos(p) * dist);
+  camera.lookAt(0, ty, 0);
+  tmat.uniforms.uA.value = surf; tmat.depthWrite = surf > 0.9; tmat.uniforms.uClaim.value = claim;
+  smat.uniforms.uO.value = sh * (0.85 + 0.15 * Math.sin(now / 900));
+  const n = Math.floor(SEG * 6 * 6 * rev); holes.forEach((o) => { o.mesh.geometry.setDrawRange(0, n || 1); o.glow.geometry.setDrawRange(0, n || 1); o.mesh.visible = o.glow.visible = rev > 0.001; });
+  const pulse = 1 + (t > 11 && t < 19 ? 0.35 * Math.sin(now / 160) ** 2 : 0); collarGroup.children.forEach((c) => c.scale.setScalar(pulse));
+  renderer.render(scene, camera);
+  // chapters
+  const ci = t < 13 ? 0 : t < 19.5 ? 1 : 2;
+  chs.forEach((b, i) => { b.setAttribute('aria-current', String(i === ci)); b.querySelector('i').style.width = (i < ci ? 100 : i > ci ? 0 : 100 * (t - chT[i]) / (chT[i + 1] - chT[i])) + '%'; });
+  // callouts + leaders
+  const show = t > 21.5 && t < 34.5 && getComputedStyle(callouts).display !== 'none';
+  let svg = '';
+  coEls.forEach((el, i) => {
+    el.classList.toggle('on', show && t > 21.5 + i * 0.8);
+    if (!(show && t > 21.5 + i * 0.8)) return;
+    v3.copy(picks[i].anchor).project(camera);
+    const ax = (v3.x + 1) / 2 * W, ay = (1 - v3.y) / 2 * H, r = el.getBoundingClientRect(), cr = canvas.getBoundingClientRect();
+    const bx = r.right - cr.left, by = r.top - cr.top + r.height / 2;
+    svg += `<path d="M${bx} ${by}H${bx + 28}L${ax} ${ay}" fill="none" stroke="#f4f1ea" stroke-opacity=".7" stroke-width="1.2"/><circle cx="${ax}" cy="${ay}" r="4.5" fill="#070d0f" stroke="#f4f1ea" stroke-width="1.6"/>`;
+  });
+  lead.innerHTML = svg;
+  if (playing && !once) requestAnimationFrame(frame);
+}
+window.__seek = (x) => { t = x; playing = false; frame(performance.now(), true); };
+resize();
+if (playing) requestAnimationFrame(frame); else frame(performance.now(), true);
+document.addEventListener('visibilitychange', () => { last = performance.now(); });
+}
+}
+</script>

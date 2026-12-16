@@ -165,10 +165,10 @@
   <text x="20" y="34" font-size="21" font-weight="bold" fill="#ffffff">Finlay Minerals Ltd. — Mineral Claims</text>
   <text x="980" y="34" font-size="15" fill="#cfe3df" text-anchor="end">FYL</text>
   <!-- scale bar -->
-  <g transform="translate(905.3862622599577, 596)">
-    <rect x="0" y="0" width="27.30686887002114" height="8" fill="#173042" />
-    <rect x="27.30686887002114" y="0" width="27.30686887002114" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
-    <text x="27.30686887002114" y="-6" font-size="12" fill="#173042" text-anchor="middle">50 km</text>
+  <g transform="translate(905.3862620948397, 596)">
+    <rect x="0" y="0" width="27.306868952580142" height="8" fill="#173042" />
+    <rect x="27.306868952580142" y="0" width="27.306868952580142" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
+    <text x="27.306868952580142" y="-6" font-size="12" fill="#173042" text-anchor="middle">50 km</text>
   </g>
   <!-- north arrow -->
   <g transform="translate(956, 92)">

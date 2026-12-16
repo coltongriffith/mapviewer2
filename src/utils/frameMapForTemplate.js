@@ -1,5 +1,5 @@
 import L from 'leaflet';
-import { visibleGeojson, hasVisibleFeatures } from './featureIdentity.js';
+import { visibleGeojson, hasVisibleFeatures, layerGeometryKind } from './featureIdentity.js';
 
 const FOCUS_ROLES = new Set(['claims', 'drillholes', 'target_areas', 'anomalies']);
 
@@ -31,8 +31,17 @@ export function fitProjectToTemplate(project, map, template, mode = 'balanced', 
   const visibleLayers = getVisibleLayers(project);
   if (!visibleLayers.length) return;
 
+  const accessMap = project?.layout?.locationAccessVersion === 1;
+  const accessProperty = accessMap && visibleLayers.find((l) => l.id === project.layout.primaryLayerId
+    && l.role === 'claims' && l.focus !== false && layerGeometryKind(l) === 'polygon');
   let targetLayers;
-  if (opts.focusRoles) {
+  if (accessProperty) {
+    // Only deliberately designated route layers may widen the regional view;
+    // an entire uploaded roads database must not dwarf the project.
+    targetLayers = visibleLayers.filter((l) => l.id === project.layout.primaryLayerId || (l.role === 'roads_access' && l.focus === true));
+  } else if (project?.layout?.propertyNeighboursVersion === 1 && project.layout.primaryLayerId) {
+    targetLayers = visibleLayers.filter((l) => l.id === project.layout.primaryLayerId);
+  } else if (opts.focusRoles || accessMap) {
     // Always prefer focus-role layers (claims, drillholes, targets) when they exist
     // focus:false marks context drawn in a focus role — the agent builder's
     // neighbouring claims — which must not widen the frame past the project.
@@ -78,5 +87,12 @@ export function fitProjectToTemplate(project, map, template, mode = 'balanced', 
     access: { paddingTopLeft: [leftSafe + 68, topSafe + 24], paddingBottomRight: [rightSafe + 60, bottomSafe + 24] },
   };
 
-  map.fitBounds(bounds, { ...(padVariants[mode] || padVariants.balanced), animate: false });
+  // On a small map (a phone) the panel padding can exceed the map itself,
+  // which makes Leaflet's zoom NaN and throws. Shrink it to leave room.
+  const { paddingTopLeft, paddingBottomRight } = padVariants[mode] || padVariants.balanced;
+  const size = map.getSize?.();
+  const fit = (a, b, total) => (total > 0 && a + b > total * 0.6 ? [a, b].map((v) => (v * total * 0.6) / (a + b)) : [a, b]);
+  const [left, right] = fit(paddingTopLeft[0], paddingBottomRight[0], size?.x);
+  const [top, bottom] = fit(paddingTopLeft[1], paddingBottomRight[1], size?.y);
+  map.fitBounds(bounds, { paddingTopLeft: [left, top], paddingBottomRight: [right, bottom], animate: false });
 }

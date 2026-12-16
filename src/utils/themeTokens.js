@@ -208,6 +208,70 @@ THEME_TOKENS.ni_43101 = {
   panelAccentLeft: null,
 };
 
+// Studio — the /3d figure look in 2D (opt-in): white cards, ink text, one brand accent. Its cards (radius,
+// shadow, accent bar, dark/light, the title, scale-north and locator cards) are drawn by utils/studioCards.js;
+// these tokens colour everything else (callouts, footer, logo plate).
+THEME_TOKENS.studio = {
+  ...THEME_TOKENS.investor_clean,
+  panelRadius: 8,
+  panelFill: 'rgba(255,255,255,0.96)',
+  panelBorder: 'rgba(20,33,38,0.12)',
+  panelShadow: '0 4px 14px rgba(16,24,32,0.18)',
+  titleRadius: 8,
+  titleFill: 'rgba(255,255,255,0.96)',
+  titleBorder: 'rgba(20,33,38,0.12)',
+  titleAccent: '#c65322',
+  titleAccentStyle: 'left',
+  titleText: '#142126',
+  subtitleText: '#5f6e72',
+  panelTitle: '#142126',
+  bodyText: '#142126',
+  mutedText: '#5f6e72',
+  calloutFill: 'rgba(255,255,255,0.96)',
+  calloutBorder: '#c65322',
+  calloutText: '#142126',
+  northArrowText: '#142126',
+  scaleStroke: '#142126',
+  insetFill: '#14262e',
+  insetTitle: '#ffffff',
+  insetMuted: 'rgba(255,255,255,0.75)',
+};
+
+// Atlas — the default for new maps: white rounded cards with a thin grey edge, a dark company tab and an accent
+// pill in the title lockup, tinted legend group strips, a badge north arrow. Its cards are drawn by
+// utils/studioCards.js (atlas branches); these tokens colour everything else (callouts, footer).
+THEME_TOKENS.atlas = {
+  ...THEME_TOKENS.investor_clean,
+  panelRadius: 10,
+  panelFill: 'rgba(255,255,255,0.96)',
+  panelBorder: 'rgba(24,36,43,0.2)',
+  panelShadow: 'none',
+  titleRadius: 10,
+  // The dark tab and accent pill of the lockup, for templates that keep their own title block.
+  titleFill: '#18242b',
+  titleBorder: 'rgba(24,36,43,0.2)',
+  titleAccent: '#2f8f95',
+  titleAccentStyle: 'top',
+  titleText: '#ffffff',
+  subtitleText: 'rgba(255,255,255,0.78)',
+  panelTitle: '#18242b',
+  bodyText: '#18242b',
+  mutedText: '#5f6e72',
+  footerFill: 'rgba(255,255,255,0.92)',
+  footerText: '#3d4a50',
+  calloutFill: '#ffffff',
+  calloutBorder: '#18242b',
+  calloutText: '#18242b',
+  northArrowFill: '#ffffff',
+  northArrowText: '#18242b',
+  scaleFill: 'rgba(255,255,255,0.86)',
+  scaleStroke: '#18242b',
+  insetFill: 'rgba(255,255,255,0.96)',
+  insetBorder: 'rgba(24,36,43,0.2)',
+  insetTitle: '#18242b',
+  insetMuted: '#5f6e72',
+};
+
 // Fallback aliases — keep old stored themeIds rendering correctly
 THEME_TOKENS.technical_report   = THEME_TOKENS.ni_43101;
 THEME_TOKENS.midnight_blueprint = THEME_TOKENS.forest_dark;

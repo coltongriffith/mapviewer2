@@ -62,10 +62,10 @@
   <text x="20" y="34" font-size="21" font-weight="bold" fill="#ffffff">Pacific Empire Minerals Corp. — Mineral Claims</text>
   <text x="980" y="34" font-size="15" fill="#cfe3df" text-anchor="end">PEMC</text>
   <!-- scale bar -->
-  <g transform="translate(853.9838438559455, 596)">
-    <rect x="0" y="0" width="53.00807807202727" height="8" fill="#173042" />
-    <rect x="53.00807807202727" y="0" width="53.00807807202727" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
-    <text x="53.00807807202727" y="-6" font-size="12" fill="#173042" text-anchor="middle">5 km</text>
+  <g transform="translate(853.9838500618159, 596)">
+    <rect x="0" y="0" width="53.00807496909202" height="8" fill="#173042" />
+    <rect x="53.00807496909202" y="0" width="53.00807496909202" height="8" fill="#ffffff" stroke="#173042" stroke-width="1" />
+    <text x="53.00807496909202" y="-6" font-size="12" fill="#173042" text-anchor="middle">5 km</text>
   </g>
   <!-- north arrow -->
   <g transform="translate(956, 92)">

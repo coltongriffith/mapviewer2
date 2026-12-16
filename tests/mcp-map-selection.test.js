@@ -73,10 +73,12 @@ describe('MCP map selection', () => {
 
   it("fits 'all' overlays to the basemap and honours an explicit list", () => {
     const include = (body) => validateCreateMapInput({ jurisdiction: 'bc', claim_numbers: ['71071'], include: 'all', ...body }).value.include;
-    // The roads/settlements overlay is an opaque street map: never over imagery, relief or topo by default.
+    // Roads only on a flat base by default; geology never over imagery, nor on a claims (tenure) map.
     expect(include({ basemap: 'satellite' })).toEqual(['claims', 'labels', 'rail']);
-    expect(include({ basemap: 'terrain' })).toEqual(['claims', 'labels', 'rail', 'geology']);
-    expect(include({ basemap: 'white' })).toEqual(['claims', 'roads', 'settlements', 'labels', 'rail', 'geology']);
+    expect(include({ basemap: 'terrain' })).toEqual(['claims', 'labels', 'rail']);
+    expect(include({ basemap: 'white' })).toEqual(['claims', 'roads', 'settlements', 'labels', 'rail']);
+    expect(include({ map_type: 'investor', basemap: 'terrain' })).toEqual(['claims', 'labels', 'rail', 'geology']);
+    expect(include({ map_type: 'investor', basemap: 'white' })).toEqual(['claims', 'roads', 'settlements', 'labels', 'rail', 'geology']);
     expect(include({ basemap: 'satellite', include: ['claims', 'roads'] })).toEqual(['claims', 'roads']);
   });
 
@@ -89,6 +91,8 @@ describe('MCP map selection', () => {
     const project = createAgentMapProject(checked.value, { featureCollection: { type: 'FeatureCollection', features: [primary] } });
     expect(project.layout.factsPanel).toBeUndefined();
     expect(project.callouts[0].text).toBe('Star');
+    // The box sits east of the property, its leader on the eastern-most claim.
+    expect(project.callouts[0].offset.x).toBeGreaterThan(0);
     expect(project.callouts[0].subtext).toBe('Commodity: Copper\nClaims: 1 (1,234 ha)\nTSXV: STR\nCompany release, 2026');
   });
 
@@ -106,5 +110,112 @@ describe('MCP map selection', () => {
     expect(checked.ok).toBe(true);
     expect(checked.value.facts_panel).toEqual({ commodity: 'Copper', claims: 3, tickers: ['ABC'] });
     expect(checked.value.claims_callout).toEqual({ show: true, fields: { status: 'Active' }, source_note: null, style: 'brand' });
+  });
+});
+
+describe('MCP map selection lookup', () => {
+  const input = (ids) => ({ jurisdiction: 'bc', search: { query: 'Star Copper', type: 'company' }, location: {}, claim_numbers: ids, neighbours: { show: false } });
+
+  it('looks requested claims up by number instead of re-running a large company search', async () => {
+    const calls = [];
+    const search = async (args) => {
+      calls.push(args);
+      return { type: 'FeatureCollection', features: args.type === 'number' ? [primary] : [primary, otherProject] };
+    };
+    const result = await resolveMapClaims(input(['71071']), search, 'test');
+    expect(calls.map((c) => c.type)).toEqual(['number']);
+    expect(result.primary.features.map((f) => f.properties.TENURE_NUMBER_ID)).toEqual([71071]);
+  });
+
+  it('falls back to the company search when a number lookup misses or fails', async () => {
+    const calls = [];
+    const search = async (args) => {
+      calls.push(args.type);
+      if (args.type === 'number') return { type: 'FeatureCollection', features: [] };
+      return { type: 'FeatureCollection', features: [primary, otherProject] };
+    };
+    const result = await resolveMapClaims(input(['71071']), search, 'test');
+    expect(calls).toEqual(['number', 'company']);
+    expect(result.primary.features).toHaveLength(1);
+
+    const failing = async (args) => {
+      if (args.type === 'number') throw new Error('registry down');
+      return { type: 'FeatureCollection', features: [primary] };
+    };
+    expect((await resolveMapClaims(input(['71071']), failing, 'test')).primary.features).toHaveLength(1);
+  });
+
+  it('keeps the company search for long claim lists', async () => {
+    const ids = Array.from({ length: 25 }, (_, i) => String(71071 + i));
+    const calls = [];
+    const search = async (args) => { calls.push(args.type); return { type: 'FeatureCollection', features: [] }; };
+    await expect(resolveMapClaims(input(ids), search, 'test')).rejects.toThrow(/missing/);
+    expect(calls).toEqual(['company']);
+  });
+});
+
+describe('MCP map selection share budget', () => {
+  const bulky = (number, lng) => {
+    const f = feature(number, 'Star Copper', lng);
+    return { ...f, properties: { ...f.properties, NOTE: 'x'.repeat(2000), EMPTY: null, BLANK: '' } };
+  };
+
+  it('drops empty registry fields and rounds coordinates to six places', async () => {
+    const f = feature(71071, 'Star Copper', -130.123456789);
+    const withEmpty = { ...f, properties: { ...f.properties, EMPTY: null, BLANK: '' } };
+    const result = await resolveMapClaims({ jurisdiction: 'bc', search: { query: 'Star Copper', type: 'company' }, location: {}, claim_numbers: [], neighbours: { show: false } }, async () => ({ type: 'FeatureCollection', features: [withEmpty] }), 'test');
+    const [out] = result.primary.features;
+    expect(out.properties).toEqual({ TENURE_NUMBER_ID: 71071, OWNER_NAME: 'Star Copper', FEATURE_AREA_SQM: 10000 });
+    expect(out.geometry.coordinates[0][0]).toEqual([-130.123457, 55]);
+    expect(result.oversize).toBe(false);
+  });
+
+  it('gives neighbours only the room the selected claims leave, and flags a set too large to share', async () => {
+    const many = (count, start, lng) => Array.from({ length: count }, (_, i) => bulky(start + i, lng + i * 0.001));
+    const run = (primaryCount) => resolveMapClaims(
+      { jurisdiction: 'bc', search: { query: 'Star Copper', type: 'company' }, location: {}, claim_numbers: [], neighbours: { show: true } },
+      async (args) => ({ type: 'FeatureCollection', features: args.bbox ? many(100, 900000, -129) : many(primaryCount, 1, -130) }),
+      'test',
+    );
+    const roomy = await run(10);
+    expect(roomy.neighbours.features).toHaveLength(100);
+    const tight = await run(700);
+    expect(tight.oversize).toBe(false);
+    expect(tight.neighbours.features.length).toBeLessThan(100);
+    expect(tight.neighboursWarning).toMatch(/limited/);
+    let lookups = 0;
+    const full = await resolveMapClaims(
+      { jurisdiction: 'bc', search: { query: 'Star Copper', type: 'company' }, location: {}, claim_numbers: [], neighbours: { show: true } },
+      async (args) => { if (args.bbox) lookups += 1; return { type: 'FeatureCollection', features: many(900, 1, -130) }; },
+      'test',
+    );
+    expect(full.oversize).toBe(true);
+    expect(lookups).toBe(0);
+  });
+});
+
+describe('MCP map selection neighbour window', () => {
+  const lookup = async (features) => {
+    const boxes = [];
+    await resolveMapClaims(
+      { jurisdiction: 'on', search: { query: 'Star Copper', type: 'company' }, location: {}, claim_numbers: [], neighbours: { show: true } },
+      async (args) => { if (args.bbox) boxes.push(args.bbox); return { type: 'FeatureCollection', features: args.bbox ? [] : features }; },
+      'test',
+    );
+    return boxes[0];
+  };
+
+  it('searches around a compact project as before', async () => {
+    const [w, s, e, n] = await lookup([feature(1, 'Star Copper', -130), feature(2, 'Star Copper', -129.95)]);
+    expect(w).toBeLessThan(-130);
+    expect(e).toBeGreaterThan(-129.94);
+    expect(n - s).toBeLessThan(0.26);
+  });
+
+  it('searches a window around the first claim when the selection spans a province', async () => {
+    const box = await lookup([feature(1, 'Star Copper', -130), feature(2, 'Star Copper', -120)]);
+    expect(box[0]).toBeCloseTo(-130.195, 2);
+    expect(box[2]).toBeCloseTo(-129.795, 2);
+    expect(box[3] - box[1]).toBeCloseTo(0.26, 5);
   });
 });

@@ -116,6 +116,19 @@ article strong{color:#142126}
 .location-table td{padding:7px 12px;border:1px solid #dde3e3;color:#5f6e72}
 .location-table tr:nth-child(even) td{background:#f6f8f7}
 /* Category hub */
+.definition-box{border:1px solid #c6cecf;border-radius:10px;padding:16px 20px;margin:0 0 14px;background:#fff}
+article .definition-box h2,.definition-box h2{font-size:1.1rem;margin:0 0 6px;padding:0;border:0}
+.definition-box p{margin:0;color:#142126;line-height:1.65}
+.jump-links{font-size:15px;margin:0 0 20px !important}
+.jump-links .jump-primary{font-weight:700;color:#142126;text-decoration-color:#c65322}
+.jump-links span{color:#9aa5a8}
+.jurisdiction-nav{background:#f6f8f7;border:1px solid #dde3e3;border-radius:12px;padding:20px 22px;margin:40px 0 8px}
+article .jurisdiction-nav h2,.jurisdiction-nav h2{font-size:1.05rem;margin:0 0 12px;padding:0;border:0}
+.jurisdiction-nav ul{list-style:none;padding:0;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px}
+.jurisdiction-nav li{margin:0;font-size:15px;color:#142126}
+.jurisdiction-nav li span{color:#5f6e72;font-size:13px}
+.jurisdiction-nav li[aria-current] {font-weight:700}
+.jurisdiction-nav p{margin:0;font-size:14px}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;padding:24px 0 48px}
 .hub-card{border:1px solid #dde3e3;border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:6px}
 .hub-card h3{font-size:0.95rem;font-weight:700;color:#142126}
@@ -155,9 +168,17 @@ article strong{color:#142126}
 .inline-cta-copy span{font-size:0.9rem;color:#5f6e72}
 .inline-cta-btn{display:inline-block;background:#142126;color:#fff;padding:10px 20px;border-radius:9px;font-weight:700;font-size:14px;white-space:nowrap;text-decoration:none}
 .inline-cta-btn:hover{background:#2c3d42;text-decoration:none}
+.make-map{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid #d9e1e3;border-radius:14px;padding:14px;margin:28px 0;background:#fff}
+.make-map img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid #e3e8ea}
+.make-map h2{font-size:1.15rem;margin:0 0 6px}
+.make-map p{margin:0 0 14px;font-size:0.95rem;color:#5f6e72}
+.make-map .inline-cta-btn{background:#c65322}
+.make-map .inline-cta-btn:hover{background:#e0662f}
+@media (max-width:720px){.make-map{grid-template-columns:minmax(0,1fr)}}
 /* Screenshot figure placeholder */
 .blog-figure{margin:22px 0}
 .blog-figure img{display:block;width:100%;border:1px solid #dde3e3;border-radius:10px}
+.blog-figure.narrow img{max-width:380px;margin:0 auto}
 .screenshot-frame{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:180px;background:repeating-linear-gradient(45deg,#f6f8f7,#f6f8f7 12px,#f6f8f7 12px,#f6f8f7 24px);border:1.5px dashed #c6cecf;border-radius:10px;color:#5f6e72;font-size:0.9rem;font-weight:600;text-align:center;padding:24px}
 .screenshot-frame-icon{font-size:28px;color:#5f6e72;line-height:1}
 .blog-figure figcaption{margin-top:8px;font-size:13px;color:#5f6e72;text-align:center;font-style:italic}
@@ -185,6 +206,7 @@ article strong{color:#142126}
      because our CSP is script-src 'self' with no 'unsafe-inline'. -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
 <script defer src="/gtag-init.js"></script>
+<script src="https://analytics.ahrefs.com/analytics.js" data-key="Nj1JOEhHV5bRKYBBoUJVVg" async></script>
 <script defer src="/acquisition.js"></script>
 </head>
 <body>
@@ -193,7 +215,7 @@ article strong{color:#142126}
     <svg width="20" height="20" viewBox="0 0 480 520" fill="none" aria-hidden="true"><path fill="#142126" d="M60 40H180V85H410V250H445V480H30V385H60Z"/><path fill="none" stroke="#ffffff" stroke-width="22" d="M18 180H132L205 250H240V325L320 400V490"/><path fill="none" stroke="#ffffff" stroke-width="22" d="M205 250L260 195"/><rect x="250" y="145" width="90" height="90" fill="#ffffff"/><rect x="273" y="168" width="44" height="44" fill="#c65322"/></svg>
     Exploration Maps
   </a>
-  <a class="nav-cta" href="/?intent=claims&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=blog" rel="nofollow">Create my map →</a>
+  <a class="nav-cta" href="/?intent=claims&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=blog">Create my map →</a>
 </nav>
 
 <div class="page-wrap">
@@ -210,6 +232,7 @@ article strong{color:#142126}
   <a href="#drill-results">Drill Results</a>
   <a href="#gis-data">GIS &amp; Data</a>
 </nav>
+  <nav class="jurisdiction-nav" aria-labelledby="jurisdiction-nav-title"><h2 id="jurisdiction-nav-title">Claim search by jurisdiction</h2><ul><li><a href="/bc-mineral-claims-map/">British Columbia claims map</a> <span>(Mineral Titles Online)</span></li><li><a href="/bc-placer-claims-map/">BC placer claims map</a> <span>(MTO, placer)</span></li><li><a href="/blog/how-to-map-bc-mineral-claims-live-registry/">BC claims search</a> <span>(MTO, live)</span></li><li><a href="/blog/bc-mineral-titles-online-guide/">BC Mineral Titles Online guide</a> <span>(MTO)</span></li><li><a href="/blog/how-to-search-ontario-mining-claims/">Ontario</a> <span>(MLAS)</span></li><li><a href="/blog/how-to-search-quebec-mining-claims/">Quebec</a> <span>(GESTIM)</span></li><li><a href="/blog/how-to-search-manitoba-mining-claims/">Manitoba</a> <span>(iMaQs)</span></li><li><a href="/blog/how-to-search-saskatchewan-mineral-claims/">Saskatchewan</a> <span>(MARS)</span></li><li><a href="/blog/how-to-search-newfoundland-mineral-claims/">Newfoundland and Labrador</a> <span>(GeoAtlas)</span></li><li><a href="/blog/how-to-search-yukon-quartz-claims/">Yukon quartz claims</a> <span>(quartz only)</span></li></ul><p><a href="/blog/canadian-mineral-claim-registries/">All Canadian claim registries compared →</a></p></nav>
   <div class="index-section-head" id="mineral-claims">
   <h2>Mineral Claims <span class="index-count">11</span></h2>
 </div>
@@ -217,22 +240,22 @@ article strong{color:#142126}
 <div class="blog-index-grid">
 <div class="blog-card">
   <span class="blog-card-tag">Claim search</span>
-  <h3>How to Map BC Mineral Claims from the Public Registry</h3>
-  <p>Search British Columbia mineral claims by company or claimholder, import the tenures into Exploration Maps, style them, and export…</p>
+  <h3>BC Mineral Claims Search: Find Claims by Owner, Number or Map</h3>
+  <p>Search BC mineral claims by owner, tenure number or area and see them on a map. Free, no login, searched live against BC's public …</p>
   <a href="/blog/how-to-map-bc-mineral-claims-live-registry/">Read guide →</a>
 </div>
 
 <div class="blog-card">
   <span class="blog-card-tag">Claim search</span>
   <h3>How to Make a Mining Claims Map</h3>
-  <p>The complete guide to making a mining claims map: import public claim data, shapefiles, KML, GeoJSON, or drillhole CSVs, style you…</p>
+  <p>Make a mining claims map: import registry data, shapefiles, KML or GeoJSON, style your claims and export an investor-ready map in …</p>
   <a href="/blog/how-to-make-a-mining-claims-map/">Read guide →</a>
 </div>
 
 <div class="blog-card">
   <span class="blog-card-tag">Claim search</span>
-  <h3>How to Search Ontario Mining Claims and Map Them</h3>
-  <p>Search Ontario mining claims by company name or claim number from public MLAS data, add them to a map, style them, and export a cl…</p>
+  <h3>Ontario Mining Claims Search: Find Claims by Holder, Number or Map</h3>
+  <p>Search Ontario mining claims by holder, claim number or area and see them on a map. Free, no login, searched live against public O…</p>
   <a href="/blog/how-to-search-ontario-mining-claims/">Read guide →</a>
 </div>
 
@@ -245,29 +268,29 @@ article strong{color:#142126}
 
 <div class="blog-card">
   <span class="blog-card-tag">Claim search</span>
-  <h3>Manitoba Mining Claims Search — Map Dispositions Free</h3>
-  <p>Map Manitoba mining claims by claim/tenure number: find numbers in iMaQs, pull boundaries into a styled map, and export — with hon…</p>
+  <h3>Manitoba Mining Claims Search: Find Claims by Number or Map</h3>
+  <p>Search Manitoba mining claims by claim number or area and see them on a map. Free, no login, searched live against Manitoba's publ…</p>
   <a href="/blog/how-to-search-manitoba-mining-claims/">Read guide →</a>
 </div>
 
 <div class="blog-card">
   <span class="blog-card-tag">Claim search</span>
   <h3>How to Search Newfoundland Mineral Licences and Map a Project</h3>
-  <p>Search Newfoundland and Labrador mineral exploration licences by company or licence number from public GeoAtlas data, map a projec…</p>
+  <p>Search Newfoundland and Labrador mineral licences by company or licence number from GeoAtlas data, map the project area and export…</p>
   <a href="/blog/how-to-search-newfoundland-mineral-claims/">Read guide →</a>
 </div>
 
 <div class="blog-card">
   <span class="blog-card-tag">Claim search</span>
-  <h3>How to Search Quebec Mining Claims (GESTIM) and Map Them</h3>
-  <p>Search Quebec mining claims (titres miniers) by titleholder or claim number from Quebec's public GESTIM dataset, map them, and exp…</p>
+  <h3>Quebec Mining Claims Search: Find Claims by Owner, Number or Map</h3>
+  <p>Search Quebec mining claims by company, claim number or area and see them on a map. Free, no login, from Quebec's public GESTIM ac…</p>
   <a href="/blog/how-to-search-quebec-mining-claims/">Read guide →</a>
 </div>
 
 <div class="blog-card">
   <span class="blog-card-tag">Claim search</span>
   <h3>Yukon Quartz Claims Search — Map Claims Free</h3>
-  <p>Search Yukon quartz mining claims by owner or grant number, pull the boundaries into a styled map, and export — with honest notes …</p>
+  <p>Search Yukon quartz claims by owner or grant number, pull the boundaries into a styled map and export, with notes on placer claims…</p>
   <a href="/blog/how-to-search-yukon-quartz-claims/">Read guide →</a>
 </div>
 
@@ -303,14 +326,14 @@ article strong{color:#142126}
   <a href="/blog/how-to-track-bc-mineral-claim-good-to-dates/">Read guide →</a>
 </div></div>
 <div class="index-section-head" id="exploration-mapping">
-  <h2>Exploration Mapping <span class="index-count">6</span></h2>
+  <h2>Exploration Mapping <span class="index-count">7</span></h2>
 </div>
 <p class="index-section-intro">Building maps that hold up in an investor deck, a news release or a technical report.</p>
 <div class="blog-index-grid">
 <div class="blog-card">
   <span class="blog-card-tag">Mapping</span>
   <h3>How to Create an Exploration Map for an Investor Presentation</h3>
-  <p>Build investor-ready exploration maps for decks, project overviews, and news releases: pick a branded theme, set a 16:9 layout, ke…</p>
+  <p>Build exploration maps for investor decks and news releases: a branded theme, 16:9 layout, clean legend, callouts, and sharp PNG a…</p>
   <a href="/blog/how-to-create-exploration-map-investor-presentation/">Read guide →</a>
 </div>
 
@@ -324,7 +347,7 @@ article strong{color:#142126}
 <div class="blog-card">
   <span class="blog-card-tag">Mapping</span>
   <h3>How to Create an Infrastructure Map for a Mining Property</h3>
-  <p>Create a mining infrastructure map: roads, power, rail and facilities layered over your property, distance rings to ports and town…</p>
+  <p>Create a mining infrastructure map: roads, power, rail and facilities over your property, distance rings to ports and towns, and a…</p>
   <a href="/blog/how-to-create-infrastructure-map/">Read guide →</a>
 </div>
 
@@ -344,12 +367,19 @@ article strong{color:#142126}
 
 <div class="blog-card">
   <span class="blog-card-tag">Mapping</span>
+  <h3>Investor Map and Figure Design for Junior Mining Companies</h3>
+  <p>The figure set a junior needs, the design rules that make it read, and who keeps it current as results arrive.…</p>
+  <a href="/blog/investor-map-figure-design-junior-mining/">Read guide →</a>
+</div>
+
+<div class="blog-card">
+  <span class="blog-card-tag">Mapping</span>
   <h3>Best Mining Map Software for Junior Exploration Companies</h3>
-  <p>An honest comparison of mining map tools for junior exploration teams: Exploration Maps, QGIS, ArcGIS, MapInfo, and Illustrator. W…</p>
+  <p>An honest comparison of mining map tools for junior explorers: Exploration Maps, QGIS, ArcGIS, MapInfo and Illustrator for investo…</p>
   <a href="/blog/best-mining-map-software-junior-exploration/">Read guide →</a>
 </div></div>
 <div class="index-section-head" id="drill-results">
-  <h2>Drill Results <span class="index-count">1</span></h2>
+  <h2>Drill Results <span class="index-count">8</span></h2>
 </div>
 <p class="index-section-intro">Turning collars, assays and intercepts into a figure people can read.</p>
 <div class="blog-index-grid">
@@ -358,6 +388,55 @@ article strong{color:#142126}
   <h3>How to Make a Drill Results Map</h3>
   <p>Collar CSV to finished drill hole map: columns, coordinate fixes, intercept callouts, target and claims context, and news-release …</p>
   <a href="/blog/how-to-make-a-drill-results-map/">Read guide →</a>
+</div>
+
+<div class="blog-card">
+  <span class="blog-card-tag">Drilling</span>
+  <h3>How to Read Mining Drill Results: Intervals, Grades and Equivalents</h3>
+  <p>What each number in a drill result means, from interval width and grade units to gram-metres, metal equivalents and 'including' in…</p>
+  <a href="/blog/how-to-read-mining-drill-results/">Read guide →</a>
+</div>
+
+<div class="blog-card">
+  <span class="blog-card-tag">Drilling</span>
+  <h3>How to Make a 3D Drill Hole Figure for a News Release</h3>
+  <p>Collar, survey and assay CSVs to a branded 3D drilling figure and matching section, sized for the wire and the deck.…</p>
+  <a href="/blog/how-to-make-a-3d-drill-hole-figure/">Read guide →</a>
+</div>
+
+<div class="blog-card">
+  <span class="blog-card-tag">Drilling</span>
+  <h3>Copper Equivalent (CuEq) Formula and Calculator for Drill Results</h3>
+  <p>How a copper equivalent grade is calculated, with unit conversions, recoveries, worked examples and AuEq.…</p>
+  <a href="/blog/copper-equivalent-cueq-formula-calculator/">Read guide →</a>
+</div>
+
+<div class="blog-card">
+  <span class="blog-card-tag">Drilling</span>
+  <h3>Grade Shells from Drill Assays: What an Exploratory Envelope Is (and Isn't)</h3>
+  <p>The method behind a grade shell interpolated from drill assays, its limits, and how to label it on a public figure.…</p>
+  <a href="/blog/grade-shells-from-drill-assays/">Read guide →</a>
+</div>
+
+<div class="blog-card">
+  <span class="blog-card-tag">Drilling</span>
+  <h3>Drill Hole Cross Sections vs 3D Block Figures for Investor Presentations</h3>
+  <p>What sections and 3D block figures each show well, their traps, and which to use in a release or a deck.…</p>
+  <a href="/blog/drill-hole-cross-sections-vs-3d-block-figures/">Read guide →</a>
+</div>
+
+<div class="blog-card">
+  <span class="blog-card-tag">Drilling</span>
+  <h3>How to Show 'Assays Pending' Holes and Intercepts on Drill Figures</h3>
+  <p>Labelling holes awaiting assays, provisional collar positions and intercepts so a drill figure cannot be misread.…</p>
+  <a href="/blog/how-to-show-assays-pending-drill-holes/">Read guide →</a>
+</div>
+
+<div class="blog-card">
+  <span class="blog-card-tag">Drilling</span>
+  <h3>Exploration Maps 3D vs Desktop 3D Software (Leapfrog Viewer, Geoscience ANALYST)</h3>
+  <p>A browser figure maker for presentation graphics, compared fairly with the desktop 3D viewers geologists already use.…</p>
+  <a href="/blog/exploration-maps-3d-vs-leapfrog-viewer-geoscience-analyst/">Read guide →</a>
 </div></div>
 <div class="index-section-head" id="gis-data">
   <h2>GIS &amp; Data <span class="index-count">6</span></h2>
@@ -374,14 +453,14 @@ article strong{color:#142126}
 <div class="blog-card">
   <span class="blog-card-tag">Data</span>
   <h3>How to Import CSV Data into a Mining Map</h3>
-  <p>Import drill collars, soil geochem, and rock samples from a CSV into Exploration Maps: required columns, fixing UTM and lat/long c…</p>
+  <p>Import drill collars, soil and rock samples from a CSV: required columns, fixing UTM and lat/long issues, labelling points and exp…</p>
   <a href="/blog/how-to-import-csv-data-mining-map/">Read guide →</a>
 </div>
 
 <div class="blog-card">
   <span class="blog-card-tag">Data</span>
   <h3>Shapefile, KML, GeoJSON, and CSV: Which File Types Matter for Exploration Mapping?</h3>
-  <p>Shapefile vs GeoJSON vs KML vs CSV for exploration mapping — what each format is for, the gotchas (missing .prj, UTM coordinates),…</p>
+  <p>Shapefile vs GeoJSON vs KML vs CSV for exploration mapping: what each format is for, gotchas like a missing .prj, and how to conve…</p>
   <a href="/blog/exploration-mapping-file-types-shapefile-kml-geojson-csv/">Read guide →</a>
 </div>
 
@@ -402,10 +481,10 @@ article strong{color:#142126}
 <div class="blog-card">
   <span class="blog-card-tag">Data</span>
   <h3>Exploration Maps vs MapInfo for Mining Maps</h3>
-  <p>Comparing Exploration Maps and MapInfo Pro for creating mining exploration maps. See which tool is faster and more practical for j…</p>
+  <p>Comparing Exploration Maps and MapInfo Pro for mining exploration maps: which tool is faster and more practical for junior mining …</p>
   <a href="/blog/exploration-maps-vs-mapinfo/">Read guide →</a>
 </div></div>
-  <p class="index-foot">25 guides · <a href="/blog/how-to/">How-to guides</a> ·
+  <p class="index-foot">33 guides · <a href="/blog/how-to/">How-to guides</a> ·
      <a href="/blog/comparisons/">Software comparisons</a> · <a href="/sitemap.xml">Sitemap</a></p>
 </div>
 <footer class="site-footer">
@@ -421,6 +500,26 @@ article strong{color:#142126}
     <a href="/shapefile-to-map/">Shapefile to Map</a>
     <span class="site-footer-sep">·</span>
     <a href="/drill-results-map/">Drill Results Map</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/companies/">Claim Maps by Company</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/3d">3D Drill Figures</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/blog/copper-equivalent-cueq-formula-calculator/">CuEq Calculator</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/teams/">For Teams</a>
+  </div>
+  <div class="site-footer-links">
+    <span>World maps:</span>
+    <a href="/earthquakes/">Earthquakes</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/volcanoes/">Volcanoes</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/copper-deposits/">Copper deposits</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/nuclear-fuel-cycle/">Nuclear fuel cycle</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/ring-of-fire/">Ring of Fire</a>
   </div>
   <div class="site-footer-links">
     <a href="/">Home</a>
@@ -428,6 +527,10 @@ article strong{color:#142126}
     <a href="/about/">About</a>
     <span class="site-footer-sep">·</span>
     <a href="/blog/">Guides</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/mcp/">Claude Connector</a>
+    <span class="site-footer-sep">·</span>
+    <a href="/agent/">Agent API</a>
     <span class="site-footer-sep">·</span>
     <a href="/privacy/">Privacy</a>
   </div>

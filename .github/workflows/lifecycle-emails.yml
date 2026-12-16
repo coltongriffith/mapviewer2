@@ -1,0 +1,59 @@
+name: Lifecycle emails — welcome and follow-ups
+
+# Sends what is due in the welcome sequence (shared/lifecycleEmails.js):
+# a welcome for anyone /api/track did not already welcome, a tip on day 2 and
+# the Pro note on day 6, and reads back the provider's replies to earlier sends.
+#
+# Hourly, because a welcome that arrives a day late is not a welcome. GitHub's
+# scheduler is best-effort; a late or skipped run only delays mail, since each
+# run sends everything due and a step can be claimed once (unique index).
+#
+# Mail goes out through the database (public.send_lifecycle_email), which holds
+# the Resend key in Vault, so this job needs no RESEND_API_KEY.
+#
+# The mailing address and the pause switch normally live in the database
+# (public.lifecycle_settings). Repository variables override them:
+#   LIFECYCLE_MAILING_ADDRESS  postal address for the footer. The two follow-ups
+#                              are held until it is set; the welcome is not.
+#   LIFECYCLE_EMAILS_PAUSED    set to 1 to stop all sending without editing code.
+#   LIFECYCLE_START            optional; first-seen cutoff (ISO date).
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Print what would be sent and send nothing'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: lifecycle-emails
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install (locked)
+        run: npm ci
+      - name: Send what is due
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LIFECYCLE_MAILING_ADDRESS: ${{ vars.LIFECYCLE_MAILING_ADDRESS }}
+          LIFECYCLE_EMAILS_PAUSED: ${{ vars.LIFECYCLE_EMAILS_PAUSED }}
+          LIFECYCLE_START: ${{ vars.LIFECYCLE_START }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: node scripts/lifecycle-emails/run.mjs $DRY_RUN

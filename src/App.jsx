@@ -1,15 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazyGuarded, recoverFromStaleChunk } from './utils/preloadGuard';
+import { isChunkLoadError, retryImport } from '../shared/chunkErrors.js';
 import { LegendPointSwatch, LegendLineSwatch, LegendAreaSwatch } from './components/LegendSwatches.jsx';
+import { hasFillPattern, DEFAULT_PATTERN_SPACING } from '../shared/fillPattern.js';
 import RatioSwitcher from './components/RatioSwitcher';
 import Sidebar from './components/Sidebar';
+import InspectorGroup from './components/InspectorGroup';
 import LayerList from './components/LayerList';
 import LocatorInset from './components/LocatorInset';
-import LegendEditor from './components/LegendEditor';
 import CalloutsOverlay from './components/CalloutsOverlay';
+import { panelObstacles } from './utils/calloutLayout';
 import LandingPage from './components/LandingPage';
 
 import SharedMapViewer from './components/SharedMapViewer';
-import UploadPanel from './components/UploadPanel';
+import UploadPanel, { groupUploadFiles } from './components/UploadPanel';
 import AnnotationOverlay from './components/AnnotationOverlay';
 import ShadeOverlay from './components/ShadeOverlay';
 import { getSessionId } from './utils/session';
@@ -17,21 +21,50 @@ import NorthArrow, { NORTH_ARROW_STYLES } from './components/NorthArrow';
 import Menu, { MenuItem, MenuSeparator, MenuLabel } from './components/Menu';
 import BrandMarkInline from './components/BrandMark';
 
-const MapCanvas = React.lazy(() => import('./components/MapCanvas'));
-const SigninLinkStatus = React.lazy(() => import('./components/SigninLinkStatus'));
-const FirstMapChecklist = React.lazy(() => import('./components/FirstMapChecklist'));
-const MobileEditorBanner = React.lazy(() => import('./components/MobileEditorBanner'));
-const DashboardPage = React.lazy(() => import('./components/DashboardPage'));
-const AdminPage = React.lazy(() => import('./components/AdminPage'));
-const AccountPage = React.lazy(() => import('./components/AccountPage'));
-const TenureMonitorPage = React.lazy(() => import('./components/tenure/TenureMonitorPage'));
-const ExportHDModal = React.lazy(() => import('./components/ExportHDModal'));
-const HowToUseModal = React.lazy(() => import('./components/HowToUseModal'));
-const ColumnMapperModal = React.lazy(() => import('./components/ColumnMapperModal'));
-const RasterPlacementModal = React.lazy(() => import('./components/RasterPlacementModal'));
-const ClassificationPanel = React.lazy(() => import('./components/ClassificationPanel'));
-const AddClaimsModal = React.lazy(() => import('./components/AddClaimsModal'));
-const UpgradeModal = React.lazy(() => import('./components/UpgradeModal'));
+const MapCanvas = lazyGuarded(() => import('./components/MapCanvas'));
+const SigninLinkStatus = lazyGuarded(() => import('./components/SigninLinkStatus'));
+const LocalRecoveryNotice = lazyGuarded(() => import('./components/LocalRecoveryNotice'));
+const MobileEditorBanner = lazyGuarded(() => import('./components/MobileEditorBanner'));
+const MobileClaimsViewer = lazyGuarded(() => import('./components/MobileClaimsViewer'));
+// The legend editor loads when the Legend group opens.
+const LegendEditor = lazyGuarded(() => import('./components/LegendEditor'));
+// The Style step's pickers load with the step, not with the editor.
+const MapStyleGallery = lazyGuarded(() => import('./components/MapStyleGallery'));
+const ThemePicker = lazyGuarded(() => import('./components/MapStyleGallery').then((m) => ({ default: m.ThemePicker })));
+const DashboardPage = lazyGuarded(() => import('./components/DashboardPage'));
+const AdminPage = lazyGuarded(() => import('./components/AdminPage'));
+const AccountPage = lazyGuarded(() => import('./components/AccountPage'));
+const TenureMonitorPage = lazyGuarded(() => import('./components/tenure/TenureMonitorPage'));
+const WorkspaceScreens = lazyGuarded(() => import('./components/workspace/WorkspaceScreens'));
+const ExportHDModal = lazyGuarded(() => import('./components/ExportHDModal'));
+const HowToUseModal = lazyGuarded(() => import('./components/HowToUseModal'));
+const ColumnMapperModal = lazyGuarded(() => import('./components/ColumnMapperModal'));
+const RasterPlacementModal = lazyGuarded(() => import('./components/RasterPlacementModal'));
+const FigureImport = lazyGuarded(() => import('./components/FigureImport'));
+const FigureLayerControls = lazyGuarded(() => import('./components/FigureLayerControls'));
+const ClassificationPanel = lazyGuarded(() => import('./components/ClassificationPanel'));
+const NumericColumnInspector = lazyGuarded(() => import('./components/NumericColumnInspector'));
+const AddClaimsModal = lazyGuarded(() => import('./components/AddClaimsModal'));
+const ClaimLookupCard = lazyGuarded(() => import('./components/ClaimLookupCard'));
+const MapTypeNudge = lazyGuarded(() => import('./components/MapTypeNudge'));
+const ExportSizesLine = lazyGuarded(() => import('./components/MapTypeNudge').then((m) => ({ default: m.ExportSizesLine })));
+const UpgradeModal = lazyGuarded(() => import('./components/UpgradeModal'));
+const EmbedCodeDialog = lazyGuarded(() => import('./components/EmbedCodeDialog'));
+const FullResOfferModal = lazyGuarded(() => import('./components/FullResOfferModal'));
+const PublicationCheck = lazyGuarded(() => import('./components/PublicationCheck'));
+const ExportBackground = lazyGuarded(() => import('./components/ExportBackground'));
+// The watermark band toggle and the designer layers ZIP, in the Export step.
+const ExportExtras = lazyGuarded(() => import('./components/ExportExtras'));
+const DisclosureControls = lazyGuarded(() => import('./components/DisclosureControls'));
+const StudioCard = lazyGuarded(() => import('./components/StudioCard'));
+const StudioControls = lazyGuarded(() => import('./components/StudioControls'));
+const GeoStyleControls = lazyGuarded(() => import('./components/GeoStyleControls'));
+const WashControls = lazyGuarded(() => import('./components/WashControls'));
+const DrillPlanOverlay = lazyGuarded(() => import('./components/DrillPlanOverlay'));
+const DrillPlanControls = lazyGuarded(() => import('./components/DrillPlanControls'));
+import { useLazyDrillLegend } from './utils/useDrillLegend.js';
+const NameDialog = lazyGuarded(() => import('./components/NameDialog'));
+import { mapName, copyName } from './utils/mapName.js';
 import { loadGeoJSON, loadCSV, loadShapefileSet, MAX_FEATURES } from './utils/importers';
 import {
   CALLOUT_TYPES,
@@ -42,7 +75,6 @@ import {
   ROLE_LABELS,
   POINT_ROLES,
   TEMPLATE_MODES,
-  TEMPLATE_THEMES,
 } from './projectState';
 import { EXPORT_RATIOS } from './constants';
 import { applyRoleToLayer, inferRoleFromLayer, NEUTRAL_ROLES } from './mapPresets';
@@ -52,7 +84,7 @@ import { getTemplate } from './templates';
 import { buildLegendItems, resolveTemplateZones } from './templates/technicalResultsTemplate';
 import { resolveNI43101Zones, resolveTitleStripFields } from './templates/technicalReportTemplate';
 import { DEFAULT_SIDE_PANEL_GRID, resolveSidePanelZones, mapSlotPositions } from './templates/sidePanelTemplate';
-import { geojsonBounds, geojsonCenter } from './utils/geometry';
+import { geojsonBounds, geojsonCenter, unionBounds } from './utils/geometry';
 import { autoProjectionName, formatScaleDenom, scaleDenomFromMap } from './utils/geo';
 import { markerSvgUrl } from './utils/leaflet';
 import { claimSummary, claimTooltipHtml, claimPopupRowsHtml, esc } from './utils/claimInfo';
@@ -62,19 +94,25 @@ import { cleanLayerName } from './utils/cleanLayerName';
 import regionsNA from './assets/regionsIndex.json';
 import { fitProjectToTemplate } from './utils/frameMapForTemplate';
 import { getThemeTokens } from './utils/themeTokens';
+import { studioOn, atlasLockupLogo } from './utils/studioLayout.js';
 import { saveLead, getLastLeadEmail } from './utils/leadCapture';
 import { trackSearch, trackEvent, trackEventOnce } from './utils/track';
-import { createSaveCoordinator, runGuardedSave } from './utils/saveCoordinator';
+import { isPhoneDevice } from './utils/device';
+import { readNudgeState, writeNudgeState, shouldShowMapTypeNudge } from './utils/mapTypeNudge';
+import { createSaveCoordinator, runGuardedSave, isMissingProjectError } from './utils/saveCoordinator';
 import { US_CLAIMS_ENABLED, US_STATES, US_GROUP_LABEL, US_GEOMETRY_DISCLAIMER, isUsJurisdiction } from './utils/jurisdictions';
+import { parseWorkspacePath, propertyPath } from './utils/workspaceRoutes';
 import { clampExportSize, canExportFormat, maxPixelRatioFor, PRO_MAX_EXPORT_PIXELS } from './utils/entitlements';
 import { verifyCheckoutSession } from './utils/billing';
 import { trackVerifiedPurchase } from './utils/purchaseTracking';
 import { queueAccountSave, loadAccountSave, clearAccountSave } from './utils/projectStorage';
+import { queueFullResExport, loadFullResExport, clearFullResExport, fullResCreditUsed, markFullResCreditUsed } from './utils/fullResExport';
 import { scopingWarning } from './utils/scopingNotice';
 import { CLAIM_NAME_CAVEAT } from './utils/claimProvenance';
 import { OVERLAY_DESCRIPTIONS } from './utils/referenceOverlayCredits.js';
-import { BASEMAPS, BASEMAP_KEYS, basemapThumb } from './utils/basemapConfig.js';
-import { applyLegendCustomization, groupLegendItems, renameLegendHeading } from './utils/legendCustomization.js';
+import { BASEMAPS, BASEMAP_KEYS, basemapThumb, basemapConfig } from './utils/basemapConfig.js';
+import { insetStyle, insetStylePatch } from './utils/insetStyle';
+import { applyLegendCustomization, groupLegendItems, renameLegendHeading, noteInLegend } from './utils/legendCustomization.js';
 import { getMapFrame, projectionLabel, scaleBarHeight } from './utils/coordinateFrame.js';
 import { pickScaleBar } from './utils/scaleBar.js';
 import CoordinateFrameOverlay from './components/CoordinateFrameOverlay.jsx';
@@ -89,7 +127,7 @@ import {
 } from './utils/rasterOverlay.js';
 import { layerAnchorGroups, defaultAnchorForLayer, reanchorCalloutsForLayer } from './utils/featureClusters.js';
 import FeatureTrimList from './components/FeatureTrimList.jsx';
-import dissolveGeo from '@turf/dissolve';
+import { dissolveOwnerFeatures, layersWithNearbyClaims, nearbyClaimsLegendItems } from './utils/nearbyClaims.js';
 import {
   clearActiveProjectContext,
   deleteProjectRecord,
@@ -100,7 +138,8 @@ import {
   rememberedCloudRevision,
   renameProjectRecord,
   resolveInitialWorkspace,
-  saveDraft,
+  saveDraft as saveDraftRecord,
+  updateDraftBaseRevision,
   saveProjectRecord,
   touchLastOpenedProject,
   updateProjectThumbnailRecord,
@@ -127,6 +166,14 @@ import {
   cloneSharedMapToCloud,
   loadSharedMap,
 } from './utils/cloudStorage';
+import { applyBrandKitStyle, applyBrandKitTemplate } from './brandKit';
+import { applyPropertyNeighbours, propertySubject } from './utils/propertyNeighbours.js';
+import { applyImportedLocatorRegion } from './utils/locatorBounds.js';
+import { applyTechnicalReport } from './utils/technicalReport.js';
+import TechnicalReportStrip from './components/TechnicalReportStrip.jsx';
+import { technicalStripHeight } from './utils/technicalStripLayout.js';
+import { applyExplorationDrill } from './utils/explorationDrill.js';
+import { applyLocationAccess } from './utils/locationAccess.js';
 import { useAuth } from './hooks/useAuth';
 import { useStorageUsage } from './hooks/useStorageUsage';
 import { supabase } from './lib/supabase';
@@ -179,6 +226,14 @@ const BASEMAP_OPTIONS = BASEMAP_KEYS.map((key) => ({
   label: BASEMAPS[key].label,
   thumb: basemapThumb(key),
 }));
+
+// The inspector's "Next" button for each step. Export is the last step.
+const NEXT_STEP = {
+  data: { step: 'style', label: 'Next: Pick a style' },
+  style: { step: 'customize', label: 'Next: Customize' },
+  customize: { step: 'annotate', label: 'Next: Annotate' },
+  annotate: { step: 'export', label: 'Next: Export' },
+};
 
 const MARKER_TYPES = {
   circle: 'Circle',
@@ -493,8 +548,8 @@ function RecentProjectsModal({ entries, currentProjectId, onOpen, onRename, onDe
                   </>
                 ) : (
                   <>
-                    <button className="proj-action-btn" type="button" title="Rename" onClick={() => { setEditingId(entry.id); setConfirmDeleteId(null); }}>✎</button>
-                    <button className="proj-action-btn danger" type="button" title="Delete" onClick={() => { setConfirmDeleteId(entry.id); setEditingId(null); }}>✕</button>
+                    <button className="proj-action-btn" type="button" aria-label="Rename" title="Rename" onClick={() => { setEditingId(entry.id); setConfirmDeleteId(null); }}>✎</button>
+                    <button className="proj-action-btn danger" type="button" aria-label="Delete" title="Delete" onClick={() => { setConfirmDeleteId(entry.id); setEditingId(null); }}>✕</button>
                   </>
                 )}
               </div>
@@ -582,28 +637,6 @@ function initialWorkspaceState() {
 
 // ─── NI 43-101 live tick overlay ────────────────────────────────────────────
 
-// Merge all polygons belonging to one owner into a single outline, removing
-// the internal borders between adjacent claims. Returns a FeatureCollection.
-function dissolveOwnerFeatures(feats, ownerKey) {
-  const polys = [];
-  feats.forEach((f) => {
-    const g = f.geometry;
-    if (!g) return;
-    if (g.type === 'Polygon') {
-      polys.push({ type: 'Feature', properties: { __o: ownerKey }, geometry: g });
-    } else if (g.type === 'MultiPolygon') {
-      g.coordinates.forEach((coords) =>
-        polys.push({ type: 'Feature', properties: { __o: ownerKey }, geometry: { type: 'Polygon', coordinates: coords } }));
-    }
-  });
-  if (!polys.length) return { type: 'FeatureCollection', features: [] };
-  try {
-    const merged = dissolveGeo({ type: 'FeatureCollection', features: polys }, { propertyName: '__o' });
-    if (merged?.features?.length) return merged;
-  } catch (_) { /* dissolve failed — fall back to un-merged polygons */ }
-  return { type: 'FeatureCollection', features: polys };
-}
-
 // Maps a location/region slug (from SEO deep links and company-page CTAs) to
 // the province code the claims registry uses. Only the 7 registry-backed
 // provinces resolve; anything else returns undefined so callers fall back to
@@ -621,6 +654,12 @@ const REGION_TO_PROVINCE = {
   // US federal (BLM) states — only routable when the feature is enabled;
   // with the flag off these slugs fall through to the upload path.
   ...(US_CLAIMS_ENABLED ? US_REGION_SLUGS : {}),
+};
+
+// Where an area deep link with no point opens the map, so the visitor can pick one.
+const PROVINCE_VIEWS = {
+  bc: [[54.5, -125], 5], on: [[49.5, -85], 5], qc: [[50.5, -73], 5], sk: [[55, -106], 5],
+  mb: [[55, -97.5], 5], nl: [[53.5, -60], 5], yt: [[63.5, -135.5], 5],
 };
 
 export default function App({ initialAction = null }) {
@@ -644,11 +683,15 @@ export default function App({ initialAction = null }) {
   const insetInputRef = useRef(null);
   const uploadInputRef = useRef(null);
 
-  const { user, loading: authLoading, signInWithMagicLink, entitlements, tier, refreshPlan } = useAuth();
+  const { user, loading: authLoading, signInWithMagicLink, entitlements, tier, refreshPlan, planReady } = useAuth();
   const [storageWarningDismissed, setStorageWarningDismissed] = useState(false);
   const [showBrandKitManager, setShowBrandKitManager] = useState(false);
   const [showAuthFromGate, setShowAuthFromGate] = useState(false);
   const accountSaveTicketRef = useRef(null);
+  const signupHandoffModuleRef = useRef(null);
+  // Fixed for this mount: URL cleanup happens before entitlement resolution,
+  // but bulk migration must keep yielding to the handoff for the whole visit.
+  const signupHandoffActiveRef = useRef(new URLSearchParams(window.location.search).has('handoff'));
   // Set when a visitor arrives from a company page's "Claim this page" CTA
   // (/?claims=TICKER&claim=1). After their claims load we prompt account
   // creation — claiming a company map is the natural moment to ask for an account.
@@ -665,9 +708,28 @@ export default function App({ initialAction = null }) {
     if (window.location.pathname === '/dashboard') return 'dashboard';
     if (window.location.pathname === '/account') return 'account';
     if (window.location.pathname === '/tenure-monitor') return 'tenure';
+    const workspaceRoute = parseWorkspacePath(window.location.pathname);
+    if (workspaceRoute) return workspaceRoute.screen;
     if (window.location.pathname.startsWith('/map/')) return 'shared_view';
     return 'landing';
   });
+  // Which property the property screen shows: { orgSlug, slug }; orgSlug is
+  // null for an older /workspace/p/<slug> link (see utils/workspaceRoutes.js).
+  const [propertyRef, setPropertyRef] = useState(() => {
+    const r = parseWorkspacePath(window.location.pathname);
+    return r?.screen === 'property' ? { orgSlug: r.orgSlug, slug: r.slug } : null;
+  });
+  // { replace: true } rewrites an older link to the canonical one in place, so
+  // Back does not return to the old form and redirect forward again.
+  const replaceUrlRef = useRef(false);
+  const openProperty = (orgSlug, slug, { replace = false } = {}) => {
+    replaceUrlRef.current = replace;
+    setPropertyRef({ orgSlug: orgSlug || null, slug });
+    setScreen('property');
+  };
+  // Where the open cloud map lives: null for a personal map, otherwise
+  // { orgId, orgName, orgSlug, role, readOnly, propertyId, propertyName, propertySlug }.
+  const [projectHome, setProjectHome] = useState(null);
   // A filter the dashboard's attention rows asked the monitor to open on.
   // Cleared on every other route into the monitor so it cannot linger and
   // silently filter a later visit the user did not ask to be filtered.
@@ -679,26 +741,63 @@ export default function App({ initialAction = null }) {
   const initialWorkspace = useMemo(() => initialWorkspaceState(), []);
   const [project, setProject] = useState(initialWorkspace.project);
   const [projectId, setProjectId] = useState(initialWorkspace.projectId);
+  // The open map's id for async completions that outlive the render.
+  const projectIdRef = useRef(initialWorkspace.projectId);
+  projectIdRef.current = projectId;
   const [projectName, setProjectName] = useState(initialWorkspace.projectName);
+  // The one name the header, saves and copies use (utils/mapName.js).
+  const currentMapName = mapName(projectName, project.layout.title);
+  // Save As… asks in a dialog (window.prompt blocked the page): the default name while open.
+  const [saveAsName, setSaveAsName] = useState(null);
   const [recentProjects, setRecentProjects] = useState(() => listProjects());
   const [showRecentProjects, setShowRecentProjects] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   // Pro upsell: null | 'export' | 'projects' | 'watermark' | 'general'
   const [upgradeReason, setUpgradeReason] = useState(null);
+  // A free PNG cut to the pixel cap: { mode: 'email' | 'credit', requestedPx,
+  // allowedPx, returning } for the one free full-resolution export.
+  const [fullResOffer, setFullResOffer] = useState(null);
+  const [fullResLink, setFullResLink] = useState(null);
+  // Opt-in publication check (export/preflight.js): off unless ticked, per session; on by default for a figure
+  // with a disclosure standard (shared/disclosure.js).
+  const [pubCheck, setPubCheck] = useState(null);
+  const pubCheckOn = pubCheck ?? Boolean(project.layout.disclosureStandard);
+  // The watermark band (item 38) and the draft mark over the map are on unless switched off for the free plan and
+  // sample maps, off otherwise.
+  const bandDefault = !entitlements.clean_export || project.layers.some((l) => l.dataSource === 'demo');
+  const [preflight, setPreflight] = useState(null);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showEmbedDialog, setShowEmbedDialog] = useState(false);
   const [showAddClaimsModal, setShowAddClaimsModal] = useState(false);
   const [addClaimsModalPath, setAddClaimsModalPath] = useState(null);
   const [addClaimsProvince, setAddClaimsProvince] = useState(null);
   const [addClaimsQuery, setAddClaimsQuery] = useState('');
   const [addClaimsAutoSearch, setAddClaimsAutoSearch] = useState(false);
+  // ?mode=company|number from a deep link: which registry tab the search runs in.
+  const [addClaimsMode, setAddClaimsMode] = useState(null);
+  // ?mode=area: the point (or just the province) to open the Nearby Claims search at.
+  const [areaDeepLink, setAreaDeepLink] = useState(null);
+  // A visitor who came from an article or company page to look a claim up
+  // (?intent=claims&utm_source=blog|companies): where they came from, and the
+  // result card that answers the lookup on desktop. See ClaimLookupCard.
+  const contentEntryRef = useRef(null);
+  const [lookupCard, setLookupCard] = useState(null); // { layerIds: [] }
+  // The last registry search that found nothing, for the card's request form.
+  const [lastEmptySearch, setLastEmptySearch] = useState(null);
   const [hasExported, setHasExported] = useState(false);
-  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   // ── Inspector ─────────────────────────────────────────────────────────────
   // Every editing control lives in one of five groups. The tab is only a view
   // over the same controls that were always here — nothing was removed, and
   // selecting something on the map reveals its group (see revealSection).
   const [inspectorTab, setInspectorTab] = useState('data');
+  // Which group of the Customize step is open: one at a time, so the step
+  // fits on one screen and a click on the map can open exactly its group.
+  const [customizeGroup, setCustomizeGroup] = useState('title');
+  const toggleCustomizeGroup = (id) => setCustomizeGroup((prev) => (prev === id ? null : id));
+  const titleGroupRef = useRef(null);
+  const legendGroupRef = useRef(null);
+  const elementsGroupRef = useRef(null);
   // Under 900px the inspector is a bottom sheet over a full-height map, so it
   // starts closed: the map is the point, the controls are on demand.
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -735,6 +834,7 @@ export default function App({ initialAction = null }) {
   // which is the difference between a bug report and an informed shrug.
   const [overlayErrors, setOverlayErrors] = useState({});
   const [selectedCalloutId, setSelectedCalloutId] = useState(null);
+  const [calloutConflicts, setCalloutConflicts] = useState([]);
   const [selectedFeature, setSelectedFeature] = useState(null);
   const [selectedMarkerId, setSelectedMarkerId] = useState(null);
   const [selectedEllipseId, setSelectedEllipseId] = useState(null);
@@ -743,8 +843,12 @@ export default function App({ initialAction = null }) {
   const [pendingDistanceP1, setPendingDistanceP1] = useState(null);
   const [selectedDistanceLineId, setSelectedDistanceLineId] = useState(null);
   const [annotationTool, setAnnotationTool] = useState(null);
+  // Billing outcome for the Tenure Monitor screen, which does not show the editor's status line.
+  const [billingNotice, setBillingNotice] = useState(null);
   const [uploadStatus, setUploadStatus] = useState({ type: 'info', message: 'Drop a shapefile, GeoJSON, KML, CSV or a georeferenced image here to put your data on the map.' });
   const [exporting, setExporting] = useState(false);
+  // The API can retry within the same tick that a prior export settles.
+  const exportingRef = useRef(false);
   const [dragging, setDragging] = useState(null); // { id, hoverZone, ghostX, ghostY, ghostW, ghostH }
   const [resizeGuides, setResizeGuides] = useState([]);
   const [exportError, setExportError] = useState('');
@@ -785,8 +889,15 @@ export default function App({ initialAction = null }) {
   // update so the server can refuse a save that would clobber another
   // tab's work (P1-01). null = no expectation (deliberate overwrite). Seeded
   // from the revision this browser last saved/opened the restored project at.
-  const initialRevision = useMemo(() => rememberedCloudRevision(initialWorkspace.projectId), [initialWorkspace]);
+  // A draft records the revision it was edited from; only drafts written
+  // before that existed fall back to the browser-wide remembered revision,
+  // which another tab may have moved past this draft's content (ED-5).
+  const initialRevision = useMemo(() => (initialWorkspace.baseRevision !== undefined
+    ? initialWorkspace.baseRevision
+    : rememberedCloudRevision(initialWorkspace.projectId)), [initialWorkspace]);
   const projectRevisionRef = useRef(initialRevision);
+  // Every draft write records the revision its payload is based on.
+  const saveDraft = (draft) => saveDraftRecord({ ...draft, baseRevision: projectRevisionRef.current });
   // Set when a save is refused because the row changed elsewhere.
   const [saveConflict, setSaveConflict] = useState(null);
   // Always-fresh serialization of the current project, updated by the local
@@ -796,6 +907,18 @@ export default function App({ initialAction = null }) {
   // Guards async save completions against workspace switches: every project
   // open/new/fork bumps the epoch, detaching in-flight saves from the UI.
   const saveCoordRef = useRef(createSaveCoordinator());
+  const uploadQueueRef = useRef(null);
+  // An import can outlive the Data tab, but must never cross workspaces.
+  useEffect(() => {
+    const queue = uploadQueueRef.current;
+    if (queue && !queue.ticket.stillCurrent()) {
+      queue.pending?.(false);
+      uploadQueueRef.current = null;
+      setCsvMappingData((value) => value?.uploadQueue === queue ? null : value);
+      setRasterPlacement((value) => value?.uploadQueue === queue ? null : value);
+      setFigureImport((value) => value?.uploadQueue === queue ? null : value);
+    }
+  }, [project, projectId, screen]);
   // Local state for title/subtitle so every keystroke doesn't write to project (stops flicker)
   const [localTitle, setLocalTitle] = useState(project.layout.title || '');
   const [localSubtitle, setLocalSubtitle] = useState(project.layout.subtitle || '');
@@ -820,6 +943,8 @@ export default function App({ initialAction = null }) {
   const [csvMappingData, setCsvMappingData] = useState(null); // { headers, rows, filename } for ColumnMapperModal
   // { image, initialBounds, initialCrs, layerId? } for RasterPlacementModal
   const [rasterPlacement, setRasterPlacement] = useState(null);
+  // { source } (a file or placed image) or { layerId } (a figure to re-fit) for the company figure dialog
+  const [figureImport, setFigureImport] = useState(null);
   const [customTile, setCustomTile] = useState({ kind: 'xyz', url: '', layers: '', name: '', attribution: '', error: '' });
   const layersSectionRef = useRef(null);
   const markersSectionRef = useRef(null);
@@ -828,34 +953,28 @@ export default function App({ initialAction = null }) {
 
   const template = useMemo(() => getTemplate(project.layout?.templateId || 'technical_results_v2'), [project.layout?.templateId]);
   const selectedLayer = useMemo(() => project.layers.find((layer) => layer.id === selectedLayerId) || null, [project.layers, selectedLayerId]);
-  const [collapsedSections, setCollapsedSections] = useState({ drillhole: true, elements: true, refoverlays: true, export: true, customizeDesign: true });
+  // Disclosure state for the inspector's collapsible sections. Context data
+  // (nearby claims, overlays, regions) and the Advanced style options start
+  // closed; drillhole labels start open because they are the main job of the
+  // Annotate step.
+  const [collapsedSections, setCollapsedSections] = useState({ drillhole: false, areaClaims: true, refoverlays: true, regions: true, advancedStyle: true });
   const toggleSection = (key) => setCollapsedSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  const drillPlanOpen = collapsedSections.drillPlan === undefined ? !!project.drillPlan : !collapsedSections.drillPlan;
 
   const selectedMarker = useMemo(() => project.markers?.find((marker) => marker.id === selectedMarkerId) || null, [project.markers, selectedMarkerId]);
   const selectedEllipse = useMemo(() => project.ellipses?.find((ellipse) => ellipse.id === selectedEllipseId) || null, [project.ellipses, selectedEllipseId]);
   const selectedPolygon = useMemo(() => project.polygons?.find((poly) => poly.id === selectedPolygonId) || null, [project.polygons, selectedPolygonId]);
   const legendItems = useMemo(() => buildLegendItems(template, project.layers, project.layout), [template, project.layers, project.layout]);
 
-  const areaClaimsLegendItems = useMemo(() => {
-    if (!areaClaims?.showInLegend || !areaClaims.features?.length) return [];
-    const { ownerColors = {}, ownerLabels = {}, hiddenOwners = [] } = areaClaims;
-    return Object.entries(ownerColors)
-      .filter(([owner]) => !hiddenOwners.includes(owner))
-      .map(([owner, color]) => ({
-        id: `__ac_${owner}`,
-        role: 'other',
-        group: 'Nearby Claims',
-        label: ownerLabels[owner] ?? owner,
-        type: 'polygons',
-        style: { fill: color, fillOpacity: areaClaims.fillOpacity ?? 0.22, stroke: color, strokeWidth: areaClaims.dissolve ? 1.5 : 1 },
-      }));
-  }, [areaClaims]);
+  const areaClaimsLegendItems = useMemo(() => nearbyClaimsLegendItems(areaClaims), [areaClaims]);
 
   // Before customization — the editor needs this to offer a removed entry back,
   // which it could not do from a list the removal has already been applied to.
+  // The drill plan's rows (utils/drillPlanLegend.js), loaded with the first plan; none without one.
+  const drillPlanLegend = useLazyDrillLegend(project.drillPlan);
   const derivedLegendItems = useMemo(
-    () => [...legendItems, ...areaClaimsLegendItems],
-    [legendItems, areaClaimsLegendItems],
+    () => [...legendItems, ...areaClaimsLegendItems, ...drillPlanLegend],
+    [legendItems, areaClaimsLegendItems, drillPlanLegend],
   );
   const allLegendItems = useMemo(
     () => applyLegendCustomization(derivedLegendItems, project.layout),
@@ -901,6 +1020,9 @@ export default function App({ initialAction = null }) {
     }
     return Object.keys(overrides).length ? { ...base, ...overrides } : base;
   }, [project.layout?.themeId, project.layout?.accentColor, project.layout?.titleBgColor, project.layout?.titleFgColor, project.layout?.panelBgColor, project.layout?.panelFgColor]);
+  // The Studio theme's cards, drawn on the stage by the lazy StudioCard (the exporters paint the same).
+  const studio = studioOn(project.layout);
+  const sc = (kind) => <React.Suspense fallback={null}><StudioCard kind={kind} layout={project.layout} zones={resolvedZones} map={leafletMapRef.current} layers={project.layers} /></React.Suspense>;
 
   // Brand palette shown as one-click swatches on every color picker: the
   // current project's 5 theme colors + the default brand kit's 5 colors,
@@ -938,18 +1060,19 @@ export default function App({ initialAction = null }) {
     return [...new Set(Object.values(kitFonts).filter((f) => f && FONT_OPTIONS[f]))];
   }, [cloudTemplates]);
 
-  // Onboarding checklist progress (Add data → Style → Export). Derived from
-  // project state so steps tick off automatically; the card persists past the
-  // first layer until the map is exported and the user is signed in or the user dismisses it.
+  // Step progress for the inspector's numbered tabs, derived from project
+  // state so the ticks cannot disagree with the map: data on the map, a style
+  // picked, an export made. Customize and Annotate are optional, so they tick
+  // once visited.
   const onbStep1 = project.layers.length > 0 || (project.areaClaims?.features?.length > 0);
-  const onbStep2 = onbStep1 && (project.layout?.onboardingLayoutSelected || project.layers.some((l) => l.userStyled) || Boolean(project.layout?.logo));
-  const onbStep3 = hasExported;
-  const showOnboarding = !onboardingDismissed && !(onbStep1 && onbStep2 && onbStep3 && user);
-  useEffect(() => {
-    if (screen === 'editor' && showOnboarding) {
-      trackEventOnce('first_map_checklist_shown', onbStep1 ? 'with_data' : 'empty', { has_data: onbStep1 });
-    }
-  }, [screen, showOnboarding, onbStep1]);
+  const [visitedSteps, setVisitedSteps] = useState({});
+  const stepsDone = {
+    data: onbStep1,
+    style: onbStep1 && Boolean(project.layout?.onboardingLayoutSelected),
+    customize: Boolean(visitedSteps.customize),
+    annotate: Boolean(visitedSteps.annotate),
+    export: hasExported,
+  };
 
   useEffect(() => {
     if (!bootstrappedRef.current) {
@@ -978,12 +1101,52 @@ export default function App({ initialAction = null }) {
     return () => window.clearTimeout(timer);
   }, [project, projectId, projectName]);
 
+  // Maps built outside the editor (the MCP connector, the agent API) arrive
+  // without the province/state a file import detects, so the Standard locator
+  // and its export drew the generic placeholder. Detect it once from what is on
+  // the map, as an import would.
+  const regionAttemptRef = useRef('');
+  useEffect(() => {
+    if (project.layout.autoInsetRegion) return;
+    const bounds = unionBounds(project.layers
+      .filter((layer) => layer.visible !== false && layer.geojson)
+      .map((layer) => geojsonBounds(visibleGeojson(layer)))
+      .filter(Boolean));
+    if (!bounds) return;
+    const key = `${projectId || ''}:${[bounds.minLng, bounds.minLat, bounds.maxLng, bounds.maxLat].map((v) => v.toFixed(3)).join(',')}`;
+    if (regionAttemptRef.current === key) return;
+    regionAttemptRef.current = key;
+    detectRegion(bounds).then((region) => {
+      // A newer project or extent has started its own attempt since.
+      if (!region || regionAttemptRef.current !== key) return;
+      // A detected fact, not an edit: the history effect writes it into the
+      // undo steps instead of adding one (see derivedRegion there).
+      historyRef.current.derivedRegion = region;
+      setProject((prev) => (prev.layout.autoInsetRegion ? prev : { ...prev, layout: { ...prev.layout, autoInsetRegion: region } }));
+    }).catch(() => {});
+  }, [project.layers, project.layout.autoInsetRegion, projectId]);
+
+  // Which company property (if any) the open cloud map belongs to, and the
+  // user's role there: the toolbar shows it, and a viewer's edits are never
+  // sent to the server. Loaded lazily, and only asks about the map when the
+  // user is in a workspace at all.
+  useEffect(() => {
+    setProjectHome(null);
+    if (!user || !projectId || !supabase) return undefined;
+    let cancelled = false;
+    import('./utils/workspace')
+      .then(({ getProjectHome }) => getProjectHome(projectId))
+      .then((home) => { if (!cancelled) setProjectHome(home); })
+      .catch(() => { /* treated as a personal map; the server still decides */ });
+    return () => { cancelled = true; };
+  }, [user, projectId]);
+
   // Auto cloud-save for signed-in users editing a saved (cloud) project. The
   // local draft above already persists every 250ms; this mirrors it to the
   // cloud after ~10s of quiet so an hour of edits isn't stranded in one browser
   // until the user remembers to click Save. Manual Save/Save As still work.
   useEffect(() => {
-    if (!user || !projectId || !isDirty || !supabase) return;
+    if (!user || !projectId || !isDirty || !supabase || projectHome?.readOnly) return;
     const t = window.setTimeout(async () => {
       const snapshot = JSON.stringify(project);
       // Ticket + snapshot captured at fire time. After the await, the
@@ -997,45 +1160,43 @@ export default function App({ initialAction = null }) {
         clearTimeout(saveFlashTimerRef.current);
         saveFlashTimerRef.current = setTimeout(() => setSaveFlash(false), 2000);
       };
-      const outcome = await runGuardedSave({
+      // Serialized: expectedRevision is read when THIS save starts, after any
+      // save already in flight has recorded the revision it produced.
+      const outcome = await saveCoordRef.current.serialize(() => runGuardedSave({
         ticket,
         snapshot,
-        doSave: () => saveCloudProject({ id: projectId, name: projectName, payload: project, expectedRevision: projectRevisionRef.current }),
+        doSave: () => saveCloudProject({ id: projectId, name: currentMapName, payload: project, expectedRevision: projectRevisionRef.current }),
         getCurrentSerialized: () => lastSerializedRef.current,
-        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? null; lastSavedSnapshotRef.current = snapshot; setIsDirty(false); flashSaved(); },
+        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision); lastSavedSnapshotRef.current = snapshot; setIsDirty(false); flashSaved(); },
         // Saved, but the user kept editing: advance the baseline to what the
         // cloud now holds and stay dirty so the newer edits save next pass.
-        onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? null; lastSavedSnapshotRef.current = snapshot; },
+        onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision); lastSavedSnapshotRef.current = snapshot; },
         onError: () => {},
-      });
+      }));
       if (outcome.status === 'error') {
         const err = outcome.err;
-        if (err?.code === 'SAVE_CONFLICT') {
+        if (err?.code === 'ORG_READ_ONLY') {
+          setProjectHome((h) => (h ? { ...h, readOnly: true } : h));
+          setUploadStatus({ type: 'error', message: err.message });
+        } else if (err?.code === 'SAVE_CONFLICT') {
           // Another tab/device saved since we loaded. Never silently clobber:
           // stop autosaving and let the user choose (P1-01).
-          setSaveConflict({ name: projectName });
+          setSaveConflict({ name: currentMapName });
           setUploadStatus({
             type: 'error',
             message: 'This project was changed in another tab or device. Your edits here are unsaved — reload it, or choose Overwrite to keep this version.',
           });
-        } else if (String(err?.message || '').includes('not found')) {
-          // projectId exists locally but not in cloud (draft migration case):
-          // create it as a new cloud project instead of failing silently.
-          const created = await runGuardedSave({
-            ticket,
-            snapshot,
-            doSave: () => saveCloudProject({ id: null, name: projectName, payload: project }),
-            getCurrentSerialized: () => lastSerializedRef.current,
-            onSaved: () => { lastSavedSnapshotRef.current = snapshot; setIsDirty(false); flashSaved(); },
-            onMismatch: () => { lastSavedSnapshotRef.current = snapshot; },
-            onError: (createErr) => {
-              setUploadStatus({ type: 'error', message: `Couldn't save to the cloud (${createErr.message}). Your work is safe in this browser — click Save to retry.` });
-            },
-          });
-          // Re-point the workspace at the new row only if we're still in it.
-          if ((created.status === 'saved' || created.status === 'saved-but-dirty') && ticket.stillCurrent()) {
-            setProjectId(created.result.id);
-            projectRevisionRef.current = created.result.revision ?? 1;
+        } else if (isMissingProjectError(err)) {
+          // The map was deleted, trashed, or this account can no longer save
+          // it (signed in as someone else, company access removed). Creating
+          // a new row here used to resurrect deleted maps and copy one
+          // account's or company's map into another account without asking.
+          // Detach instead: the edits stay open and in this browser, and Save
+          // creates a new map only when the user chooses to.
+          if (ticket.stillCurrent()) {
+            setProjectId(null);
+            projectRevisionRef.current = null;
+            setUploadStatus({ type: 'error', message: 'This map is no longer in your account (it was deleted, or you no longer have access). Your edits are still open in this browser — click Save to keep them as a new map.' });
           }
         } else {
           setUploadStatus({ type: 'error', message: `Couldn't auto-save to the cloud (${err.message}). Your work is safe in this browser — click Save to retry.` });
@@ -1043,7 +1204,7 @@ export default function App({ initialAction = null }) {
       }
     }, 10000);
     return () => window.clearTimeout(t);
-  }, [project, user, projectId, projectName, isDirty]);
+  }, [project, user, projectId, currentMapName, isDirty, projectHome?.readOnly]);
 
   // Warn before leaving with unsaved cloud changes. Only for signed-in users:
   // anonymous work is continuously persisted to the local draft, so a prompt
@@ -1068,16 +1229,19 @@ export default function App({ initialAction = null }) {
   // desktop. Shown once per session; impressions tracked to size mobile demand
   // before investing in full touch support.
   const [showMobileBanner, setShowMobileBanner] = useState(false);
+  // On a phone, claims from a registry search or a company page open in the
+  // claims viewer instead of the editor: { source, layerIds, title?, initialSheet? }.
+  // Choosing "Edit on this phone" turns it off for the rest of the visit.
+  const [mobileViewer, setMobileViewer] = useState(null);
+  const mobileViewerOffRef = useRef(false);
+  // Leaving the editor (browser Back, the logo) closes it: coming back later
+  // is a new visit to the editor, not to the last search.
+  useEffect(() => { if (screen !== 'editor') setMobileViewer(null); }, [screen]);
   useEffect(() => {
     if (screen !== 'editor') return;
     let dismissed = false;
     try { dismissed = !!sessionStorage.getItem('em_mobile_banner_dismissed'); } catch { /* noop */ }
-    // innerWidth lies on phones: the editor's ~945px min layout makes mobile
-    // Chrome expand the layout viewport. Detect actual small touch devices by
-    // physical screen size + coarse pointer instead.
-    const isPhone = window.matchMedia?.('(pointer: coarse)')?.matches
-      && Math.min(window.screen?.width || 9999, window.screen?.height || 9999) < 700;
-    if (dismissed || !isPhone) return;
+    if (dismissed || !isPhoneDevice()) return;
     setShowMobileBanner(true);
     trackEvent('mobile_editor_banner_shown', { screenW: window.screen?.width, screenH: window.screen?.height });
   }, [screen]);
@@ -1095,10 +1259,29 @@ export default function App({ initialAction = null }) {
   useEffect(() => {
     const h = historyRef.current;
     if (h.restoring) { h.restoring = false; h.pending = null; return undefined; }
+    // The locator region is detected in the background, often after the user's
+    // next edit. As its own step, Undo would take back the detection rather
+    // than the edit (CI caught this on a slow runner), and undoing past it
+    // would bring the placeholder back. Write it into every step instead.
+    const derived = h.derivedRegion;
+    h.derivedRegion = null;
+    if (derived) {
+      h.stack = h.stack.map((s) => (s.layout?.autoInsetRegion ? s : { ...s, layout: { ...s.layout, autoInsetRegion: derived } }));
+      if (!h.pending && h.stack[h.index]) { h.stack[h.index] = project; return undefined; }
+    }
     // A pan or zoom only rewrites mapView: fold it into the current step rather
     // than adding one, so Ctrl+Z undoes edits instead of camera moves and a
     // session of panning cannot push real edits out of the 30-step buffer.
     const top = h.stack[h.index];
+    // The first state after a load is the baseline undo returns to, so record
+    // it now. Debounced, an edit made within 400ms of opening a map (a template
+    // picked straight away, or on a slow machine) replaced it, and Undo then
+    // had nothing to step back to.
+    if (!top && !h.pending) {
+      h.stack = [project];
+      h.index = 0;
+      return undefined;
+    }
     if (!h.pending && top && Object.keys({ ...top, ...project }).every((k) => k === 'mapView' || k === 'ratioMapStates' || top[k] === project[k])) {
       h.stack[h.index] = project;
       return undefined;
@@ -1114,6 +1297,35 @@ export default function App({ initialAction = null }) {
     return () => clearTimeout(t);
   }, [project]);
 
+  // One step back (or forward) through the history. Shared by Ctrl+Z / Ctrl+Y
+  // and the toolbar's Undo and Redo buttons.
+  const stepHistory = (redoWanted) => {
+    const h = historyRef.current;
+    // A change made in the last 400ms hasn't been pushed yet — flush it so
+    // undo steps back from what's on screen, not from an older state.
+    if (h.pending) {
+      h.stack = h.stack.slice(0, h.index + 1);
+      h.stack.push(h.pending);
+      if (h.stack.length > 30) h.stack.shift();
+      h.index = h.stack.length - 1;
+      h.pending = null;
+    }
+    if (redoWanted) {
+      if (h.index >= h.stack.length - 1) return;
+      h.index += 1;
+    } else {
+      if (h.index <= 0) return;
+      h.index -= 1;
+    }
+    h.restoring = true;
+    // Tied to this state, not a bare flag: when the undo does not change what
+    // the map frames, the next fit (say, an import) must still frame.
+    skipAutoFitRef.current = h.stack[h.index];
+    setProject(h.stack[h.index]);
+  };
+  const stepHistoryRef = useRef(stepHistory);
+  stepHistoryRef.current = stepHistory;
+
   useEffect(() => {
     const handler = (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -1123,29 +1335,7 @@ export default function App({ initialAction = null }) {
       if (tag === 'input' || tag === 'textarea' || document.activeElement?.isContentEditable) return;
       if (screen !== 'editor') return;
       e.preventDefault();
-      const h = historyRef.current;
-      // A change made in the last 400ms hasn't been pushed yet — flush it so
-      // undo steps back from what's on screen, not from an older state.
-      if (h.pending) {
-        h.stack = h.stack.slice(0, h.index + 1);
-        h.stack.push(h.pending);
-        if (h.stack.length > 30) h.stack.shift();
-        h.index = h.stack.length - 1;
-        h.pending = null;
-      }
-      const redoWanted = key === 'y' || e.shiftKey;
-      if (redoWanted) {
-        if (h.index >= h.stack.length - 1) return;
-        h.index += 1;
-      } else {
-        if (h.index <= 0) return;
-        h.index -= 1;
-      }
-      h.restoring = true;
-      // Tied to this state, not a bare flag: when the undo does not change what
-      // the map frames, the next fit (say, an import) must still frame.
-      skipAutoFitRef.current = h.stack[h.index];
-      setProject(h.stack[h.index]);
+      stepHistoryRef.current(key === 'y' || e.shiftKey);
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
@@ -1156,14 +1346,25 @@ export default function App({ initialAction = null }) {
   // project uploaded; temporary failures retry on later sessions without
   // duplicating already-migrated projects. Local copies are never deleted.
   useEffect(() => {
-    if (!user || !supabase) return;
+    // Wait for the account's plan before starting. Otherwise a newly upgraded
+    // account can be treated as Free, enter the plan-limit back-off, and never
+    // retry when the Pro/Company entitlement finishes loading (PR #426 review).
+    if (!user || !supabase || !planReady) return;
+    // A sign-in URL carrying a map has its own verified server copy and save
+    // flow below. Let that flow own the map before bulk-migrating local state;
+    // otherwise both effects can create the same project in the account.
+    if (signupHandoffActiveRef.current) return;
     const ticket = saveCoordRef.current.begin();
     (async () => {
       const pending = loadAccountSave();
-      const { runCloudMigration } = await import('./utils/cloudMigration');
-      const result = await runCloudMigration({
+      const { runCloudMigrationExclusive } = await import('./utils/cloudMigration');
+      const openAtStart = projectIdRef.current;
+      const result = await runCloudMigrationExclusive({
         userId: user.id,
-        localProjects: listProjects().filter(p => p.id !== pending?.projectId).slice(0, 10),
+        localProjects: listProjects().filter(p => p.id !== pending?.projectId),
+        maxUploads: 10,
+        // Over the plan's map limit, a pass stops and backs off (ED-8).
+        unlimited: tier === 'pro' || tier === 'company',
         // The explicit account-save handoff owns this draft, including retries.
         draft: pending ? null : loadDraft(),
         uploadProject: ({ name, payload }) => saveCloudProject({ id: null, name, payload, silent: true }),
@@ -1171,8 +1372,10 @@ export default function App({ initialAction = null }) {
       // If the open map was just uploaded, point the workspace at its cloud copy.
       // Left on the local id, Save failed ("not found") and autosave's fallback
       // created a second cloud copy of the same map.
-      const moved = result.uploaded?.[projectId || 'draft'];
-      if (moved?.id && ticket.stillCurrent()) {
+      // Only if the map is still the one that was open when the pass began: a
+      // manual Save during the pass already gave it a cloud row (ED-6).
+      const moved = result.uploaded?.[openAtStart || 'draft'];
+      if (moved?.id && ticket.stillCurrent() && projectIdRef.current === openAtStart) {
         setProjectId(moved.id);
         projectRevisionRef.current = moved.revision;
       }
@@ -1184,8 +1387,10 @@ export default function App({ initialAction = null }) {
         setUploadStatus({ type: 'info', message: `${result.failed} local map${result.failed === 1 ? '' : 's'} couldn't be uploaded to your account yet — they're still safe in this browser and will retry next time you sign in.` });
       }
     })();
+  // Re-run when the entitlement resolves or changes so an upgrade bypasses
+  // a Free-plan back-off immediately.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, [user?.id, planReady, tier]);
 
   // Funnel: editor_opened (once per browser session)
   useEffect(() => {
@@ -1209,19 +1414,17 @@ export default function App({ initialAction = null }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.layers.length]);
 
+  const [localRecoveries, setLocalRecoveries] = useState([]);
   // Corrupted-record recovery: if a stored project blob failed to decompress,
   // the original bytes were preserved under a .recovery key. Surface a
-  // non-blocking warning and expose manual export/removal helpers — the
+  // non-blocking download notice and retain legacy debugging helpers — the
   // corrupted copy is never deleted automatically.
   useEffect(() => {
     const recoveries = getRecoveryInfo();
     if (!recoveries.length) return;
     window.__exportRecovery = (key) => exportRecoveryRecord(key || recoveries[0].key);
     window.__discardRecovery = (key) => discardRecoveryRecord(key || recoveries[0].key);
-    setUploadStatus({
-      type: 'error',
-      message: 'A locally saved project record was corrupted and could not be opened. The original data was preserved — contact support, or use __exportRecovery() / __discardRecovery() in the browser console to export or remove it.',
-    });
+    setLocalRecoveries(recoveries);
   }, []);
 
   // When user logs in, apply their default brand kit to a fresh, empty workspace.
@@ -1462,13 +1665,18 @@ export default function App({ initialAction = null }) {
       : screen === 'dashboard' ? '/dashboard'
         : screen === 'account' ? '/account'
           : screen === 'tenure' ? '/tenure-monitor'
-            : (screen === 'shared_view' && sharedMapId) ? `/map/${sharedMapId}`
-              : '/';
+            : screen === 'workspace' ? '/workspace'
+              : (screen === 'property' && propertyRef) ? propertyPath(propertyRef.orgSlug, propertyRef.slug)
+                : screen === 'invite' ? '/invite'
+                  : (screen === 'shared_view' && sharedMapId) ? `/map/${sharedMapId}`
+                    : '/';
+    const replace = replaceUrlRef.current;
+    replaceUrlRef.current = false;
     if (window.location.pathname === target) return;
     try {
-      window.history.pushState({ screen, sharedMapId: sharedMapId || null }, '', target);
+      window.history[replace ? 'replaceState' : 'pushState']({ screen, sharedMapId: sharedMapId || null }, '', target);
     } catch { /* history unavailable — URL simply won't track */ }
-  }, [screen, sharedMapId]);
+  }, [screen, sharedMapId, propertyRef]);
 
   // A signed-in customer landing on "/" should see their work, not the pitch.
   //
@@ -1542,7 +1750,11 @@ export default function App({ initialAction = null }) {
       else if (path === '/dashboard') setScreen('dashboard');
       else if (path === '/account') setScreen('account');
       else if (path === '/tenure-monitor') setScreen('tenure');
-      else if (path.startsWith('/map/')) {
+      else if (parseWorkspacePath(path)) {
+        const r = parseWorkspacePath(path);
+        if (r.screen === 'property') setPropertyRef({ orgSlug: r.orgSlug, slug: r.slug });
+        setScreen(r.screen);
+      } else if (path.startsWith('/map/')) {
         setSharedMapId(path.slice(5));
         setScreen('shared_view');
       } else {
@@ -1675,9 +1887,11 @@ export default function App({ initialAction = null }) {
       }
     }, 60);
     return () => clearTimeout(timer);
-  // Logical size only: rescaling to fit the window leaves the map unchanged.
+  // A fixed-size stage keeps its logical dimensions. The free-size stage also
+  // changes when Preview hides the inspector: refresh Leaflet's tile coverage
+  // then, or the wider preview and PNG have an unpainted strip at the right.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stageLogical]);
+  }, [stageLogical, mapSize.width, mapSize.height]);
 
   useEffect(() => {
     if (screen !== 'editor') {
@@ -1831,21 +2045,75 @@ export default function App({ initialAction = null }) {
     });
   }, []);
 
+  // The first data a session adds lands on the Style step — "now pick a look"
+  // is the next thing to do, and the old jump to the new layer's settings left
+  // people on a form with no next step. Opening a saved map (a new project id)
+  // is not a first add. The skip flag stops the import's own layer selection,
+  // committed in the same render, from pulling the panel to Customize.
+  const [mapTypeNudge, setMapTypeNudge] = useState(false);
+  // Set by a sample / ?demo= load, read at the first layer that follows it.
+  const demoLoadRef = useRef(false);
+  const prevLayerCountRef = useRef(project.layers.length);
+  const prevProjectIdRef = useRef(projectId);
+  const skipLayerRevealRef = useRef(false);
+  // The layer a first-map import selected last. Its selection can commit after
+  // the import has finished and the one-tick skip above has expired (a batch
+  // of files commits its final selection late), which pulled the panel from
+  // Style to Customize. Skipping by id instead of by time closes that race.
+  const importRevealSkipIdRef = useRef(null);
   useEffect(() => {
-    if (selectedLayerId) revealSection('layers', layersSectionRef);
+    const prevCount = prevLayerCountRef.current;
+    const sameProject = prevProjectIdRef.current === projectId;
+    prevLayerCountRef.current = project.layers.length;
+    prevProjectIdRef.current = projectId;
+    if (sameProject && prevCount === 0 && project.layers.length > 0) {
+      // Once per session, and not for a demo, a saved map or a style already
+      // chosen: offer the map types where the first layer just landed.
+      const wasDemo = demoLoadRef.current;
+      demoLoadRef.current = false;
+      if (shouldShowMapTypeNudge({
+        firstAdd: true, demo: wasDemo, projectId, layoutChosen: Boolean(project.layout.onboardingLayoutSelected),
+        phone: Boolean(mobileViewer), state: readNudgeState(),
+      })) {
+        writeNudgeState('shown');
+        setMapTypeNudge(true);
+        trackEvent('onboarding_step', { step: 'map_type_nudge', action: 'shown' });
+      }
+      setInspectorTab('style');
+      skipLayerRevealRef.current = true;
+      setTimeout(() => { skipLayerRevealRef.current = false; }, 0);
+    }
+  }, [project.layers.length, projectId]);
+
+  useEffect(() => {
+    if (!selectedLayerId) return;
+    if (selectedLayerId === importRevealSkipIdRef.current) { importRevealSkipIdRef.current = null; return; }
+    if (skipLayerRevealRef.current || uploadQueueRef.current?.firstMap) return;
+    setCustomizeGroup('layers');
+    revealSection('customize', layersSectionRef);
   }, [selectedLayerId, revealSection]);
 
   useEffect(() => {
-    if (selectedMarkerId) revealSection('labels', markersSectionRef);
+    if (selectedMarkerId) revealSection('annotate', markersSectionRef);
   }, [selectedMarkerId, revealSection]);
 
   useEffect(() => {
-    if (selectedEllipseId) revealSection('labels', markersSectionRef);
+    if (selectedEllipseId) revealSection('annotate', markersSectionRef);
   }, [selectedEllipseId, revealSection]);
 
   useEffect(() => {
-    if (selectedCalloutId) revealSection('labels', calloutsSectionRef);
+    if (selectedCalloutId) revealSection('annotate', calloutsSectionRef);
   }, [selectedCalloutId, revealSection]);
+
+  // A click on a map element (title, legend, inset…) opens its group in the
+  // Customize step. Called from the element's drag handler when the pointer
+  // did not move, so dragging an element still only moves it.
+  const ELEMENT_GROUPS = { title: ['title', titleGroupRef], footer: ['title', titleGroupRef], legend: ['legend', legendGroupRef] };
+  const revealMapElement = (elementId) => {
+    const [group, ref] = ELEMENT_GROUPS[elementId] || ['elements', elementsGroupRef];
+    setCustomizeGroup(group);
+    revealSection('customize', ref);
+  };
 
 
   const updateLayout = (patch) => {
@@ -1859,6 +2127,15 @@ export default function App({ initialAction = null }) {
         exportSettings: patch.exportSettings ? { ...(prev.layout?.exportSettings || {}), ...patch.exportSettings } : prev.layout?.exportSettings,
       },
     }));
+  };
+
+  // A saved brand kit on this map. "style": its colours, fonts and logo only (shared/brandKit.js), so the
+  // extent, layers, callout text and data colours stay; "full": its whole saved layout, as Apply always did.
+  // Either way the map records the kit id, revision and the style applied (layout.brandStyle).
+  const applyKitToMap = (kit, mode = 'style') => {
+    const next = (mode === 'full' ? applyBrandKitTemplate : applyBrandKitStyle)(kit, project.layout);
+    updateLayout(Object.fromEntries(Object.entries(next).filter(([k]) => next[k] !== project.layout[k])));
+    setUploadStatus({ type: 'success', message: `"${kit.name || 'Brand kit'}" ${mode === 'full' ? 'template' : 'style'} applied.` });
   };
 
   const SP_SIDEBAR_ELEMENTS = ['inset', 'legend', 'logo', 'title', 'footer', 'northArrow', 'scaleBar'];
@@ -1884,6 +2161,7 @@ export default function App({ initialAction = null }) {
     let currentGridSlot = null;
     let currentMapSlot = null;
     let finalClientX = e.clientX, finalClientY = e.clientY;
+    const pressX = e.clientX, pressY = e.clientY;
 
     const sb = zonesSnapshot.sidebar || {};
     const sbLeft = sb.left ?? Math.round(mapSize.width * 0.72);
@@ -2011,6 +2289,15 @@ export default function App({ initialAction = null }) {
           setMapSize(s);
           mapSizeRef.current = s;
         }
+      }
+
+      // A press that never moved is a click: open the element's controls in
+      // the Customize step instead of re-dropping it where it already sits
+      // (a drop on the far side of the canvas centre used to move it).
+      if (Math.hypot(finalClientX - pressX, finalClientY - pressY) < 4) {
+        setDragging(null);
+        revealMapElement(id);
+        return;
       }
 
       // Helper: remove id from grid (handles string items and [id1,id2] arrays)
@@ -2469,6 +2756,55 @@ export default function App({ initialAction = null }) {
     };
   }, [mapReady, areaClaims]);
 
+  // Close the Add-Claims dialog and drop its deep-link prefill, so the next
+  // open starts clean.
+  const closeAddClaimsModal = () => {
+    setShowAddClaimsModal(false); setAddClaimsModalPath(null); setAddClaimsProvince(null);
+    setAddClaimsQuery(''); setAddClaimsAutoSearch(false); setAddClaimsMode(null);
+  };
+
+  // From the registry search: a query that named a place (coordinates, a map
+  // sheet, an Ontario cell ID) runs as a Nearby Claims search on that point.
+  // The point decides the jurisdiction when it falls in one we search, since a
+  // pasted coordinate is often in a different province from the dropdown.
+  const searchClaimsNear = async ({ lat, lng, radiusKm = 25, province, label }) => {
+    const region = await detectRegion({ minLng: lng, maxLng: lng, minLat: lat, maxLat: lat }).catch(() => null);
+    const code = region ? (region.country === 'CA' ? region.abbrev.toLowerCase() : `us-${region.abbrev.toLowerCase()}`) : null;
+    const nearbyCodes = ['bc', 'on', 'qc', 'sk', 'mb', 'nl', 'yt', ...(US_CLAIMS_ENABLED ? US_STATES.map((st) => st.value) : [])];
+    const where = nearbyCodes.includes(code) ? code : province;
+    closeAddClaimsModal();
+    setScreen('editor');
+    setAreaClaimsProvince(where);
+    setCollapsedSections((s) => ({ ...s, areaClaims: false }));
+    setAreaClaimsPickCenter({ lat, lng });
+    setAreaDeepLink({ province: where, point: { lat, lng }, radiusKm });
+    setUploadStatus({ type: 'info', message: `Showing claims within ${radiusKm} km of ${label}. Change the radius or move the pin under Nearby Claims.` });
+  };
+
+  // From an empty holder search that looked like a place name ("Chapel",
+  // "lake temiskaming"): let the visitor point at it on the map.
+  const pickClaimsArea = ({ province, query }) => {
+    closeAddClaimsModal();
+    setScreen('editor');
+    setAreaClaimsProvince(province);
+    setCollapsedSections((s) => ({ ...s, areaClaims: false }));
+    setAreaClaimsPicking(true);
+    setAreaDeepLink({ province, point: null });
+    setUploadStatus({ type: 'info', message: `Click the map where ${query ? `"${query}"` : 'your area'} is, then press Load Claims under Nearby Claims.` });
+  };
+
+  // ?mode=area: frame the point (or the province) once the map exists, and run
+  // the 25 km search when a point was given.
+  useEffect(() => {
+    if (!areaDeepLink || !mapReady || !leafletMapRef.current) return;
+    const { point, province, radiusKm = 25 } = areaDeepLink;
+    const view = point ? [[point.lat, point.lng], radiusKm > 30 ? 8 : 10] : PROVINCE_VIEWS[province];
+    if (view) leafletMapRef.current.setView(...view);
+    if (point) loadAreaClaims(radiusKm);
+    setAreaDeepLink(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [areaDeepLink, mapReady]);
+
   // Pick-on-map mode for the nearby claims search origin
   useEffect(() => {
     if (!areaClaimsPicking || !mapReady || !leafletMapRef.current) return;
@@ -2684,19 +3020,18 @@ export default function App({ initialAction = null }) {
     const newLayerBounds = geojsonBounds(geojson);
     detectRegion(newLayerBounds).then(region => {
       if (region) {
-        setProject(prev => ({
-          ...prev,
-          layout: { ...prev.layout, autoInsetRegion: region },
-        }));
+        setProject(prev => applyImportedLocatorRegion(prev, id, region));
       }
     }).catch(() => {});
 
     setSelectedLayerId(id);
+    if (uploadQueueRef.current?.firstMap) importRevealSkipIdRef.current = id;
     setUploadStatus({
       type: 'success',
       message: `Imported ${fileName} as ${ROLE_LABELS[role] || 'a layer'}${role === 'other' ? ' — set its role in the layer panel' : ''}.${preserveView ? ' The view was kept.' : ''}`,
       ...(preserveView ? { action: { label: 'Zoom to imported layer', onClick: () => fitMapToLayer(leafletMapRef.current, { geojson }) } } : {}),
     });
+    return id;
   };
 
   // Hand a monitored portfolio (or one claim) to the map editor.
@@ -2738,19 +3073,16 @@ export default function App({ initialAction = null }) {
     });
   };
 
-  const addGeoJSONLayer = async (file) => {
-    const geojson = await loadGeoJSON(file);
-    await addGeoJSONAsLayer(geojson, file.name);
-  };
-
   // A picture goes through the placement dialog: it needs edges before it
   // can be a layer. A world file beside it fills the edges in.
-  const beginRasterPlacement = async (imageFile, worldFile = null) => {
+  const beginRasterPlacement = async (imageFile, worldFile = null, uploadQueue = null) => {
     const image = await loadRasterImage(imageFile);
+    if (uploadQueue && !uploadQueue.ticket.stillCurrent()) return;
     let initialBounds = null;
     let initialCrs = null;
     if (worldFile) {
       const wf = parseWorldFile(await worldFile.text());
+      if (uploadQueue && !uploadQueue.ticket.stillCurrent()) return;
       const raw = boundsFromWorldFile(wf, image.sourceWidth, image.sourceHeight);
       if (raw) {
         initialBounds = raw;
@@ -2759,7 +3091,8 @@ export default function App({ initialAction = null }) {
         setUploadStatus({ type: 'info', message: `Could not read ${worldFile.name}; enter the image edges by hand.` });
       }
     }
-    setRasterPlacement({ image, initialBounds, initialCrs });
+    if (uploadQueue && !uploadQueue.ticket.stillCurrent()) return;
+    setRasterPlacement({ image, initialBounds, initialCrs, uploadQueue });
     if (screen !== 'editor') setScreen('editor');
   };
 
@@ -2783,52 +3116,72 @@ export default function App({ initialAction = null }) {
     setSelectedLayerId(id);
   };
 
-  const handleUploadFile = async (file) => {
-    try {
-      const name = file.name.toLowerCase();
-      if (isRasterName(name)) {
-        await beginRasterPlacement(file);
-        return;
-      }
-      if (isWorldFileName(name)) {
-        setUploadStatus({ type: 'error', message: 'Drop the world file together with its image (select both files at once).' });
-        return;
-      }
-      if (name.endsWith('.csv')) {
-        const result = await loadCSV(file);
-        if (result.needsMapping) {
-          setCsvMappingData({ headers: result.headers, rows: result.rows, filename: file.name, guesses: result.guesses, hint: result.hint });
-        } else {
-          await addGeoJSONAsLayer(result, file.name, 'csv');
-          if (result.meta?.skippedRows) {
-            setUploadStatus({ type: 'info', message: `Imported ${result.features.length} points — ${result.meta.skippedRows} row${result.meta.skippedRows === 1 ? '' : 's'} skipped (missing or invalid coordinates).` });
-          }
-          if (screen !== 'editor') setScreen('editor');
-        }
-      } else {
-        await addGeoJSONLayer(file);
-        if (screen !== 'editor') setScreen('editor');
-      }
-    } catch (err) {
-      setUploadStatus({ type: 'error', message: `Import failed: ${err.message}` });
-    }
+  const finishUploadStep = (queue, imported) => {
+    if (!queue) return;
+    const resolve = queue.pending;
+    queue.pending = null;
+    resolve?.(imported);
   };
 
   const handleUploadFiles = async (files) => {
+    if (uploadQueueRef.current) {
+      setUploadStatus({ type: 'info', message: 'Finish or cancel the current import before adding more files.' });
+      return;
+    }
+    let groups;
+    try { groups = groupUploadFiles(files); }
+    catch (err) { setUploadStatus({ type: 'error', message: err.message }); return; }
+    const queue = { ticket: saveCoordRef.current.begin(), pending: null, imported: 0, warnings: [], firstMap: project.layers.length === 0 };
+    uploadQueueRef.current = queue;
     try {
-      const imageFile = files.find((f) => isRasterName(f.name));
-      if (imageFile) {
-        await beginRasterPlacement(imageFile, worldFileFor(imageFile.name, files));
-        return;
+      for (const group of groups) {
+        if (!queue.ticket.stillCurrent()) return;
+        const file = group.files[0];
+        let imported = true;
+        if (group.kind === 'raster' || isRasterName(file.name)) {
+          const image = group.files.find((entry) => isRasterName(entry.name));
+          const confirmed = new Promise((resolve) => { queue.pending = resolve; });
+          await beginRasterPlacement(image, worldFileFor(image.name, group.files), queue);
+          if (!queue.ticket.stillCurrent()) return;
+          imported = await confirmed;
+        } else {
+          if (isWorldFileName(file.name)) throw new Error('Drop the world file together with its image (select both files at once).');
+          const result = group.kind === 'shapefile' ? await loadShapefileSet(group.files)
+            : file.name.toLowerCase().endsWith('.csv') ? await loadCSV(file) : await loadGeoJSON(file);
+          if (!queue.ticket.stillCurrent()) return;
+          if (result.needsMapping) {
+            const confirmed = new Promise((resolve) => { queue.pending = resolve; });
+            setCsvMappingData({ headers: result.headers, rows: result.rows, filename: file.name, guesses: result.guesses, hint: result.hint, uploadQueue: queue });
+            imported = await confirmed;
+          } else {
+            const name = group.kind === 'shapefile' ? group.files.find((entry) => /\.shp$/i.test(entry.name))?.name || file.name : file.name;
+            await addGeoJSONAsLayer(result, name, file.name.toLowerCase().endsWith('.csv') ? 'csv' : 'upload');
+            if (result.meta?.skippedRows) queue.warnings.push(`${file.name}: ${result.meta.skippedRows} rows skipped (missing or invalid coordinates).`);
+            if (screen !== 'editor') setScreen('editor');
+          }
+        }
+        if (!queue.ticket.stillCurrent()) return;
+        if (!imported) {
+          if (queue.error) throw queue.error;
+          setUploadStatus({ type: 'info', message: `Import cancelled. ${queue.imported} earlier ${queue.imported === 1 ? 'import was' : 'imports were'} kept; remaining files were not imported.${queue.warnings.length ? ` ${queue.warnings.join(' ')}` : ''}` });
+          return;
+        }
+        queue.imported++;
       }
-      const shpName = files.find((f) => f.name.toLowerCase().endsWith('.shp'))?.name || 'shapefile';
-      const geojson = await loadShapefileSet(files);
-      await addGeoJSONAsLayer(geojson, shpName);
-      if (screen !== 'editor') setScreen('editor');
+      if (queue.warnings.length && queue.ticket.stillCurrent()) setUploadStatus({ type: 'info', message: queue.warnings.join(' ') });
     } catch (err) {
-      setUploadStatus({ type: 'error', message: `Import failed: ${err.message}` });
+      if (queue.ticket.stillCurrent()) setUploadStatus({ type: 'error', message: `Import failed: ${err.message}. ${queue.imported} earlier ${queue.imported === 1 ? 'import was' : 'imports were'} kept; remaining files were not imported.${queue.warnings.length ? ` ${queue.warnings.join(' ')}` : ''}` });
+    } finally {
+      queue.pending = null;
+      if (queue.firstMap && queue.imported && queue.ticket.stillCurrent()) {
+        setInspectorTab('style');
+        skipLayerRevealRef.current = true;
+        setTimeout(() => { skipLayerRevealRef.current = false; }, 0);
+      }
+      if (uploadQueueRef.current === queue) uploadQueueRef.current = null;
     }
   };
+  const handleUploadFile = (file) => handleUploadFiles([file]);
 
   // The 6 gallery cards are handled by GALLERY_DEMOS (assets/galleryDemos.js);
   // aurora_demo (the before/after compare) keeps its dedicated loader.
@@ -2837,9 +3190,13 @@ export default function App({ initialAction = null }) {
   };
 
   const loadSampleData = async (styleId) => {
+    demoLoadRef.current = true;
+    setMapTypeNudge(false);
     saveCoordRef.current.switchWorkspace();
     resetHistory();
-    setProject(createInitialProjectState());
+    // The sample and gallery demos were made in the Clean theme; a recipe that names its own theme still wins.
+    const demoBase = createInitialProjectState();
+    setProject({ ...demoBase, layout: { ...demoBase.layout, themeId: 'investor_clean' } });
     // A demo is its own, unowned workspace. It used to keep the id and name of
     // whatever project was open, so the autosave that followed wrote the demo
     // over that project's draft — and Save wrote it over the cloud copy —
@@ -2899,8 +3256,17 @@ export default function App({ initialAction = null }) {
   // styling/legend, places callouts, and configures the layout so the loaded
   // map matches the style the gallery card advertises.
   const loadGalleryDemo = async (recipe) => {
-    for (const layer of recipe.layers) {
-      await addGeoJSONAsLayer(layer.data, layer.name, 'demo');
+    // A layer may name its GeoJSON by url (a public file fetched on open) instead of carrying it.
+    const datas = await Promise.all(recipe.layers.map(async (layer) => {
+      if (layer.data || !layer.url) return layer.data;
+      try {
+        const r = await fetch(layer.url);
+        const text = await r.text();
+        return r.ok && text.trim().startsWith('{') ? JSON.parse(text) : null;
+      } catch { return null; }
+    }));
+    for (const [i, layer] of recipe.layers.entries()) {
+      if (datas[i]) await addGeoJSONAsLayer(datas[i], layer.name, 'demo');
     }
     setProject((prev) => ({
       ...prev,
@@ -3064,16 +3430,20 @@ export default function App({ initialAction = null }) {
       clearActiveProjectContext();
 
       if (geojson) {
-        await addGeoJSONAsLayer(geojson, `${label} Claims.geojson`, 'deeplink', null, 'claims');
+        const layerId = await addGeoJSONAsLayer(geojson, `${label} Claims.geojson`, 'deeplink', null, 'claims');
         updateLayout({
           title: `${label} — Mineral Claims`,
           exportSettings: { filename: `${ticker.toLowerCase()}-claims`, pixelRatio: 2 },
         });
         setScreen('editor');
         setUploadStatus({ type: 'success', message: `Loaded ${geojson.features.length} claims — style and export your map.` });
+        // A phone gets the claims viewer; "Claim this page" opens it on the
+        // email hand-off, the phone's way to save a copy to an account.
+        const phone = isPhoneDevice();
+        if (phone) setMobileViewer({ source: 'company', layerIds: [layerId], title: label, initialSheet: wantClaim ? 'desktop' : null });
         if (wantClaim) {
           trackEvent('claim_intent', { ticker, loaded: true }, null);
-          setClaimPrompt({ company: label, loaded: true });
+          if (!phone) setClaimPrompt({ company: label, loaded: true });
         }
       } else if (wantClaim) {
         // No published geometry available — the "Claim this page" CTA must still
@@ -3209,18 +3579,23 @@ export default function App({ initialAction = null }) {
     if (!billing) return;
     try { window.history.replaceState({}, '', window.location.pathname); } catch { /* noop */ }
     if (billing === 'success') {
-      // Checkout always starts from the editor (the upgrade prompt only shows
-      // there), but Stripe's redirect lands on '/' — send them back rather
-      // than stranding them on the landing page. The draft they were editing
-      // is already restored into `project` state independently of `screen`.
-      setScreen('editor');
+      // Stripe's redirect lands on '/' — send them back to where checkout
+      // started (UpgradeModal records it) rather than stranding them on the
+      // landing page. The editor draft is restored independently of `screen`.
+      let checkoutOrigin = 'editor';
+      try {
+        checkoutOrigin = sessionStorage.getItem('em_checkout_origin') === 'tenure' ? 'tenure' : 'editor';
+        sessionStorage.removeItem('em_checkout_origin');
+      } catch { /* noop */ }
+      setScreen(checkoutOrigin);
+      const report = (status) => { setUploadStatus(status); if (checkoutOrigin === 'tenure') setBillingNotice(status); };
       let cancelled = false;
       const timers = [];
       (async () => {
         // No session id (older link, or hand-typed) → never claim Pro; just
         // re-read the authoritative plan.
         if (!sessionId) { refreshPlan(); return; }
-        setUploadStatus({ type: 'info', message: 'Confirming your upgrade…' });
+        report({ type: 'info', message: 'Confirming your upgrade…' });
         try {
           let result = await verifyCheckoutSession(sessionId);
           // The webhook can lag the redirect by a few seconds — poll briefly
@@ -3239,7 +3614,9 @@ export default function App({ initialAction = null }) {
             // param is user-typeable/reloadable and would inflate/corrupt
             // the Ads account's conversion data.
             trackVerifiedPurchase(result);
-            setUploadStatus({ type: 'success', message: 'Welcome to Pro! Clean exports, HD formats, and unlimited projects are unlocked.' });
+            report({ type: 'success', message: checkoutOrigin === 'tenure'
+              ? 'Welcome to Pro! You can now monitor up to 50 claims, with a final 7-day reminder and a second recipient.'
+              : 'Welcome to Pro! Clean exports, HD formats, and unlimited projects are unlocked.' });
             // Resume the export that triggered the paywall, once entitlements
             // actually reflect Pro (see the effect below) — not immediately,
             // since `entitlements` here is still the stale value from when
@@ -3250,14 +3627,14 @@ export default function App({ initialAction = null }) {
             } catch { /* noop */ }
           } else if (result.status === 'processing') {
             trackEvent('upgrade_processing', {}, user?.id);
-            setUploadStatus({ type: 'info', message: 'Payment received — we’re still activating your account. This usually takes a few seconds; reload if it doesn’t appear shortly.' });
+            report({ type: 'info', message: 'Payment received — we’re still activating your account. This usually takes a few seconds; reload if it doesn’t appear shortly.' });
           } else {
-            setUploadStatus({ type: 'info', message: 'That checkout wasn’t completed, so no charge was made.' });
+            report({ type: 'info', message: 'That checkout wasn’t completed, so no charge was made.' });
           }
         } catch {
           if (!cancelled) {
             refreshPlan();
-            setUploadStatus({ type: 'info', message: 'We couldn’t confirm the upgrade automatically. Reload in a moment, or check Account → Plan & Billing.' });
+            report({ type: 'info', message: 'We couldn’t confirm the upgrade automatically. Reload in a moment, or check Account → Plan & Billing.' });
           }
         }
       })();
@@ -3275,6 +3652,8 @@ export default function App({ initialAction = null }) {
   // editor instead of a blank one:
   //   /?intent=claims&region=british-columbia → editor + registry search with
   //     the region's province pre-selected (7 supported registries)
+  //   …&q=2351771&mode=company|number           → that registry tab, pre-filled and run
+  //   …&mode=area[&q=49.9,-74.4]                → Nearby Claims around the point (or pick one)
   //   /?intent=drill-results                  → editor, CSV upload prompt
   //   /?demo=aurora_demo                      → loads the styled demo map
   // UTM params are captured by the page_views effect before we strip the query.
@@ -3282,6 +3661,17 @@ export default function App({ initialAction = null }) {
     const params = new URLSearchParams(window.location.search);
     const intent = params.get('intent');
     const demo = params.get('demo');
+    // A sign-in link sent from the export gate carries the map it was sent
+    // from (utils/signupHandoff.js); claimed once the account is signed in.
+    if (params.get('handoff')) {
+      // Share one promise with the authenticated claim effect below. Without
+      // this ordering, a fast restored session can try to take the token before
+      // the lazy module has copied it out of the URL.
+      signupHandoffModuleRef.current = import('./utils/signupHandoff').then((m) => {
+        m.captureHandoffToken(params);
+        return m;
+      });
+    }
     if (!intent && !demo) return;
     try { window.history.replaceState({}, '', '/'); } catch { /* noop */ }
     if (demo) {
@@ -3289,8 +3679,34 @@ export default function App({ initialAction = null }) {
       return;
     }
     setScreen('editor');
-    if (intent === 'claims') {
+    if (intent !== 'resume') leaveSavedMap();
+    const linkMode = params.get('mode');
+    const linkQ = params.get('q')?.trim();
+    if (intent === 'claims' && linkMode === 'area' && REGION_TO_PROVINCE[(params.get('region') || '').toLowerCase()]) {
+      // An area search is the Nearby Claims tool, not the registry dialog.
+      const province = REGION_TO_PROVINCE[params.get('region').toLowerCase()];
+      const [lat, lng] = (linkQ || '').split(/[\s,;]+/).map(Number);
+      const point = Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && lat && lng ? { lat, lng } : null;
+      setAreaClaimsProvince(province);
+      setCollapsedSections((s) => ({ ...s, areaClaims: false }));
+      if (point) setAreaClaimsPickCenter(point);
+      else setAreaClaimsPicking(true);
+      setAreaDeepLink({ province, point });
+      setUploadStatus({ type: 'info', message: point
+        ? 'Showing claims within 25 km of your point. Change the radius under Nearby Claims.'
+        : 'Click the map where you want to see claims, then press Load Claims under Nearby Claims.' });
+    } else if (intent === 'claims') {
       const province = REGION_TO_PROVINCE[(params.get('region') || '').toLowerCase()] || null;
+      if (['blog', 'companies'].includes(params.get('utm_source')) && !isPhoneDevice()) {
+        let returnTo = null;
+        try {
+          const ref = document.referrer ? new URL(document.referrer) : null;
+          if (ref && ref.origin === window.location.origin && ref.pathname !== '/') {
+            returnTo = { path: ref.pathname, label: ref.pathname.startsWith('/blog') ? 'Back to the article' : 'Back to the page' };
+          }
+        } catch { /* no usable referrer */ }
+        contentEntryRef.current = { returnTo };
+      }
       // No live registry for this region → open the upload path instead of the
       // registry search silently defaulting to BC.
       if (!province && params.get('region')) {
@@ -3299,8 +3715,9 @@ export default function App({ initialAction = null }) {
         setAddClaimsProvince(province);
         setAddClaimsModalPath('registry');
       }
-      const query = params.get('query')?.trim();
+      const query = params.get('query')?.trim() || linkQ;
       if (query) { setAddClaimsQuery(query); setAddClaimsAutoSearch(true); }
+      if (linkQ && (linkMode === 'company' || linkMode === 'number')) setAddClaimsMode(linkMode);
       setShowAddClaimsModal(true);
     } else if (intent === 'claims-upload') {
       setAddClaimsModalPath('upload');
@@ -3707,11 +4124,58 @@ export default function App({ initialAction = null }) {
       } : {};
       const withTemplate = {
         ...prev,
-        layout: { ...prev.layout, templateId: t.templateId, themeId: t.themeId, ...extra },
+        layout: { ...prev.layout, templateId: t.templateId, themeId: t.themeId, propertyNeighboursVersion: undefined, locationAccessVersion: undefined, explorationDrillVersion: typeId === 'drill' ? prev.layout.explorationDrillVersion : undefined, technicalReportVersion: typeId === 'ni_43101' ? prev.layout.technicalReportVersion : undefined, ...extra },
       };
-      return applyModeToProject(withTemplate, getTemplate(t.templateId), t.mode);
+      const next = applyModeToProject(withTemplate, getTemplate(t.templateId), t.mode);
+      if (typeId === 'claims') return applyPropertyNeighbours(next);
+      if (typeId === 'drill') return applyExplorationDrill(next, prev.layout.referenceOverlays || {});
+      if (typeId === 'infrastructure') return applyLocationAccess(next, prev.layout.referenceOverlays || {});
+      if (typeId === 'ni_43101') return applyTechnicalReport({
+        ...next, layers: prev.layers, layout: { ...next.layout, propertyNeighboursVersion: undefined },
+      });
+      return { ...next, layout: { ...next.layout, propertyNeighboursVersion: undefined, technicalReportVersion: undefined } };
     });
   };
+
+  // A card in the Style step's gallery. Same change as the old Map type
+  // dropdown, plus a refit (the drill template moves the legend into a side
+  // rail, so the old framing no longer fits) and the default subtitle swap the
+  // first-map checklist used to make for the investor layout.
+  const pickMapStyle = (typeId) => {
+    if (!MAP_TYPES[typeId]) return;
+    const changed = mapTypeOf(project.layout) !== typeId;
+    if (typeId === 'claims' && !propertySubject(project)) setUploadStatus({ type: 'info', message: 'Property template applied. To emphasise your property, select its claims layer in Customize → Layers and choose “Use for Framing”. Other claim layers will remain neutral until then.' });
+    applyMapType(typeId);
+    updateLayout({
+      onboardingLayoutSelected: true,
+      ...(typeId === 'investor' && project.layout.subtitle === 'Technical Results' ? { subtitle: 'Investor Map' } : {}),
+    });
+    if (changed || typeId === 'claims' || typeId === 'drill' || typeId === 'infrastructure') setInvestorFrameRequest((value) => value + 1);
+    trackEvent('onboarding_step', { step: 'style', via: 'card', type: typeId });
+  };
+
+  // The prompt above the map after the first layer: same change as a Style
+  // card, then the prompt goes.
+  const pickMapTypeFromNudge = (typeId) => {
+    pickMapStyle(typeId);
+    setMapTypeNudge(false);
+    trackEvent('onboarding_step', { step: 'map_type_nudge', action: 'picked', type: typeId });
+  };
+  const dismissMapTypeNudge = () => {
+    setMapTypeNudge(false);
+    writeNudgeState('dismissed');
+    trackEvent('onboarding_step', { step: 'map_type_nudge', action: 'dismissed' });
+  };
+
+  // Moving between the inspector's steps, from a tab, a Next button or a link.
+  const goToStep = (step, via = 'tab') => {
+    if (step === inspectorTab) return;
+    setInspectorTab(step);
+    trackEvent('onboarding_step', { step, via });
+  };
+  useEffect(() => {
+    setVisitedSteps((prev) => (prev[inspectorTab] ? prev : { ...prev, [inspectorTab]: true }));
+  }, [inspectorTab]);
 
   useEffect(() => {
     if (!investorFrameRequest || !mapReady) return undefined;
@@ -3832,7 +4296,21 @@ export default function App({ initialAction = null }) {
       };
     });
     setSelectedCalloutId(calloutId);
+    return calloutId;
   };
+
+  // Published results (a release table the user picks): each approved result's text on its hole's collar,
+  // labelled as at the collar; the parsing and matching load on first use (utils/publishedCallouts.js).
+  const publishedInputRef = useRef(null);
+  // A reader a deploy removed reloads for the new build (or offers to; Vite resolves it to undefined while
+  // the guard reloads); any other failure is said here, not left as an unhandled rejection.
+  const addPublishedResults = (file) => file && retryImport(() => import('./utils/publishedCallouts.js')).then((m) => (m ? m.fromFile(file, project.layers) : new Promise(() => {}))).then(({ callouts, status }) => {
+    callouts.forEach((c) => addCalloutAtAnchor(c));
+    setUploadStatus(status);
+  }, (err) => {
+    if (isChunkLoadError(err)) recoverFromStaleChunk(err);
+    else setUploadStatus({ type: 'error', message: `Couldn't read that results file (${err?.message || 'unknown error'}).` });
+  });
 
   const addCalloutFromSelectedLayer = () => {
     if (!selectedLayer?.geojson) return;
@@ -3854,6 +4332,15 @@ export default function App({ initialAction = null }) {
     });
     setSelectedCalloutId(null);
   };
+
+  // The drill plan (utils/drillPlan.js): opt-in, absent on every map until one is built; removing it removes the
+  // key, so the map is again as it was.
+  const updateDrillPlan = (patch) => setProject((prev) => (prev.drillPlan ? { ...prev, drillPlan: { ...prev.drillPlan, ...patch } } : prev));
+  const replaceDrillPlan = (plan) => setProject((prev) => {
+    if (plan) return { ...prev, drillPlan: plan };
+    const { drillPlan: _gone, ...rest } = prev;
+    return rest;
+  });
 
   const updateCallout = (calloutId, patch) => {
     setProject((prev) => ({
@@ -3953,6 +4440,22 @@ export default function App({ initialAction = null }) {
           : callout
       ),
     }));
+  };
+
+  // Auto-arrange: the scored layout (lazy chunk) places every automatic card
+  // and saves the result as its offset; pinned cards never move. It also opts
+  // a project saved before the latest layout (none, or 2) into it — until
+  // then such a project keeps its earlier placement exactly.
+  const autoArrangeCallouts = async () => {
+    const map = leafletMapRef.current;
+    if (!map) return;
+    const { autoArrangeCallouts: arrange } = await import('./utils/calloutScorer.js');
+    setProject((prev) => ({
+      ...prev,
+      layout: { ...prev.layout, layoutAlgorithm: 3 },
+      callouts: arrange(prev.callouts, map, { obstacles: panelObstacles(resolvedZones, prev.layout), font: prev.layout.fonts?.callout }),
+    }));
+    setUploadStatus({ type: 'info', message: 'Callouts arranged — press Ctrl+Z to undo.' });
   };
 
   const removeCallout = (calloutId) => {
@@ -4057,6 +4560,7 @@ export default function App({ initialAction = null }) {
     setSelectedMarkerId(id);
     setSelectedEllipseId(null);
     setSelectedCalloutId(null);
+    return id;
   };
 
   const addEllipseAt = (latlng) => {
@@ -4117,6 +4621,7 @@ export default function App({ initialAction = null }) {
     setSelectedMarkerId(id);
     setSelectedEllipseId(null);
     setSelectedCalloutId(null);
+    return id;
   };
 
   const addDistanceLine = (p1, p2) => {
@@ -4295,53 +4800,28 @@ export default function App({ initialAction = null }) {
     setSelectedCalloutId(null);
   };
 
+  // extraOptions.as ("blob", "dataUrl" or "text", from window.EMAP): the file comes back instead of downloading,
+  // a failure is thrown, and no upgrade or sign-up prompt opens.
   const handleExport = async (format, extraOptions = {}) => {
-    if (exporting) return;
+    const api = Boolean(extraOptions.as);
+    if (exportingRef.current) { if (api) throw new Error('An export is already running: wait for it to finish.'); return; }
     setExportError('');
     if (!leafletMapRef.current || !mapContainerRef.current) {
+      if (api) throw new Error('The map is not ready yet: await EMAP.ready(), then export.');
       setExportError('Map not ready — please wait a moment then try again.');
       return;
     }
+    exportingRef.current = true;
     setExporting(true);
     try {
-      const [{ buildScene }, { exportPNG }, { exportSVG }, { getExportWarnings }] = await Promise.all([
+      const [{ buildScene }, { exportPNG }, { exportSVG }, { createExportContext }] = await Promise.all([
         import('./export/buildScene'),
         import('./export/exportPNG'),
         import('./export/exportSVG'),
         import('./export/renderScene'),
       ]);
-      // Build synthetic layers for visible nearby claims so they appear in export
-      let exportLayers = project.layers;
-      if (areaClaims?.visible && areaClaims.features?.length) {
-        const { features, ownerColors = {}, ownerLabels = {}, ownerField, hiddenOwners = [], showInLegend } = areaClaims;
-        const ownerGroups = {};
-        features.forEach((f) => {
-          const owner = (ownerField ? f.properties?.[ownerField] : null) || 'Unknown';
-          if (!(hiddenOwners || []).includes(owner)) {
-            if (!ownerGroups[owner]) ownerGroups[owner] = [];
-            ownerGroups[owner].push(f);
-          }
-        });
-        const claimLayers = Object.entries(ownerGroups).map(([owner, feats]) => {
-          const color = ownerColors[owner] || '#888888';
-          const exportFeats = areaClaims.dissolve
-            ? (dissolveOwnerFeatures(feats, owner)?.features || feats)
-            : feats;
-          return {
-            id: `__ac_${owner}`,
-            name: ownerLabels[owner] ?? owner,
-            displayName: ownerLabels[owner] ?? owner,
-            type: 'polygons',
-            role: 'other',
-            visible: true,
-            geojson: { type: 'FeatureCollection', features: exportFeats },
-            style: { fill: color, fillOpacity: areaClaims.fillOpacity ?? 0.22, stroke: color, strokeWidth: areaClaims.dissolve ? 1.5 : 1, layerOpacity: 1 },
-            legend: { enabled: !!showInLegend, label: ownerLabels[owner] ?? owner },
-            claimInfo: true,
-          };
-        });
-        exportLayers = [...project.layers, ...claimLayers];
-      }
+      // Visible nearby claims as layers, so they appear in the export (utils/nearbyClaims.js)
+      const exportLayers = layersWithNearbyClaims(project);
       const scene = buildScene(mapContainerRef.current, { ...project, layers: exportLayers, layout: { ...project.layout, legendItems: allLegendItems } }, leafletMapRef.current);
       // Entitlements decide the OUTPUT, not just which buttons are visible.
       // clean_export removes the corner credit; max_export_pixels caps the
@@ -4349,15 +4829,39 @@ export default function App({ initialAction = null }) {
       // Pro-only resolution by editing state, replaying a request, or
       // restoring a project saved while on Pro.
       const baseSettings = project.layout?.exportSettings || {};
-      const opts = { ...baseSettings, ...extraOptions, paidTier: entitlements.clean_export };
+      const { fullResCredit, preflightOk, ...exportOptions } = extraOptions;
+      // This export's own warnings: a thumbnail render started meanwhile has its own.
+      const exportContext = createExportContext();
+      const opts = { ...baseSettings, ...exportOptions, paidTier: entitlements.clean_export, exportContext };
+      // API dimensions scale the current composition; changing its aspect ratio
+      // would also change the map framing. Refuse a size we cannot deliver.
+      if (api && format === 'png' && exportOptions.customWidth) {
+        const expectedHeight = Math.round(scene.height * exportOptions.customWidth / scene.width);
+        if (exportOptions.customHeight !== expectedHeight) {
+          throw new Error(`PNG dimensions must preserve the current map's aspect ratio: width ${exportOptions.customWidth} needs height ${expectedHeight}. Omit width and height to use pixelRatio, or change the map size in the Export step first.`);
+        }
+        if (exportOptions.customWidth < scene.width * 0.1) {
+          throw new Error(`PNG width must be at least ${Math.ceil(scene.width * 0.1)} px for this map.`);
+        }
+      }
+      if (opts.band ?? bandDefault) opts.watermarkBand = { client: opts.bandClient || project.layout.companyName };
+      if (opts.draft ?? bandDefault) opts.draftOverlay = true;
+      if (format === 'layers') opts.svg = opts.layersSvg && canExportFormat(entitlements, 'svg');
+      // The account's one free full-resolution export lifts the pixel cap for
+      // this PNG only; the corner credit stays.
+      const spendingCredit = Boolean(fullResCredit) && format === 'png' && Boolean(user)
+        && !entitlements.clean_export && !fullResCreditUsed(user);
+      const pixelPlan = spendingCredit ? { ...entitlements, max_export_pixels: PRO_MAX_EXPORT_PIXELS } : entitlements;
       let resolutionClamped = false;
-      if (format === 'png') {
+      let requestedPx = 0;
+      if (format === 'png' || format === 'layers') {
         const frame = mapContainerRef.current;
         const baseW = (opts.customWidth || 0) > 0 ? opts.customWidth : (frame?.clientWidth || viewportSize.width || 1600);
         const baseH = (opts.customHeight || 0) > 0 ? opts.customHeight : (frame?.clientHeight || viewportSize.height || 1000);
         const ratio = (opts.customWidth || 0) > 0 ? 1 : (Number(opts.pixelRatio) || 1);
-        const fit = clampExportSize(entitlements, baseW * ratio, baseH * ratio);
+        const fit = clampExportSize(pixelPlan, baseW * ratio, baseH * ratio);
         resolutionClamped = fit.clamped;
+        requestedPx = Math.max(Math.round(baseW * ratio), Math.round(baseH * ratio));
         if (fit.clamped) {
           // Render at the plan's ceiling rather than refusing the export —
           // the user still gets their map, plus an explicit upgrade nudge.
@@ -4366,21 +4870,53 @@ export default function App({ initialAction = null }) {
           opts.pixelRatio = 1;
           trackEvent('pro_gate_shown', {
             feature: 'export_resolution', format,
-            requested_px: Math.max(Math.round(baseW * ratio), Math.round(baseH * ratio)),
-            allowed_px: entitlements.max_export_pixels,
+            requested_px: requestedPx,
+            allowed_px: pixelPlan.max_export_pixels,
           }, user?.id);
         }
       }
+      // Publication check: findings are shown before anything downloads;
+      // "Export anyway" comes back here with preflightOk.
+      let checked = false;
+      if (pubCheckOn && !preflightOk) {
+        const { runPreflight, needsReview } = await import('./export/preflight');
+        const diagnostics = await runPreflight(scene, { ...opts, format });
+        if (needsReview(diagnostics)) { setPreflight({ format, extraOptions, diagnostics }); return; }
+        checked = true;
+      }
+      let file;
       if (format === 'png') {
-        await exportPNG(scene, opts);
+        file = await exportPNG(scene, opts);
       } else if (format === 'svg' || format === 'svg_ai') {
-        await exportSVG(scene, { ...opts, illustratorMode: format === 'svg_ai' });
+        file = await exportSVG(scene, { ...opts, illustratorMode: format === 'svg_ai' });
       } else if (format === 'pdf') {
         const { exportPDF } = await import('./export/exportPDF');
-        await exportPDF(scene, opts);
+        file = await exportPDF(scene, opts);
+      } else if (format === 'layers') {
+        const { exportLayers } = await import('./export/exportLayers');
+        file = await exportLayers(scene, opts);
       }
-      const warnings = getExportWarnings();
-      if (resolutionClamped) {
+      const warnings = exportContext.warnings;
+      // Free and not yet spent: offer the full-resolution export in place of
+      // the plain upgrade prompt. An anonymous exporter pays with an email.
+      const offerFullRes = resolutionClamped && !entitlements.clean_export && !spendingCredit
+        && (!user || !fullResCreditUsed(user)) && !api;
+      if (spendingCredit) {
+        clearFullResExport();
+        markFullResCreditUsed().catch(() => {});
+        trackEvent('fullres_export_completed', { px: requestedPx }, user?.id);
+        setUploadStatus({
+          type: 'success',
+          message: `Downloaded at ${requestedPx.toLocaleString()} px: your free full-resolution export. Pro gives you full resolution on every export, without the corner credit.`,
+        });
+      } else if (offerFullRes) {
+        setFullResOffer({ mode: user ? 'credit' : 'email', requestedPx, allowedPx: entitlements.max_export_pixels });
+        trackEvent('fullres_offer_shown', { mode: user ? 'credit' : 'email', requested_px: requestedPx }, user?.id);
+        setUploadStatus({
+          type: 'info',
+          message: `Exported at ${entitlements.max_export_pixels.toLocaleString()} px, the free plan's maximum.`,
+        });
+      } else if (resolutionClamped && !api) {
         setUpgradeReason('export_resolution');
         setUploadStatus({
           type: 'info',
@@ -4388,6 +4924,8 @@ export default function App({ initialAction = null }) {
         });
       } else if (warnings.length > 0) {
         setUploadStatus({ type: 'info', message: `Export complete — note: ${warnings.join('; ')}.` });
+      } else if (checked) {
+        setUploadStatus({ type: 'success', message: 'Publication check passed.' });
       }
       // Describe what the file ACTUALLY is. `noWatermark` only means "the big
       // watermark was suppressed" — free exports still carry the small
@@ -4420,7 +4958,7 @@ export default function App({ initialAction = null }) {
       setHasExported(true);
       // Anonymous exporter just got value — nudge them to save it to an account.
       // Once per session, and not while an auth modal is already up.
-      if (!user) {
+      if (!user && !offerFullRes && !api) {
         try {
           if (!sessionStorage.getItem('em_post_export_nudge')) {
             sessionStorage.setItem('em_post_export_nudge', '1');
@@ -4428,11 +4966,14 @@ export default function App({ initialAction = null }) {
           }
         } catch { setShowPostExportSignup(true); }
       }
+      if (api) return { file, clamped: resolutionClamped, warnings };
     } catch (err) {
       trackEvent('export_failed', { format, message: String(err?.message ?? err).slice(0, 120) });
       setExportError(`Export failed: ${err.message}`);
       setUploadStatus({ type: 'error', message: `Export failed: ${err.message}` });
+      if (api) throw err;
     } finally {
+      exportingRef.current = false;
       setExporting(false);
     }
   };
@@ -4442,7 +4983,7 @@ export default function App({ initialAction = null }) {
     // every tier's allowed list, so export is never fully blocked — but SVG /
     // Illustrator / PDF now require a resolved Pro entitlement (or the
     // confirmed-Pro grace window), rather than merely an unresolved plan.
-    if (!canExportFormat(entitlements, format)) {
+    if (!canExportFormat(entitlements, format === 'layers' ? 'png' : format)) {
       trackEvent('pro_gate_shown', { feature: 'export_format', format, tier, signedIn: Boolean(user) }, user?.id);
       setUpgradeReason('export');
       try { sessionStorage.setItem('em_pro_gate_export_format', format); } catch { /* noop */ }
@@ -4476,15 +5017,174 @@ export default function App({ initialAction = null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingProGateExport, entitlements]);
 
+  // The map travels with the sign-in link, so it is waiting in the account
+  // even when the email opens in a different browser from this one.
+  const linkTarget = async (email, extras = null) => {
+    const { stashSignupHandoff, handoffRedirectPath } = await import('./utils/signupHandoff');
+    return handoffRedirectPath(await stashSignupHandoff({
+      email,
+      payload: project,
+      projectName,
+      extras: { ...(extras || {}), migrationSource: projectId || 'draft' },
+    }));
+  };
+
   const sendExportLink = async (email) => {
     setExportLinkStatus({ email, state: 'sending' });
     try {
-      await signInWithMagicLink(email, { resumeEditor: true });
+      await signInWithMagicLink(email, { resumeEditor: true, redirectPath: await linkTarget(email) });
       setExportLinkStatus({ email, state: 'sent' });
     } catch {
       setExportLinkStatus({ email, state: 'failed' });
     }
   };
+
+  const sendFullResLink = async (email) => {
+    queueFullResExport({ requestedPx: fullResOffer?.requestedPx });
+    saveDraft({ payload: project, projectId, projectName });
+    trackEvent('fullres_offer_sent', {}, null);
+    // The export gate may have just sent this address a link; that one works.
+    if (exportLinkStatus?.email === email && ['sending', 'sent'].includes(exportLinkStatus.state)) {
+      setFullResLink({ email, state: 'sent' });
+      return;
+    }
+    saveLead({ email, projectTitle: project.layout?.title || '' });
+    setFullResLink({ email, state: 'sending' });
+    try {
+      const redirectPath = await linkTarget(email, { fullResPx: Math.round(fullResOffer?.requestedPx) || null });
+      await signInWithMagicLink(email, { resumeEditor: true, context: 'fullres_export', redirectPath });
+      setFullResLink({ email, state: 'sent' });
+    } catch {
+      setFullResLink({ email, state: 'failed' });
+    }
+  };
+
+  // "Email me this map" (lookup card, phone banner): the same lead + map
+  // handoff + sign-in link as the export gate, without the export. Rejects
+  // when the link could not be sent so the caller can offer a retry.
+  const sendMapLink = async (email, { context, projectTitle = '' }) => {
+    saveLead({ email, projectTitle: projectTitle || project.layout?.title || projectName || '' });
+    saveDraft({ payload: project, projectId, projectName });
+    const redirectPath = await linkTarget(email);
+    await signInWithMagicLink(email, { resumeEditor: true, context, redirectPath });
+  };
+
+  const spendFullResCredit = () => {
+    setFullResOffer(null);
+    handleExport('png', { noWatermark: true, fullResCredit: true });
+  };
+
+  // Back from the sign-in link with a full-resolution export waiting.
+  useEffect(() => {
+    if (!user || screen !== 'editor') return;
+    const pending = loadFullResExport();
+    if (!pending) return;
+    if (entitlements.clean_export || fullResCreditUsed(user)) { clearFullResExport(); return; }
+    setFullResOffer({ mode: 'credit', requestedPx: pending.requestedPx, allowedPx: entitlements.max_export_pixels, returning: true });
+    trackEvent('fullres_offer_shown', { mode: 'returning', requested_px: pending.requestedPx }, user.id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, screen]);
+
+  // Back from a sign-in link that carries a map (utils/signupHandoff.js).
+  // The server keeps the map until it is safely somewhere else: saved to the
+  // account. A local copy is not enough: the user asked to save the map to an
+  // account, and local migration may not include an unsaved editor draft.
+  // Until the cloud save succeeds a refresh retries. The map is opened only if
+  // the workspace holds nothing the visitor could lose.
+  useEffect(() => {
+    if (!user || !supabase) return;
+    // The workspace as it was before the slow part: anything the visitor
+    // opens or edits while the map is fetched and saved wins over it.
+    const ticket = saveCoordRef.current.begin();
+    const startSnapshot = lastSerializedRef.current;
+    (async () => {
+      const handoff = await (signupHandoffModuleRef.current || import('./utils/signupHandoff'));
+      await handoff.withHandoffLock(async () => {
+        const pending = handoff.peekPendingHandoff();
+        if (!pending) return;
+        const claimed = await handoff.claimSignupHandoff(pending.token);
+        if (claimed.status === 'error') {
+          setUploadStatus({ type: 'info', message: "Couldn't load your map from before you signed in. Refresh the page to try again." });
+          return;
+        }
+        if (claimed.status !== 'claimed') { handoff.clearPendingHandoff(pending.token); return; }
+        const done = () => { handoff.clearPendingHandoff(pending.token); handoff.ackSignupHandoff(pending.token); };
+
+        const name = claimed.projectName || claimed.payload?.layout?.title || 'Untitled map';
+        trackEvent('signup_handoff_claimed', { layers: claimed.payload?.layers?.length || 0 }, user.id);
+        let saved = null;
+        let saveError = null;
+        try {
+          saved = await saveCloudProject({ id: null, name, payload: claimed.payload, silent: true });
+        } catch (err) { saveError = err; }
+        if (saved) {
+          const source = claimed.extras?.migrationSource;
+          if (source) {
+            const { recordCloudMigrationSource } = await import('./utils/cloudMigration');
+            recordCloudMigrationSource(user.id, source, saved.id);
+            // Point the anonymous draft at the cloud row too. This preserves
+            // edits made after the link was sent and prevents a reload from
+            // treating that draft as another map to migrate.
+            const draft = loadDraft();
+            if (draft?.payload && (source === 'draft' ? !draft.projectId : draft.projectId === source)) {
+              saveDraft({
+                payload: draft.payload,
+                projectId: saved.id,
+                projectName: draft.projectName || name,
+                baseRevision: saved.revision ?? null,
+              });
+            }
+          }
+          // This is a real account save even though the low-level create stays
+          // silent to avoid double-counting it as a fresh editor project.
+          trackEventOnce('project_saved', saved.id, { project_id: saved.id, source: 'signup_handoff' });
+          done();
+        }
+
+        // Replace the workspace only if it is the one we started with and
+        // holds nothing unsaved: empty, or an unchanged saved map.
+        const now = lastSerializedRef.current;
+        let nowLayers = 0;
+        try { nowLayers = JSON.parse(now || 'null')?.layers?.length || 0; } catch { nowLayers = 1; }
+        const canReplace = ticket.stillCurrent()
+          && (nowLayers === 0 || (now === startSnapshot && Boolean(projectIdRef.current)));
+
+        if (!canReplace) {
+          if (saved) {
+            listCloudProjects().then(setRecentProjects).catch(() => {});
+            setUploadStatus({ type: 'success', message: `Your map from before you signed in is saved to your account: ${name}. Open it from your maps.` });
+          } else {
+            // Still on the server and the token is kept: a refresh retries.
+            setUploadStatus({ type: 'error', message: `Couldn't save your map from before you signed in (${name}) to your account${saveError?.message ? `: ${saveError.message}` : ''}. It is kept for 7 days; refresh the page to try again.` });
+          }
+          return;
+        }
+
+        if (saved) {
+          await openProjectFromRecent({ id: saved.id, name, payload: claimed.payload, revision: saved.revision ?? null });
+          listCloudProjects().then(setRecentProjects).catch(() => {});
+          setUploadStatus({ type: 'success', message: `Your map from before you signed in is saved to your account: ${name}` });
+        } else {
+          // Open it unsaved. The server copy stays until a later visit finds
+          // it kept in this browser, so a draft that fails to store is retried.
+          saveCoordRef.current.switchWorkspace();
+          resetHistory();
+          skipAutoFitRef.current = true;
+          setProject(claimed.payload);
+          setProjectId(null);
+          setProjectName(name);
+          setUploadStatus({ type: 'info', message: 'Your map from before you signed in is open. Save it to keep it in your account.' });
+        }
+        setScreen('editor');
+        const px = claimed.extras?.fullResPx;
+        if (px && !entitlements.clean_export && !fullResCreditUsed(user)) {
+          setFullResOffer({ mode: 'credit', requestedPx: px, allowedPx: entitlements.max_export_pixels, returning: true });
+          trackEvent('fullres_offer_shown', { mode: 'returning', requested_px: px }, user.id);
+        }
+      });
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   const handleExportModalConfirm = async (email, extraOpts = {}) => {
     setShowExportModal(false);
@@ -4526,7 +5226,11 @@ export default function App({ initialAction = null }) {
   };
 
   const saveCurrentProject = async (nextName = null, accountSave = null) => {
-    const nameToSave = (nextName || accountSave?.projectName || projectName || project.layout?.title || 'Untitled map').trim();
+    const nameToSave = (nextName || (accountSave ? mapName(accountSave.projectName, accountSave.payload?.layout?.title) : currentMapName)).trim();
+    if (user && !accountSave && projectId && projectHome?.readOnly) {
+      setUploadStatus({ type: 'error', message: `View only: changes to ${projectHome.propertyName || projectHome.orgName} maps are not saved. Use Save As for a personal copy.` });
+      return { status: 'error', err: new Error('This map is view only. Use saveAs for a personal copy.') };
+    }
     if (user) {
       // Snapshot + ticket BEFORE the await: edits made while the save is in
       // flight must not be masked (dirty stays set), and a workspace switch
@@ -4538,25 +5242,31 @@ export default function App({ initialAction = null }) {
       // saveCloudProject INSERTS a fresh row and returns its id. Fabricating
       // a random id here would send it down the UPDATE path, which matches no
       // row and silently saves nothing while the UI reports success.
-      const outcome = await runGuardedSave({
+      // Serialized with autosave so both never send the same expectedRevision
+      // (that made this tab's own saves look like a conflict from elsewhere).
+      // The revision is recorded inside the callbacks, before the next queued
+      // save reads it.
+      const outcome = await saveCoordRef.current.serialize(() => runGuardedSave({
         ticket,
         snapshot,
-        doSave: () => saveCloudProject({ id: accountSave ? null : projectId, name: nameToSave, payload: payloadToSave, expectedRevision: projectRevisionRef.current }),
+        doSave: () => saveCloudProject({ id: accountSave ? null : projectId, name: nameToSave, payload: payloadToSave, expectedRevision: accountSave ? null : projectRevisionRef.current }),
         getCurrentSerialized: () => lastSerializedRef.current,
-        onSaved: () => { lastSavedSnapshotRef.current = snapshot; setIsDirty(false); },
-        onMismatch: () => { lastSavedSnapshotRef.current = snapshot; },
+        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; setIsDirty(false); },
+        onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; },
         onError: (err) => {
           if (err?.code === 'SAVE_CONFLICT') {
             setSaveConflict({ name: nameToSave });
             setUploadStatus({ type: 'error', message: 'This project was changed elsewhere. Reload it, or choose Overwrite to keep this version.' });
+          } else if (err?.code === 'ORG_READ_ONLY') {
+            setProjectHome((h) => (h ? { ...h, readOnly: true } : h));
+            setUploadStatus({ type: 'error', message: err.message });
           } else {
             setUploadStatus({ type: 'error', message: `Cloud save failed: ${err.message}. Your work is still saved in this browser.` });
           }
         },
-      });
+      }));
       if ((outcome.status === 'saved' || outcome.status === 'saved-but-dirty') && ticket.stillCurrent()) {
         const cloudId = outcome.result.id;
-        projectRevisionRef.current = outcome.result.revision ?? 1;
         setProjectId(cloudId);
         setProjectName(nameToSave);
         const pending = loadAccountSave();
@@ -4565,7 +5275,7 @@ export default function App({ initialAction = null }) {
           || (requested?.nonce === pending.nonce && requested.ticket.stillCurrent()))) clearAccountSave(pending.nonce);
         saveDraft({ payload: payloadToSave, projectId: cloudId, projectName: nameToSave });
         listCloudProjects().then(setRecentProjects).catch(() => {});
-        setUploadStatus({ type: 'success', message: `Saved to cloud: ${nameToSave}` });
+        setUploadStatus({ type: 'success', message: projectHome?.propertyName && projectId === cloudId ? `Saved to ${projectHome.propertyName}: ${nameToSave}` : `Saved to cloud: ${nameToSave}` });
         captureAndStoreThumbnail(cloudId, true);
       }
       return outcome;
@@ -4577,7 +5287,7 @@ export default function App({ initialAction = null }) {
         // The write FAILED — never claim success. The in-memory project is
         // untouched and stays dirty so the user can free space and retry.
         setUploadStatus({ type: 'error', message: `Couldn't save to this browser: ${saved.storage?.message || 'storage write failed.'} Your map is still open — free up space (delete an old project) and save again.` });
-        return;
+        return { status: 'error', err: new Error(saved.storage?.message || 'Browser storage write failed.') };
       }
       setProjectId(saved.id);
       setProjectName(saved.name);
@@ -4587,6 +5297,7 @@ export default function App({ initialAction = null }) {
       saveDraft({ payload: project, projectId: saved.id, projectName: saved.name });
       setUploadStatus({ type: 'success', message: `Saved project: ${saved.name}` });
       captureAndStoreThumbnail(saved.id, false);
+      return { status: 'saved', result: { id: saved.id, name: saved.name } };
     }
   };
 
@@ -4623,27 +5334,29 @@ export default function App({ initialAction = null }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  const nextFreeName = (base, existing) => {
-    if (!existing.includes(base)) return base;
-    let n = 2;
-    while (existing.includes(`${base} (${n})`)) n++;
-    return `${base} (${n})`;
-  };
-
-  const saveAsProject = async () => {
-    const existingNames = recentProjects.map(p => p.name);
-    const defaultName = nextFreeName(projectName || project.layout?.title || 'Untitled map', existingNames);
-    const nextName = window.prompt('Save project as', defaultName);
-    if (!nextName) return;
+  // Opened from the menu (an event, not a name) it asks for the name in a
+  // dialog, offering the map's name or, when taken, its next "(copy)" name;
+  // the dialog calls back with the name to save under.
+  const saveAsProject = async (nextName) => {
+    if (typeof nextName !== 'string') {
+      const names = recentProjects.map(p => p.name);
+      setSaveAsName(names.includes(currentMapName) ? copyName(currentMapName, names) : currentMapName);
+      return;
+    }
+    setSaveAsName(null);
     const nameToSave = nextName.trim();
+    if (!nameToSave) return;
     if (user) {
       const snapshot = JSON.stringify(project);
       const payloadToSave = project;
       const ticket = saveCoordRef.current.begin();
+      // A company map's editors save the copy into the same property; a
+      // viewer's copy (or a personal map's) goes to their personal maps.
+      const intoProperty = projectHome && !projectHome.readOnly ? projectHome : null;
       const outcome = await runGuardedSave({
         ticket,
         snapshot,
-        doSave: () => saveCloudProject({ id: null, name: nameToSave, payload: payloadToSave }),
+        doSave: () => saveCloudProject({ id: null, name: nameToSave, payload: payloadToSave, propertyId: intoProperty?.propertyId || null }),
         getCurrentSerialized: () => lastSerializedRef.current,
         onSaved: () => { lastSavedSnapshotRef.current = snapshot; setIsDirty(false); },
         onMismatch: () => { lastSavedSnapshotRef.current = snapshot; },
@@ -4658,14 +5371,15 @@ export default function App({ initialAction = null }) {
         setProjectName(nameToSave);
         saveDraft({ payload: payloadToSave, projectId: cloudId, projectName: nameToSave });
         listCloudProjects().then(setRecentProjects).catch(() => {});
-        setUploadStatus({ type: 'success', message: `Saved to cloud as: ${nameToSave}` });
+        setUploadStatus({ type: 'success', message: intoProperty?.propertyName ? `Saved to ${intoProperty.propertyName} as: ${nameToSave}` : `Saved to cloud as: ${nameToSave}` });
         captureAndStoreThumbnail(cloudId, true);
       }
+      return outcome;
     } else {
       const saved = saveProjectRecord({ id: crypto.randomUUID(), name: nameToSave, payload: project });
       if (!saved.storage?.ok) {
         setUploadStatus({ type: 'error', message: `Couldn't save to this browser: ${saved.storage?.message || 'storage write failed.'} Your map is still open — free up space and try again.` });
-        return;
+        return { status: 'error', err: new Error(saved.storage?.message || 'Browser storage write failed.') };
       }
       setProjectId(saved.id);
       setProjectName(saved.name);
@@ -4675,6 +5389,7 @@ export default function App({ initialAction = null }) {
       saveDraft({ payload: project, projectId: saved.id, projectName: saved.name });
       setUploadStatus({ type: 'success', message: `Saved as new project: ${saved.name}` });
       captureAndStoreThumbnail(saved.id, false);
+      return { status: 'saved', result: { id: saved.id, name: saved.name } };
     }
   };
 
@@ -4699,10 +5414,11 @@ export default function App({ initialAction = null }) {
         if (openTicket.stillCurrent()) {
           setUploadStatus({ type: 'error', message: `Failed to open project: ${err.message}` });
         }
-        return;
+        return { status: 'error', err };
       }
     }
-    if (!payload || !openTicket.stillCurrent()) return;
+    if (!openTicket.stillCurrent()) return { status: 'stale' };
+    if (!payload) return { status: 'error', err: new Error('The saved map has no project data.') };
     resetHistory();
     skipAutoFitRef.current = true;
     projectRevisionRef.current = revision;
@@ -4723,6 +5439,7 @@ export default function App({ initialAction = null }) {
     setIsDirty(false);
     if (entry.id) trackEvent('project_opened', { project_id: entry.id, source: 'recent' });
     setUploadStatus({ type: 'success', message: `Opened project: ${entry.name}` });
+    return { status: 'opened', result: { id: entry.id, name: entry.name } };
   };
 
   // Fork a shared map's state into the signed-in user's account and open the new
@@ -4792,7 +5509,7 @@ export default function App({ initialAction = null }) {
   }, [screen, user, sharedMapId]);
 
   const duplicateCurrentProject = async () => {
-    const name = `${projectName || project.layout?.title || 'Untitled map'} Copy`;
+    const name = copyName(currentMapName, recentProjects.map(p => p.name));
     if (user) {
       const snapshot = JSON.stringify(project);
       const payloadToSave = project;
@@ -4816,11 +5533,12 @@ export default function App({ initialAction = null }) {
         listCloudProjects().then(setRecentProjects).catch(() => {});
         setUploadStatus({ type: 'success', message: `Duplicated to cloud as: ${name}` });
       }
+      return outcome;
     } else {
       const saved = duplicateProjectRecord({ sourcePayload: project, name });
       if (!saved.storage?.ok) {
         setUploadStatus({ type: 'error', message: `Couldn't duplicate in this browser: ${saved.storage?.message || 'storage write failed.'}` });
-        return;
+        return { status: 'error', err: new Error(saved.storage?.message || 'Browser storage write failed.') };
       }
       setProjectId(saved.id);
       setProjectName(saved.name);
@@ -4829,11 +5547,13 @@ export default function App({ initialAction = null }) {
       setIsDirty(false);
       saveDraft({ payload: project, projectId: saved.id, projectName: saved.name });
       setUploadStatus({ type: 'success', message: `Duplicated project as: ${saved.name}` });
+      return { status: 'saved', result: { id: saved.id, name: saved.name } };
     }
   };
 
 
   const startNewProject = () => {
+    demoLoadRef.current = false;
     const base = createInitialProjectState();
     const blank = { ...base, layout: seedLayoutWithSettings(base.layout) };
     saveCoordRef.current.switchWorkspace();
@@ -4854,6 +5574,82 @@ export default function App({ initialAction = null }) {
     setIsDirty(false);
     setUploadStatus({ type: 'success', message: 'Started a new blank project workspace.' });
   };
+  // A registry search or upload begun from the home page, the dashboard or an
+  // ?intent= link starts a new map. It used to land in the last saved map, so
+  // the new claims, and autosave, went into a map nobody had opened.
+  const leaveSavedMap = () => { if (projectId) startNewProject(); };
+
+  // "New map in this property": the row is created in the property first, so
+  // every save after this goes to the company, then the editor opens it.
+  // With a file (the property's "Start a map from a file", or "Use in map" on
+  // a data library file), the editor's own import adds it once the new map is
+  // open, so it lands in that map and is saved to the property.
+  const [pendingImport, setPendingImport] = useState(null); // { file, projectId }
+  const startPropertyMap = async (property, { file = null } = {}) => {
+    const base = createInitialProjectState();
+    const blank = { ...base, layout: { ...seedLayoutWithSettings(base.layout), title: property.name } };
+    const name = file ? `${property.name} – ${file.name.replace(/\.[^.]+$/, '')}` : `${property.name} map`;
+    const created = await saveCloudProject({ id: null, name, payload: blank, propertyId: property.id });
+    await openProjectFromRecent({ id: created.id, name, payload: blank, revision: created.revision ?? 1 });
+    if (file) setPendingImport({ file, projectId: created.id });
+    setScreen('editor');
+  };
+  useEffect(() => {
+    if (!pendingImport || screen !== 'editor' || projectId !== pendingImport.projectId) return;
+    setPendingImport(null);
+    handleUploadFile(pendingImport.file);
+  // handleUploadFile is a fresh closure each render; this runs once per pending file.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingImport, screen, projectId]);
+
+  // A sign-in link that lost its way back to /invite (Supabase falls back to
+  // the site root for an unlisted redirect) still finishes the invite.
+  useEffect(() => {
+    if (!user || !['landing', 'dashboard'].includes(screen)) return;
+    import('./utils/workspace').then(({ pendingInviteToken }) => {
+      if (pendingInviteToken()) setScreen('invite');
+    }).catch(() => {});
+  }, [user, screen]);
+
+  // /?project=<id>: a saved map opened by link, as the QGIS plugin's "Open in
+  // ExplorationMaps" does. Only the owner can load it, so a signed-out visitor
+  // is asked to sign in first and the map opens once they have.
+  // The id is also kept for two hours, because an emailed sign-in link comes
+  // back as a fresh page load without the query.
+  const [linkedProject, setLinkedProject] = useState(() => {
+    const valid = (id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || '');
+    const id = new URLSearchParams(window.location.search).get('project');
+    if (valid(id)) return { id, fromLink: true };
+    try {
+      const kept = JSON.parse(localStorage.getItem('em_pending_project') || 'null');
+      if (valid(kept?.id) && Date.now() - kept.at < 2 * 3600_000) return { id: kept.id, fromLink: false };
+    } catch { /* storage unavailable */ }
+    return null;
+  });
+  useEffect(() => {
+    if (!linkedProject || authLoading) return;
+    const forget = () => { try { localStorage.removeItem('em_pending_project'); } catch { /* noop */ } };
+    if (!user) {
+      // A kept id only matters once someone signs in; it never interrupts a signed-out visit.
+      if (!linkedProject.fromLink) return;
+      try { window.history.replaceState({}, '', '/'); } catch { /* noop */ }
+      try { localStorage.setItem('em_pending_project', JSON.stringify({ id: linkedProject.id, at: Date.now() })); } catch { /* noop */ }
+      setScreen('editor');
+      setUploadStatus({ type: 'info', message: 'Sign in to open the map you sent from QGIS.' });
+      setShowAuthFromGate(true);
+      return;
+    }
+    if (linkedProject.fromLink) { try { window.history.replaceState({}, '', '/'); } catch { /* noop */ } }
+    setLinkedProject(null);
+    forget();
+    setScreen('editor');
+    setShowAuthFromGate(false);
+    loadCloudProject(linkedProject.id)
+      .then((full) => openProjectFromRecent({ id: full.id, name: full.name, payload: full.payload, revision: full.revision ?? null }))
+      .catch(() => setUploadStatus({ type: 'error', message: 'That map could not be opened. It may belong to a different account than the one signed in here.' }));
+  // openProjectFromRecent is a fresh closure each render; this runs once per link and sign-in.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedProject, authLoading, user]);
 
   const initialActionHandled = useRef(false);
   useEffect(() => {
@@ -4866,6 +5662,25 @@ export default function App({ initialAction = null }) {
   // This is a one-time handoff from the lightweight marketing entry.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialAction]);
+
+  // window.EMAP (src/emap/api.js), loaded once the editor opens: it reads the map and changes it through the same
+  // state and actions as the controls, so undo and unsaved changes follow its edits as they follow a click.
+  const emap = useRef({});
+  Object.assign(emap.current, {
+    screen, project, setProject, projectId, projectName, isDirty, user, entitlements, bandDefault, recentProjects, mapReady,
+    map: leafletMapRef.current, legend: allLegendItems, zones: resolvedZones,
+    updateLayout, updateLayer, setDisplayLabel, changeLayerRole, removeLayer, moveLayer, setFramingLayer, autoFrameAll, pickMapStyle,
+    addLayer: addGeoJSONAsLayer, addCallout: addCalloutAtAnchor, updateCallout, removeCallout, arrangeCallouts: autoArrangeCallouts,
+    addMarker: addMarkerAt, addMapLabel: addMapLabelAt, updateMarker, removeMarker, updateDrillPlan, replaceDrillPlan,
+    exportFile: (format, o) => handleExport(format, { noWatermark: Boolean(user || getLastLeadEmail()), preflightOk: true, ...o }),
+    save: saveCurrentProject, saveAs: saveAsProject, duplicate: duplicateCurrentProject, open: openProjectFromRecent, newMap: startNewProject,
+    step: stepHistory,
+  });
+  useEffect(() => {
+    if (screen !== 'editor' || window.EMAP) return undefined;
+    const t = setTimeout(() => import('./emap/api.js').then((m) => m.install(() => emap.current), () => {}), 1000);
+    return () => clearTimeout(t);
+  }, [screen]);
 
   const referenceOverlays = project.layout.referenceOverlays || {};
 
@@ -4898,8 +5713,8 @@ export default function App({ initialAction = null }) {
         <AccountPage
           onExit={() => setScreen('dashboard')}
           onOpenDashboard={() => setScreen('dashboard')}
-          onApplyBrandKit={(config) => {
-            updateLayout(applyBrandKitConfig(config, project.layout));
+          onApplyBrandKit={(kit, mode) => {
+            applyKitToMap(kit, mode);
             setScreen('editor');
           }}
           onUseKit={(config) => {
@@ -4923,6 +5738,7 @@ export default function App({ initialAction = null }) {
           onOpenTenuresInEditor={handleOpenTenuresInEditor}
           onUpgrade={(reason) => setUpgradeReason(reason || 'general')}
           onSignIn={() => setShowAuthFromGate(true)}
+          statusNotice={billingNotice}
         />
         {/* This screen returns before the editor's overlay block, so the
             modals it can raise have to be rendered here too. Without the
@@ -4952,11 +5768,28 @@ export default function App({ initialAction = null }) {
         <SharedMapViewer
           mapId={sharedMapId}
           user={user}
+          entitlements={entitlements}
+          entitlementsReady={!authLoading && (!user || planReady)}
           onEditCopy={handleEditSharedCopy}
           onExit={() => { window.location.href = '/'; }}
         />
         {showAuthFromGate && <AuthModal onClose={() => setShowAuthFromGate(false)} />}
       </>
+    );
+  }
+
+  if (screen === 'invite' || screen === 'workspace' || screen === 'property') {
+    return (
+      <React.Suspense fallback={<div className="shared-map-loading" role="status">Opening the workspace…</div>}>
+        <WorkspaceScreens
+          screen={screen}
+          propertyRef={propertyRef}
+          go={(to) => { if (to === 'landing') goToLanding(); else { if (to === 'tenure') setTenureInitialFilter(null); setScreen(to); } }}
+          onOpenProperty={openProperty}
+          onOpenMap={(entry) => { openProjectFromRecent(entry); setScreen('editor'); }}
+          onNewMap={startPropertyMap}
+        />
+      </React.Suspense>
     );
   }
 
@@ -4982,13 +5815,22 @@ export default function App({ initialAction = null }) {
     return (
       <React.Suspense fallback={null}>
       <DashboardPage
+        // The open map renamed here: the editor must save the new name, not
+        // put the old one back (ED-7).
+        onRenamedProject={(id, name, revision) => {
+          if (id !== projectIdRef.current) return;
+          setProjectName(name);
+          if (revision != null) { projectRevisionRef.current = revision; updateDraftBaseRevision(id, revision); }
+        }}
         onOpenProject={(entry) => { openProjectFromRecent(entry); setScreen('editor'); }}
         onNewProject={() => { startNewProject(); setScreen('editor'); }}
         onOpenEditor={() => setScreen('editor')}
         onOpenTenureMonitor={(filter = null) => { setTenureInitialFilter(filter); setScreen('tenure'); }}
         onOpenAccount={() => setScreen('account')}
         onOpenBrandKits={() => { setScreen('editor'); setShowBrandKitManager(true); }}
-        onSearchClaims={() => { setScreen('editor'); setAddClaimsModalPath('registry'); setShowAddClaimsModal(true); }}
+        onSearchClaims={() => { leaveSavedMap(); setScreen('editor'); setAddClaimsModalPath('registry'); setShowAddClaimsModal(true); }}
+        onOpenWorkspace={() => setScreen('workspace')}
+        onOpenProperty={openProperty}
         onExit={goToLanding}
       />
       </React.Suspense>
@@ -4999,7 +5841,7 @@ export default function App({ initialAction = null }) {
     return (
       <>
         <LandingPage
-          onOpenEditor={() => { setScreen('editor'); setAddClaimsModalPath('registry'); setShowAddClaimsModal(true); }}
+          onOpenEditor={() => { leaveSavedMap(); setScreen('editor'); setAddClaimsModalPath('registry'); setShowAddClaimsModal(true); }}
           onLoadSample={loadSampleData}
           onLoadSampleStyle={(styleId) => loadSampleData(styleId)}
           recentProjects={recentProjects}
@@ -5008,6 +5850,7 @@ export default function App({ initialAction = null }) {
           onSearchBCClaims={(query) => {
             // The landing page's hero lookup passes the term the visitor typed;
             // the plain CTAs pass a click event, hence the string check.
+            leaveSavedMap();
             setScreen('editor');
             setAddClaimsModalPath('registry');
             if (typeof query === 'string' && query.trim()) {
@@ -5016,7 +5859,7 @@ export default function App({ initialAction = null }) {
             }
             setShowAddClaimsModal(true);
           }}
-          onUploadFile={() => { setScreen('editor'); setAddClaimsModalPath('upload'); setShowAddClaimsModal(true); }}
+          onUploadFile={() => { leaveSavedMap(); setScreen('editor'); setAddClaimsModalPath('upload'); setShowAddClaimsModal(true); }}
           onOpenAccount={() => setScreen('dashboard')}
           onOpenTenureMonitor={() => { setTenureInitialFilter(null); setScreen('tenure'); }}
         />
@@ -5031,22 +5874,44 @@ export default function App({ initialAction = null }) {
         <SigninLinkStatus status={exportLinkStatus}
           onRetry={() => sendExportLink(exportLinkStatus.email)} onClose={() => setExportLinkStatus(null)} />
       </React.Suspense>}
-      {showMobileBanner && !showAuthFromGate && (
+      {mobileViewer && (
+        <React.Suspense fallback={null}>
+          <MobileClaimsViewer
+            project={project}
+            layerIds={mobileViewer.layerIds}
+            title={mobileViewer.title}
+            source={mobileViewer.source}
+            initialSheet={mobileViewer.initialSheet}
+            user={user}
+            entitlements={entitlements}
+            signInWithMagicLink={signInWithMagicLink}
+            onSaveToAccount={requestAccountSave}
+            onEditHere={() => { mobileViewerOffRef.current = true; setMobileViewer(null); }}
+            onBack={() => {
+              setMobileViewer(null);
+              if (mobileViewer.source === 'company' && window.history.length > 1) window.history.back();
+              else goToLanding();
+            }}
+          />
+        </React.Suspense>
+      )}
+      {showMobileBanner && !showAuthFromGate && !mobileViewer && (
         <React.Suspense fallback={null}>
           <MobileEditorBanner preview={previewMode} hasData={onbStep1} signedIn={Boolean(user)}
             onPreview={() => setPreviewMode(!previewMode)}
             onSave={requestAccountSave}
+            onEmailLink={(email) => sendMapLink(email, { context: 'mobile_banner' })}
             onDismiss={() => setShowMobileBanner(false)} />
         </React.Suspense>
       )}
-      <header className="ed-toolbar">
+      <header className="ed-toolbar" data-em="toolbar">
         <div className="ed-toolbar-left">
           <button className="ed-brand" type="button" onClick={goToLanding} title="Back to Exploration Maps" aria-label="Exploration Maps — back to the home page">
             <BrandMarkInline />
             <span className="ed-wide-label em-wordmark">Exploration&nbsp;<b>Maps</b></span>
           </button>
           <span className="ed-toolbar-sep ed-desktop-only" />
-          <Menu label="Project" align="left" title="Project file actions">
+          <Menu dataEm="project-menu" label="Project" align="left" title="Project file actions">
             <MenuItem onClick={startNewProject}>New map</MenuItem>
             <MenuItem onClick={() => setShowRecentProjects(true)}>Open…</MenuItem>
             <MenuSeparator />
@@ -5055,7 +5920,20 @@ export default function App({ initialAction = null }) {
             <MenuItem onClick={duplicateCurrentProject}>Duplicate</MenuItem>
           </Menu>
           <div className="ed-doc">
-            <span className="ed-doc-name" title={project.layout.title || 'Project Map'}>{project.layout.title || 'Project Map'}</span>
+            {/* The open map's own name (as on the dashboard), not the figure title. */}
+            <span className="ed-doc-name" title={currentMapName}>{currentMapName}</span>
+            {projectHome && (
+              <button
+                type="button"
+                className={`ed-doc-home${projectHome.readOnly ? ' ed-doc-home--readonly' : ''}`}
+                title={`${projectHome.orgName}${projectHome.propertyName ? ` › ${projectHome.propertyName}` : ''}${projectHome.readOnly ? ' (view only: changes are not saved)' : ''}`}
+                onClick={() => {
+                  if (projectHome.propertySlug) openProperty(projectHome.orgSlug, projectHome.propertySlug); else setScreen('workspace');
+                }}
+              >
+                {projectHome.propertyName || projectHome.orgName}{projectHome.readOnly ? ' · View only' : ''}
+              </button>
+            )}
             {!user && !isDirty ? (
               <button
                 type="button"
@@ -5065,12 +5943,23 @@ export default function App({ initialAction = null }) {
               >On this device — sign in to keep</button>
             ) : (
               <span className={`ed-doc-state${isDirty ? ' ed-doc-state--dirty' : saveFlash ? ' ed-doc-state--saved' : ''}`}>
-                {isDirty ? 'Unsaved' : saveFlash ? 'Saved' : user ? 'Saved to cloud' : 'Saved'}
+                {projectHome?.readOnly ? (isDirty ? 'Not saved (view only)' : 'View only') : isDirty ? 'Unsaved' : saveFlash ? 'Saved' : user && projectId && projectRevisionRef.current != null ? 'Saved to cloud' : 'Saved on this device'}
               </span>
             )}
           </div>
         </div>
         <div className="ed-toolbar-right">
+          <button className="ui-btn ui-btn--ghost ui-btn--icon ed-desktop-only" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" onClick={() => stepHistory(false)}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+          </button>
+          <button className="ui-btn ui-btn--ghost ui-btn--icon ed-desktop-only" type="button" aria-label="Redo" title="Redo (Ctrl+Y)" onClick={() => stepHistory(true)}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5" /><path d="M20 9H10a6 6 0 0 0 0 12h3" /></svg>
+          </button>
+          <button className="ui-btn ui-btn--ghost ed-desktop-only" type="button" aria-label="Fit to data" title="Zoom the map to fit your data" onClick={autoFrameAll} disabled={!mapReady}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+            <span className="ed-wide-label">Fit to data</span>
+          </button>
+          <span className="ed-toolbar-sep ed-desktop-only" />
           <button className="ui-btn ui-btn--ghost ui-btn--icon ed-desktop-only" type="button" aria-label="Zoom out" onClick={() => leafletMapRef.current?.zoomOut(0.5)}>&#8722;</button>
           <button className="ui-btn ui-btn--ghost ui-btn--icon ed-desktop-only" type="button" aria-label="Zoom in" onClick={() => leafletMapRef.current?.zoomIn(0.5)}>+</button>
           <span className="ed-toolbar-sep ed-desktop-only" />
@@ -5097,6 +5986,7 @@ export default function App({ initialAction = null }) {
             <span className="ed-wide-label">Share</span>
           </button>
           <Menu
+            dataEm="export-menu"
             label={exporting ? 'Exporting…' : 'Export'}
             align="right"
             triggerClassName="ui-btn"
@@ -5122,48 +6012,70 @@ export default function App({ initialAction = null }) {
       <div className="ed-body">
       <Sidebar
         tab={inspectorTab}
-        onTabChange={setInspectorTab}
+        onTabChange={(step) => goToStep(step, 'tab')}
+        done={stepsDone}
+        next={NEXT_STEP[inspectorTab] && { label: NEXT_STEP[inspectorTab].label, onClick: () => goToStep(NEXT_STEP[inspectorTab].step, 'next') }}
         open={inspectorOpen}
         onClose={() => setInspectorOpen(false)}
-        footer={<UserMenu onOpenTemplates={() => setShowBrandKitManager(true)} onOpenAccount={() => setScreen('dashboard')} onOpenTenureMonitor={() => { setTenureInitialFilter(null); setScreen('tenure'); }} />}
-      >
-          {showOnboarding ? (
+        footer={<>
+          {project.layers.length > 0 && inspectorTab !== 'export' && (
             <React.Suspense fallback={null}>
-              <FirstMapChecklist onbStep1={onbStep1} onbStep2={onbStep2} onbStep3={onbStep3} user={Boolean(user)}
-                onDismiss={() => { setOnboardingDismissed(true); trackEvent('onboarding_dismissed', { step1: onbStep1, step2: onbStep2, step3: onbStep3 }); }}
-                onSearch={() => { setAddClaimsModalPath(null); setShowAddClaimsModal(true); trackEvent('onboarding_step', { step: 'add_data', via: 'claims' }); }}
-                onUpload={() => { uploadInputRef.current?.click(); trackEvent('onboarding_step', { step: 'add_data', via: 'upload' }); }}
-                onSample={() => { loadSampleData(); trackEvent('onboarding_step', { step: 'add_data', via: 'sample' }); }}
-                onInvestorLayout={() => {
-                          applyMapType('investor');
-                          handleRatioChange('landscape');
-                          updateLayout({ onboardingLayoutSelected: true,
-                            ...(project.layout.subtitle === 'Technical Results' ? { subtitle: 'Investor Map' } : {}) });
-                          setInvestorFrameRequest((value) => value + 1);
-                          trackEvent('investor_layout_selected', { format: '16:9' });
-                        }}
-                onCustomize={() => { setInspectorTab('layout'); trackEvent('onboarding_step', { step: 'style' }); }}
-                onExport={() => { handleExportClick('png'); trackEvent('onboarding_step', { step: 'export' }); }}
-                onSave={() => { requestAccountSave(); trackEvent('onboarding_step', { step: 'save', before_export: !onbStep3 }); }} />
+              <ExportSizesLine onOpen={() => { setInspectorTab('export'); trackEvent('onboarding_step', { step: 'export_sizes_link' }); }} />
             </React.Suspense>
-          ) : null}
+          )}
+          <UserMenu onSaveToAccount={() => { requestAccountSave(); trackEvent('onboarding_step', { step: 'save', before_export: !hasExported }); }} onOpenTemplates={() => setShowBrandKitManager(true)} onOpenAccount={() => setScreen('dashboard')} onOpenTenureMonitor={() => { setTenureInitialFilter(null); setScreen('tenure'); }} onOpenWorkspace={() => setScreen('workspace')} />
+        </>}
+      >
         {inspectorTab === 'data' && (
           <>
-          <UploadPanel onUploadFile={handleUploadFile} onUploadFiles={handleUploadFiles} inputRef={uploadInputRef} status={uploadStatus} layers={project.layers} />
-          <div className="add-claims-sidebar-btn-wrap">
-            <button
-              className="ui-btn ui-btn--primary ui-btn--block add-claims-sidebar-btn"
-              type="button"
-              onClick={() => { setAddClaimsModalPath(null); setShowAddClaimsModal(true); }}
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
-                <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
-                <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v6M14.5 17h6"/>
-              </svg>
-              Add Claims
-            </button>
-          </div>
-
+          <section className="control-section ins-add-data">
+            <h2 className="ins-group-title">Add data</h2>
+            <div className="add-claims-sidebar-btn-wrap">
+              <button
+                className="ui-btn ui-btn--primary ui-btn--block add-claims-sidebar-btn"
+                type="button"
+                onClick={() => { setAddClaimsModalPath(null); setShowAddClaimsModal(true); }}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+                  <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                  <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v6M14.5 17h6"/>
+                </svg>
+                Add Claims
+              </button>
+            </div>
+            <UploadPanel onUploadFile={handleUploadFile} onUploadFiles={handleUploadFiles} inputRef={uploadInputRef} status={uploadStatus} />
+            <button type="button" className="link-btn ins-sample-link" onClick={() => setFigureImport({})}>Import a company figure…</button>
+            {/* Loading the sample replaces the open map, so it is offered only
+                while there is nothing on the map to lose. */}
+            {project.layers.length === 0 && (
+              <button
+                type="button"
+                className="link-btn ins-sample-link"
+                onClick={() => { loadSampleData(); trackEvent('onboarding_step', { step: 'add_data', via: 'sample' }); }}
+              >Try sample data</button>
+            )}
+          </section>
+          {project.layers.length > 0 && (
+            <section className="control-section">
+              <h2 className="ins-group-title">Your layers</h2>
+              {/* Reveal here as well as in the selection effect: clicking the layer
+                  that is already selected (an import selects its new layer)
+                  changes no state, so the effect would not run. */}
+              <LayerList
+                layers={project.layers}
+                selectedLayerId={selectedLayerId}
+                onSelect={(id) => { setSelectedLayerId(id); setCustomizeGroup('layers'); revealSection('customize', layersSectionRef); }}
+                onToggleVisible={toggleLayerVisible}
+                onRemove={removeLayer}
+              />
+              <p className="ins-hint">Click a layer to style it in Customize.</p>
+              {/* The toolbar's Fit to data has no room under 900px. */}
+              <button className="ui-btn ui-btn--ghost ed-mobile-only" type="button" onClick={() => { autoFrameAll(); setInspectorOpen(false); }} disabled={!mapReady}>
+                Fit map to data
+              </button>
+            </section>
+          )}
+          <h2 className="ins-group-title ins-context-title">Add context</h2>
           <section className="control-section cs-collapsible">
             <h2 className="control-section-heading">
               <button
@@ -5178,8 +6090,8 @@ export default function App({ initialAction = null }) {
               <div id="section-areaClaims" className="control-grid">
                 <p className="small-note">Load mineral tenure claims within a radius of your project area. Each claim owner is shown in a distinct colour.</p>
                 <div className="control-row">
-                  <label>{US_CLAIMS_ENABLED ? 'Jurisdiction' : 'Province'}</label>
-                  <select value={areaClaimsProvince} onChange={(e) => setAreaClaimsProvince(e.target.value)}>
+                  <label htmlFor="nearby-claims-jurisdiction">{US_CLAIMS_ENABLED ? 'Jurisdiction' : 'Province'}</label>
+                  <select id="nearby-claims-jurisdiction" data-em="nearby-claims-jurisdiction" value={areaClaimsProvince} onChange={(e) => setAreaClaimsProvince(e.target.value)}>
                     <optgroup label="Canada">
                       <option value="bc">British Columbia</option>
                       <option value="on">Ontario</option>
@@ -5223,8 +6135,8 @@ export default function App({ initialAction = null }) {
                   </div>
                 </div>
                 <div className="control-row">
-                  <label>Search Location</label>
-                  <div className="acl-pick-row">
+                  <span className="control-label">Search Location</span>
+                  <div role="group" aria-label="Search Location" className="acl-pick-row">
                     <button
                       className={`secondary-btn compact${areaClaimsPicking ? ' active-toggle' : ''}`}
                       type="button"
@@ -5236,7 +6148,7 @@ export default function App({ initialAction = null }) {
                     {areaClaimsPickCenter && (
                       <>
                         <span className="acl-pick-coords">{areaClaimsPickCenter.lat.toFixed(4)}, {areaClaimsPickCenter.lng.toFixed(4)}</span>
-                        <button className="acl-hide-btn" type="button" title="Clear pin — use claims layer instead" onClick={() => setAreaClaimsPickCenter(null)}>×</button>
+                        <button className="acl-hide-btn" type="button" aria-label="Clear pin — use claims layer instead" title="Clear pin — use claims layer instead" onClick={() => setAreaClaimsPickCenter(null)}>×</button>
                       </>
                     )}
                   </div>
@@ -5311,13 +6223,636 @@ export default function App({ initialAction = null }) {
               </div>
             )}
           </section>
+          <section className="control-section cs-collapsible">
+            <h2 className="control-section-heading">
+              <button
+                type="button"
+                className="section-toggle-btn"
+                onClick={() => toggleSection('refoverlays')}
+                aria-expanded={!collapsedSections.refoverlays}
+                aria-controls="section-refoverlays"
+              >Reference Overlays <span aria-hidden="true" className={`section-chevron${collapsedSections.refoverlays ? '' : ' open'}`}>›</span></button>
+            </h2>
+            {!collapsedSections.refoverlays && <div id="section-refoverlays" className="toggle-grid">
+              <div className="control-row inline-2">
+                <div>
+                  <label htmlFor="f-overlay-opacity-5350">Overlay Opacity</label>
+                  <input id="f-overlay-opacity-5350" type="range" min="0.2" max="1" step="0.05" value={project.layout.referenceOpacity ?? 0.65} onChange={(e) => updateLayout({ referenceOpacity: Number(e.target.value) })} />
+                </div>
+                <div className="range-value">{Math.round((project.layout.referenceOpacity ?? 0.65) * 100)}%</div>
+              </div>
+              <label className="toggle-row"><input type="checkbox" checked={!!referenceOverlays.context} onChange={(e) => updateLayout({ referenceOverlays: { context: e.target.checked } })} /> <span>Roads + Settlements</span></label>
+              <label className="toggle-row"><input type="checkbox" checked={!!referenceOverlays.labels} onChange={(e) => updateLayout({ referenceOverlays: { labels: e.target.checked } })} /> <span>Reference Labels</span></label>
+              <label className="toggle-row"><input type="checkbox" checked={!!referenceOverlays.rail} onChange={(e) => updateLayout({ referenceOverlays: { rail: e.target.checked } })} /> <span>Railways</span></label>
+              <label className="toggle-row"><input type="checkbox" checked={!!referenceOverlays.geology} onChange={(e) => updateLayout({ referenceOverlays: { geology: e.target.checked } })} /> <span>Bedrock Geology (USGS)</span></label>
+              {referenceOverlays.geology && (
+                <p className="overlay-help-note">{OVERLAY_DESCRIPTIONS.geology}</p>
+              )}
+              <details className="sub-details" style={{ marginTop: 8 }}>
+                <summary>Add a tile or WMS service</summary>
+                <div className="sub-details-body">
+                  <div className="small-note" style={{ marginBottom: 6 }}>A published map service — a survey's magnetics or bedrock geology, say. It becomes a layer under Layers, above the basemap and below your data.</div>
+                  <div className="control-row inline-2">
+                    <div>
+                      <label htmlFor="f-tile-kind">Type</label>
+                      <select id="f-tile-kind" value={customTile.kind} onChange={(e) => setCustomTile((c) => ({ ...c, kind: e.target.value, error: '' }))}>
+                        <option value="xyz">Tile URL ({'{z}/{x}/{y}'})</option>
+                        <option value="wms">WMS</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="f-tile-name">Name</label>
+                      <input id="f-tile-name" value={customTile.name} placeholder="e.g. YGS magnetics" onChange={(e) => setCustomTile((c) => ({ ...c, name: e.target.value }))} />
+                    </div>
+                  </div>
+                  <div className="control-row">
+                    <label htmlFor="f-tile-url">{customTile.kind === 'wms' ? 'WMS endpoint' : 'Tile URL template'}</label>
+                    <input id="f-tile-url" value={customTile.url} placeholder={customTile.kind === 'wms' ? 'https://…/geoserver/wms' : 'tiles/{z}/{x}/{y}.png (https)'} onChange={(e) => setCustomTile((c) => ({ ...c, url: e.target.value, error: '' }))} />
+                  </div>
+                  {customTile.kind === 'wms' && (
+                    <div className="control-row">
+                      <label htmlFor="f-tile-layers">WMS layers</label>
+                      <input id="f-tile-layers" value={customTile.layers} placeholder="layer name(s), comma separated" onChange={(e) => setCustomTile((c) => ({ ...c, layers: e.target.value }))} />
+                    </div>
+                  )}
+                  <div className="control-row">
+                    <label htmlFor="f-tile-credit">Credit (printed on the export)</label>
+                    <input id="f-tile-credit" value={customTile.attribution} placeholder="e.g. Yukon Geological Survey" onChange={(e) => setCustomTile((c) => ({ ...c, attribution: e.target.value }))} />
+                  </div>
+                  {customTile.error && <p className="overlay-error-note">{customTile.error}</p>}
+                  <button className="secondary-btn" type="button" style={{ width: '100%' }} onClick={addCustomTileLayer}>Add as layer</button>
+                </div>
+              </details>
+              {Object.keys(overlayErrors).filter((k) => referenceOverlays[k]).length > 0 && (
+                <p className="overlay-error-note">
+                  {Object.keys(overlayErrors).filter((k) => referenceOverlays[k]).map((k) => OVERLAY_LABELS[k] || k).join(', ')}
+                  {' '}could not be loaded — the map service did not respond. Your own layers are unaffected.
+                </p>
+              )}
+            </div>}
+          </section>
+          <section className="control-section cs-collapsible">
+            <h2 className="control-section-heading">
+              <button
+                type="button"
+                className="section-toggle-btn"
+                onClick={() => toggleSection('regions')}
+                aria-expanded={!collapsedSections.regions}
+                aria-controls="section-regions"
+              >Region Highlights {(project.layout.regionHighlights || []).length > 0 && <span className="sub-badge">{project.layout.regionHighlights.length}</span>} <span aria-hidden="true" className={`section-chevron${collapsedSections.regions ? '' : ' open'}`}>›</span></button>
+            </h2>
+            {!collapsedSections.regions && <div id="section-regions" className="control-grid">
+              {(project.layout.regionHighlights || []).map((h, i) => {
+                const regionName = regionsNA.find((r) => r.id === h.regionId)?.name || h.regionId;
+                return (
+                  <div key={h.regionId} className="region-highlight-row">
+                    <span className="region-highlight-name">{regionName}</span>
+                    <ColorField value={h.color || '#ef4444'} title="Color" onChange={(e) => updateLayout({ regionHighlights: project.layout.regionHighlights.map((x, j) => j === i ? { ...x, color: e.target.value } : x) })} brandColors={brandColors} />
+                    <input type="range" min="0.1" max="1" step="0.05" value={h.opacity ?? 0.45} title="Opacity" onChange={(e) => updateLayout({ regionHighlights: project.layout.regionHighlights.map((x, j) => j === i ? { ...x, opacity: Number(e.target.value) } : x) })} />
+                    <span className="range-label">{Math.round((h.opacity ?? 0.45) * 100)}%</span>
+                    <button className="icon-btn remove-btn" type="button" aria-label="Remove" title="Remove" onClick={() => updateLayout({ regionHighlights: project.layout.regionHighlights.filter((_, j) => j !== i) })}>×</button>
+                  </div>
+                );
+              })}
+              <div className="region-highlight-add-row">
+                <select aria-label="Add region highlight" value="" onChange={(e) => { const id = e.target.value; if (!id || (project.layout.regionHighlights || []).some((h) => h.regionId === id)) return; updateLayout({ regionHighlights: [...(project.layout.regionHighlights || []), { regionId: id, color: '#ef4444', opacity: 0.45 }] }); }}>
+                  <option value="">+ Add Region…</option>
+                  {regionsNA.map((r) => <option key={r.id} value={r.id}>{r.name} ({r.abbrev})</option>)}
+                </select>
+              </div>
+            </div>}
+          </section>
           </>
         )}
 
-        {inspectorTab === 'layers' && (
+        {inspectorTab === 'style' && (
+          <React.Suspense fallback={null}>
+          <section className="control-section">
+            <h2 className="ins-group-title">Map style</h2>
+            <MapStyleGallery
+              value={mapTypeOf(project.layout)}
+              onSelect={pickMapStyle}
+              onCustom={() => setCollapsedSections((prev) => ({ ...prev, advancedStyle: false }))}
+            />
+          </section>
+          <section className="control-section">
+            <h2 className="ins-group-title">Theme</h2>
+            <ThemePicker value={project.layout.themeId || 'investor_clean'} onChange={(themeId) => updateLayout({ themeId, onboardingLayoutSelected: true })} />
+            {(project.layout.themeId === 'studio' || project.layout.themeId === 'atlas') && <React.Suspense fallback={null}><StudioControls layout={project.layout} updateLayout={updateLayout} /></React.Suspense>}
+          </section>
+          <section className="control-section">
+            <h2 className="ins-group-title">Frame shape</h2>
+            <RatioSwitcher label={null} activeRatio={activeRatio} onRatioChange={(ratio) => { handleRatioChange(ratio); updateLayout({ onboardingLayoutSelected: true }); }} />
+          </section>
+          <section className="control-section">
+            <h2 className="ins-group-title">Basemap</h2>
+            <div className="basemap-picker">
+              {BASEMAP_OPTIONS.map(({ key, label, thumb }) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`basemap-thumb${(project.layout.basemap || 'light') === key ? ' active' : ''}`}
+                  onClick={() => updateLayout({ basemap: key })}
+                  aria-label={label} title={label}
+                >
+                  <div className="basemap-thumb-swatch">
+                    {thumb
+                      ? <img src={thumb} alt={label} loading="lazy" draggable={false} />
+                      : <div className="basemap-thumb-blank" style={{ background: project.layout.blankBg || '#ffffff' }} />
+                    }
+                  </div>
+                  <span className="basemap-thumb-label">{label}</span>
+                </button>
+              ))}
+            </div>
+            {project.layout.basemap !== 'blank' && <React.Suspense fallback={null}><WashControls layout={project.layout} updateLayout={updateLayout} /></React.Suspense>}
+            {(project.layout.basemap === 'blank') && (
+              <div className="control-row inline-2" style={{ marginTop: 8 }}>
+                <label htmlFor="f-background-color-4216">Background Color</label>
+                <ColorField id="f-background-color-4216" value={project.layout.blankBg || '#ffffff'} onChange={(e) => updateLayout({ blankBg: e.target.value })} brandColors={brandColors} />
+              </div>
+            )}
+          </section>
+          <section className="control-section">
+            <h2 className="ins-group-title">Brand</h2>
+            <div className={`logo-upload-card${project.layout.logo ? ' has-logo' : ''}`}>
+              {project.layout.logo ? (
+                <>
+                  <img className="logo-thumb" src={project.layout.logo} alt="Logo" />
+                  <div className="logo-card-info">
+                    <span className="logo-card-status">Brand colors applied</span>
+                    <div className="logo-card-actions">
+                      <button className="btn compact" type="button" onClick={() => logoInputRef.current?.click()}>Replace</button>
+                      <button className="secondary-btn compact" type="button" onClick={() => updateLayout({ logo: null, accentColor: null, titleBgColor: null, titleFgColor: null })}>Remove</button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <button className="logo-upload-btn" type="button" onClick={() => logoInputRef.current?.click()}>
+                    <span className="logo-upload-icon">↑</span> Upload Logo
+                  </button>
+                  <span className="logo-card-hint">Auto-applies your brand colors</span>
+                </>
+              )}
+            </div>
+            {project.layout.logo ? (
+              <div className="control-row inline-2">
+                <div>
+                  <label htmlFor="f-logo-opacity">Logo Opacity</label>
+                  <input id="f-logo-opacity" type="range" min="0.1" max="1" step="0.05" value={project.layout.logoOpacity ?? 1} onChange={(e) => updateLayout({ logoOpacity: Number(e.target.value) })} />
+                </div>
+                <div className="range-value">{Math.round((project.layout.logoOpacity ?? 1) * 100)}%</div>
+              </div>
+            ) : null}
+            <input ref={logoInputRef} type="file" accept="image/*" onChange={handleLogoChange} hidden />
+            {/* Brand Kits */}
+            <div className="template-manager-block">
+              <div className="template-manager-header">
+                <span className="template-manager-label">Brand Kits</span>
+                {user && (
+                  <button className="btn compact secondary" type="button" onClick={() => setShowBrandKitManager(true)}>
+                    {cloudTemplates.length > 0 ? 'Manage' : '+ New kit'}
+                  </button>
+                )}
+              </div>
+              {!user ? (
+                <p className="template-manager-hint">Sign in to save and apply brand kits.</p>
+              ) : cloudTemplates.length === 0 ? (
+                <p className="template-manager-hint">No brand kits yet — open the studio to create one.</p>
+              ) : (
+                <div className="bk-side-list">
+                  {cloudTemplates.map((tmpl) => (
+                    <div key={tmpl.id} className="bk-side-card">
+                      <img className="bk-side-swatch" src={renderBrandKitSwatch(tmpl.config || {}, { width: 132, height: 46 })} alt="" />
+                      <div className="bk-side-info">
+                        <span className="bk-side-name" title={tmpl.name}>
+                          {tmpl.name || 'Untitled kit'}
+                          {tmpl.is_default && <span className="bk-side-badge">Default</span>}
+                        </span>
+                        <span className="bk-side-actions">
+                          <button className="btn compact" type="button" onClick={() => applyKitToMap(tmpl, 'style')}
+                            title="Colours, fonts and logo only. The map's layout, extent, layers and data stay as they are.">Apply style</button>
+                          <button className="btn compact secondary" type="button" onClick={() => applyKitToMap(tmpl, 'full')}
+                            title="The kit's whole saved layout (template, panel positions and sizes, inset, footer) as well as its style.">Full template</button>
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+          <section className="control-section cs-collapsible">
+            <h2 className="control-section-heading">
+              <button
+                type="button"
+                className="section-toggle-btn"
+                onClick={() => toggleSection('advancedStyle')}
+                aria-expanded={!collapsedSections.advancedStyle}
+                aria-controls="section-advancedStyle"
+              >Advanced: template and mode <span aria-hidden="true" className={`section-chevron${collapsedSections.advancedStyle ? '' : ' open'}`}>›</span></button>
+            </h2>
+            {!collapsedSections.advancedStyle && <div id="section-advancedStyle" className="control-grid">
+              <p className="small-note">The pieces a map style sets for you. Change one and the style reads “Custom”.</p>
+              <div className="control-row">
+                <label htmlFor="f-template-4142">Template</label>
+                <select id="f-template-4142"
+                  value={project.layout.templateId || 'technical_results_v2'}
+                  onChange={(e) => {
+                    const tid = e.target.value;
+                    const themeMap = {
+                      'technical_results_v2': 'investor_clean',
+                      'ni_43101_technical': 'ni_43101',
+                      'side_panel': 'technical_sharp',
+                    };
+                    const extra = tid === 'side_panel' ? {
+                      sidePanelPositions: {},
+                      sidePanelGrid: DEFAULT_SIDE_PANEL_GRID,
+                      insetEnabled: true,
+                      insetHeightPx: null,
+                      legendHeightPx: null,
+                      titleHeightPx: 108,
+                    } : {};
+                    updateLayout({ templateId: tid, themeId: themeMap[tid] || 'investor_clean', stripTitle: '', stripSubtitle: '', technicalReportVersion: undefined, ...extra });
+                  }}
+                >
+                  <option value="technical_results_v2">Standard</option>
+                  <option value="ni_43101_technical">NI 43-101</option>
+                  <option value="side_panel">Technical</option>
+                </select>
+              </div>
+              {project.layout.templateId === 'side_panel' && Object.keys(project.layout.sidePanelPositions || {}).length > 0 && (
+                <div style={{ padding: '4px 0 6px' }}>
+                  <button className="secondary-btn" style={{ width: '100%', fontSize: 12 }} onClick={() => updateLayout({ sidePanelPositions: {} })}>
+                    Reset Panel Layout
+                  </button>
+                </div>
+              )}
+              <div className="control-row">
+                <label htmlFor="f-mode-5038">Mode</label>
+                <select id="f-mode-5038" value={project.layout.mode} onChange={(e) => applyMode(e.target.value)}>
+                  {Object.entries(TEMPLATE_MODES).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>}
+          </section>
+          </React.Suspense>
+        )}
+
+        {inspectorTab === 'customize' && (
           <>
-          <section className="control-section cs-collapsible" ref={layersSectionRef}>
-            <h2>Layers</h2>
+          <p className="ins-hint">Click the title, legend, a layer or any map element on the map to edit it here.</p>
+          <InspectorGroup id="title" title="Title & text" summary={project.layout.title || 'No title'} open={customizeGroup === 'title'} onToggle={() => toggleCustomizeGroup('title')} groupRef={titleGroupRef}>
+            <div className="element-visibility-row">
+              <label className="toggle-row"><input type="checkbox" checked={project.layout.showTitle !== false} onChange={(e) => updateLayout({ showTitle: e.target.checked })} /><span>Show title</span></label>
+              <label className="toggle-row"><input type="checkbox" checked={project.layout.footerEnabled !== false} onChange={(e) => updateLayout({ footerEnabled: e.target.checked })} /><span>Show footer</span></label>
+            </div>
+            <div className="control-row"><label htmlFor="f-title-4176">Title</label><input id="f-title-4176" value={localTitle} onChange={(e) => {
+              const val = e.target.value;
+              setLocalTitle(val);
+              metaDirtyRef.current.title = true;
+              clearTimeout(titleDebounceRef.current);
+              titleDebounceRef.current = setTimeout(() => { updateLayout({ title: val }); metaDirtyRef.current.title = false; }, 300);
+            }} /></div>
+            <div className="control-row"><label htmlFor="f-subtitle-4182">Subtitle</label><input id="f-subtitle-4182" value={localSubtitle} onChange={(e) => {
+              const val = e.target.value;
+              setLocalSubtitle(val);
+              metaDirtyRef.current.subtitle = true;
+              clearTimeout(subtitleDebounceRef.current);
+              subtitleDebounceRef.current = setTimeout(() => { updateLayout({ subtitle: val }); metaDirtyRef.current.subtitle = false; }, 300);
+            }} /></div>
+            <div className="control-row slider">
+              <label htmlFor="f-title-size-4189">Title Size</label>
+              <input id="f-title-size-4189" type="range" min="0.6" max="1.5" step="0.05" value={project.layout.titleFontScale ?? 1} onChange={(e) => updateLayout({ titleFontScale: parseFloat(e.target.value) })} />
+              <span className="range-value">{Math.round((project.layout.titleFontScale ?? 1) * 100)}%</span>
+            </div>
+            <div className="control-row"><label htmlFor="f-footer-disclaimer-5214">Footer / Disclaimer</label><input id="f-footer-disclaimer-5214" value={localFooterText} onChange={(e) => { const val = e.target.value; setLocalFooterText(val); metaDirtyRef.current.footerText = true; clearTimeout(footerTextDebounceRef.current); footerTextDebounceRef.current = setTimeout(() => { updateLayout({ footerText: val }); metaDirtyRef.current.footerText = false; }, 300); }} placeholder="e.g. For internal use only" /></div>
+            <div className="control-row inline-2">
+              <div><label htmlFor="f-map-date-5216">Map Date</label><input id="f-map-date-5216" value={localMapDate} onChange={(e) => { const val = e.target.value; setLocalMapDate(val); metaDirtyRef.current.mapDate = true; clearTimeout(mapDateDebounceRef.current); mapDateDebounceRef.current = setTimeout(() => { updateLayout({ mapDate: val }); metaDirtyRef.current.mapDate = false; }, 300); }} placeholder="e.g. April 2025" /></div>
+              <div><label htmlFor="f-project-5217">Project #</label><input id="f-project-5217" value={localProjectNumber} onChange={(e) => { const val = e.target.value; setLocalProjectNumber(val); metaDirtyRef.current.projectNumber = true; clearTimeout(projectNumberDebounceRef.current); projectNumberDebounceRef.current = setTimeout(() => { updateLayout({ projectNumber: val }); metaDirtyRef.current.projectNumber = false; }, 300); }} placeholder="e.g. P-2024-01" /></div>
+            </div>
+            <div className="control-row"><label htmlFor="f-scale-note-5219">Scale Note</label><input id="f-scale-note-5219" value={localMapScaleNote} onChange={(e) => { const val = e.target.value; setLocalMapScaleNote(val); metaDirtyRef.current.mapScaleNote = true; clearTimeout(mapScaleNoteDebounceRef.current); mapScaleNoteDebounceRef.current = setTimeout(() => { updateLayout({ mapScaleNote: val }); metaDirtyRef.current.mapScaleNote = false; }, 300); }} placeholder="e.g. 1:50,000" /></div>
+            {/* NI 43-101 Title Strip fields */}
+            {project.layout.templateId === 'ni_43101_technical' && (
+              <details className="sub-details" open>
+                <summary>NI 43-101 Title Strip</summary>
+                <div className="sub-details-body">
+                  <div className="control-row">
+                    <label htmlFor="f-figure-title-5137">Figure Title</label>
+                    <input id="f-figure-title-5137" type="text" value={project.layout.stripTitle || ''} placeholder="(leave blank to hide)" onChange={(e) => updateLayout({ stripTitle: e.target.value })} />
+                  </div>
+                  <div className="control-row">
+                    <label htmlFor="f-subtitle-property-5141">Subtitle / Property</label>
+                    <input id="f-subtitle-property-5141" type="text" value={project.layout.stripSubtitle || ''} placeholder="(optional)" onChange={(e) => updateLayout({ stripSubtitle: e.target.value })} />
+                  </div>
+                  <div className="control-row">
+                    <label htmlFor="f-strip-position-5145">Strip Position</label>
+                    <select id="f-strip-position-5145" value={project.layout.titleStripPosition || 'bottom'} onChange={(e) => updateLayout({ titleStripPosition: e.target.value })}>
+                      <option value="bottom">Bottom</option>
+                      <option value="top">Top</option>
+                    </select>
+                  </div>
+                  <div className="control-row">
+                    <label htmlFor="f-scale-override-5152">Scale Override</label>
+                    <input id="f-scale-override-5152" type="text" value={project.layout.manualScaleDenom || ''} placeholder="e.g. 25000 (auto if blank)" onChange={(e) => updateLayout({ manualScaleDenom: e.target.value })} />
+                  </div>
+                  <div className="control-row slider">
+                    <label htmlFor="f-text-size-5156">Text Size</label>
+                    <input id="f-text-size-5156" type="range" min="0.7" max="1.4" step="0.05" value={project.layout.stripFontScale || 1} onChange={(e) => updateLayout({ stripFontScale: parseFloat(e.target.value) })} style={{ flex: 1 }} />
+                    <span className="range-value">{Math.round((project.layout.stripFontScale || 1) * 100)}%</span>
+                  </div>
+                  <div className="control-row">
+                    <label htmlFor="f-qualified-person-5161">Qualified Person</label>
+                    <input id="f-qualified-person-5161" type="text" value={project.layout.qpName || ''} placeholder="Name, P.Geo." onChange={(e) => updateLayout({ qpName: e.target.value })} />
+                  </div>
+                  <div className="control-row">
+                    <label htmlFor="f-qp-credentials-5165">QP Credentials</label>
+                    <input id="f-qp-credentials-5165" type="text" value={project.layout.qpCredentials || ''} placeholder="P.Geo., M.Sc." onChange={(e) => updateLayout({ qpCredentials: e.target.value })} />
+                  </div>
+                  <div className="control-row">
+                    <label htmlFor="f-company-5169">Company</label>
+                    <input id="f-company-5169" type="text" value={project.layout.companyName || ''} placeholder="Company Name" onChange={(e) => updateLayout({ companyName: e.target.value })} />
+                  </div>
+                  <div className="control-row">
+                    <label htmlFor="f-figure-no-5173">Figure No.</label>
+                    <input id="f-figure-no-5173" type="text" value={project.layout.figureNumber || ''} placeholder="Fig. 3-2" onChange={(e) => updateLayout({ figureNumber: e.target.value })} />
+                  </div>
+                  <div className="control-row">
+                    <label htmlFor="f-revision-5177">Revision</label>
+                    <input id="f-revision-5177" type="text" value={project.layout.figureRevision || ''} placeholder="Rev. A" onChange={(e) => updateLayout({ figureRevision: e.target.value })} />
+                  </div>
+                  <div className="control-row">
+                    <label htmlFor="f-projection-5181">Projection</label>
+                    <input id="f-projection-5181"
+                      type="text"
+                      value={project.layout.projectionName || ''}
+                      placeholder="e.g. NAD83 / UTM Zone 10N"
+                      onChange={(e) => updateLayout({ projectionName: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </details>
+            )}
+          </InspectorGroup>
+          <InspectorGroup
+            id="colors"
+            title="Colors"
+            summary={(
+              <span className="ins-acc-swatches">
+                {[project.layout.titleBgColor || themeTokens.titleFill, project.layout.titleFgColor || themeTokens.titleText, project.layout.panelBgColor || themeTokens.panelFill, project.layout.accentColor || themeTokens.titleAccent]
+                  .filter(Boolean).map((c, i) => <i key={i} style={{ background: c }} />)}
+              </span>
+            )}
+            open={customizeGroup === 'colors'}
+            onToggle={() => toggleCustomizeGroup('colors')}
+          >
+            <div className="color-overrides-grid">
+              <div className="color-override-cell">
+                <label htmlFor="f-title-bg-5055">Title bg</label>
+                <ColorField id="f-title-bg-5055"
+                  value={project.layout.titleBgColor || themeTokens.titleFill?.replace(/rgba?\([^)]+\)/i, '') || '#0c1a35'}
+                  onChange={(e) => updateLayout({ titleBgColor: e.target.value })}
+                  title="Title block background"
+                  brandColors={brandColors}
+                  onReset={project.layout.titleBgColor ? () => updateLayout({ titleBgColor: null }) : undefined}
+                />
+              </div>
+              <div className="color-override-cell">
+                <label htmlFor="f-title-text-5065">Title text</label>
+                <ColorField id="f-title-text-5065"
+                  value={project.layout.titleFgColor || themeTokens.titleText || '#ffffff'}
+                  onChange={(e) => updateLayout({ titleFgColor: e.target.value })}
+                  title="Title text color"
+                  brandColors={brandColors}
+                  onReset={project.layout.titleFgColor ? () => updateLayout({ titleFgColor: null }) : undefined}
+                />
+              </div>
+              <div className="color-override-cell">
+                <label htmlFor="f-panel-bg-5075">Panel bg</label>
+                <ColorField id="f-panel-bg-5075"
+                  value={project.layout.panelBgColor || '#ffffff'}
+                  onChange={(e) => updateLayout({ panelBgColor: e.target.value })}
+                  title="Overlay panel background"
+                  brandColors={brandColors}
+                  onReset={project.layout.panelBgColor ? () => updateLayout({ panelBgColor: null }) : undefined}
+                />
+              </div>
+              <div className="color-override-cell">
+                <label htmlFor="f-panel-text-5085">Panel text</label>
+                <ColorField id="f-panel-text-5085"
+                  value={project.layout.panelFgColor || themeTokens.bodyText || '#1e293b'}
+                  onChange={(e) => updateLayout({ panelFgColor: e.target.value })}
+                  title="Panel text color"
+                  brandColors={brandColors}
+                  onReset={project.layout.panelFgColor ? () => updateLayout({ panelFgColor: null }) : undefined}
+                />
+              </div>
+              <div className="color-override-cell">
+                <label htmlFor="f-accent-5095">Accent</label>
+                <ColorField id="f-accent-5095"
+                  value={project.layout.accentColor || themeTokens.titleAccent || '#2563eb'}
+                  onChange={(e) => updateLayout({ accentColor: e.target.value })}
+                  title="Accent color (stripe, callout borders)"
+                  brandColors={brandColors}
+                  onReset={project.layout.accentColor ? () => updateLayout({ accentColor: null }) : undefined}
+                />
+              </div>
+              {(project.layout.titleBgColor || project.layout.titleFgColor || project.layout.panelBgColor || project.layout.panelFgColor || project.layout.accentColor) && (
+                <div className="color-override-cell">
+                  <span className="control-label" aria-hidden="true">&nbsp;</span>
+                  <button className="swatch-reset-all" type="button" onClick={() => updateLayout({ titleBgColor: null, titleFgColor: null, panelBgColor: null, panelFgColor: null, accentColor: null })}>Reset all</button>
+                </div>
+              )}
+            </div>
+            <div className="control-row inline-2" style={{ marginTop: 10 }}>
+              <div>
+                <label htmlFor="f-panel-corners-4254">Panel Corners</label>
+                <input id="f-panel-corners-4254" type="range" min="0" max="24" step="1"
+                  value={project.layout.cornerRadius ?? themeTokens.panelRadius ?? 10}
+                  onChange={(e) => updateLayout({ cornerRadius: Number(e.target.value) })} />
+              </div>
+              <div className="range-value" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                <span>{project.layout.cornerRadius ?? themeTokens.panelRadius ?? 10}px</span>
+                {project.layout.cornerRadius != null && (
+                  <button type="button" style={{ fontSize: 10, padding: '1px 5px', background: 'none', border: '1px solid #cbd5e1', borderRadius: 4, cursor: 'pointer', color: '#64748b' }}
+                    onClick={() => updateLayout({ cornerRadius: null })} aria-label="Reset to theme default" title="Reset to theme default">↺</button>
+                )}
+              </div>
+            </div>
+          </InspectorGroup>
+          <InspectorGroup id="fonts" title="Fonts" summary="Title, legend, labels, callouts" open={customizeGroup === 'fonts'} onToggle={() => toggleCustomizeGroup('fonts')}>
+            <div className="control-row inline-2">
+              <div><label htmlFor="f-title-5121">Title</label><FontSelect id="f-title-5121" value={project.layout.fonts?.title} brandFonts={brandFonts} onChange={(e) => updateLayout({ fonts: { title: e.target.value } })} /></div>
+              <div><label htmlFor="f-legend-5122">Legend</label><FontSelect id="f-legend-5122" value={project.layout.fonts?.legend} brandFonts={brandFonts} onChange={(e) => updateLayout({ fonts: { legend: e.target.value } })} /></div>
+            </div>
+            <div className="control-row inline-2">
+              <div><label htmlFor="f-labels-5125">Labels</label><FontSelect id="f-labels-5125" value={project.layout.fonts?.label} brandFonts={brandFonts} onChange={(e) => updateLayout({ fonts: { label: e.target.value } })} /></div>
+              <div><label htmlFor="f-callouts-5126">Callouts</label><FontSelect id="f-callouts-5126" value={project.layout.fonts?.callout} brandFonts={brandFonts} onChange={(e) => updateLayout({ fonts: { callout: e.target.value } })} /></div>
+            </div>
+          </InspectorGroup>
+          <InspectorGroup
+            id="legend"
+            title="Legend"
+            summary={project.layout.showLegend === false ? 'Hidden' : `${derivedLegendItems.length} item${derivedLegendItems.length === 1 ? '' : 's'}`}
+            open={customizeGroup === 'legend'}
+            onToggle={() => toggleCustomizeGroup('legend')}
+            groupRef={legendGroupRef}
+          >
+            <div className="element-visibility-row">
+              <label className="toggle-row"><input type="checkbox" checked={project.layout.showLegend !== false} onChange={(e) => updateLayout({ showLegend: e.target.checked })} /><span>Show legend</span></label>
+              <label className="toggle-row"><input type="checkbox" checked={!project.layout.legendTransparent} onChange={(e) => updateLayout({ legendTransparent: !e.target.checked })} /><span>Legend box</span></label>
+            </div>
+            <div className="control-row"><label htmlFor="f-legend-title-5208">Legend Title</label><input id="f-legend-title-5208" value={localLegendTitle} onChange={(e) => { const val = e.target.value; setLocalLegendTitle(val); metaDirtyRef.current.legendTitle = true; clearTimeout(legendTitleDebounceRef.current); legendTitleDebounceRef.current = setTimeout(() => { updateLayout({ legendTitle: val }); metaDirtyRef.current.legendTitle = false; }, 300); }} placeholder="Legend" /></div>
+            <div className="control-row slider">
+              <label htmlFor="f-text-size-5210">Text Size</label>
+              <input id="f-text-size-5210" type="range" min="0.6" max="1.5" step="0.05" value={project.layout.legendFontScale ?? 1} onChange={(e) => updateLayout({ legendFontScale: parseFloat(e.target.value) })} style={{ flex: 1 }} />
+              <span className="range-value">{Math.round((project.layout.legendFontScale ?? 1) * 100)}%</span>
+            </div>
+            <React.Suspense fallback={null}>
+              <LegendEditor
+                derivedItems={derivedLegendItems}
+                layout={project.layout}
+                updateLayout={updateLayout}
+              />
+            </React.Suspense>
+          </InspectorGroup>
+          <InspectorGroup id="elements" title="Map elements" summary="North arrow, scale bar, inset, logo" open={customizeGroup === 'elements'} onToggle={() => toggleCustomizeGroup('elements')} groupRef={elementsGroupRef}>
+            <div className="element-visibility-row">
+              <label className="toggle-row"><input type="checkbox" checked={project.layout.showNorthArrow !== false} onChange={(e) => updateLayout({ showNorthArrow: e.target.checked })} /><span>North Arrow</span></label>
+              <label className="toggle-row"><input type="checkbox" checked={project.layout.showScaleBar !== false} onChange={(e) => updateLayout({ showScaleBar: e.target.checked })} /><span>Scale Bar</span></label>
+              <label className="toggle-row"><input type="checkbox" checked={project.layout.insetEnabled !== false} onChange={(e) => updateLayout({ insetEnabled: e.target.checked })} /><span>Inset Map</span></label>
+            </div>
+            {project.layout.showNorthArrow !== false && (
+              <div className="control-row" style={{ marginTop: 10 }}>
+                <span className="control-label">Compass Style</span>
+                <div role="group" aria-label="Compass Style" className="north-arrow-style-picker">
+                  {NORTH_ARROW_STYLES.map(({ key, label }) => (
+                    <button key={key} type="button"
+                      className={`north-arrow-style-btn${(project.layout.northArrowStyle || 'classic') === key ? ' active' : ''}`}
+                      onClick={() => updateLayout({ northArrowStyle: key })}
+                      aria-label={label} title={label}>
+                      <NorthArrow scale={52} style={key} />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+                <label className="toggle-row" style={{ marginTop: 6 }}>
+                  <input type="checkbox" checked={!project.layout.northArrowTransparent} onChange={(e) => updateLayout({ northArrowTransparent: !e.target.checked })} />
+                  <span>Show panel box</span>
+                </label>
+              </div>
+            )}
+            <div className="element-visibility-row">
+              <label className="toggle-row"><input type="checkbox" checked={!project.layout.titleTransparent} onChange={(e) => updateLayout({ titleTransparent: !e.target.checked })} /><span>Title box</span></label>
+              <label className="toggle-row"><input type="checkbox" checked={!project.layout.logoTransparent} onChange={(e) => updateLayout({ logoTransparent: !e.target.checked })} /><span>Logo box</span></label>
+              <label className="toggle-row"><input type="checkbox" checked={!project.layout.scaleBarTransparent} onChange={(e) => updateLayout({ scaleBarTransparent: !e.target.checked })} /><span>Scale bar box</span></label>
+            </div>
+            <h3 className="ins-sub-title">Inset</h3>
+            <div className="button-row three">
+              <button className="btn" type="button" onClick={() => insetInputRef.current?.click()}>Upload Inset</button>
+            </div>
+            {project.layout.insetImage ? (
+              <div className="inset-status-card">
+                <div className="inset-preview"><img src={project.layout.insetImage} alt="Inset preview" /></div>
+                <button className="secondary-btn" type="button" onClick={() => updateLayout({ insetImage: null, insetEnabled: true })}>Remove Inset Image</button>
+              </div>
+            ) : null}
+            {project.layout.autoInsetRegion && !project.layout.insetImage && project.layout.insetEnabled !== false && (
+              <div className="inset-detected-badge">Detected: {project.layout.autoInsetRegion.name}</div>
+            )}
+            {!project.layout.insetImage && (
+              <div className="control-row">
+                <label htmlFor="f-inset-mode">Inset Style</label>
+                {/* Two choices, because there were only ever two ANSWERS. The
+                    old list offered province / country / regional / secondary
+                    zoom, which all render the same generic backdrop at slightly
+                    different zoom factors — indistinguishable in the panel, so
+                    the extra entries read as broken rather than as options.
+                    Standard keeps whichever of those a saved project already
+                    has; only an explicit change collapses it. A map tile
+                    locator (from the MCP connector) shows as its own entry so
+                    Satellite can still be chosen over it. */}
+                <select id="f-inset-mode"
+                  value={insetStyle(project.layout)}
+                  onChange={(e) => updateLayout(insetStylePatch(e.target.value))}>
+                  <option value="standard">Standard</option>
+                  <option value="satellite_locator">Satellite</option>
+                  {insetStyle(project.layout) === 'tiles' && (
+                    <option value="tiles">Map tiles ({basemapConfig(project.layout.insetBasemap).label})</option>
+                  )}
+                </select>
+              </div>
+            )}
+            <div className="control-row inline-2">
+              <div><label htmlFor="f-inset-title-5314">Inset Title</label><input id="f-inset-title-5314" value={project.layout.insetTitle ?? 'Project Locator'} onChange={(e) => updateLayout({ insetTitle: e.target.value })} placeholder="Project Locator" /></div>
+              <div><label htmlFor="f-inset-label-5315">Inset Label</label><input id="f-inset-label-5315" value={project.layout.insetLabel ?? ''} onChange={(e) => updateLayout({ insetLabel: e.target.value })} placeholder={project.layout.autoInsetRegion?.name || 'Province / State'} /></div>
+            </div>
+            {project.layout.autoInsetRegion && !project.layout.insetImage && (
+              <div className="control-row inline-2" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <label htmlFor="f-region-5320" style={{ marginBottom: 0 }}>Region</label>
+                  <ColorField id="f-region-5320" value={project.layout.insetRegionFill || '#dce8f5'} onChange={(e) => updateLayout({ insetRegionFill: e.target.value })} title="Region fill" brandColors={brandColors} />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <label htmlFor="f-background-5324" style={{ marginBottom: 0 }}>Background</label>
+                  <ColorField id="f-background-5324" value={project.layout.insetBgFill || '#f0f4f8'} onChange={(e) => updateLayout({ insetBgFill: e.target.value })} title="Background" brandColors={brandColors} />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <label htmlFor="f-marker-5328" style={{ marginBottom: 0 }}>Marker</label>
+                  <ColorField id="f-marker-5328" value={project.layout.insetMarkerColor || '#2563eb'} onChange={(e) => updateLayout({ insetMarkerColor: e.target.value })} title="Marker color" brandColors={brandColors} />
+                </div>
+              </div>
+            )}
+            <input ref={insetInputRef} type="file" accept="image/*" onChange={handleInsetImageChange} hidden />
+            {/* Coordinate frame and datum: the UTM tick frame any template
+                can wear (NI 43-101 always does), and the projection line
+                under the scale bar that says what the ticks are in. */}
+            <details className="sub-details">
+              <summary>Coordinate Frame &amp; Datum</summary>
+              <div className="sub-details-body">
+                <label className="toggle-row">
+                  <input
+                    type="checkbox"
+                    checked={project.layout.templateId === 'ni_43101_technical' || !!project.layout.showCoordinateFrame}
+                    disabled={project.layout.templateId === 'ni_43101_technical'}
+                    onChange={(e) => updateLayout({ showCoordinateFrame: e.target.checked })}
+                  />
+                  <span>UTM coordinate frame (ticks and labels on every edge)</span>
+                </label>
+                <label className="toggle-row">
+                  <input type="checkbox" checked={!!project.layout.showProjectionLabel} onChange={(e) => updateLayout({ showProjectionLabel: e.target.checked })} />
+                  <span>Projection under the scale bar</span>
+                </label>
+                <div className="control-row" style={{ marginTop: 6 }}>
+                  <label htmlFor="f-projection-frame">Projection / Datum</label>
+                  <input
+                    id="f-projection-frame"
+                    type="text"
+                    value={project.layout.projectionName || ''}
+                    placeholder={projectionLabel({}, leafletMapRef.current)}
+                    onChange={(e) => updateLayout({ projectionName: e.target.value })}
+                  />
+                </div>
+                <div className="small-note">Leave blank to derive the UTM zone from the map centre. Write the datum you work in, e.g. NAD83 / UTM Zone 7N.</div>
+              </div>
+            </details>
+            <div className="button-row">
+              <button
+                type="button"
+                className="secondary-btn"
+                style={{ width: '100%', marginTop: 6, fontSize: 12 }}
+                onClick={() => updateLayout({ cornerLayout: null, titleCorner: 'tl', logoCorner: 'tl', insetCorner: 'tr', northArrowCorner: 'br', scaleBarCorner: 'bl', legendCorner: 'bl' })}
+                title="Move all elements back to their default corner positions"
+              >
+                Reset Element Positions
+              </button>
+              <button type="button" className="secondary-btn" style={{ width: '100%', marginTop: 6, fontSize: 12 }} onClick={improveMap} title="Reset spacing, margins and inset size to the template's defaults">Tidy layout</button>
+            </div>
+          </InspectorGroup>
+          <InspectorGroup id="layers" title="Layers" summary={`${project.layers.length} layer${project.layers.length === 1 ? '' : 's'}`} open={customizeGroup === 'layers'} onToggle={() => toggleCustomizeGroup('layers')} groupRef={layersSectionRef}>
             <LayerList layers={project.layers} selectedLayerId={selectedLayerId} onSelect={setSelectedLayerId} onToggleVisible={toggleLayerVisible} onRemove={removeLayer} />
             {selectedLayer && (selectedLayer.type === 'raster' || selectedLayer.type === 'tiles') ? (
               <div className="control-grid" style={{ marginTop: 10 }}>
@@ -5348,12 +6883,12 @@ export default function App({ initialAction = null }) {
                     <div className="small-note">
                       Edges: {selectedLayer.raster?.bounds?.north?.toFixed(5)}N · {selectedLayer.raster?.bounds?.south?.toFixed(5)}S · {selectedLayer.raster?.bounds?.west?.toFixed(5)}W · {selectedLayer.raster?.bounds?.east?.toFixed(5)}E
                     </div>
-                    <button className="secondary-btn" type="button" onClick={() => setRasterPlacement({
+                    {!selectedLayer.raster?.corners && <button className="secondary-btn" type="button" onClick={() => setRasterPlacement({
                       image: { name: selectedLayer.sourceName || selectedLayer.name, dataUri: selectedLayer.raster?.dataUri, width: selectedLayer.raster?.width, height: selectedLayer.raster?.height, sourceWidth: selectedLayer.raster?.width, sourceHeight: selectedLayer.raster?.height },
                       initialBounds: selectedLayer.raster?.bounds || null,
                       initialCrs: 'latlng',
                       layerId: selectedLayer.id,
-                    })}>Re-place image…</button>
+                    })}>Re-place image…</button>}
                     <p className="small-note">Drawn above the basemap and below every data layer. Exports include it at the same place and opacity.</p>
                   </>
                 ) : (
@@ -5384,12 +6919,12 @@ export default function App({ initialAction = null }) {
                 ) : null}
                 <div className="control-row inline-2">
                   <div>
-                    <label>{isPointStyledLayer(selectedLayer) ? 'Point Border' : 'Outline Color'}</label>
-                    <ColorField value={selectedLayer.style?.stroke || selectedLayer.style?.markerColor || '#2563eb'} onChange={(e) => { const id = selectedLayer.id, val = e.target.value; clearTimeout(layerStyleDebounceRef.current); layerStyleDebounceRef.current = setTimeout(() => updateLayer(id, { style: { stroke: val, markerColor: val } }), 50); }} brandColors={brandColors} />
+                    <label htmlFor="layer-outline-color">{isPointStyledLayer(selectedLayer) ? 'Point Border' : 'Outline Color'}</label>
+                    <ColorField id="layer-outline-color" value={selectedLayer.style?.stroke || selectedLayer.style?.markerColor || '#2563eb'} onChange={(e) => { const id = selectedLayer.id, val = e.target.value; clearTimeout(layerStyleDebounceRef.current); layerStyleDebounceRef.current = setTimeout(() => updateLayer(id, { style: { stroke: val, markerColor: val } }), 50); }} brandColors={brandColors} />
                   </div>
                   <div>
-                    <label>{isPointStyledLayer(selectedLayer) ? 'Point Fill' : 'Fill Color'}</label>
-                    <ColorField value={selectedLayer.style?.fill || selectedLayer.style?.markerFill || '#93c5fd'} onChange={(e) => { const id = selectedLayer.id, val = e.target.value; clearTimeout(layerStyleDebounceRef.current); layerStyleDebounceRef.current = setTimeout(() => updateLayer(id, { style: { fill: val, markerFill: val } }), 50); }} brandColors={brandColors} />
+                    <label htmlFor="layer-fill-color">{isPointStyledLayer(selectedLayer) ? 'Point Fill' : 'Fill Color'}</label>
+                    <ColorField id="layer-fill-color" value={selectedLayer.style?.fill || selectedLayer.style?.markerFill || '#93c5fd'} onChange={(e) => { const id = selectedLayer.id, val = e.target.value; clearTimeout(layerStyleDebounceRef.current); layerStyleDebounceRef.current = setTimeout(() => updateLayer(id, { style: { fill: val, markerFill: val } }), 50); }} brandColors={brandColors} />
                   </div>
                 </div>
                 <div className="control-row inline-2">
@@ -5442,8 +6977,8 @@ export default function App({ initialAction = null }) {
                       );
                     })()}
                     <div className="control-row">
-                      <label>Marker Shape</label>
-                      <div className="marker-shape-picker-visual">
+                      <span className="control-label">Marker Shape</span>
+                      <div role="group" aria-label="Marker Shape" className="marker-shape-picker-visual">
                         {[
                           ['circle', 'Circle'], ['square', 'Square'], ['triangle', 'Tri ▲'], ['triangle_down', 'Tri ▼'],
                           ['diamond', 'Diamond'], ['cross', 'Cross'], ['star', 'Star'], ['hexagon', 'Hexagon'],
@@ -5453,7 +6988,7 @@ export default function App({ initialAction = null }) {
                           const isActive = (selectedLayer.style?.markerShape || 'circle') === val;
                           return (
                             <button key={val} type="button" className={`shape-visual-btn${isActive ? ' active' : ''}`}
-                              onClick={() => updateLayer(selectedLayer.id, { style: { markerShape: val } })} title={label}>
+                              onClick={() => updateLayer(selectedLayer.id, { style: { markerShape: val } })} aria-label={label} title={label}>
                               <img src={markerSvgUrl(val, isActive ? '#ffffff' : color, 18)} alt={label} width="18" height="18" />
                             </button>
                           );
@@ -5461,8 +6996,8 @@ export default function App({ initialAction = null }) {
                       </div>
                     </div>
                     <div className="control-row">
-                      <label>Custom Icon</label>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span className="control-label">Custom Icon</span>
+                      <div role="group" aria-label="Custom Icon" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         {selectedLayer.style?.customMarkerDataUri && (
                           <img src={selectedLayer.style.customMarkerDataUri} alt="custom icon" style={{ width: 24, height: 24, objectFit: 'contain', border: '1px solid #d4deea', borderRadius: 4 }} />
                         )}
@@ -5481,7 +7016,7 @@ export default function App({ initialAction = null }) {
                           {selectedLayer.style?.customMarkerDataUri ? 'Change Icon' : 'Upload Icon'}
                         </button>
                         {selectedLayer.style?.customMarkerDataUri && (
-                          <button type="button" className="secondary-btn" style={{ flexShrink: 0 }}
+                          <button type="button" className="secondary-btn" aria-label="Remove custom icon" style={{ flexShrink: 0 }}
                             onClick={() => updateLayer(selectedLayer.id, { style: { customMarkerDataUri: null } })}>✕</button>
                         )}
                       </div>
@@ -5522,9 +7057,9 @@ export default function App({ initialAction = null }) {
                       return (
                         <div className="trim-panel">
                           <div className="control-row">
-                            <label>Remove individual shapes</label>
+                            <span className="control-label">Remove individual shapes</span>
                           </div>
-                          <div className="trim-actions">
+                          <div className="trim-actions" role="group" aria-label="Remove individual shapes">
                             <button
                               type="button"
                               className={`secondary-btn trim-toggle${trimming ? ' active' : ''}`}
@@ -5590,9 +7125,9 @@ export default function App({ initialAction = null }) {
                       return (
                         <div className="trim-panel">
                           <div className="control-row">
-                            <label>Style individual shapes</label>
+                            <span className="control-label">Style individual shapes</span>
                           </div>
-                          <div className="trim-actions">
+                          <div className="trim-actions" role="group" aria-label="Style individual shapes">
                             <button
                               type="button"
                               className={`secondary-btn trim-toggle${styling ? ' active' : ''}`}
@@ -5618,12 +7153,12 @@ export default function App({ initialAction = null }) {
                               <div className="small-note">{featureLabel(feature).title}</div>
                               <div className="control-row inline-2">
                                 <div>
-                                  <label>Outline</label>
-                                  <ColorField value={override.stroke ?? base.stroke ?? '#2563eb'} onChange={(e) => set({ stroke: e.target.value })} brandColors={brandColors} />
+                                  <label htmlFor="shape-stroke">Outline</label>
+                                  <ColorField id="shape-stroke" value={override.stroke ?? base.stroke ?? '#2563eb'} onChange={(e) => set({ stroke: e.target.value })} brandColors={brandColors} />
                                 </div>
                                 <div>
-                                  <label>Fill</label>
-                                  <ColorField value={override.fill ?? base.fill ?? '#93c5fd'} onChange={(e) => set({ fill: e.target.value })} brandColors={brandColors} />
+                                  <label htmlFor="shape-fill">Fill</label>
+                                  <ColorField id="shape-fill" value={override.fill ?? base.fill ?? '#93c5fd'} onChange={(e) => set({ fill: e.target.value })} brandColors={brandColors} />
                                 </div>
                               </div>
                               <div className="control-row inline-2">
@@ -5654,8 +7189,8 @@ export default function App({ initialAction = null }) {
                       );
                     })()}
                     <div className="control-row">
-                      <label>Fill Pattern</label>
-                      <div className="fill-pattern-picker">
+                      <span className="control-label">Fill Pattern</span>
+                      <div role="group" aria-label="Fill Pattern" className="fill-pattern-picker">
                         {[['none', 'Solid'], ['hatch', 'Hatch'], ['cross', 'Cross'], ['dots', 'Dots']].map(([val, title]) => (
                           <button
                             key={val}
@@ -5672,18 +7207,38 @@ export default function App({ initialAction = null }) {
                         ))}
                       </div>
                     </div>
+                    {hasFillPattern(selectedLayer.style) && (
+                      <div className="control-row inline-2">
+                        <div>
+                          <label htmlFor="f-pattern-spacing">Pattern spacing</label>
+                          <input id="f-pattern-spacing" type="range" min="3" max="16" step="1"
+                            value={selectedLayer.style.fillPatternSpacing || DEFAULT_PATTERN_SPACING}
+                            onChange={(e) => { const id = selectedLayer.id, val = Number(e.target.value); clearTimeout(layerStyleDebounceRef.current); layerStyleDebounceRef.current = setTimeout(() => updateLayer(id, { style: { fillPatternSpacing: val } }), 50); }} />
+                        </div>
+                        <div className="range-value">{selectedLayer.style.fillPatternSpacing || DEFAULT_PATTERN_SPACING}px</div>
+                      </div>
+                    )}
                   </>
                 )}
                 <React.Suspense fallback={null}>
                   <ClassificationPanel layer={selectedLayer} isPoint={isPointStyledLayer(selectedLayer)} updateLayer={updateLayer} brandColors={brandColors} />
+                  {selectedLayer.geojson && <NumericColumnInspector layer={selectedLayer} />}
                 </React.Suspense>
+                {selectedLayer.geojson && !isPointStyledLayer(selectedLayer) && (
+                  <React.Suspense fallback={null}><GeoStyleControls layer={selectedLayer} project={project} setProject={setProject} map={leafletMapRef.current} /></React.Suspense>
+                )}
               </div>
             ) : <p className="small-note">Select a layer to edit its display label, role, order, and colors.</p>}
-          </section>
+            {selectedLayer?.figure ? (
+              <React.Suspense fallback={null}>
+                <FigureLayerControls layer={selectedLayer} setProject={setProject} onEdit={() => setFigureImport({ layerId: selectedLayer.id })} />
+              </React.Suspense>
+            ) : null}
+          </InspectorGroup>
           </>
         )}
 
-        {inspectorTab === 'labels' && (
+        {inspectorTab === 'annotate' && (
           <>
           <section className="control-section cs-collapsible" ref={drillholeSectionRef}>
             <h2 className="control-section-heading">
@@ -5760,12 +7315,41 @@ export default function App({ initialAction = null }) {
               <div className="small-note">Click a drillhole point on the map to open its callout editor.</div>
             )}
           </section>
+          {/* The drill plan: traces, assay bars, pad, tags and cards from drill files (lazy controls). Closed until
+              opened, or open while the map has one. */}
+          <section className="control-section cs-collapsible">
+            <h2 className="control-section-heading">
+              <button type="button" className="section-toggle-btn" onClick={() => setCollapsedSections((prev) => ({ ...prev, drillPlan: drillPlanOpen }))} aria-expanded={drillPlanOpen} aria-controls="section-drill-plan">
+                Drill plan <span aria-hidden="true" className={`section-chevron${drillPlanOpen ? ' open' : ''}`}>›</span>
+              </button>
+            </h2>
+            {drillPlanOpen && (
+              <div id="section-drill-plan">
+                <React.Suspense fallback={<div className="small-note">Loading…</div>}>
+                  <DrillPlanControls key={projectId || 'draft'} plan={project.drillPlan || null} onChange={updateDrillPlan} onReplace={replaceDrillPlan} map={leafletMapRef.current} propertyId={projectHome?.propertyId || null} zones={resolvedZones} layout={project.layout} />
+                </React.Suspense>
+              </div>
+            )}
+          </section>
           <section className="control-section cs-collapsible" ref={calloutsSectionRef}>
             <h2>Callouts</h2>
             <div className="button-row" style={{ marginBottom: 10 }}>
               <button className="btn primary" type="button" onClick={addCalloutFromSelectedLayer} disabled={!selectedLayer}>Add From Selected Layer</button>
-              <button className="btn" type="button" onClick={autoFrameAll}>Auto Frame All</button>
+              <button className="btn" type="button" onClick={() => publishedInputRef.current?.click()} title="A table of published results (Result ID, Hole ID, From, To, Approved text): each goes on its hole's collar">Add Published Results</button>
+              <input ref={publishedInputRef} type="file" accept=".csv,.txt" hidden aria-label="Published results table" onChange={(e) => { addPublishedResults(e.target.files?.[0]); e.target.value = ''; }} />
+              <button className="secondary-btn" type="button" onClick={autoArrangeCallouts} disabled={!project.callouts.length}>Auto-arrange</button>
             </div>
+            {calloutConflicts.length > 0 && (
+              <div className="callout-conflicts small-note" role="status">
+                <strong>Still overlapping</strong>
+                {calloutConflicts.map((c) => (
+                  <div key={c.id}>
+                    {c.text || 'Callout'}: {c.with.join(', ')}{' '}
+                    <button type="button" className="link-btn" onClick={() => setSelectedCalloutId(c.id)}>Focus</button>
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="callout-list">
               {project.callouts.map((callout, index) => {
                 const isOpen = selectedCalloutId === callout.id;
@@ -5915,28 +7499,42 @@ export default function App({ initialAction = null }) {
                               </div>
                             </div>
                             <div className="control-row">
-                              <label>Style preset</label>
-                              <div className="button-row two">
+                              <span className="control-label">Style preset</span>
+                              <div role="group" aria-label="Style preset" className="button-row two">
                                 <button type="button" className="secondary-btn" onClick={() => updateCallout(callout.id, { style: { ...(callout.style || {}), background: '#ffffff', border: '#102640', textColor: '#0f172a', subtextColor: '#475569', textAlign: 'left' } })}>Card</button>
                                 <button type="button" className="secondary-btn" onClick={() => updateCallout(callout.id, { style: { ...(callout.style || {}), background: '#111827', border: '#111827', textColor: '#ffffff', subtextColor: '#e5e7eb', textAlign: 'center', fontSize: Math.max(callout.style?.fontSize || 12, 13) } })}>Banner</button>
                               </div>
                             </div>
-                            {(callout.type === 'leader' || callout.type === 'boxed') && (
+                            {(callout.type === 'leader' || callout.type === 'boxed') && (<>
+                              <div className="control-row inline-2">
+                                {[['leaderShape', 'Leader', { straight: 'Straight', elbow: 'Elbow', curve: 'Curved' }], ['anchorMark', 'Anchor mark', { none: 'None', dot: 'Dot', ring: 'Circle' }]].map(([key, label, opts]) => {
+                                  const value = callout.style?.[key] || Object.keys(opts)[0];
+                                  return (
+                                    <div key={key}>
+                                      <label htmlFor={`f-${key}-${callout.id}`}>{label}</label>
+                                      <select id={`f-${key}-${callout.id}`} value={value} onChange={(e) => updateCallout(callout.id, { style: { ...(callout.style || {}), [key]: e.target.value } })}>
+                                        {Object.entries(opts).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                                      </select>
+                                      {applyAllLink(key, value)}
+                                    </div>
+                                  );
+                                })}
+                              </div>
                               <label className="toggle-row">
                                 <input type="checkbox" checked={!!callout.style?.arrowhead} onChange={(e) => updateCallout(callout.id, { style: { ...(callout.style || {}), arrowhead: e.target.checked } })} />
                                 <span>Arrowhead on the leader line</span>
                               </label>
-                            )}
+                            </>)}
                           </>
                         )}
                         <div className="control-label">Nudge</div>
                         <div className="nudge-grid">
                           <span />
-                          <button className="secondary-btn" type="button" onClick={() => nudgeCallout(callout.id, 0, -8)}>↑</button>
+                          <button className="secondary-btn" type="button" aria-label="Move callout up" onClick={() => nudgeCallout(callout.id, 0, -8)}>↑</button>
                           <span />
-                          <button className="secondary-btn" type="button" onClick={() => nudgeCallout(callout.id, -8, 0)}>←</button>
-                          <button className="secondary-btn" type="button" onClick={() => nudgeCallout(callout.id, 0, 8)}>↓</button>
-                          <button className="secondary-btn" type="button" onClick={() => nudgeCallout(callout.id, 8, 0)}>→</button>
+                          <button className="secondary-btn" type="button" aria-label="Move callout left" onClick={() => nudgeCallout(callout.id, -8, 0)}>←</button>
+                          <button className="secondary-btn" type="button" aria-label="Move callout down" onClick={() => nudgeCallout(callout.id, 0, 8)}>↓</button>
+                          <button className="secondary-btn" type="button" aria-label="Move callout right" onClick={() => nudgeCallout(callout.id, 8, 0)}>→</button>
                         </div>
                       </div>
                     )}
@@ -5947,7 +7545,7 @@ export default function App({ initialAction = null }) {
           </section>
           <section className="control-section cs-collapsible" ref={markersSectionRef}>
             <h2>Annotations</h2>
-            <div className="button-row">
+            <div className="button-row ins-tool-grid">
               <button className={`secondary-btn ${annotationTool === 'marker' ? 'active-toggle' : ''}`} type="button" onClick={() => { const next = annotationTool === 'marker' ? null : 'marker'; setAnnotationTool(next); annotationToolRef.current = next; setSelectedFeature(null); }}>Place Marker</button>
               <button className={`secondary-btn ${annotationTool === 'ellipse' ? 'active-toggle' : ''}`} type="button" onClick={() => { const next = annotationTool === 'ellipse' ? null : 'ellipse'; setAnnotationTool(next); annotationToolRef.current = next; setSelectedFeature(null); }}>Draw Dashed Area</button>
               <button className={`secondary-btn ${annotationTool === 'ring' ? 'active-toggle' : ''}`} type="button" onClick={() => { const next = annotationTool === 'ring' ? null : 'ring'; setAnnotationTool(next); annotationToolRef.current = next; setSelectedFeature(null); }}>Draw Distance Ring</button>
@@ -6079,8 +7677,8 @@ export default function App({ initialAction = null }) {
                       </div>
                     </div>
                     <div className="control-row">
-                      <label>Units</label>
-                      <div className="unit-toggle-row">
+                      <span className="control-label">Units</span>
+                      <div role="group" aria-label="Units" className="unit-toggle-row">
                         <button type="button" className={`unit-toggle-btn${!selectedEllipse.units || selectedEllipse.units === 'km' ? ' active' : ''}`} onClick={() => updateEllipse(selectedEllipse.id, { units: 'km' })}>km</button>
                         <button type="button" className={`unit-toggle-btn${selectedEllipse.units === 'mi' ? ' active' : ''}`} onClick={() => updateEllipse(selectedEllipse.id, { units: 'mi' })}>mi</button>
                       </div>
@@ -6249,8 +7847,8 @@ export default function App({ initialAction = null }) {
                       onChange={(e) => updateDistanceLine(dl.id, { color: e.target.value })} brandColors={brandColors} />
                   </div>
                   <div className="control-row">
-                    <label>Style</label>
-                    <div className="unit-toggle-row">
+                    <span className="control-label">Style</span>
+                    <div role="group" aria-label="Style" className="unit-toggle-row">
                       {[['measure', 'Measure'], ['bracket', 'Bracket']].map(([v, l]) => (
                         <button key={v} className={`unit-toggle-btn${(dl.style || 'measure') === v ? ' active' : ''}`}
                           title={v === 'bracket' ? 'Solid line with end ticks: a strike length' : 'Dashed line with the distance in the middle'}
@@ -6259,8 +7857,8 @@ export default function App({ initialAction = null }) {
                     </div>
                   </div>
                   <div className="control-row">
-                    <label>Units</label>
-                    <div className="unit-toggle-row">
+                    <span className="control-label">Units</span>
+                    <div role="group" aria-label="Units" className="unit-toggle-row">
                       {['km', 'mi'].map(u => (
                         <button key={u} className={`unit-toggle-btn${(dl.units || 'km') === u ? ' active' : ''}`}
                           onClick={() => updateDistanceLine(dl.id, { units: u })}>{u}</button>
@@ -6288,662 +7886,34 @@ export default function App({ initialAction = null }) {
           </>
         )}
 
-        {inspectorTab === 'layout' && (
-          <>
-          <section className="control-section">
-            <h2>Map</h2>
-            <div className="control-grid">
-              <div className="control-row">
-                <label htmlFor="f-map-type">Map type</label>
-                <select
-                  id="f-map-type"
-                  value={mapTypeOf(project.layout)}
-                  onChange={(e) => applyMapType(e.target.value)}
-                >
-                  {mapTypeOf(project.layout) === 'custom' && <option value="custom">Custom — set under Customize design</option>}
-                  {Object.entries(MAP_TYPES).map(([value, t]) => (
-                    <option key={value} value={value}>{t.label}</option>
-                  ))}
-                </select>
-              </div>
-              <p className="small-note">
-                {MAP_TYPES[mapTypeOf(project.layout)]?.note
-                  || 'Template, mode and design theme are set individually. Change any of them under Customize design.'}
-              </p>
-              <div className="control-row"><label htmlFor="f-title-4176">Title</label><input id="f-title-4176" value={localTitle} onChange={(e) => {
-                const val = e.target.value;
-                setLocalTitle(val);
-                metaDirtyRef.current.title = true;
-                clearTimeout(titleDebounceRef.current);
-                titleDebounceRef.current = setTimeout(() => { updateLayout({ title: val }); metaDirtyRef.current.title = false; }, 300);
-              }} /></div>
-              <div className="control-row"><label htmlFor="f-subtitle-4182">Subtitle</label><input id="f-subtitle-4182" value={localSubtitle} onChange={(e) => {
-                const val = e.target.value;
-                setLocalSubtitle(val);
-                metaDirtyRef.current.subtitle = true;
-                clearTimeout(subtitleDebounceRef.current);
-                subtitleDebounceRef.current = setTimeout(() => { updateLayout({ subtitle: val }); metaDirtyRef.current.subtitle = false; }, 300);
-              }} /></div>
-              <div className="control-row slider">
-                <label htmlFor="f-title-size-4189">Title Size</label>
-                <input id="f-title-size-4189" type="range" min="0.6" max="1.5" step="0.05" value={project.layout.titleFontScale ?? 1} onChange={(e) => updateLayout({ titleFontScale: parseFloat(e.target.value) })} />
-                <span className="range-value">{Math.round((project.layout.titleFontScale ?? 1) * 100)}%</span>
-              </div>
-              <div className="control-row-stack">
-                <label>Basemap</label>
-                <div className="basemap-picker">
-                  {BASEMAP_OPTIONS.map(({ key, label, thumb }) => (
-                    <button
-                      key={key}
-                      type="button"
-                      className={`basemap-thumb${(project.layout.basemap || 'light') === key ? ' active' : ''}`}
-                      onClick={() => updateLayout({ basemap: key })}
-                      title={label}
-                    >
-                      <div className="basemap-thumb-swatch">
-                        {thumb
-                          ? <img src={thumb} alt={label} loading="lazy" draggable={false} />
-                          : <div className="basemap-thumb-blank" style={{ background: project.layout.blankBg || '#ffffff' }} />
-                        }
-                      </div>
-                      <span className="basemap-thumb-label">{label}</span>
-                    </button>
-                  ))}
-                </div>
-                {(project.layout.basemap === 'blank') && (
-                  <div className="control-row inline-2" style={{ marginTop: 8 }}>
-                    <label htmlFor="f-background-color-4216">Background Color</label>
-                    <ColorField id="f-background-color-4216" value={project.layout.blankBg || '#ffffff'} onChange={(e) => updateLayout({ blankBg: e.target.value })} brandColors={brandColors} />
-                  </div>
-                )}
-              </div>
-              <div className="element-visibility-row">
-                <label className="toggle-row"><input type="checkbox" checked={project.layout.showTitle !== false} onChange={(e) => updateLayout({ showTitle: e.target.checked })} /><span>Title</span></label>
-                <label className="toggle-row"><input type="checkbox" checked={project.layout.showNorthArrow !== false} onChange={(e) => updateLayout({ showNorthArrow: e.target.checked })} /><span>North Arrow</span></label>
-                <label className="toggle-row"><input type="checkbox" checked={project.layout.showScaleBar !== false} onChange={(e) => updateLayout({ showScaleBar: e.target.checked })} /><span>Scale Bar</span></label>
-                <label className="toggle-row"><input type="checkbox" checked={project.layout.showLegend !== false} onChange={(e) => updateLayout({ showLegend: e.target.checked })} /><span>Legend</span></label>
-                <label className="toggle-row"><input type="checkbox" checked={project.layout.footerEnabled !== false} onChange={(e) => updateLayout({ footerEnabled: e.target.checked })} /><span>Footer</span></label>
-                <label className="toggle-row"><input type="checkbox" checked={project.layout.insetEnabled !== false} onChange={(e) => updateLayout({ insetEnabled: e.target.checked })} /><span>Inset Map</span></label>
-              </div>
-              {/* North arrow style picker */}
-              {project.layout.showNorthArrow !== false && (
-                <div className="control-row" style={{ marginTop: 10 }}>
-                  <label>Compass Style</label>
-                  <div className="north-arrow-style-picker">
-                    {NORTH_ARROW_STYLES.map(({ key, label }) => (
-                      <button key={key} type="button"
-                        className={`north-arrow-style-btn${(project.layout.northArrowStyle || 'classic') === key ? ' active' : ''}`}
-                        onClick={() => updateLayout({ northArrowStyle: key })}
-                        title={label}>
-                        <NorthArrow scale={52} style={key} />
-                        <span>{label}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <label className="toggle-row" style={{ marginTop: 6 }}>
-                    <input type="checkbox" checked={!project.layout.northArrowTransparent} onChange={(e) => updateLayout({ northArrowTransparent: !e.target.checked })} />
-                    <span>Show panel box</span>
-                  </label>
-                </div>
-              )}
-
-              {/* Corner radius */}
-              <div className="control-row inline-2" style={{ marginTop: 10 }}>
-                <div>
-                  <label htmlFor="f-panel-corners-4254">Panel Corners</label>
-                  <input id="f-panel-corners-4254" type="range" min="0" max="24" step="1"
-                    value={project.layout.cornerRadius ?? themeTokens.panelRadius ?? 10}
-                    onChange={(e) => updateLayout({ cornerRadius: Number(e.target.value) })} />
-                </div>
-                <div className="range-value" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-                  <span>{project.layout.cornerRadius ?? themeTokens.panelRadius ?? 10}px</span>
-                  {project.layout.cornerRadius != null && (
-                    <button type="button" style={{ fontSize: 10, padding: '1px 5px', background: 'none', border: '1px solid #cbd5e1', borderRadius: 4, cursor: 'pointer', color: '#64748b' }}
-                      onClick={() => updateLayout({ cornerRadius: null })} title="Reset to theme default">↺</button>
-                  )}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className="secondary-btn"
-                style={{ width: '100%', marginTop: 6, fontSize: 12 }}
-                onClick={() => updateLayout({ cornerLayout: null, titleCorner: 'tl', logoCorner: 'tl', insetCorner: 'tr', northArrowCorner: 'br', scaleBarCorner: 'bl', legendCorner: 'bl' })}
-                title="Move all elements back to their default corner positions"
-              >
-                Reset Element Positions
-              </button>
-            </div>
-          </section>
-          <div className={`logo-upload-card${project.layout.logo ? ' has-logo' : ''}`}>
-            {project.layout.logo ? (
-              <>
-                <img className="logo-thumb" src={project.layout.logo} alt="Logo" />
-                <div className="logo-card-info">
-                  <span className="logo-card-status">Brand colors applied</span>
-                  <div className="logo-card-actions">
-                    <button className="btn compact" type="button" onClick={() => logoInputRef.current?.click()}>Replace</button>
-                    <button className="secondary-btn compact" type="button" onClick={() => updateLayout({ logo: null, accentColor: null, titleBgColor: null, titleFgColor: null })}>Remove</button>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <button className="logo-upload-btn" type="button" onClick={() => logoInputRef.current?.click()}>
-                  <span className="logo-upload-icon">↑</span> Upload Logo
-                </button>
-                <span className="logo-card-hint">Auto-applies your brand colors</span>
-              </>
-            )}
-          </div>
-          {project.layout.logo ? (
-            <div className="control-row inline-2">
-              <div>
-                <label htmlFor="f-logo-opacity">Logo Opacity</label>
-                <input id="f-logo-opacity" type="range" min="0.1" max="1" step="0.05" value={project.layout.logoOpacity ?? 1} onChange={(e) => updateLayout({ logoOpacity: Number(e.target.value) })} />
-              </div>
-              <div className="range-value">{Math.round((project.layout.logoOpacity ?? 1) * 100)}%</div>
-            </div>
-          ) : null}
-          <input ref={logoInputRef} type="file" accept="image/*" onChange={handleLogoChange} hidden />
-          <section className="control-section cs-collapsible">
-            <h2 className="control-section-heading">
-              <button
-                type="button"
-                className="section-toggle-btn"
-                onClick={() => toggleSection('customizeDesign')}
-                aria-expanded={!collapsedSections.customizeDesign}
-                aria-controls="section-customizeDesign"
-              >Customize design <span aria-hidden="true" className={`section-chevron${collapsedSections.customizeDesign ? '' : ' open'}`}>›</span></button>
-            </h2>
-            {!collapsedSections.customizeDesign && <div id="section-customizeDesign" className="control-grid">
-              <p className="small-note">The pieces a map type sets for you. Change one and the map type reads “Custom”.</p>
-              <div className="control-row">
-                <label htmlFor="f-template-4142">Template</label>
-                <select id="f-template-4142"
-                  value={project.layout.templateId || 'technical_results_v2'}
-                  onChange={(e) => {
-                    const tid = e.target.value;
-                    const themeMap = {
-                      'technical_results_v2': 'investor_clean',
-                      'ni_43101_technical': 'ni_43101',
-                      'side_panel': 'technical_sharp',
-                    };
-                    const extra = tid === 'side_panel' ? {
-                      sidePanelPositions: {},
-                      sidePanelGrid: DEFAULT_SIDE_PANEL_GRID,
-                      insetEnabled: true,
-                      insetHeightPx: null,
-                      legendHeightPx: null,
-                      titleHeightPx: 108,
-                    } : {};
-                    updateLayout({ templateId: tid, themeId: themeMap[tid] || 'investor_clean', stripTitle: '', stripSubtitle: '', ...extra });
-                  }}
-                >
-                  <option value="technical_results_v2">Standard</option>
-                  <option value="ni_43101_technical">NI 43-101</option>
-                  <option value="side_panel">Technical</option>
-                </select>
-              </div>
-              {project.layout.templateId === 'side_panel' && Object.keys(project.layout.sidePanelPositions || {}).length > 0 && (
-                <div style={{ padding: '4px 0 6px' }}>
-                  <button className="secondary-btn" style={{ width: '100%', fontSize: 12 }} onClick={() => updateLayout({ sidePanelPositions: {} })}>
-                    Reset Panel Layout
-                  </button>
-                </div>
-              )}
-              <div className="control-row">
-                <label htmlFor="f-mode-5038">Mode</label>
-                <select id="f-mode-5038" value={project.layout.mode} onChange={(e) => applyMode(e.target.value)}>
-                  {Object.entries(TEMPLATE_MODES).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="control-row">
-                <label htmlFor="f-design-theme-5046">Design Theme</label>
-                <select id="f-design-theme-5046" value={project.layout.themeId || 'investor_clean'} onChange={(e) => updateLayout({ themeId: e.target.value })}>
-                  {Object.entries(TEMPLATE_THEMES).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="color-overrides-grid">
-                <div className="color-override-cell">
-                  <label htmlFor="f-title-bg-5055">Title bg</label>
-                  <ColorField id="f-title-bg-5055"
-                    value={project.layout.titleBgColor || themeTokens.titleFill?.replace(/rgba?\([^)]+\)/i, '') || '#0c1a35'}
-                    onChange={(e) => updateLayout({ titleBgColor: e.target.value })}
-                    title="Title block background"
-                    brandColors={brandColors}
-                    onReset={project.layout.titleBgColor ? () => updateLayout({ titleBgColor: null }) : undefined}
-                  />
-                </div>
-                <div className="color-override-cell">
-                  <label htmlFor="f-title-text-5065">Title text</label>
-                  <ColorField id="f-title-text-5065"
-                    value={project.layout.titleFgColor || themeTokens.titleText || '#ffffff'}
-                    onChange={(e) => updateLayout({ titleFgColor: e.target.value })}
-                    title="Title text color"
-                    brandColors={brandColors}
-                    onReset={project.layout.titleFgColor ? () => updateLayout({ titleFgColor: null }) : undefined}
-                  />
-                </div>
-                <div className="color-override-cell">
-                  <label htmlFor="f-panel-bg-5075">Panel bg</label>
-                  <ColorField id="f-panel-bg-5075"
-                    value={project.layout.panelBgColor || '#ffffff'}
-                    onChange={(e) => updateLayout({ panelBgColor: e.target.value })}
-                    title="Overlay panel background"
-                    brandColors={brandColors}
-                    onReset={project.layout.panelBgColor ? () => updateLayout({ panelBgColor: null }) : undefined}
-                  />
-                </div>
-                <div className="color-override-cell">
-                  <label htmlFor="f-panel-text-5085">Panel text</label>
-                  <ColorField id="f-panel-text-5085"
-                    value={project.layout.panelFgColor || themeTokens.bodyText || '#1e293b'}
-                    onChange={(e) => updateLayout({ panelFgColor: e.target.value })}
-                    title="Panel text color"
-                    brandColors={brandColors}
-                    onReset={project.layout.panelFgColor ? () => updateLayout({ panelFgColor: null }) : undefined}
-                  />
-                </div>
-                <div className="color-override-cell">
-                  <label htmlFor="f-accent-5095">Accent</label>
-                  <ColorField id="f-accent-5095"
-                    value={project.layout.accentColor || themeTokens.titleAccent || '#2563eb'}
-                    onChange={(e) => updateLayout({ accentColor: e.target.value })}
-                    title="Accent color (stripe, callout borders)"
-                    brandColors={brandColors}
-                    onReset={project.layout.accentColor ? () => updateLayout({ accentColor: null }) : undefined}
-                  />
-                </div>
-                {(project.layout.titleBgColor || project.layout.titleFgColor || project.layout.panelBgColor || project.layout.panelFgColor || project.layout.accentColor) && (
-                  <div className="color-override-cell">
-                    <label>&nbsp;</label>
-                    <button className="swatch-reset-all" type="button" onClick={() => updateLayout({ titleBgColor: null, titleFgColor: null, panelBgColor: null, panelFgColor: null, accentColor: null })}>Reset all</button>
-                  </div>
-                )}
-              </div>
-              <div className="button-row">
-                <button className="btn" type="button" onClick={autoFrameAll}>Refit Map</button>
-                <button className="btn primary" type="button" onClick={improveMap}>Improve Map</button>
-              </div>
-
-              {/* Fonts */}
-              <details className="sub-details">
-                <summary>Fonts</summary>
-                <div className="sub-details-body">
-                  <div className="control-row inline-2">
-                    <div><label htmlFor="f-title-5121">Title</label><FontSelect id="f-title-5121" value={project.layout.fonts?.title} brandFonts={brandFonts} onChange={(e) => updateLayout({ fonts: { title: e.target.value } })} /></div>
-                    <div><label htmlFor="f-legend-5122">Legend</label><FontSelect id="f-legend-5122" value={project.layout.fonts?.legend} brandFonts={brandFonts} onChange={(e) => updateLayout({ fonts: { legend: e.target.value } })} /></div>
-                  </div>
-                  <div className="control-row inline-2">
-                    <div><label htmlFor="f-labels-5125">Labels</label><FontSelect id="f-labels-5125" value={project.layout.fonts?.label} brandFonts={brandFonts} onChange={(e) => updateLayout({ fonts: { label: e.target.value } })} /></div>
-                    <div><label htmlFor="f-callouts-5126">Callouts</label><FontSelect id="f-callouts-5126" value={project.layout.fonts?.callout} brandFonts={brandFonts} onChange={(e) => updateLayout({ fonts: { callout: e.target.value } })} /></div>
-                  </div>
-                </div>
-              </details>
-
-              {/* NI 43-101 Title Strip fields */}
-              {project.layout.templateId === 'ni_43101_technical' && (
-                <details className="sub-details" open>
-                  <summary>NI 43-101 Title Strip</summary>
-                  <div className="sub-details-body">
-                    <div className="control-row">
-                      <label htmlFor="f-figure-title-5137">Figure Title</label>
-                      <input id="f-figure-title-5137" type="text" value={project.layout.stripTitle || ''} placeholder="(leave blank to hide)" onChange={(e) => updateLayout({ stripTitle: e.target.value })} />
-                    </div>
-                    <div className="control-row">
-                      <label htmlFor="f-subtitle-property-5141">Subtitle / Property</label>
-                      <input id="f-subtitle-property-5141" type="text" value={project.layout.stripSubtitle || ''} placeholder="(optional)" onChange={(e) => updateLayout({ stripSubtitle: e.target.value })} />
-                    </div>
-                    <div className="control-row">
-                      <label htmlFor="f-strip-position-5145">Strip Position</label>
-                      <select id="f-strip-position-5145" value={project.layout.titleStripPosition || 'bottom'} onChange={(e) => updateLayout({ titleStripPosition: e.target.value })}>
-                        <option value="bottom">Bottom</option>
-                        <option value="top">Top</option>
-                      </select>
-                    </div>
-                    <div className="control-row">
-                      <label htmlFor="f-scale-override-5152">Scale Override</label>
-                      <input id="f-scale-override-5152" type="text" value={project.layout.manualScaleDenom || ''} placeholder="e.g. 25000 (auto if blank)" onChange={(e) => updateLayout({ manualScaleDenom: e.target.value })} />
-                    </div>
-                    <div className="control-row slider">
-                      <label htmlFor="f-text-size-5156">Text Size</label>
-                      <input id="f-text-size-5156" type="range" min="0.7" max="1.4" step="0.05" value={project.layout.stripFontScale || 1} onChange={(e) => updateLayout({ stripFontScale: parseFloat(e.target.value) })} style={{ flex: 1 }} />
-                      <span className="range-value">{Math.round((project.layout.stripFontScale || 1) * 100)}%</span>
-                    </div>
-                    <div className="control-row">
-                      <label htmlFor="f-qualified-person-5161">Qualified Person</label>
-                      <input id="f-qualified-person-5161" type="text" value={project.layout.qpName || ''} placeholder="Name, P.Geo." onChange={(e) => updateLayout({ qpName: e.target.value })} />
-                    </div>
-                    <div className="control-row">
-                      <label htmlFor="f-qp-credentials-5165">QP Credentials</label>
-                      <input id="f-qp-credentials-5165" type="text" value={project.layout.qpCredentials || ''} placeholder="P.Geo., M.Sc." onChange={(e) => updateLayout({ qpCredentials: e.target.value })} />
-                    </div>
-                    <div className="control-row">
-                      <label htmlFor="f-company-5169">Company</label>
-                      <input id="f-company-5169" type="text" value={project.layout.companyName || ''} placeholder="Company Name" onChange={(e) => updateLayout({ companyName: e.target.value })} />
-                    </div>
-                    <div className="control-row">
-                      <label htmlFor="f-figure-no-5173">Figure No.</label>
-                      <input id="f-figure-no-5173" type="text" value={project.layout.figureNumber || ''} placeholder="Fig. 3-2" onChange={(e) => updateLayout({ figureNumber: e.target.value })} />
-                    </div>
-                    <div className="control-row">
-                      <label htmlFor="f-revision-5177">Revision</label>
-                      <input id="f-revision-5177" type="text" value={project.layout.figureRevision || ''} placeholder="Rev. A" onChange={(e) => updateLayout({ figureRevision: e.target.value })} />
-                    </div>
-                    <div className="control-row">
-                      <label htmlFor="f-projection-5181">Projection</label>
-                      <input id="f-projection-5181"
-                        type="text"
-                        value={project.layout.projectionName || ''}
-                        placeholder="e.g. NAD83 / UTM Zone 10N"
-                        onChange={(e) => updateLayout({ projectionName: e.target.value })}
-                      />
-                    </div>
-                  </div>
-                </details>
-              )}
-
-              {/* Coordinate frame and datum: the UTM tick frame any template
-                  can wear (NI 43-101 always does), and the projection line
-                  under the scale bar that says what the ticks are in. */}
-              <details className="sub-details">
-                <summary>Coordinate Frame &amp; Datum</summary>
-                <div className="sub-details-body">
-                  <label className="toggle-row">
-                    <input
-                      type="checkbox"
-                      checked={project.layout.templateId === 'ni_43101_technical' || !!project.layout.showCoordinateFrame}
-                      disabled={project.layout.templateId === 'ni_43101_technical'}
-                      onChange={(e) => updateLayout({ showCoordinateFrame: e.target.checked })}
-                    />
-                    <span>UTM coordinate frame (ticks and labels on every edge)</span>
-                  </label>
-                  <label className="toggle-row">
-                    <input type="checkbox" checked={!!project.layout.showProjectionLabel} onChange={(e) => updateLayout({ showProjectionLabel: e.target.checked })} />
-                    <span>Projection under the scale bar</span>
-                  </label>
-                  <div className="control-row" style={{ marginTop: 6 }}>
-                    <label htmlFor="f-projection-frame">Projection / Datum</label>
-                    <input
-                      id="f-projection-frame"
-                      type="text"
-                      value={project.layout.projectionName || ''}
-                      placeholder={projectionLabel({}, leafletMapRef.current)}
-                      onChange={(e) => updateLayout({ projectionName: e.target.value })}
-                    />
-                  </div>
-                  <div className="small-note">Leave blank to derive the UTM zone from the map centre. Write the datum you work in, e.g. NAD83 / UTM Zone 7N.</div>
-                </div>
-              </details>
-
-              {/* Panel box visibility */}
-              <details className="sub-details">
-                <summary>Panel Boxes</summary>
-                <div className="sub-details-body">
-                  <div className="small-note" style={{ marginBottom: 8 }}>Hide the background box from any panel — text stays visible.</div>
-                  <label className="toggle-row"><input type="checkbox" checked={!project.layout.titleTransparent} onChange={(e) => updateLayout({ titleTransparent: !e.target.checked })} /><span>Title box</span></label>
-                  <label className="toggle-row"><input type="checkbox" checked={!project.layout.legendTransparent} onChange={(e) => updateLayout({ legendTransparent: !e.target.checked })} /><span>Legend box</span></label>
-                  <label className="toggle-row"><input type="checkbox" checked={!project.layout.logoTransparent} onChange={(e) => updateLayout({ logoTransparent: !e.target.checked })} /><span>Logo box</span></label>
-                  <label className="toggle-row"><input type="checkbox" checked={!project.layout.scaleBarTransparent} onChange={(e) => updateLayout({ scaleBarTransparent: !e.target.checked })} /><span>Scale bar box</span></label>
-                  <label className="toggle-row"><input type="checkbox" checked={!project.layout.northArrowTransparent} onChange={(e) => updateLayout({ northArrowTransparent: !e.target.checked })} /><span>Compass box</span></label>
-                </div>
-              </details>
-
-              {/* Legend entries — rename, remove, add. Its own section rather
-                  than buried in Text & Metadata: this edits what the legend
-                  SAYS, which is a different job from how it is set. */}
-              <details className="sub-details">
-                <summary>Legend Items</summary>
-                <div className="sub-details-body">
-                  <LegendEditor
-                    derivedItems={derivedLegendItems}
-                    layout={project.layout}
-                    updateLayout={updateLayout}
-                  />
-                </div>
-              </details>
-
-              {/* Text & Metadata */}
-              <details className="sub-details">
-                <summary>Text & Metadata</summary>
-                <div className="sub-details-body">
-                  <div className="control-row"><label htmlFor="f-legend-title-5208">Legend Title</label><input id="f-legend-title-5208" value={localLegendTitle} onChange={(e) => { const val = e.target.value; setLocalLegendTitle(val); metaDirtyRef.current.legendTitle = true; clearTimeout(legendTitleDebounceRef.current); legendTitleDebounceRef.current = setTimeout(() => { updateLayout({ legendTitle: val }); metaDirtyRef.current.legendTitle = false; }, 300); }} placeholder="Legend" /></div>
-                  <div className="control-row slider">
-                    <label htmlFor="f-text-size-5210">Text Size</label>
-                    <input id="f-text-size-5210" type="range" min="0.6" max="1.5" step="0.05" value={project.layout.legendFontScale ?? 1} onChange={(e) => updateLayout({ legendFontScale: parseFloat(e.target.value) })} style={{ flex: 1 }} />
-                    <span className="range-value">{Math.round((project.layout.legendFontScale ?? 1) * 100)}%</span>
-                  </div>
-                  <div className="control-row"><label htmlFor="f-footer-disclaimer-5214">Footer / Disclaimer</label><input id="f-footer-disclaimer-5214" value={localFooterText} onChange={(e) => { const val = e.target.value; setLocalFooterText(val); metaDirtyRef.current.footerText = true; clearTimeout(footerTextDebounceRef.current); footerTextDebounceRef.current = setTimeout(() => { updateLayout({ footerText: val }); metaDirtyRef.current.footerText = false; }, 300); }} placeholder="e.g. For internal use only" /></div>
-                  <div className="control-row inline-2">
-                    <div><label htmlFor="f-map-date-5216">Map Date</label><input id="f-map-date-5216" value={localMapDate} onChange={(e) => { const val = e.target.value; setLocalMapDate(val); metaDirtyRef.current.mapDate = true; clearTimeout(mapDateDebounceRef.current); mapDateDebounceRef.current = setTimeout(() => { updateLayout({ mapDate: val }); metaDirtyRef.current.mapDate = false; }, 300); }} placeholder="e.g. April 2025" /></div>
-                    <div><label htmlFor="f-project-5217">Project #</label><input id="f-project-5217" value={localProjectNumber} onChange={(e) => { const val = e.target.value; setLocalProjectNumber(val); metaDirtyRef.current.projectNumber = true; clearTimeout(projectNumberDebounceRef.current); projectNumberDebounceRef.current = setTimeout(() => { updateLayout({ projectNumber: val }); metaDirtyRef.current.projectNumber = false; }, 300); }} placeholder="e.g. P-2024-01" /></div>
-                  </div>
-                  <div className="control-row"><label htmlFor="f-scale-note-5219">Scale Note</label><input id="f-scale-note-5219" value={localMapScaleNote} onChange={(e) => { const val = e.target.value; setLocalMapScaleNote(val); metaDirtyRef.current.mapScaleNote = true; clearTimeout(mapScaleNoteDebounceRef.current); mapScaleNoteDebounceRef.current = setTimeout(() => { updateLayout({ mapScaleNote: val }); metaDirtyRef.current.mapScaleNote = false; }, 300); }} placeholder="e.g. 1:50,000" /></div>
-                </div>
-              </details>
-
-              {/* Region Highlights */}
-              <details className="sub-details">
-                <summary>Region Highlights {(project.layout.regionHighlights || []).length > 0 && <span className="sub-badge">{project.layout.regionHighlights.length}</span>}</summary>
-                <div className="sub-details-body">
-                  {(project.layout.regionHighlights || []).map((h, i) => {
-                    const regionName = regionsNA.find((r) => r.id === h.regionId)?.name || h.regionId;
-                    return (
-                      <div key={h.regionId} className="region-highlight-row">
-                        <span className="region-highlight-name">{regionName}</span>
-                        <ColorField value={h.color || '#ef4444'} title="Color" onChange={(e) => updateLayout({ regionHighlights: project.layout.regionHighlights.map((x, j) => j === i ? { ...x, color: e.target.value } : x) })} brandColors={brandColors} />
-                        <input type="range" min="0.1" max="1" step="0.05" value={h.opacity ?? 0.45} title="Opacity" onChange={(e) => updateLayout({ regionHighlights: project.layout.regionHighlights.map((x, j) => j === i ? { ...x, opacity: Number(e.target.value) } : x) })} />
-                        <span className="range-label">{Math.round((h.opacity ?? 0.45) * 100)}%</span>
-                        <button className="icon-btn remove-btn" type="button" title="Remove" onClick={() => updateLayout({ regionHighlights: project.layout.regionHighlights.filter((_, j) => j !== i) })}>×</button>
-                      </div>
-                    );
-                  })}
-                  <div className="region-highlight-add-row">
-                    <select value="" onChange={(e) => { const id = e.target.value; if (!id || (project.layout.regionHighlights || []).some((h) => h.regionId === id)) return; updateLayout({ regionHighlights: [...(project.layout.regionHighlights || []), { regionId: id, color: '#ef4444', opacity: 0.45 }] }); }}>
-                      <option value="">+ Add Region…</option>
-                      {regionsNA.map((r) => <option key={r.id} value={r.id}>{r.name} ({r.abbrev})</option>)}
-                    </select>
-                  </div>
-                </div>
-              </details>
-
-              {/* Brand Kits */}
-              <div className="template-manager-block">
-                <div className="template-manager-header">
-                  <span className="template-manager-label">Brand Kits</span>
-                  {user && (
-                    <button className="btn compact secondary" type="button" onClick={() => setShowBrandKitManager(true)}>
-                      {cloudTemplates.length > 0 ? 'Manage' : '+ New kit'}
-                    </button>
-                  )}
-                </div>
-                {!user ? (
-                  <p className="template-manager-hint">Sign in to save and apply brand kits.</p>
-                ) : cloudTemplates.length === 0 ? (
-                  <p className="template-manager-hint">No brand kits yet — open the studio to create one.</p>
-                ) : (
-                  <div className="bk-side-list">
-                    {cloudTemplates.map((tmpl) => (
-                      <div key={tmpl.id} className="bk-side-card">
-                        <img className="bk-side-swatch" src={renderBrandKitSwatch(tmpl.config || {}, { width: 132, height: 46 })} alt="" />
-                        <div className="bk-side-info">
-                          <span className="bk-side-name" title={tmpl.name}>
-                            {tmpl.name || 'Untitled kit'}
-                            {tmpl.is_default && <span className="bk-side-badge">Default</span>}
-                          </span>
-                          <button
-                            className="btn compact"
-                            type="button"
-                            onClick={() => {
-                              const newLayout = applyBrandKitConfig(tmpl.config || {}, project.layout);
-                              updateLayout(Object.fromEntries(Object.entries(newLayout).filter(([k]) => newLayout[k] !== project.layout[k])));
-                              setUploadStatus({ type: 'success', message: `"${tmpl.name}" applied.` });
-                            }}
-                          >Apply</button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>}
-          </section>
-          <section className="control-section cs-collapsible">
-            <h2 className="control-section-heading">
-              <button
-                type="button"
-                className="section-toggle-btn"
-                onClick={() => toggleSection('elements')}
-                aria-expanded={!collapsedSections.elements}
-                aria-controls="section-elements"
-              >Inset <span aria-hidden="true" className={`section-chevron${collapsedSections.elements ? '' : ' open'}`}>›</span></button>
-            </h2>
-            {!collapsedSections.elements && <div id="section-elements" className="control-grid">
-              <div className="button-row three">
-                <button className="btn" type="button" onClick={() => insetInputRef.current?.click()}>Upload Inset</button>
-              </div>
-              {project.layout.insetImage ? (
-                <div className="inset-status-card">
-                  <div className="inset-preview"><img src={project.layout.insetImage} alt="Inset preview" /></div>
-                  <button className="secondary-btn" type="button" onClick={() => updateLayout({ insetImage: null, insetEnabled: true })}>Remove Inset Image</button>
-                </div>
-              ) : null}
-              {project.layout.autoInsetRegion && !project.layout.insetImage && project.layout.insetEnabled !== false && (
-                <div className="inset-detected-badge">Detected: {project.layout.autoInsetRegion.name}</div>
-              )}
-              {!project.layout.insetImage && (
-                <div className="control-row">
-                  <label htmlFor="f-inset-mode">Inset Style</label>
-                  {/* Two choices, because there were only ever two ANSWERS. The
-                      old list offered province / country / regional / secondary
-                      zoom, which all render the same generic backdrop at slightly
-                      different zoom factors — indistinguishable in the panel, so
-                      the extra entries read as broken rather than as options.
-                      Standard keeps whichever of those a saved project already
-                      has; only an explicit change collapses it. */}
-                  <select id="f-inset-mode"
-                    value={project.layout.insetMode === 'satellite_locator' ? 'satellite_locator' : 'standard'}
-                    onChange={(e) => updateLayout({
-                      insetMode: e.target.value === 'satellite_locator' ? 'satellite_locator' : 'province_state',
-                    })}>
-                    <option value="standard">Standard</option>
-                    <option value="satellite_locator">Satellite</option>
-                  </select>
-                </div>
-              )}
-              <div className="control-row inline-2">
-                <div><label htmlFor="f-inset-title-5314">Inset Title</label><input id="f-inset-title-5314" value={project.layout.insetTitle ?? 'Project Locator'} onChange={(e) => updateLayout({ insetTitle: e.target.value })} placeholder="Project Locator" /></div>
-                <div><label htmlFor="f-inset-label-5315">Inset Label</label><input id="f-inset-label-5315" value={project.layout.insetLabel ?? ''} onChange={(e) => updateLayout({ insetLabel: e.target.value })} placeholder={project.layout.autoInsetRegion?.name || 'Province / State'} /></div>
-              </div>
-              {project.layout.autoInsetRegion && !project.layout.insetImage && (
-                <div className="control-row inline-2" style={{ flexWrap: 'wrap', gap: 8 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <label htmlFor="f-region-5320" style={{ marginBottom: 0 }}>Region</label>
-                    <ColorField id="f-region-5320" value={project.layout.insetRegionFill || '#dce8f5'} onChange={(e) => updateLayout({ insetRegionFill: e.target.value })} title="Region fill" brandColors={brandColors} />
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <label htmlFor="f-background-5324" style={{ marginBottom: 0 }}>Background</label>
-                    <ColorField id="f-background-5324" value={project.layout.insetBgFill || '#f0f4f8'} onChange={(e) => updateLayout({ insetBgFill: e.target.value })} title="Background" brandColors={brandColors} />
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <label htmlFor="f-marker-5328" style={{ marginBottom: 0 }}>Marker</label>
-                    <ColorField id="f-marker-5328" value={project.layout.insetMarkerColor || '#2563eb'} onChange={(e) => updateLayout({ insetMarkerColor: e.target.value })} title="Marker color" brandColors={brandColors} />
-                  </div>
-                </div>
-              )}
-              <input ref={insetInputRef} type="file" accept="image/*" onChange={handleInsetImageChange} hidden />
-            </div>}
-          </section>
-          <section className="control-section cs-collapsible">
-            <h2 className="control-section-heading">
-              <button
-                type="button"
-                className="section-toggle-btn"
-                onClick={() => toggleSection('refoverlays')}
-                aria-expanded={!collapsedSections.refoverlays}
-                aria-controls="section-refoverlays"
-              >Reference Overlays <span aria-hidden="true" className={`section-chevron${collapsedSections.refoverlays ? '' : ' open'}`}>›</span></button>
-            </h2>
-            {!collapsedSections.refoverlays && <div id="section-refoverlays" className="toggle-grid">
-              <div className="control-row inline-2">
-                <div>
-                  <label htmlFor="f-overlay-opacity-5350">Overlay Opacity</label>
-                  <input id="f-overlay-opacity-5350" type="range" min="0.2" max="1" step="0.05" value={project.layout.referenceOpacity ?? 0.65} onChange={(e) => updateLayout({ referenceOpacity: Number(e.target.value) })} />
-                </div>
-                <div className="range-value">{Math.round((project.layout.referenceOpacity ?? 0.65) * 100)}%</div>
-              </div>
-              <label className="toggle-row"><input type="checkbox" checked={!!referenceOverlays.context} onChange={(e) => updateLayout({ referenceOverlays: { context: e.target.checked } })} /> <span>Roads + Settlements</span></label>
-              <label className="toggle-row"><input type="checkbox" checked={!!referenceOverlays.labels} onChange={(e) => updateLayout({ referenceOverlays: { labels: e.target.checked } })} /> <span>Reference Labels</span></label>
-              <label className="toggle-row"><input type="checkbox" checked={!!referenceOverlays.rail} onChange={(e) => updateLayout({ referenceOverlays: { rail: e.target.checked } })} /> <span>Railways</span></label>
-              <label className="toggle-row"><input type="checkbox" checked={!!referenceOverlays.geology} onChange={(e) => updateLayout({ referenceOverlays: { geology: e.target.checked } })} /> <span>Bedrock Geology (USGS)</span></label>
-              {referenceOverlays.geology && (
-                <p className="overlay-help-note">{OVERLAY_DESCRIPTIONS.geology}</p>
-              )}
-              <details className="sub-details" style={{ marginTop: 8 }}>
-                <summary>Add a tile or WMS service</summary>
-                <div className="sub-details-body">
-                  <div className="small-note" style={{ marginBottom: 6 }}>A published map service — a survey's magnetics or bedrock geology, say. It becomes a layer under Layers, above the basemap and below your data.</div>
-                  <div className="control-row inline-2">
-                    <div>
-                      <label htmlFor="f-tile-kind">Type</label>
-                      <select id="f-tile-kind" value={customTile.kind} onChange={(e) => setCustomTile((c) => ({ ...c, kind: e.target.value, error: '' }))}>
-                        <option value="xyz">Tile URL ({'{z}/{x}/{y}'})</option>
-                        <option value="wms">WMS</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label htmlFor="f-tile-name">Name</label>
-                      <input id="f-tile-name" value={customTile.name} placeholder="e.g. YGS magnetics" onChange={(e) => setCustomTile((c) => ({ ...c, name: e.target.value }))} />
-                    </div>
-                  </div>
-                  <div className="control-row">
-                    <label htmlFor="f-tile-url">{customTile.kind === 'wms' ? 'WMS endpoint' : 'Tile URL template'}</label>
-                    <input id="f-tile-url" value={customTile.url} placeholder={customTile.kind === 'wms' ? 'https://…/geoserver/wms' : 'tiles/{z}/{x}/{y}.png (https)'} onChange={(e) => setCustomTile((c) => ({ ...c, url: e.target.value, error: '' }))} />
-                  </div>
-                  {customTile.kind === 'wms' && (
-                    <div className="control-row">
-                      <label htmlFor="f-tile-layers">WMS layers</label>
-                      <input id="f-tile-layers" value={customTile.layers} placeholder="layer name(s), comma separated" onChange={(e) => setCustomTile((c) => ({ ...c, layers: e.target.value }))} />
-                    </div>
-                  )}
-                  <div className="control-row">
-                    <label htmlFor="f-tile-credit">Credit (printed on the export)</label>
-                    <input id="f-tile-credit" value={customTile.attribution} placeholder="e.g. Yukon Geological Survey" onChange={(e) => setCustomTile((c) => ({ ...c, attribution: e.target.value }))} />
-                  </div>
-                  {customTile.error && <p className="overlay-error-note">{customTile.error}</p>}
-                  <button className="secondary-btn" type="button" style={{ width: '100%' }} onClick={addCustomTileLayer}>Add as layer</button>
-                </div>
-              </details>
-              {Object.keys(overlayErrors).filter((k) => referenceOverlays[k]).length > 0 && (
-                <p className="overlay-error-note">
-                  {Object.keys(overlayErrors).filter((k) => referenceOverlays[k]).map((k) => OVERLAY_LABELS[k] || k).join(', ')}
-                  {' '}could not be loaded — the map service did not respond. Your own layers are unaffected.
-                </p>
-              )}
-            </div>}
-          </section>
-          </>
-        )}
-
         {inspectorTab === 'export' && (
           <>
-          <section className="control-section cs-collapsible">
-            <h2 className="control-section-heading">
-              <button
-                type="button"
-                className="section-toggle-btn"
-                onClick={() => toggleSection('export')}
-                aria-expanded={!collapsedSections.export}
-                aria-controls="section-export"
-              >Export <span aria-hidden="true" className={`section-chevron${collapsedSections.export ? '' : ' open'}`}>›</span></button>
-            </h2>
-            {!collapsedSections.export && <div id="section-export" className="control-grid">
-              <RatioSwitcher activeRatio={activeRatio} onRatioChange={handleRatioChange} />
+          <section className="control-section">
+            <h2 className="ins-group-title">Download</h2>
+            <div className="control-grid">
+              <div className="button-row ins-export-buttons">
+                <button className={`btn primary${exporting ? ' loading' : !mapReady ? ' initializing' : ''}`} type="button" onClick={() => { try { handleExportClick('png'); } catch (err) { setExportError(`Export failed: ${err.message}`); } }} disabled={!mapReady || exporting} title={!mapReady ? 'Map is initializing, please wait…' : ''}>{exporting ? 'Exporting…' : !mapReady ? 'Initializing…' : 'Export PNG'}</button>
+                <button className={`btn${exporting ? ' loading' : !mapReady ? ' initializing' : ''}`} type="button" onClick={() => { try { handleExportClick('svg'); } catch (err) { setExportError(`Export failed: ${err.message}`); } }} disabled={!mapReady || exporting} title={!mapReady ? 'Map is initializing, please wait…' : ''}>{exporting ? 'Exporting…' : !mapReady ? 'Initializing…' : 'Export SVG'}</button>
+                <button className={`btn${exporting ? ' loading' : !mapReady ? ' initializing' : ''}`} type="button" onClick={() => { try { handleExportClick('svg_ai'); } catch (err) { setExportError(`Export failed: ${err.message}`); } }} disabled={!mapReady || exporting} title="SVG bundled with separate basemap PNG — opens correctly in Adobe Illustrator">{exporting ? 'Exporting…' : !mapReady ? 'Initializing…' : 'SVG (Illustrator)'}</button>
+                <button className={`btn${exporting ? ' loading' : !mapReady ? ' initializing' : ''}`} type="button" onClick={() => { try { handleExportClick('pdf'); } catch (err) { setExportError(`Export failed: ${err.message}`); } }} disabled={!mapReady || exporting} title={!mapReady ? 'Map is initializing, please wait…' : ''}>{exporting ? 'Exporting…' : !mapReady ? 'Initializing…' : 'Export PDF'}</button>
+              </div>
+              <label className="toggle-row">
+                <input type="checkbox" checked={pubCheckOn} onChange={(e) => setPubCheck(e.target.checked)} />
+                <span>Publication check before download</span>
+              </label>
+              <React.Suspense fallback={null}><DisclosureControls layout={project.layout} updateLayout={updateLayout} /></React.Suspense>
+              <React.Suspense fallback={null}><ExportExtras layout={project.layout} updateLayout={updateLayout} bandDefault={bandDefault} svgAllowed={canExportFormat(entitlements, 'svg')} disabled={!mapReady || exporting} onLayers={() => handleExportClick('layers')} /></React.Suspense>
+              {project.layout.basemap === 'blank' && <React.Suspense fallback={null}><ExportBackground layout={project.layout} updateLayout={updateLayout} /></React.Suspense>}
+              {exportError && <div className="export-error-msg">{exportError}</div>}
+            </div>
+          </section>
+          <section className="control-section">
+            <h2 className="ins-group-title">Size</h2>
+            <div className="control-grid">
+              <div className="ins-frame-summary">
+                <span>Frame: <strong>{activeRatio ? `${EXPORT_RATIOS[activeRatio].label} ${EXPORT_RATIOS[activeRatio].description}` : (project.layout.exportSettings.customWidth || 0) > 0 ? `Custom ${project.layout.exportSettings.customWidth} × ${project.layout.exportSettings.customHeight} px` : 'Map window'}</strong></span>
+                <button type="button" className="link-btn" onClick={() => goToStep('style', 'frame_link')}>Change</button>
+              </div>
               <div className="control-row inline-2">
                 <div>
                   <label htmlFor="f-filename-5376">Filename</label>
@@ -7012,25 +7982,25 @@ export default function App({ initialAction = null }) {
                   <p className="export-custom-hint">The editing canvas matches this size — pan &amp; zoom to frame, then export at exactly {project.layout.exportSettings.customWidth || 0}×{project.layout.exportSettings.customHeight || 0}px.</p>
                 </div>
               )}
-              <div className="button-row">
-                <button className={`btn primary${exporting ? ' loading' : !mapReady ? ' initializing' : ''}`} type="button" onClick={() => { try { handleExportClick('png'); } catch (err) { setExportError(`Export failed: ${err.message}`); } }} disabled={!mapReady || exporting} title={!mapReady ? 'Map is initializing, please wait…' : ''}>{exporting ? 'Exporting…' : !mapReady ? 'Initializing…' : 'Export PNG'}</button>
-                <button className={`btn${exporting ? ' loading' : !mapReady ? ' initializing' : ''}`} type="button" onClick={() => { try { handleExportClick('svg'); } catch (err) { setExportError(`Export failed: ${err.message}`); } }} disabled={!mapReady || exporting} title={!mapReady ? 'Map is initializing, please wait…' : ''}>{exporting ? 'Exporting…' : !mapReady ? 'Initializing…' : 'Export SVG'}</button>
-                <button className={`btn${exporting ? ' loading' : !mapReady ? ' initializing' : ''}`} type="button" onClick={() => { try { handleExportClick('svg_ai'); } catch (err) { setExportError(`Export failed: ${err.message}`); } }} disabled={!mapReady || exporting} title="SVG bundled with separate basemap PNG — opens correctly in Adobe Illustrator">{exporting ? 'Exporting…' : !mapReady ? 'Initializing…' : 'SVG (Illustrator)'}</button>
-                <button className={`btn${exporting ? ' loading' : !mapReady ? ' initializing' : ''}`} type="button" onClick={() => { try { handleExportClick('pdf'); } catch (err) { setExportError(`Export failed: ${err.message}`); } }} disabled={!mapReady || exporting} title={!mapReady ? 'Map is initializing, please wait…' : ''}>{exporting ? 'Exporting…' : !mapReady ? 'Initializing…' : 'Export PDF'}</button>
-              </div>
-              {exportError && <div className="export-error-msg">{exportError}</div>}
-            </div>}
+              <label className="toggle-row">
+                <input type="checkbox" checked={Boolean(project.layout.exportSettings.creditLink)} onChange={(e) => updateLayout({ exportSettings: { creditLink: e.target.checked } })} />
+                <span>Add a &quot;Map: ExplorationMaps&quot; credit (a link in SVG and PDF)</span>
+              </label>
+            </div>
           </section>
           </>
         )}
       </Sidebar>
 
       <div className="editor-main">
+        {localRecoveries.length > 0 && <React.Suspense fallback={null}>
+          <LocalRecoveryNotice records={localRecoveries} onDismiss={() => setLocalRecoveries([])} />
+        </React.Suspense>}
         {showStorageWarning && (
           <div className="storage-warning-banner">
             Local storage is getting full.{' '}
             <strong>Sign in</strong> to save projects to the cloud.
-            <button className="storage-warning-dismiss" onClick={() => setStorageWarningDismissed(true)}>✕</button>
+            <button className="storage-warning-dismiss" aria-label="Dismiss storage warning" onClick={() => setStorageWarningDismissed(true)}>✕</button>
           </div>
         )}
         {/* Claim-set qualifications, over the map itself. These maps are placed
@@ -7051,6 +8021,31 @@ export default function App({ initialAction = null }) {
             <button type="button" className="ui-btn ui-btn--sm" onClick={() => setExportError(null)}>Dismiss</button>
           </div>
         )}
+        {mapTypeNudge && project.layers.length > 0 && !previewMode && !project.layout.onboardingLayoutSelected && (
+          <React.Suspense fallback={null}>
+            <MapTypeNudge onPick={pickMapTypeFromNudge} onDismiss={dismissMapTypeNudge} />
+          </React.Suspense>
+        )}
+        {lookupCard && contentEntryRef.current && !mobileViewer && (
+          <React.Suspense fallback={null}>
+            <ClaimLookupCard
+              project={project}
+              layerIds={lookupCard.layerIds}
+              returnTo={contentEntryRef.current.returnTo}
+              signedIn={Boolean(user)}
+              onEmailLink={(email, projectTitle) => sendMapLink(email, { context: 'lookup_card', projectTitle })}
+              emptySearch={lastEmptySearch}
+              onExport={() => handleExportClick('png')}
+              onSearchAgain={() => {
+                const last = project.layers.find((l) => l.id === lookupCard.layerIds[lookupCard.layerIds.length - 1]);
+                setAddClaimsProvince(last?.provenance?.province || null);
+                setAddClaimsModalPath('registry');
+                setShowAddClaimsModal(true);
+              }}
+              onDismiss={() => { contentEntryRef.current = null; setLookupCard(null); }}
+            />
+          </React.Suspense>
+        )}
         <div ref={mapViewportRef} className={`map-viewport${constrainedStageSize ? ' map-viewport--ratio-active' : ''}`}>
           {constrainedStageSize && (
             <div className="ratio-frame-badge">
@@ -7069,7 +8064,7 @@ export default function App({ initialAction = null }) {
             style={mapStageStyle}
           >
         <React.Suspense fallback={null}>
-          <MapCanvas onReady={onMapReady} project={project} template={template} onFeatureClick={handleFeatureClick} onMapClick={handleMapClick} annotationToolRef={annotationToolRef} trimLayerId={trimLayerId} featureStyleLayerId={featureStyleLayerId} onOverlayError={handleOverlayError} />
+          <MapCanvas onReady={onMapReady} project={project} template={template} onFeatureClick={handleFeatureClick} onMapClick={handleMapClick} annotationToolRef={annotationToolRef} trimLayerId={trimLayerId} featureStyleLayerId={featureStyleLayerId} onOverlayError={handleOverlayError} zones={resolvedZones} legendItems={allLegendItems} />
         </React.Suspense>
         {mapReady && (
           <>
@@ -7104,6 +8099,11 @@ export default function App({ initialAction = null }) {
               onSelectDistanceLine={setSelectedDistanceLineId}
               onRemoveDistanceLine={removeDistanceLine}
             />
+            {project.drillPlan && (
+              <React.Suspense fallback={null}>
+                <DrillPlanOverlay map={leafletMapRef.current} plan={project.drillPlan} zones={resolvedZones} layout={project.layout} onChange={updateDrillPlan} />
+              </React.Suspense>
+            )}
             <CalloutsOverlay
               map={leafletMapRef.current}
               callouts={project.callouts}
@@ -7111,6 +8111,7 @@ export default function App({ initialAction = null }) {
               onSelect={(id) => { setSelectedCalloutId(id); setSelectedMarkerId(null); setSelectedEllipseId(null); setSelectedFeature(null); }}
               onMove={(id, offset) => updateCallout(id, { offset: { x: offset.x, y: offset.y }, isManualPosition: true })}
               onUpdate={updateCallout}
+              onConflicts={setCalloutConflicts}
               fontFamily={project.layout.fonts?.callout}
               zones={resolvedZones}
               layout={project.layout}
@@ -7125,9 +8126,10 @@ export default function App({ initialAction = null }) {
         />
 
         <CoordinateFrameOverlay map={leafletMapRef.current} frame={mapFrame} stage={mapSize} />
+        {(studio || project.layout.labelHalo) && sc('style')}
 
         {project.layout.templateId === 'ni_43101_technical' && (() => {
-          const STRIP_H = 72;
+          const STRIP_H = technicalStripHeight(project.layout, mapSize?.width || 1000);
           const stripPos = project.layout.titleStripPosition || 'bottom';
           const stageH = mapSize?.height || 600;
           const stageW = mapSize?.width || 1000;
@@ -7140,6 +8142,8 @@ export default function App({ initialAction = null }) {
             projectionText: autoProjectionName(leafletMapRef.current),
           });
           const missingStyle = { fontStyle: 'italic' };
+          if (project.layout.technicalReportVersion === 1) return project.layout.showTitle === false ? null
+            : <TechnicalReportStrip layout={project.layout} fields={strip} width={stageW} height={stageH} />;
           return (
             <>
               {/* Title strip */}
@@ -7191,8 +8195,8 @@ export default function App({ initialAction = null }) {
         )}
 
         {project.layout.templateId !== 'ni_43101_technical' && project.layout.showTitle !== false && <div className="template-zone" style={{ ...zoneStyle(resolvedZones.title), zIndex: 410, opacity: dragging?.id === 'title' ? 0.3 : 1, cursor: 'grab' }} onMouseDown={makeDragHandler('title', project.layout.titleWidthPx ?? 520, project.layout.titleHeightPx ?? 92)}>
-          <button className="panel-delete-btn" title="Hide title" onClick={() => updateLayout({ showTitle: false })}>×</button>
-          <div className={`template-card title-card${project.layout.titleTransparent ? ' panel--transparent' : ''}`}>
+          <button className="panel-delete-btn" aria-label="Hide title" title="Hide title" onClick={() => updateLayout({ showTitle: false })}>×</button>
+          {studio ? sc('title') : <div className={`template-card title-card${project.layout.titleTransparent ? ' panel--transparent' : ''}`}>
             {editingTitleField === 'title' ? (
               <input
                 className="title-inline-input"
@@ -7219,7 +8223,7 @@ export default function App({ initialAction = null }) {
               const meta = [project.layout.mapDate, project.layout.projectNumber, project.layout.mapScaleNote].filter(Boolean);
               return meta.length ? <div className="title-meta-row" style={{ fontSize: Math.round(10 * (project.layout.titleFontScale ?? 1)) + 'px' }}>{meta.join('  ·  ')}</div> : null;
             })()}
-          </div>
+          </div>}
           {makeResizeHandles(project.layout.titleCorner || 'tl', {
             elemId: 'title', startW: project.layout.titleWidthPx ?? 520, startH: project.layout.titleHeightPx ?? 92,
             minW: 300, maxW: 800, minH: 60, maxH: 180,
@@ -7229,7 +8233,7 @@ export default function App({ initialAction = null }) {
 
         {allLegendItems.length && project.layout.showLegend !== false ? (
           <div className="template-zone" style={{ ...zoneStyle(resolvedZones.legend), opacity: dragging?.id === 'legend' ? 0.3 : 1, cursor: 'grab' }} onMouseDown={makeDragHandler('legend', resolvedZones.legend?.width ?? project.layout.legendWidthPx ?? 300, project.layout.legendHeightPx ?? resolvedZones.legend?.height ?? 168)}>
-            <button className="panel-delete-btn" title="Hide legend" onClick={() => updateLayout({ showLegend: false })}>×</button>
+            <button className="panel-delete-btn" aria-label="Hide legend" title="Hide legend" onClick={() => updateLayout({ showLegend: false })}>×</button>
             <div className={`template-card legend-card${project.layout.legendTransparent ? ' panel--transparent' : ''}`} data-compact={project.layout.legendCompact || undefined}>
               <div className="legend-header"><h3 style={{ fontSize: Math.round(15 * (project.layout.legendFontScale ?? 1)) + 'px' }}>{project.layout.legendTitle || 'Legend'}</h3></div>
               <div className="legend-list" style={{ fontSize: Math.round(13 * (project.layout.legendFontScale ?? 1)) + 'px' }}>
@@ -7252,9 +8256,9 @@ export default function App({ initialAction = null }) {
                         {item.type === 'points' ? (
                           <LegendPointSwatch style={item.style} size={item.swatchSize || 14} />
                         ) : item.type === 'line' ? (
-                          <LegendLineSwatch style={item.style} />
+                          <LegendLineSwatch style={item.style} fx={item.fx} />
                         ) : (
-                          <LegendAreaSwatch style={item.style} />
+                          <LegendAreaSwatch style={item.style} fx={item.fx} />
                         )}
                         <LegendLabelEditable label={item.label} onSave={(val) => setDisplayLabel(item.id, val)} />
                       </div>
@@ -7262,6 +8266,7 @@ export default function App({ initialAction = null }) {
                   </div>
                 ))}
               </div>
+              {noteInLegend(project.layout, allLegendItems) && <div className="legend-note">{project.layout.footerText}</div>}
             </div>
             {makeResizeHandles(project.layout.legendCorner || 'bl', {
               elemId: 'legend', startW: resolvedZones.legend?.width ?? project.layout.legendWidthPx ?? 300, startH: project.layout.legendHeightPx ?? resolvedZones.legend?.height ?? 168,
@@ -7273,8 +8278,8 @@ export default function App({ initialAction = null }) {
 
         {project.layout.showNorthArrow !== false && resolvedZones.northArrow?.width > 0 && (
           <div className={`template-zone${project.layout.northArrowTransparent ? ' panel--transparent' : ''}`} style={{ ...zoneStyle(resolvedZones.northArrow), opacity: dragging?.id === 'northArrow' ? 0.3 : 1, cursor: 'grab' }} onMouseDown={makeDragHandler('northArrow', resolvedZones.northArrow?.width ?? 80, project.layout.northArrowHeightPx ?? 100)}>
-            <button className="panel-delete-btn" title="Hide compass rose" onClick={() => updateLayout({ showNorthArrow: false })}>×</button>
-            <NorthArrow scale={project.layout.northArrowHeightPx ?? 100} style={project.layout.northArrowStyle || 'classic'} />
+            <button className="panel-delete-btn" aria-label="Hide compass rose" title="Hide compass rose" onClick={() => updateLayout({ showNorthArrow: false })}>×</button>
+            {studio ? sc('north') : <NorthArrow scale={project.layout.northArrowHeightPx ?? 100} style={project.layout.northArrowStyle || 'classic'} />}
             {makeResizeHandles(project.layout.northArrowCorner || 'br', {
               elemId: 'northArrow', startW: resolvedZones.northArrow?.width ?? 80, startH: project.layout.northArrowHeightPx ?? 100,
               minW: 40, maxW: 200, minH: 50, maxH: 200,
@@ -7284,8 +8289,8 @@ export default function App({ initialAction = null }) {
         )}
         {project.layout.insetEnabled !== false && resolvedZones.inset?.width ? (
           <div className="template-zone" style={{ ...zoneStyle(resolvedZones.inset), opacity: dragging?.id === 'inset' ? 0.3 : 1, cursor: 'grab' }} onMouseDown={makeDragHandler('inset', project.layout.insetWidthPx ?? 244, project.layout.insetHeightPx ?? 190)}>
-            <button className="panel-delete-btn" title="Hide inset map" onClick={() => updateLayout({ insetEnabled: false })}>×</button>
-            <LocatorInset layers={project.layers} insetMode={project.layout.insetMode} insetBasemap={project.layout.insetBasemap} insetImage={project.layout.insetImage} autoInsetRegion={project.layout.autoInsetRegion} insetTitle={project.layout.insetTitle} insetLabel={project.layout.insetLabel} mode={project.layout.mode} zone={{ width: '100%', height: '100%' }} regionFill={project.layout.insetRegionFill} regionStroke={project.layout.insetRegionStroke} bgFill={project.layout.insetBgFill} markerColor={project.layout.insetMarkerColor} />
+            <button className="panel-delete-btn" aria-label="Hide inset map" title="Hide inset map" onClick={() => updateLayout({ insetEnabled: false })}>×</button>
+            {studio ? sc('inset') : <LocatorInset layers={project.layers} layout={project.layout} insetMode={project.layout.insetMode} insetBasemap={project.layout.insetBasemap} insetImage={project.layout.insetImage} autoInsetRegion={project.layout.autoInsetRegion} insetTitle={project.layout.insetTitle} insetLabel={project.layout.insetLabel} mode={project.layout.mode} zone={{ width: '100%', height: '100%' }} regionFill={project.layout.insetRegionFill} regionStroke={project.layout.insetRegionStroke} bgFill={project.layout.insetBgFill} markerColor={project.layout.insetMarkerColor} />}
             {makeResizeHandles(project.layout.insetCorner || 'tr', {
               elemId: 'inset', startW: project.layout.insetWidthPx ?? 244, startH: project.layout.insetHeightPx ?? 190,
               minW: 100, maxW: 600, minH: 80, maxH: 500,
@@ -7293,10 +8298,10 @@ export default function App({ initialAction = null }) {
             })}
           </div>
         ) : null}
-        {project.layout.showScaleBar !== false && (
+        {project.layout.showScaleBar !== false && resolvedZones.scaleBar?.height > 0 && (
           <div className={`template-zone${project.layout.scaleBarTransparent ? ' panel--transparent' : ''}`} style={{ ...zoneStyle(resolvedZones.scaleBar), width: project.layout.scaleBarWidthPx || resolvedZones.scaleBar?.width, opacity: dragging?.id === 'scaleBar' ? 0.3 : 1, cursor: 'grab' }} onMouseDown={makeDragHandler('scaleBar', project.layout.scaleBarWidthPx || resolvedZones.scaleBar?.width || 160, scaleBarHeight(project.layout))}>
-            <ScaleBar map={leafletMapRef.current} projection={!!project.layout.showProjectionLabel} projectionName={project.layout.projectionName} />
-            <button className="panel-delete-btn" title="Hide scale bar" onClick={() => updateLayout({ showScaleBar: false })}>×</button>
+            {studio ? sc('scale') : <ScaleBar map={leafletMapRef.current} projection={!!project.layout.showProjectionLabel} projectionName={project.layout.projectionName} />}
+            <button className="panel-delete-btn" aria-label="Hide scale bar" title="Hide scale bar" onClick={() => updateLayout({ showScaleBar: false })}>×</button>
             {makeResizeHandles(project.layout.scaleBarCorner || 'bl', {
               elemId: 'scaleBar', startW: project.layout.scaleBarWidthPx || resolvedZones.scaleBar?.width || 160, startH: scaleBarHeight(project.layout),
               minW: 80, maxW: 400, minH: 30, maxH: 100,
@@ -7304,10 +8309,10 @@ export default function App({ initialAction = null }) {
             })}
           </div>
         )}
-        {project.layout.templateId !== 'ni_43101_technical' && project.layout.footerText && project.layout.footerEnabled !== false ? (
+        {project.layout.templateId !== 'ni_43101_technical' && project.layout.footerText && project.layout.footerEnabled !== false && !noteInLegend(project.layout, allLegendItems) ? (
           <div className="template-zone" style={{ ...zoneStyle(resolvedZones.footer), zIndex: 408, height: project.layout.footerHeightPx || resolvedZones.footer?.height, opacity: dragging?.id === 'footer' ? 0.3 : 1 }} onMouseDown={makeDragHandler('footer', resolvedZones.footer?.width ?? 260, project.layout.footerHeightPx || resolvedZones.footer?.height || 28)}>
             <div className="template-card footer-card">{project.layout.footerText}</div>
-            <button className="panel-delete-btn" title="Hide disclaimer" onClick={() => updateLayout({ footerEnabled: false })}>×</button>
+            <button className="panel-delete-btn" aria-label="Hide disclaimer" title="Hide disclaimer" onClick={() => updateLayout({ footerEnabled: false })}>×</button>
             {makeResizeHandles('bl', {
               elemId: 'footer', startW: resolvedZones.footer?.width ?? 260, startH: project.layout.footerHeightPx || resolvedZones.footer?.height || 28,
               minW: 80, maxW: 600, minH: 22, maxH: 200,
@@ -7315,10 +8320,10 @@ export default function App({ initialAction = null }) {
             })}
           </div>
         ) : null}
-        {project.layout.logo ? (
+        {project.layout.logo && !atlasLockupLogo(project.layout) ? (
           <div className="template-zone" style={{ ...zoneStyle(resolvedZones.logo), opacity: dragging?.id === 'logo' ? 0.3 : 1, cursor: 'grab' }} onMouseDown={makeDragHandler('logo', project.layout.logoWidthPx ?? 168, project.layout.logoHeightPx ?? 74)}>
             <div className={`template-card logo-card${project.layout.logoTransparent ? ' panel--transparent' : ''}`}><img src={project.layout.logo} alt="Logo" style={{ opacity: project.layout.logoOpacity ?? 1 }} /></div>
-            <button className="panel-delete-btn" title="Remove logo" onClick={() => updateLayout({ logo: null })}>×</button>
+            <button className="panel-delete-btn" aria-label="Remove logo" title="Remove logo" onClick={() => updateLayout({ logo: null })}>×</button>
             {makeResizeHandles(project.layout.logoCorner || 'tl', {
               elemId: 'logo', startW: project.layout.logoWidthPx ?? 168, startH: project.layout.logoHeightPx ?? 74,
               minW: 40, maxW: 400, minH: 20, maxH: 300,
@@ -7330,7 +8335,7 @@ export default function App({ initialAction = null }) {
           <div className="drillhole-inline-editor" style={{ left: featureEditorPoint.left, top: featureEditorPoint.top }}>
             <div className="drillhole-inline-header" onPointerDown={startFeatureEditorDrag} title="Drag to move">
               <div className="drillhole-inline-title">{selectedFeature.layerName}</div>
-              <button className="drillhole-inline-close" type="button" onClick={() => setSelectedFeature(null)}>×</button>
+              <button className="drillhole-inline-close" aria-label="Close drillhole editor" type="button" onClick={() => setSelectedFeature(null)}>×</button>
             </div>
             <div className="control-row">
               <label htmlFor="f-title-5807">Title</label>
@@ -7529,16 +8534,26 @@ export default function App({ initialAction = null }) {
                   // Keep both: save these edits as a separate project.
                   setSaveConflict(null);
                   const copyName = `${saveConflict.name} (this device)`;
-                  try {
-                    const created = await saveCloudProject({ id: null, name: copyName, payload: project });
-                    setProjectId(created.id);
-                    projectRevisionRef.current = created.revision ?? 1;
+                  // Guarded like every other save: edits made while this is
+                  // in flight stay dirty, and opening another map meanwhile
+                  // must not re-point THAT map at this copy.
+                  const snapshot = JSON.stringify(project);
+                  const payloadToSave = project;
+                  const ticket = saveCoordRef.current.begin();
+                  const outcome = await saveCoordRef.current.serialize(() => runGuardedSave({
+                    ticket,
+                    snapshot,
+                    doSave: () => saveCloudProject({ id: null, name: copyName, payload: payloadToSave }),
+                    getCurrentSerialized: () => lastSerializedRef.current,
+                    onSaved: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; setIsDirty(false); },
+                    onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; },
+                    onError: (e) => setUploadStatus({ type: 'error', message: `Couldn't save a copy: ${e.message}` }),
+                  }));
+                  if ((outcome.status === 'saved' || outcome.status === 'saved-but-dirty') && ticket.stillCurrent()) {
+                    setProjectId(outcome.result.id);
                     setProjectName(copyName);
-                    setIsDirty(false);
                     listCloudProjects().then(setRecentProjects).catch(() => {});
                     setUploadStatus({ type: 'success', message: `Saved your version separately as “${copyName}”.` });
-                  } catch (e) {
-                    setUploadStatus({ type: 'error', message: `Couldn't save a copy: ${e.message}` });
                   }
                 }}
               >Save mine as a copy</button>
@@ -7548,13 +8563,21 @@ export default function App({ initialAction = null }) {
                 onClick={async () => {
                   // Deliberate overwrite: null expectation skips the check.
                   setSaveConflict(null);
-                  try {
-                    const res = await saveCloudProject({ id: projectId, name: projectName, payload: project, expectedRevision: null });
-                    projectRevisionRef.current = res.revision ?? null;
-                    setIsDirty(false);
+                  const snapshot = JSON.stringify(project);
+                  const payloadToSave = project;
+                  const targetId = projectId;
+                  const ticket = saveCoordRef.current.begin();
+                  const outcome = await saveCoordRef.current.serialize(() => runGuardedSave({
+                    ticket,
+                    snapshot,
+                    doSave: () => saveCloudProject({ id: targetId, name: currentMapName, payload: payloadToSave, expectedRevision: null }),
+                    getCurrentSerialized: () => lastSerializedRef.current,
+                    onSaved: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(targetId, r?.revision); lastSavedSnapshotRef.current = snapshot; setIsDirty(false); },
+                    onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(targetId, r?.revision); lastSavedSnapshotRef.current = snapshot; },
+                    onError: (e) => setUploadStatus({ type: 'error', message: `Overwrite failed: ${e.message}` }),
+                  }));
+                  if (outcome.status === 'saved' || outcome.status === 'saved-but-dirty') {
                     setUploadStatus({ type: 'success', message: 'Overwrote the cloud version with this one.' });
-                  } catch (e) {
-                    setUploadStatus({ type: 'error', message: `Overwrite failed: ${e.message}` });
                   }
                 }}
               >Overwrite with mine</button>
@@ -7578,10 +8601,11 @@ export default function App({ initialAction = null }) {
             setShowBrandKitManager(false);
             setUpgradeReason('brand_kit');
           }}
-          applyToProject={(config) => {
+          applyToProject={(config, mode, kit) => {
+            setShowBrandKitManager(false);
+            if (kit) { applyKitToMap(kit, mode); return; }
             const newLayout = applyBrandKitConfig(config || {}, project.layout);
             updateLayout(Object.fromEntries(Object.entries(newLayout).filter(([k]) => newLayout[k] !== project.layout[k])));
-            setShowBrandKitManager(false);
             setUploadStatus({ type: 'success', message: 'Brand kit applied to your map.' });
           }}
         />
@@ -7594,7 +8618,10 @@ export default function App({ initialAction = null }) {
           onOpen={(entry) => { openProjectFromRecent(entry); setShowRecentProjects(false); }}
           onRename={(id, newName) => {
             if (user) {
-              renameCloudProject(id, newName).then(() => listCloudProjects().then(setRecentProjects)).catch(() => {});
+              renameCloudProject(id, newName).then((r) => {
+                if (id === projectIdRef.current && r?.revision != null) { projectRevisionRef.current = r.revision; updateDraftBaseRevision(id, r.revision); }
+                return listCloudProjects().then(setRecentProjects);
+              }).catch(() => {});
             } else {
               renameProjectRecord(id, newName);
               setRecentProjects(listProjects());
@@ -7620,14 +8647,28 @@ export default function App({ initialAction = null }) {
             initialProvince={addClaimsProvince}
             initialQuery={addClaimsQuery}
             autoSearch={addClaimsAutoSearch}
-            onClose={() => { setShowAddClaimsModal(false); setAddClaimsModalPath(null); setAddClaimsProvince(null); setAddClaimsQuery(''); setAddClaimsAutoSearch(false); }}
+            initialMode={addClaimsMode}
+            onSearchNear={searchClaimsNear}
+            onPickArea={pickClaimsArea}
+            onEmptySearch={setLastEmptySearch}
+            onClose={() => {
+              closeAddClaimsModal();
+              // Closed with or without a result: a lookup visitor keeps a card
+              // on the map saying what they found, or how to search.
+              if (contentEntryRef.current) setLookupCard((c) => c || { layerIds: [] });
+            }}
             onCSVFile={(file) => {
               setShowAddClaimsModal(false);
               setAddClaimsModalPath(null);
               handleUploadFile(file);
             }}
             onImport={(geojson, name, provenance, source = 'registry') => {
-              addGeoJSONAsLayer(geojson, `${name}.geojson`, source, provenance, 'claims');
+              const added = addGeoJSONAsLayer(geojson, `${name}.geojson`, source, provenance, 'claims');
+              if (source === 'registry' && !mobileViewerOffRef.current && isPhoneDevice()) {
+                added.then((id) => setMobileViewer((v) => (v ? { ...v, layerIds: [...v.layerIds, id] } : { source: 'search', layerIds: [id] })));
+              } else if (source === 'registry' && contentEntryRef.current) {
+                added.then((id) => { if (id) setLookupCard((c) => ({ layerIds: [...(c?.layerIds || []), id] })); });
+              }
               setShowAddClaimsModal(false);
               setAddClaimsModalPath(null);
               if (screen !== 'editor') setScreen('editor');
@@ -7645,6 +8686,34 @@ export default function App({ initialAction = null }) {
               setUpgradeReason(null);
               try { sessionStorage.removeItem('em_pro_gate_export_format'); } catch { /* noop */ }
               setScreen('account');
+            }}
+          />
+        )}
+        {fullResOffer && (
+          <FullResOfferModal
+            {...fullResOffer}
+            defaultEmail={getLastLeadEmail() || ''}
+            link={fullResLink}
+            onSendLink={sendFullResLink}
+            onUseCredit={spendFullResCredit}
+            onSeePro={() => { setFullResOffer(null); setUpgradeReason('export_resolution'); }}
+            onClose={() => {
+              // Declined after the round trip: the account keeps its export
+              // for the next time an export hits the cap.
+              if (fullResOffer.returning) clearFullResExport();
+              setFullResOffer(null);
+            }}
+          />
+        )}
+        {preflight && (
+          <PublicationCheck
+            diagnostics={preflight.diagnostics}
+            onClose={() => setPreflight(null)}
+            onExport={() => { setPreflight(null); handleExport(preflight.format, { ...preflight.extraOptions, preflightOk: true }); }}
+            onFix={async (d) => {
+              const { applyFix } = await import('../shared/disclosure.js');
+              updateLayout(applyFix(project.layout, d.fix));
+              setPreflight((p) => p && { ...p, diagnostics: p.diagnostics.filter((x) => x !== d) });
             }}
           />
         )}
@@ -7683,10 +8752,13 @@ export default function App({ initialAction = null }) {
         </div>
       )}
       {showAuthFromGate && <AuthModal resumeEditor onClose={() => setShowAuthFromGate(false)} context="Sign in on this device to save your map to your account. Once it is saved, you can open it from your dashboard on desktop." />}
+      {saveAsName != null && <React.Suspense fallback={null}>
+        <NameDialog title="Save as a new map" label="Map name" initialValue={saveAsName} onSubmit={saveAsProject} onClose={() => setSaveAsName(null)} />
+      </React.Suspense>}
       {showShareModal && (
         <div className="modal-backdrop" onClick={() => setShowShareModal(false)}>
           <div className="share-modal" onClick={e => e.stopPropagation()}>
-            <button className="export-hd-close" onClick={() => setShowShareModal(false)}>✕</button>
+            <button className="export-hd-close" aria-label="Close sharing dialog" onClick={() => setShowShareModal(false)}>✕</button>
             <div className="share-modal-icon-wrap">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
@@ -7706,37 +8778,8 @@ export default function App({ initialAction = null }) {
                     shareElapsedRef.current = setInterval(() => setShareElapsed(s => s + 1), 1000);
                     try {
                       // Bake visible nearby claims into layers so recipients see them
-                      let shareProject = project;
-                      if (areaClaims?.visible && areaClaims.features?.length) {
-                        const { features, ownerColors = {}, ownerLabels = {}, ownerField, hiddenOwners = [], showInLegend } = areaClaims;
-                        const ownerGroups = {};
-                        features.forEach((f) => {
-                          const owner = (ownerField ? f.properties?.[ownerField] : null) || 'Unknown';
-                          if (!(hiddenOwners || []).includes(owner)) {
-                            if (!ownerGroups[owner]) ownerGroups[owner] = [];
-                            ownerGroups[owner].push(f);
-                          }
-                        });
-                        const claimLayers = Object.entries(ownerGroups).map(([owner, feats]) => {
-                          const color = ownerColors[owner] || '#888888';
-                          const shareFeats = areaClaims.dissolve
-                            ? (dissolveOwnerFeatures(feats, owner)?.features || feats)
-                            : feats;
-                          return {
-                            id: `__ac_${owner}`,
-                            name: ownerLabels[owner] ?? owner,
-                            displayName: ownerLabels[owner] ?? owner,
-                            type: 'polygons',
-                            role: 'other',
-                            visible: true,
-                            geojson: { type: 'FeatureCollection', features: shareFeats },
-                            style: { fill: color, fillOpacity: areaClaims.fillOpacity ?? 0.22, stroke: color, strokeWidth: areaClaims.dissolve ? 1.5 : 1, layerOpacity: 1 },
-                            legend: { enabled: !!showInLegend, label: ownerLabels[owner] ?? owner },
-                            claimInfo: true,
-                          };
-                        });
-                        shareProject = { ...project, layers: [...project.layers, ...claimLayers] };
-                      }
+                      const shareLayers = layersWithNearbyClaims(project);
+                      const shareProject = shareLayers === project.layers ? project : { ...project, layers: shareLayers };
                       const id = await shareMap(shareProject);
                       const base = window.location.origin;
                       // No ?ref: the share id is already a unique opaque token,
@@ -7747,7 +8790,9 @@ export default function App({ initialAction = null }) {
                       setShareUrl(`${base}/map/${id}`);
                       trackEvent('share_created', { mapId: id }, user?.id);
                     } catch (e) {
-                      alert('Failed to create share link: ' + e.message);
+                      // The editor's error banner, not alert(), which blocks the page.
+                      setShowShareModal(false);
+                      setExportError(`Failed to create share link: ${e.message}`);
                     } finally {
                       clearInterval(shareElapsedRef.current);
                       setShareLoading(false);
@@ -7778,45 +8823,81 @@ export default function App({ initialAction = null }) {
                 <p className="share-note">This link is permanent. Viewers see the map exactly as it is now.</p>
               </>
             )}
+            <button type="button" className="share-embed-link" onClick={() => { setShowShareModal(false); setShowEmbedDialog(true); }}>
+              Embed a live map on your website{entitlements.live_embed || (projectHome && !projectHome.readOnly && projectHome.orgPlan !== 'free') ? '' : ' (Pro)'}
+            </button>
           </div>
         </div>
       )}
+      {showEmbedDialog && <React.Suspense fallback={null}>
+        <EmbedCodeDialog
+          projectId={user ? projectId : null}
+          canPublish={Boolean(user && projectId && !projectHome?.readOnly)}
+          entitlements={entitlements}
+          workspacePaid={Boolean(projectHome && !projectHome.readOnly && projectHome.orgPlan !== 'free')}
+          title={project.layout?.title}
+          getState={() => ({ ...project, layers: layersWithNearbyClaims(project) })}
+          onUpgrade={(reason) => { setShowEmbedDialog(false); setUpgradeReason(reason); }}
+          onClose={() => setShowEmbedDialog(false)}
+        />
+      </React.Suspense>}
       <React.Suspense fallback={null}>
         {rasterPlacement ? (
           <RasterPlacementModal
+            key={rasterPlacement.image.name}
             image={rasterPlacement.image}
             initialBounds={rasterPlacement.initialBounds}
             initialCrs={rasterPlacement.initialCrs}
             mapCenter={(() => { try { const c = leafletMapRef.current?.getCenter(); return c ? { lat: c.lat, lng: c.lng } : null; } catch { return null; } })()}
             onImport={(bounds, opacity) => {
-              const { image, layerId } = rasterPlacement;
+              const { image, layerId, uploadQueue } = rasterPlacement;
+              if (uploadQueue && !uploadQueue.ticket.stillCurrent()) return;
               setRasterPlacement(null);
               if (layerId) {
                 updateLayer(layerId, { raster: { ...(project.layers.find((l) => l.id === layerId)?.raster || {}), bounds, opacity } });
               } else {
                 addRasterLayer(image, bounds, opacity);
               }
+              finishUploadStep(uploadQueue, true);
             }}
-            onClose={() => setRasterPlacement(null)}
+            onClose={() => { finishUploadStep(rasterPlacement.uploadQueue, false); setRasterPlacement(null); }}
+            onGeoreference={() => { setFigureImport({ source: rasterPlacement.image, uploadQueue: rasterPlacement.uploadQueue }); setRasterPlacement(null); }}
+          />
+        ) : null}
+        {figureImport ? (
+          <FigureImport
+            key={figureImport.source?.name || figureImport.layerId || 'new'}
+            source={figureImport.source}
+            existing={project.layers.find((l) => l.id === figureImport.layerId)}
+            map={leafletMapRef.current}
+            setProject={(update) => { if (!figureImport.uploadQueue || figureImport.uploadQueue.ticket.stillCurrent()) setProject(update); }}
+            onClose={(id) => { finishUploadStep(figureImport.uploadQueue, !!id); setFigureImport(null); if (id) setSelectedLayerId(id); }}
           />
         ) : null}
         {csvMappingData ? (
           <ColumnMapperModal
+            key={csvMappingData.filename}
             headers={csvMappingData.headers}
             rows={csvMappingData.rows}
             filename={csvMappingData.filename}
             guesses={csvMappingData.guesses}
             hint={csvMappingData.hint}
             onImport={async (geojson) => {
+              const queue = csvMappingData.uploadQueue;
+              if (queue && !queue.ticket.stillCurrent()) return;
               setCsvMappingData(null);
               try {
                 await addGeoJSONAsLayer(geojson, csvMappingData.filename, 'csv');
+                if (queue && geojson.meta?.skippedRows) queue.warnings.push(`${csvMappingData.filename}: ${geojson.meta.skippedRows} rows skipped (missing or invalid coordinates).`);
                 if (screen !== 'editor') setScreen('editor');
+                finishUploadStep(queue, true);
               } catch (err) {
+                if (queue) queue.error = err;
+                finishUploadStep(queue, false);
                 setUploadStatus({ type: 'error', message: `Import failed: ${err.message}` });
               }
             }}
-            onClose={() => setCsvMappingData(null)}
+            onClose={() => { finishUploadStep(csvMappingData.uploadQueue, false); setCsvMappingData(null); }}
           />
         ) : null}
       </React.Suspense>

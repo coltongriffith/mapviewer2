@@ -31,10 +31,39 @@ export function migratePayload(payload, fromVersion) {
   return current;
 }
 
-// Trim GeoJSON coordinate precision to 6 decimal places (sub-meter accuracy).
-// Reduces JSON size by ~35% for dense geometries with no visible quality loss.
+// Only geographic coordinates may be rounded for compact browser storage.
+// A regex over JSON also rewrote assay values, sample IDs, labels and even
+// numeric text inside quoted strings. Work on a serialization copy instead,
+// following the actual layer GeoJSON structure, never feature properties.
+function roundCoordinates(value) {
+  if (Array.isArray(value)) return value.map(roundCoordinates);
+  return typeof value === 'number' && Number.isFinite(value) ? Number(value.toFixed(6)) : value;
+}
+
+function trimGeojson(geojson) {
+  if (!geojson || typeof geojson !== 'object') return;
+  if (geojson.type === 'FeatureCollection') {
+    if (Array.isArray(geojson.features)) geojson.features.forEach(trimGeojson);
+  } else if (geojson.type === 'Feature') {
+    trimGeojson(geojson.geometry);
+  } else if (geojson.type === 'GeometryCollection') {
+    if (Array.isArray(geojson.geometries)) geojson.geometries.forEach(trimGeojson);
+  } else if (['Point', 'MultiPoint', 'LineString', 'MultiLineString', 'Polygon', 'MultiPolygon'].includes(geojson.type)) {
+    if (Array.isArray(geojson.coordinates)) geojson.coordinates = roundCoordinates(geojson.coordinates);
+  } else return;
+  if (Array.isArray(geojson.bbox)) geojson.bbox = roundCoordinates(geojson.bbox);
+}
+
+// Keep the existing six-decimal GeoJSON storage precision. Other numbers and
+// strings keep JSON's normal round-trip behavior; the open project is untouched.
 function trimCoordinatePrecision(str) {
-  return str.replace(/(-?\d+\.\d{7,})/g, (m) => parseFloat(m).toFixed(6));
+  const record = JSON.parse(str);
+  const trimPayload = (payload) => {
+    if (Array.isArray(payload?.layers)) payload.layers.forEach((layer) => trimGeojson(layer?.geojson));
+  };
+  trimPayload(record?.payload); // draft or pending account save
+  if (Array.isArray(record?.items)) record.items.forEach((item) => trimPayload(item?.payload));
+  return JSON.stringify(record);
 }
 
 function compress(str) {
@@ -251,13 +280,21 @@ export function updateProjectThumbnailRecord(id, thumbnail) {
   return writeProjects(projects).ok;
 }
 
-/** → { ok, reason?, message? } — the caller decides how loudly to fail. */
-export function saveDraft({ payload, projectId, projectName }) {
+/**
+ * → { ok, reason?, message? } — the caller decides how loudly to fail.
+ *
+ * `baseRevision` is the cloud revision this payload was edited from. It is
+ * stored WITH the payload so a restored draft is never paired with a revision
+ * written by another tab, or written after a draft write failed: either made
+ * the next save overwrite newer cloud content without a conflict (ED-5).
+ */
+export function saveDraft({ payload, projectId, projectName, baseRevision = null }) {
   const result = safeSetItem(DRAFT_KEY, compress(JSON.stringify({
     schemaVersion: STORAGE_SCHEMA_VERSION,
     payload,
     projectId: projectId || null,
     projectName: projectName || null,
+    baseRevision: projectId ? (baseRevision ?? null) : null,
     updatedAt: new Date().toISOString(),
   })));
   if (result.ok) {
@@ -330,6 +367,18 @@ export function rememberedCloudRevision(projectId) {
   } catch { return null; }
 }
 
+/**
+ * A save landed: the stored draft of that project is now based on `revision`.
+ * Only the base moves; the payload may hold newer edits, which descend from
+ * what was saved.
+ */
+export function updateDraftBaseRevision(projectId, revision) {
+  if (!projectId || revision == null) return;
+  const draft = loadDraft();
+  if (!draft?.payload || draft.projectId !== projectId) return;
+  saveDraft({ payload: draft.payload, projectId, projectName: draft.projectName, baseRevision: revision });
+}
+
 export function resolveInitialWorkspace(fallbackProject) {
   const draft = loadDraft();
   if (draft?.payload) {
@@ -337,6 +386,8 @@ export function resolveInitialWorkspace(fallbackProject) {
       project: draft.payload,
       projectId: draft.projectId || null,
       projectName: draft.projectName || draft.payload?.layout?.title || 'Untitled map',
+      // undefined: a draft written before base revisions were stored.
+      baseRevision: Object.prototype.hasOwnProperty.call(draft, 'baseRevision') ? draft.baseRevision : undefined,
     };
   }
 

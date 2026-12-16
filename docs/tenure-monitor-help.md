@@ -271,7 +271,7 @@ portfolio.
 
 | | Free | Pro |
 |---|---|---|
-| Monitored B.C. tenures | 10 | 50 |
+| Monitored B.C. tenures | 3 | 50 |
 | Portfolios | 1 | Several |
 | Reminder thresholds | 90, 30, 1 days | 90, 30, 7, 1 days |
 | Alert recipients | 1 | 2 |

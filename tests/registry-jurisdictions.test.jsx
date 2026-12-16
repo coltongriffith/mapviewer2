@@ -5,7 +5,8 @@ import React from 'react';
 // RegistrySearch with the US feature flag on/off. useClaims is mocked so no
 // network is involved; fetch is stubbed defensively anyway.
 
-vi.mock('../src/utils/track', () => ({ trackSearch: vi.fn(), trackEvent: vi.fn() }));
+const sendClaimRequest = vi.fn(async () => true);
+vi.mock('../src/utils/track', () => ({ trackSearch: vi.fn(), trackEvent: vi.fn(), sendClaimRequest }));
 
 const useClaimsState = {
   results: null, loading: false, error: null,
@@ -364,5 +365,64 @@ describe('claim-name results require confirmation and are never titled as a comp
     await waitFor(() => expect(screen.getByText(/Ontario — 3 claims found/)).toBeInTheDocument());
     expect(useClaimsState.adoptResults).not.toHaveBeenCalled();
     useClaimsState.crossProvinceHits = null;
+  });
+});
+
+describe('adding results without ticking any', () => {
+  const caClaim = (i, lng, lat) => ({
+    type: 'Feature',
+    geometry: { type: 'Polygon', coordinates: [[[lng, lat], [lng + 0.01, lat], [lng + 0.01, lat + 0.01], [lng, lat]]] },
+    properties: { TENURE_NUMBER_ID: `10${i}`, CLAIM_NAME: `NORTH ${i}`, OWNER_NAME: 'EXAMPLE MINING LTD.', AREA_IN_HECTARES: 100 },
+  });
+
+  it('adds every claim in the list, and ticking narrows it', async () => {
+    const onImport = vi.fn();
+    useClaimsState.results = { features: [1, 2, 3].map((i) => caClaim(i, -128 + i * 0.01, 56)), meta: {} };
+    await renderRegistry(false, { initialProvince: 'bc', onImport });
+    fireEvent.click(screen.getByRole('button', { name: 'Claim #' }));
+
+    const add = await screen.findByRole('button', { name: 'Add all 3 claims to map' });
+    expect(add).not.toBeDisabled();
+    fireEvent.click(add);
+    expect(onImport.mock.calls[0][0][0].geojson.features).toHaveLength(3);
+
+    fireEvent.click(screen.getByText('NORTH 2'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 claim to map' }));
+    expect(onImport.mock.calls[1][0][0].geojson.features.map((f) => f.properties.CLAIM_NAME)).toEqual(['NORTH 2']);
+  });
+
+  it('adds every area of a company search', async () => {
+    const onImport = vi.fn();
+    useClaimsState.results = { features: [caClaim(1, -128, 56), caClaim(2, -128.01, 56), caClaim(3, -84, 48)], meta: {} };
+    await renderRegistry(false, { initialProvince: 'bc', onImport });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add all 2 areas to map (3 claims)' }));
+    expect(onImport.mock.calls[0][0].map((it) => it.geojson.features.length).sort()).toEqual([1, 2]);
+  });
+});
+
+describe('an empty search asks what they were looking for', () => {
+  it('sends a project name the registry does not know to the request inbox', async () => {
+    useClaimsState.results = { features: [], meta: {} };
+    const onEmptySearch = vi.fn();
+    await renderRegistry(false, { initialProvince: 'on', initialQuery: 'Torrance', autoSearch: true, onEmptySearch });
+
+    // Open under the empty result, with what was searched already filled in.
+    expect(screen.getByText(/Tell us the company or project\. We’ll look up the claims and email you the map\./)).toBeInTheDocument();
+    expect(screen.getByLabelText('Company or project')).toHaveValue('Torrance');
+    expect(screen.getByLabelText('Your email')).toHaveAttribute('autocomplete', 'email');
+    // The lookup card gets the same search to carry the form after the dialog closes.
+    expect(onEmptySearch).toHaveBeenLastCalledWith({ query: 'Torrance', province: 'on', provinceLabel: 'Ontario', mode: 'company' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter your email');
+    expect(sendClaimRequest).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'reader@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a detail (optional)' }));
+    fireEvent.change(screen.getByLabelText(/Anything that helps/), { target: { value: 'Neotech Metals' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(screen.getAllByRole('status').some((el) => /look up “Torrance” in Ontario and email reader@example.com/.test(el.textContent))).toBe(true));
+    expect(sendClaimRequest).toHaveBeenCalledWith({ email: 'reader@example.com', query: 'Torrance', province: 'on', mode: 'company', note: 'Neotech Metals' });
   });
 });

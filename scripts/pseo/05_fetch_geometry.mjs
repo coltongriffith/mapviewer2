@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { resolvePaths, BC_WFS, ON_ARCGIS } from './config.mjs';
-import { readCsv, fetchJson, isExpired, polygonHectares } from './lib.mjs';
+import { readCsv, fetchJson, isExpired, polygonHectares, todayIso } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const PATHS = resolvePaths(args.includes('--fixture'));
@@ -181,7 +181,7 @@ async function main() {
     }
     if (!features.length) { console.warn(`  ! ${ticker}: no geometry returned — skipping`); continue; }
     const out = path.join(PATHS.geo, `${ticker}.geojson`);
-    fs.writeFileSync(out, JSON.stringify({ type: 'FeatureCollection', features }));
+    fs.writeFileSync(out, JSON.stringify({ type: 'FeatureCollection', data_date: todayIso(), features }));
     console.log(`  ${ticker}: ${features.length} claim polygons → ${out}`);
   }
 }

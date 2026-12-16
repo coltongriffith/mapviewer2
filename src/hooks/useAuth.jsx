@@ -2,6 +2,8 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { supabase } from '../lib/supabase';
 import { trackEvent } from '../utils/track';
 import { getAttribution, recordSignupOnce } from '../utils/attribution';
+import { authRedirectUrl } from '../utils/authRedirect';
+import { isUnreachable, sendLinkViaServer } from '../utils/authLinkRelay';
 import { isGrandfathered } from '../utils/pricing';
 import {
   resolveTier, entitlementsFor, rememberProGrace, clearProGrace, TIERS,
@@ -36,6 +38,30 @@ export function AuthProvider({ children }) {
     // Grandfather backstop: any account created before the billing launch is
     // Pro forever, even if its user_plans row is missing for some reason.
     if (isGrandfathered(target)) {
+      // This entitlement is already known: an optional Company lookup must
+      // not delay Pro access on a fresh browser or an unavailable network.
+      // Keep a confirmed Company tier during a same-account refresh; account
+      // changes reset planState before reaching this branch.
+      rememberProGrace(target.id);
+      setPlanState(previous => previous.ready && previous.plan === 'company'
+        ? previous : { plan: 'pro', source: 'grandfathered', ready: true });
+      // Existing grandfathered accounts stay Pro even if the plan service
+      // fails, but an explicit Company assignment must not be hidden by
+      // that fallback. Only the authenticated user's own plan is read.
+      try {
+        const { data } = await supabase
+          .from('user_plans')
+          .select('plan, source')
+          .eq('user_id', target.id)
+          .maybeSingle();
+        if (!current()) return;
+        if (data?.plan === 'company') {
+          rememberProGrace(target.id);
+          setPlanState({ plan: 'company', source: data.source, ready: true });
+          return;
+        }
+      } catch { /* preserve the grandfathered Pro fallback */ }
+      if (!current()) return;
       rememberProGrace(target.id);
       setPlanState({ plan: 'pro', source: 'grandfathered', ready: true });
       return;
@@ -60,7 +86,7 @@ export function AuthProvider({ children }) {
         return;
       }
       // Definitive answer — refresh or revoke the offline grace record.
-      if (data.plan === 'pro') rememberProGrace(target.id);
+      if (data.plan === 'pro' || data.plan === 'company') rememberProGrace(target.id);
       else clearProGrace();
       setPlanState({ plan: data.plan, source: data.source, ready: true });
     } catch {
@@ -86,7 +112,12 @@ export function AuthProvider({ children }) {
         // A late request for another account must never change entitlements.
         invalidatePlan();
         setPlanState({ plan: null, source: null, ready: !next });
-        if (previousId) clearProGrace();
+        if (previousId) {
+          clearProGrace();
+          // An invite link saved by the previous account must not follow the
+          // next one on a shared browser (WS-6). Same key as utils/workspace.js.
+          try { localStorage.removeItem('em.pendingInvite.v1'); } catch { /* optional */ }
+        }
       }
       currentUserRef.current = next;
       setUser(next);
@@ -131,29 +162,46 @@ export function AuthProvider({ children }) {
     if (!supabase) throw new Error('Auth not configured');
     // Return the user to the page they signed up from (e.g. a /map/:id share
     // link) after they confirm their email, so a pending "edit a copy" resumes.
-    const emailRedirectTo = typeof window !== 'undefined' ? window.location.href : undefined;
+    const emailRedirectTo = typeof window !== 'undefined' ? authRedirectUrl(window.location.href) : undefined;
     const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo, data: { em_acquisition: getAttribution() } } });
     if (error) throw error;
   }
 
-  async function signInWithMagicLink(email, { resumeEditor = false } = {}) {
+  // redirectPath sends the link somewhere other than this page: the phone
+  // viewer's hand-off points it at a shared map, opened on another device.
+  async function signInWithMagicLink(email, { resumeEditor = false, redirectPath = null, context = null } = {}) {
     if (!supabase) throw new Error('Auth not configured');
-    const emailRedirectTo = resumeEditor
-      ? new URL('/?intent=resume', window.location.origin).href : window.location.href;
-    const { error } = await supabase.auth.signInWithOtp({ email, options: {
-      emailRedirectTo, data: { em_acquisition: getAttribution() },
-    } });
+    const target = redirectPath || (resumeEditor ? '/?intent=resume' : null);
+    const emailRedirectTo = authRedirectUrl(target ? new URL(target, window.location.origin).href : window.location.href);
+    const label = context || (resumeEditor ? 'export' : 'auth');
+    const data = { em_acquisition: getAttribution() };
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo, data } });
     if (error) {
-      trackEvent('signup_link_failed', { context: resumeEditor ? 'export' : 'auth', code: error.code || 'send_failed' });
+      const detail = { context: label, code: error.code || 'send_failed', name: error.name || null, status: error.status ?? null };
+      // No answer from Auth at all (blocked or unreachable from this browser):
+      // ask our own server to send it instead.
+      if (isUnreachable(error)) {
+        const relayed = await sendLinkViaServer({ email, redirectTo: emailRedirectTo, data });
+        if (relayed.ok) {
+          trackEvent('signup_link_sent', { context: label, via: 'server' });
+          return;
+        }
+        detail.relay = relayed.code;
+      }
+      trackEvent('signup_link_failed', detail);
       throw error;
     }
-    trackEvent('signup_link_sent', { context: resumeEditor ? 'export' : 'auth' });
+    trackEvent('signup_link_sent', { context: label });
   }
 
   async function signOut() {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    if (!error) return;
+    // The server could not be reached. Signing out on this device still has
+    // to work: a click that silently keeps the session is worse (WS-6).
+    const local = await supabase.auth.signOut({ scope: 'local' });
+    if (local?.error) throw local.error;
   }
 
   async function resetPassword(email) {
@@ -161,7 +209,7 @@ export function AuthProvider({ children }) {
     // Send the user back to this origin so the PASSWORD_RECOVERY listener and
     // the reset form can pick the session up. Without redirectTo, Supabase
     // falls back to the project's Site URL, which may not be this deployment.
-    const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/` : undefined;
+    const redirectTo = typeof window !== 'undefined' ? authRedirectUrl(`${window.location.origin}/`) : undefined;
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
     // Do NOT surface "user not found" — that discloses whether an address has
     // an account. Supabase already returns success for unknown addresses;
@@ -177,8 +225,8 @@ export function AuthProvider({ children }) {
 
   // Kept for existing call sites and pricing copy. isPro now means "entitled
   // to Pro", not "not yet proven free" — it no longer fails open.
-  const isPro = tier === TIERS.PRO;
-  const planDenied = tier !== TIERS.PRO;
+  const isPro = tier === TIERS.PRO || tier === TIERS.COMPANY;
+  const planDenied = tier !== TIERS.PRO && tier !== TIERS.COMPANY;
 
   return (
     <AuthContext.Provider value={{
