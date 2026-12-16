@@ -82,7 +82,7 @@ const keyOf = (name) => String(name || '').toUpperCase().trim();
 // Lapsed claims: one entry per company worth a message, ground still open first.
 export function groupByCompany(rows, contacts = new Map()) {
   const by = new Map();
-  for (const r of rows.filter((x) => x.likely_mistake || strongSellback(x))) {
+  for (const r of rows.filter((x) => x.likely_mistake || strongSellback(x) || isHoldCandidate({ ...x, kind: 'lapsed' }))) {
     if (!by.has(r.company)) by.set(r.company, { company: r.company, contact: contacts.get(keyOf(r.company)) || null, active_claims: r.active_claims, active_ha: r.active_ha, own_claims_2km: 0, renewals_60d: r.renewals_60d, claims: [] });
     const c = by.get(r.company);
     c.own_claims_2km = Math.max(c.own_claims_2km, r.own_claims_2km || 0);
@@ -95,7 +95,7 @@ export function groupByCompany(rows, contacts = new Map()) {
     c.ha = c.claims.reduce((s, x) => s + Number(x.area_ha || 0), 0);
     c.openHa = c.claims.filter((x) => x.open).reduce((s, x) => s + Number(x.area_ha || 0), 0);
   }
-  return list.filter((c) => c.openHa >= WORTH.OPEN_MIN_HA || c.ha >= WORTH.LOST_MIN_HA || c.claims.some(isSellback))
+  return list.filter((c) => c.openHa >= WORTH.OPEN_MIN_HA || c.ha >= WORTH.LOST_MIN_HA || c.claims.some(isSellback) || c.claims.some(isHoldCandidate))
     .sort((a, b) => Number(b.open) - Number(a.open) || b.ha - a.ha);
 }
 
@@ -103,7 +103,7 @@ export function groupByCompany(rows, contacts = new Map()) {
 export function groupExpiring(rows, contacts = new Map()) {
   const by = new Map();
   for (const r of rows) {
-    if ((r.active_claims || 0) < 2 && !strongSellback(r)) continue; // its only claim: nothing suggests it means to keep going
+    if ((r.active_claims || 0) < 2 && !strongSellback(r) && !isHoldCandidate(r)) continue; // its only claim: nothing suggests it means to keep going
     const kind = stageFor(r.days_left);
     const k = `${kind}|${r.company}`;
     if (!by.has(k)) by.set(k, { kind, company: r.company, contact: contacts.get(keyOf(r.company)) || null, active_claims: r.active_claims, active_ha: r.active_ha, renewals_60d: r.renewals_60d, claims: [] });
@@ -112,7 +112,7 @@ export function groupExpiring(rows, contacts = new Map()) {
   const order = { expiring_0: 0, expiring_3: 1, expiring_14: 2 };
   return [...by.values()]
     .map((g) => ({ ...g, ha: g.claims.reduce((s, x) => s + Number(x.area_ha || 0), 0) }))
-    .filter((g) => g.ha >= WORTH.EXPIRING_MIN_HA || g.claims.some(isSellback))
+    .filter((g) => g.ha >= WORTH.EXPIRING_MIN_HA || g.claims.some(isSellback) || g.claims.some(isHoldCandidate))
     .sort((a, b) => order[a.kind] - order[b.kind] || b.ha - a.ha);
 }
 
@@ -143,9 +143,71 @@ export function ratingText(r) {
   return `. Sell-back rating ${Number(r.score).toFixed(1)}/10`;
 }
 
+// BC upkeep for a mineral cell claim (Mineral Tenure Act Regulation s.8): work per hectare by anniversary year, and cash
+// in lieu at double. Cash in lieu only moves the good-to date one year at a time, so cash-only holding is paid yearly.
+export const WORK_PER_HA = [5, 5, 10, 10, 15, 15, 20];
+export function holdCosts(type, ha, years = 4) {
+  if (/placer/i.test(type || '')) return null; // placer upkeep differs; not modelled
+  const stake = Number(ha || 0) * STAKE_FEE_PER_HA.mineral;
+  let total = stake;
+  const rows = [{ label: 'stake (first year)', cost: Math.round(stake), total: Math.round(total) }];
+  for (let y = 1; y <= years; y++) {
+    const cost = Number(ha || 0) * WORK_PER_HA[Math.min(y, WORK_PER_HA.length) - 1] * 2;
+    total += cost;
+    rows.push({ label: `year ${y + 1} (cash in lieu)`, cost: Math.round(cost), total: Math.round(total) });
+  }
+  return rows;
+}
+// Hold cap: stake plus two years of cash in lieu. Past that, stop paying unless a buyer has answered.
+export const holdCap = (type, ha) => holdCosts(type, ha, 2)?.at(-1)?.total ?? null;
+
+// How the ground would be sold back, from the holder's money (researched) and who else touches it.
+//   best   - looks like a mistake (8+) and the holder has cash: a cash buy-back
+//   cash   - the holder has cash but the drop may be deliberate: a small cash ask
+//   shares - the holder needs the ground (touches its claims or it explores there) but is short of cash: shares + NSR
+//   second - another company's claims touch it: pitch them instead
+//   weak   - no clear buyer yet
+export function dealRoute(sellback, context) {
+  const score = Number(sellback?.score) || 0;
+  const fin = context?.finances || 'unknown';
+  const needs = Number(sellback?.touching) > 0 || ['active', 'some'].includes(sellback?.research);
+  const others = (context?.other_buyers || []).map((b) => b.company);
+  const second = others.length ? ` Second buyer: ${others.join(', ')} (claims touching it).` : '';
+  if (fin === 'cash' && score >= SELLBACK_MIN) return { tier: 'best', text: `Best case: looks like a mistake and ${sellback?.company || 'the company'} has cash. Ask for a cash buy-back.${second}` };
+  if (fin === 'cash') return { tier: 'cash', text: `Has cash, but the drop may be deliberate: keep the cash ask small.${second}` };
+  if (fin === 'tight' && needs) return { tier: 'shares', text: `Needs the ground but is short of cash: offer it for shares plus a 1-2% NSR.${second}` };
+  if (others.length) return { tier: 'second', text: `The holder may not pay.${second}` };
+  if (fin === 'unknown') return { tier: 'unknown', text: 'Holder\'s finances not researched yet.' };
+  return { tier: 'weak', text: 'No clear buyer yet: hold only while it is cheap.' };
+}
+
+// Cheap holds that are not likely mistakes but have a buyer route: shown under the sell-back list.
+export const HOLD_MIN = 5;
+export const isHoldCandidate = (x) => !isSellback(x) && Number(x?.sellback?.score) >= HOLD_MIN && !!x.sellback?.company
+  && (x.kind !== 'lapsed' || x.open !== false) && stakeCost(x.tenure_type, x.area_ha) <= 200
+  && ['best', 'cash', 'shares', 'second'].includes(dealRoute(x.sellback, x.context).tier);
+
+// The context lines under a candidate: deal route, buyers, staking, decision date, work, hold costs.
+export function contextLines(x) {
+  const c = x.context;
+  if (!c) return [];
+  const st = c.staking_12mo || {};
+  const next = c.holder_next;
+  const hold = holdCosts(x.tenure_type, x.area_ha, 3);
+  return [
+    `Deal: ${dealRoute(x.sellback, c).text}${c.finances_note ? ` (${c.finances_note})` : ''}`,
+    (st.company_claims || st.individual_claims) ? `Staking within ~5 km, last 12 months: ${st.company_claims || 0} company claims${st.companies?.length ? ` (${st.companies.join(', ')})` : ''}, ${st.individual_claims || 0} by individuals` : null,
+    next ? `Watch: ${x.sellback?.company || 'the holder'} has ${next.claims} claims nearby (${fmt(next.ha)} ha) good to ${next.date}. Renewed means it is still a buyer; dropped means more ground opens` : null,
+    c.work_on_claim ? `Work on the claim: ${c.work_on_claim}` : null,
+    c.nearby_work ? `Nearby work: ${c.nearby_work}` : null,
+    hold ? `Hold cost: ${hold.map((r) => `${r.label} ${money(r.cost)}`).join(', ')}; ${money(hold.at(-1).total)} total. Cap about ${money(holdCap(x.tenure_type, x.area_ha))} (2 years) unless a buyer answers` : null,
+  ].filter(Boolean);
+}
+
 // The top of the email: company drops worth staking ourselves to sell back, best first, with what to do and when.
-export function sellbackSection(groups) {
-  const items = groups.flatMap((g) => g.claims.filter(isSellback).map((x) => ({ ...x, company: g.company, contact: g.contact })))
+export function sellbackSection(groups, { holds = false } = {}) {
+  const pick = holds ? isHoldCandidate : isSellback;
+  const items = groups.flatMap((g) => g.claims.filter(pick).map((x) => ({ ...x, company: g.company, contact: g.contact })))
     .sort((a, b) => b.sellback.score - a.sellback.score);
   const seen = new Set();
   return items.filter((x) => !seen.has(x.tenure_id) && seen.add(x.tenure_id)).map((x) => {
@@ -162,6 +224,7 @@ export function sellbackSection(groups) {
       research: x.sellback.research_summary
         ? `Research (${x.sellback.research}): ${x.sellback.research_summary}`
         : 'Research: pending (the company\'s news, presentations and maps are checked before the ground opens)',
+      context: contextLines(x),
     };
   });
 }
@@ -183,6 +246,7 @@ export function renderEmail({ expiring = [], lapsed = [] }, { site = 'https://ww
     lapsed.length && `${lapsed.length} lapsed${open ? ` (${open} still open)` : ''}`,
   ].filter(Boolean);
   const picks = sellbackSection(groups);
+  const holds = sellbackSection(groups, { holds: true });
   const subject = `${picks.length ? `Sell-back ${Number(picks[0].score).toFixed(1)}/10${picks.length > 1 ? ` (+${picks.length - 1} more)` : ''} | ` : ''}Lapse watch: ${parts.join(', ')}`;
   const contact = (g) => (g.contact ? [g.contact.ticker && `${g.contact.exchange || ''}:${g.contact.ticker}`.replace(/^:/, ''), g.contact.website].filter(Boolean).join(' · ') : '');
   const why = (g) => [
@@ -199,7 +263,11 @@ export function renderEmail({ expiring = [], lapsed = [] }, { site = 'https://ww
     '',
     ...(picks.length ? [
       '== SELL-BACK CANDIDATES: stake these ourselves to sell back ==',
-      ...picks.flatMap((x) => [x.head, `  ${x.action}`, `  Why: ${x.why}`, `  ${x.research}`, '']),
+      ...picks.flatMap((x) => [x.head, `  ${x.action}`, `  Why: ${x.why}`, `  ${x.research}`, ...x.context.map((l) => `  ${l}`), '']),
+    ] : []),
+    ...(holds.length ? [
+      '== HOLD CANDIDATES: cheap to hold, a buyer route but probably not a mistake ==',
+      ...holds.flatMap((x) => [x.head, `  ${x.action}`, `  Why: ${x.why}`, `  ${x.research}`, ...x.context.map((l) => `  ${l}`), '']),
     ] : []),
     ...sections.flatMap(([kind, gs]) => [
       `== ${SECTION[kind]} ==`,
@@ -215,7 +283,8 @@ export function renderEmail({ expiring = [], lapsed = [] }, { site = 'https://ww
   ].join('\n');
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0F2040;max-width:720px">
 <p>BC company claims worth a heads-up.${esc(synced)}</p>
-${picks.length ? `<div style="border:2px solid #C81E1E;border-radius:6px;padding:10px 14px;margin:14px 0"><h2 style="font-size:17px;margin:0 0 6px;color:#C81E1E">Sell-back candidates: stake these ourselves to sell back</h2>${picks.map((x) => `<div style="margin:10px 0"><b>${esc(x.head)}</b><div>${esc(x.action)}</div><div style="color:#5B6B85">Why: ${esc(x.why)}</div><div style="color:#5B6B85">${esc(x.research)}</div></div>`).join('')}</div>` : ''}
+${picks.length ? `<div style="border:2px solid #C81E1E;border-radius:6px;padding:10px 14px;margin:14px 0"><h2 style="font-size:17px;margin:0 0 6px;color:#C81E1E">Sell-back candidates: stake these ourselves to sell back</h2>${picks.map((x) => `<div style="margin:10px 0"><b>${esc(x.head)}</b><div>${esc(x.action)}</div><div style="color:#5B6B85">Why: ${esc(x.why)}</div><div style="color:#5B6B85">${esc(x.research)}</div>${x.context.map((l) => `<div style="color:#3B4A66">${esc(l)}</div>`).join('')}</div>`).join('')}</div>` : ''}
+${holds.length ? `<div style="border:2px solid #B7791F;border-radius:6px;padding:10px 14px;margin:14px 0"><h2 style="font-size:17px;margin:0 0 6px;color:#B7791F">Hold candidates: cheap to hold, a buyer route but probably not a mistake</h2>${holds.map((x) => `<div style="margin:10px 0"><b>${esc(x.head)}</b><div>${esc(x.action)}</div><div style="color:#5B6B85">Why: ${esc(x.why)}</div><div style="color:#5B6B85">${esc(x.research)}</div>${x.context.map((l) => `<div style="color:#3B4A66">${esc(l)}</div>`).join('')}</div>`).join('')}</div>` : ''}
 ${sections.map(([kind, gs]) => `<h2 style="font-size:17px;margin:26px 0 6px;color:${kind === 'expiring_0' ? '#C81E1E' : '#0F2040'}">${esc(SECTION[kind])}</h2>
 ${gs.map((g) => `<h3 style="margin:16px 0 4px;font-size:15px">${esc(g.company)}${g.open ? ' <span style="background:#C81E1E;color:#fff;font-size:11px;padding:2px 6px;border-radius:4px;vertical-align:middle">STILL OPEN</span>' : ''}</h3>
 ${contact(g) ? `<div style="color:#5B6B85;margin-bottom:4px">${g.contact.website ? `<a href="${esc(g.contact.website)}">${esc(contact(g))}</a>` : esc(contact(g))}</div>` : ''}
@@ -338,9 +407,18 @@ async function main() {
     for (const x of res.data || []) ratings.set(x.tenure_id, x.rating);
   }));
   for (const r of [...(exp.data || []), ...(lap.data || [])]) r.sellback = ratings.get(r.tenure_id) || null;
+  // Deal context (buyers, staking, the holder's next good-to date, researched finances) for claims rated 5+.
+  const ctxIds = dueIds.filter((id) => Number(ratings.get(id)?.score) >= HOLD_MIN);
+  const contexts = new Map();
+  for (let i = 0; i < ctxIds.length; i += 15) {
+    const res = await sb.rpc('sellback_contexts', { p_ids: ctxIds.slice(i, i + 15) });
+    if (res.error) { console.error(`sellback_contexts failed: ${res.error.message}`); break; }
+    for (const x of res.data || []) contexts.set(x.tenure_id, x.context);
+  }
+  for (const r of [...(exp.data || []), ...(lap.data || [])]) r.context = contexts.get(r.tenure_id) || null;
 
   // Queue in-budget candidates for research (public.sellback_watch), whether or not this run emails them.
-  const watch = [...(exp.data || []), ...(lap.data || [])].filter(strongSellback).map((r) => ({
+  const watch = [...(exp.data || []), ...(lap.data || [])].filter((r) => strongSellback(r) || isHoldCandidate({ ...r, kind: 'lapsed' })).map((r) => ({
     tenure_id: r.tenure_id, tenure_number: r.tenure_number, tenure_name: r.tenure_name, tenure_type: r.tenure_type,
     company: r.company, website: contacts.get(keyOf(r.company))?.website || null, area_ha: r.area_ha, good_to_date: r.good_to_date,
     stake_cost: stakeCost(r.tenure_type, r.area_ha), score: r.sellback.score, rating: r.sellback, updated_at: new Date().toISOString(),

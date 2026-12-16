@@ -591,7 +591,8 @@ const BUDGETS = {
   // Dec 2026: Show menu to hide legends, labels and callouts while viewing (studio.js) + landing idle pause: measured 182.3.
   // Dec 2026: callout card "tab" grammar shared with the legend, leader ends kept apart and off the block rim,
   // side title size (studio.js, block.js): measured 182.9.
-  threeDJsGzipKb: 183.3,
+  // Dec 2026: WebGL check at the top of studio.js and its plain message (webgl-guard.js): measured 183.5.
+  threeDJsGzipKb: 183.6,
   // /3d's own modules fetched on first use (the geology, geophysics and tag layers, the account
   // client). They never load with the page or the app, so they sit outside the page and app totals.
   // 32 → 34 (Oct 2026, round 4): per-hole tags, grouped pending tags, callouts beside or bracketed on their
