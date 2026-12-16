@@ -2,7 +2,7 @@
 
 Load mineral claim / tenure layers for **British Columbia, Ontario and Quebec** into QGIS by company name, holder or ticker, and export investor-ready figures (PNG / PDF) rendered by the [ExplorationMaps](https://www.explorationmaps.com/qgis) API.
 
-> **Experimental, v0.1.1.** Free plugin, licensed GPL-2.0-or-later.
+> **v0.2.0.** Free plugin, licensed GPL-2.0-or-later.
 
 ![ExplorationMaps dock](docs/screenshot-dock.png)
 
@@ -24,8 +24,7 @@ Load mineral claim / tenure layers for **British Columbia, Ontario and Quebec** 
 
 **From the QGIS plugin manager** (once published on plugins.qgis.org)
 
-1. *Plugins > Manage and Install Plugins... > Settings* and tick **Show also experimental plugins**.
-2. Search for "ExplorationMaps" under *All* and click *Install Plugin*.
+1. *Plugins > Manage and Install Plugins...*, search for "ExplorationMaps" under *All* and click *Install Plugin*.
 
 Requires QGIS 3.34 LTR or newer (Qt5 and Qt6 / QGIS 4.x supported). Pure Python, no extra dependencies.
 
@@ -48,7 +47,9 @@ After installing, click the ExplorationMaps toolbar icon or use *Web > Explorati
 ## Settings and API key
 
 - Loading claims needs **no account**.
-- Exporting needs a **free API key**: get one at <https://www.explorationmaps.com/qgis#api-key>, then open **Settings...**, paste it, and click **Validate & Save**. The dialog shows your plan and remaining exports. *Remove key* deletes it from QGIS settings.
+- Exporting needs a **free ExplorationMaps account**. The easiest way to connect: open **Settings...** and click **Sign in with browser**. Your browser opens explorationmaps.com; approve the connection (a free account works) and return to QGIS. The plugin receives an API key automatically and the dialog shows your plan and remaining exports. Click *Cancel* to stop waiting; the attempt also times out after 5 minutes.
+- How it works: the plugin listens briefly on `127.0.0.1` (this computer only) on a random port, and the browser is redirected back to it with a one-time code. The code is exchanged for a key using a PKCE verifier that never leaves QGIS.
+- **Alternative:** paste an API key. Get one at <https://www.explorationmaps.com/qgis#api-key>, paste it under *Or paste an API key* and click **Validate & Save**. *Remove key* deletes the key from QGIS settings.
 - The key is stored in your QGIS profile settings (`explorationmaps/api_key`).
 - Free exports carry an ExplorationMaps footer; Pro removes it.
 
@@ -59,6 +60,7 @@ Advanced / testing: the API base URL (default `https://www.explorationmaps.com`)
 The plugin talks only to the explorationmaps.com web API:
 
 - **Search / load claims:** your search terms (company, holder, ticker), the province, and, for extent searches, the map extent (bounding box).
+- **Sign in with browser:** the plugin opens explorationmaps.com with a one-time challenge, a random state value, the local port, your install ID and plugin version, then sends the returned one-time code and PKCE verifier to the API.
 - **Export:** the map extent, title and subtitle, and the layers you tick in the export dialog (their features inside the extent, simplified, plus a few attributes), plus an optional rendered basemap backdrop image if you tick that option.
 - **Every request:** plugin version, QGIS version and a random install ID (generated once and stored in your QGIS settings). Your API key is sent as a Bearer token when saved.
 
@@ -77,6 +79,7 @@ Layout:
 ```
 qgis-plugin/
   explorationmaps/   the plugin package (this is what gets zipped)
+                     (connect.py: browser sign-in; api.py: web API client)
   tests/             unit + integration tests (excluded from the zip)
   build_zip.py       builds and verifies dist/explorationmaps-<version>.zip
   make_icon.py       re-rasterises icon.png from the brand SVG

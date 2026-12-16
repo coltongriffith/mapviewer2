@@ -13,7 +13,7 @@ the plugin listing.
 
 ## API
 
-All four routes are rewrites onto `api/agent.js` (the Hobby plan's 12-function
+All five routes are rewrites onto `api/agent.js` (the Hobby plan's 12-function
 limit is already used), handled in `api/_lib/qgis/`.
 
 | Route | Auth | What it does |
@@ -22,6 +22,7 @@ limit is already used), handled in `api/_lib/qgis/`.
 | `GET /api/qgis/v1/claims?province=&holder=\|ticker=\|bbox=&neighbours=&page=&page_size=` | none | GeoJSON claims with `role` (`subject`, `neighbour`, `extent`), `holder`, `claim_id`, `claim_name`, `hectares`, `good_to_date`, `expiry_flag`, `days_to_expiry`, `province`, `title_type`, `protected`. Paged; pages stay under 3 MB. |
 | `GET /api/qgis/v1/key` | API key | Tier, whether exports carry the footer, renders left today. |
 | `POST /api/qgis/v1/export` | API key | Renders the figure and returns `image/png` or `application/pdf`. |
+| `POST /api/qgis/v1/connect` | session, then none | "Sign in with browser". See below. |
 
 Claim searches go through the existing registry search (`runClaimsSearch`), so
 there is no second ingestion path. The full result of a search is held in
@@ -48,6 +49,27 @@ footer is decided on the server:
 A PNG and a PDF of the same figure are two renders. Source and disclaimer text
 stays on every figure, paid or not.
 
+### Sign in with browser
+
+`api/_lib/qgis/connect.js`, a loopback redirect with PKCE (RFC 8252, RFC 7636):
+
+1. The plugin listens on `127.0.0.1:<random port>` and opens
+   `/connect/qgis?port=&state=&challenge=&install=` (`QgisConnectPage.jsx`).
+2. The signed-in user clicks Allow. The page posts the request to
+   `/api/qgis/v1/connect` with the session token and gets back
+   `http://127.0.0.1:<port>/callback?code=&state=`. The code is an HMAC-signed
+   payload (account, challenge, five-minute expiry); nothing is stored and no
+   key exists yet.
+3. The plugin posts `{code, verifier}` to the same route without a session.
+   If the signature, expiry and `sha256(verifier)` match, a key named
+   `QGIS plugin <install prefix>` is created, replacing that install's earlier
+   key, and returned once.
+
+The signing secret is `QGIS_CONNECT_SECRET`, or is derived from the service
+role key when that is not set. A code can be exchanged more than once inside
+its five minutes, but only by whoever holds the verifier, and each exchange
+revokes the key from the one before.
+
 ### Usage log
 
 `qgis_plugin_events` (migration `20261215180500_qgis_plugin_events.sql`) gets a
@@ -56,6 +78,10 @@ version, province, and for keyed requests the account, tier and email domain
 (never the address). The export limit counts rows in this table; if the table
 is unreachable the limit falls back to `check_rate_limit`. Cached claim pages
 are served by the CDN and are not logged.
+
+The admin dashboard's **QGIS plugin** tab reads this table through
+`admin_get_qgis_funnel` (migration `20261216090000_admin_qgis_funnel.sql`):
+installs, searched, connected, exported, paid.
 
 Active installs in the last 30 days:
 

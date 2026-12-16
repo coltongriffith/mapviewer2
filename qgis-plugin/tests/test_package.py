@@ -27,11 +27,11 @@ class PackageTests(unittest.TestCase):
         g = p["general"]
         expected = {
             "name": "ExplorationMaps Claims & Investor Figures", "qgisminimumversion": "3.34",
-            "qgismaximumversion": "4.99", "supportsqt6": "True", "version": "0.1.1",
+            "qgismaximumversion": "4.99", "supportsqt6": "True", "version": "0.2.0",
             "author": "ExplorationMaps", "email": "hello@explorationmaps.com",
             "homepage": "https://www.explorationmaps.com/qgis",
             "category": "Web",
-            "icon": "icon.png", "experimental": "True", "deprecated": "False", "hasprocessingprovider": "no",
+            "icon": "icon.png", "experimental": "False", "deprecated": "False", "hasprocessingprovider": "no",
             "tags": "mining,claims,tenure,exploration,geology,drillhole",
         }
         # The repository owner is not spelled out here: the site repo's

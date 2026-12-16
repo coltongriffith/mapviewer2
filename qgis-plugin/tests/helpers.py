@@ -37,6 +37,8 @@ from qgis.PyQt.QtWidgets import QMainWindow  # noqa: E402
 _app = None
 FREE_KEY = "em_live_testfree0123456789"
 PRO_KEY = "em_live_testpro0123456789"
+CONNECT_KEY = "em_live_testconnect0123456"
+CONNECT_CODE = "goodcode"
 # 1x1 transparent PNG
 PNG_BYTES = bytes.fromhex(
     "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
@@ -207,6 +209,18 @@ class _Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         raw = self.rfile.read(length)
         self._record(raw)
+        if urlparse(self.path).path == "/api/qgis/v1/connect":
+            try:
+                payload = json.loads(raw)
+            except ValueError:
+                return self._send(400, error_body("INVALID_REQUEST", "Invalid JSON."))
+            if payload.get("code") == "expired":
+                return self._send(400, error_body("CODE_EXPIRED", "That sign-in code has expired. Start again from QGIS."))
+            if payload.get("code") != CONNECT_CODE or not payload.get("verifier"):
+                return self._send(400, error_body("INVALID_REQUEST", "Invalid sign-in request."))
+            return self._send(200, json.dumps({
+                "api_key": CONNECT_KEY, "key_name": "QGIS (test)", "tier": "free", "footer": True,
+                "exports": {"limit": 20, "window_hours": 24, "remaining": 20}}).encode())
         if urlparse(self.path).path != "/api/qgis/v1/export":
             return self._send(404, error_body("NOT_FOUND", "Unknown endpoint"))
         tier = self._auth_tier()

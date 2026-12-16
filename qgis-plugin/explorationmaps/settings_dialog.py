@@ -8,6 +8,8 @@
 
 """Settings dialog: API key management."""
 
+import contextlib
+
 from qgis.PyQt.QtCore import Qt, QUrl
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (
@@ -20,7 +22,7 @@ from qgis.PyQt.QtWidgets import (
     QVBoxLayout,
 )
 
-from . import api
+from . import api, connect
 
 PRIVACY_TEXT = (
     "<b>What is sent</b><br>"
@@ -40,7 +42,21 @@ class SettingsDialog(QDialog):
         self.setMinimumWidth(460)
         layout = QVBoxLayout(self)
 
-        layout.addWidget(QLabel("API key (needed to export figures; claim loading needs no key):"))
+        self._listener = None
+        self._verifier = None
+
+        self.signin_btn = QPushButton("Sign in with browser")
+        self.signin_btn.setDefault(True)
+        self.signin_btn.setMinimumHeight(34)
+        self.signin_btn.clicked.connect(self._signin_clicked)
+        layout.addWidget(self.signin_btn)
+        hint = QLabel("Opens explorationmaps.com to connect this QGIS install. A free account works.")
+        hint.setWordWrap(True)
+        hint.setStyleSheet("color: gray;")
+        layout.addWidget(hint)
+        self.finished.connect(self.cancel_signin)
+
+        layout.addWidget(QLabel("Or paste an API key (needed to export figures; claim loading needs no key):"))
         row = QHBoxLayout()
         self.key_edit = QLineEdit(api.get_api_key())
         self.key_edit.setEchoMode(QLineEdit.EchoMode.Password)
@@ -113,6 +129,70 @@ class SettingsDialog(QDialog):
             return
         api.set_api_key(key)
         self._set_status("Saved. " + api.key_summary(task.result_data))
+
+    # ---- sign in with browser --------------------------------------------
+    def _signin_clicked(self):
+        if self._listener is not None:
+            self.cancel_signin()
+            self._set_status("Sign-in cancelled.")
+        else:
+            self.start_signin()
+
+    def start_signin(self):
+        state = connect.make_state()
+        self._verifier = connect.make_verifier()
+        listener = connect.ConnectListener(state, parent=self)
+        port = listener.start()
+        if not port:
+            listener.deleteLater()
+            self._set_status("Could not start the local sign-in listener. Paste an API key instead.", error=True)
+            return
+        self._listener = listener
+        listener.succeeded.connect(self._on_code)
+        listener.failed.connect(self._on_signin_failed)
+        url = connect.build_connect_url(
+            api.api_base(), port, state, connect.make_challenge(self._verifier), api.install_id(), api.plugin_version())
+        self.signin_btn.setText("Cancel")
+        self._set_status("Waiting for you to approve in the browser...")
+        if not QDesktopServices.openUrl(QUrl(url)):
+            self._set_status("Could not open your browser. Open this link to continue: %s" % url, error=True)
+
+    def cancel_signin(self, *_args):
+        """Stop the listener and timer (also called when the dialog closes)."""
+        listener, self._listener = self._listener, None
+        if listener is not None:
+            listener.stop()
+            listener.deleteLater()
+        self._verifier = None
+        with contextlib.suppress(RuntimeError):  # dialog already deleted
+            self.signin_btn.setText("Sign in with browser")
+            self.signin_btn.setEnabled(True)
+
+    def _on_signin_failed(self, message):
+        self.cancel_signin()
+        self._set_status(message, error=True)
+
+    def _on_code(self, code):
+        verifier = self._verifier
+        self.cancel_signin()
+        self.signin_btn.setEnabled(False)
+        self._set_status("Finishing sign-in...")
+        task = api.ConnectTask(code, verifier, self._on_connected)
+        self._runner(task, "Signing in...")
+
+    def _on_connected(self, task):
+        info = task.result_data if task.error is None else None
+        if info:
+            api.set_api_key(info["api_key"])  # save even if the dialog was closed meanwhile
+        try:
+            self.signin_btn.setEnabled(True)
+            if not info:
+                self._set_status(task.error.message if task.error else "Sign-in failed.", error=True)
+                return
+            self.key_edit.setText(api.get_api_key())
+            self._set_status("Signed in. " + api.key_summary(info))
+        except RuntimeError:  # dialog already closed
+            return
 
     def remove_key(self):
         api.clear_api_key()

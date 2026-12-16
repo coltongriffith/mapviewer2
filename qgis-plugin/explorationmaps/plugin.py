@@ -42,6 +42,7 @@ class ExplorationMapsPlugin:
         self.last_context = None
         self._tasks = set()  # keep Python references to running tasks
         self._busy = 0
+        self._settings_dlg = None
 
     # ---- QGIS plugin lifecycle -----------------------------------------
     def initGui(self):  # noqa: N802
@@ -61,6 +62,11 @@ class ExplorationMapsPlugin:
         self.dock.hide()
 
     def unload(self):
+        dlg, self._settings_dlg = self._settings_dlg, None
+        if dlg is not None:
+            with contextlib.suppress(RuntimeError):
+                dlg.cancel_signin()
+                dlg.reject()
         for task in list(self._tasks):
             # A task QGIS has already deleted raises RuntimeError; nothing to cancel.
             with contextlib.suppress(RuntimeError):
@@ -146,7 +152,12 @@ class ExplorationMapsPlugin:
         from .settings_dialog import SettingsDialog
 
         dlg = SettingsDialog(self.run_task, self.iface.mainWindow())
-        dlg.exec()
+        self._settings_dlg = dlg
+        try:
+            dlg.exec()
+        finally:
+            dlg.cancel_signin()
+            self._settings_dlg = None
 
     # ---- export ----------------------------------------------------------
     def export_figure(self):

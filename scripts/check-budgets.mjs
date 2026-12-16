@@ -455,7 +455,8 @@ const BUDGETS = {
   // Dec 2026, admin Sessions tab (lazy admin chunk) and the sign-in link relay fallback: measured 1156.4 locally; CI runs ~0.6 higher.
   // Dec 2026, workspace "Download drill data (.xlsx)" (lazy drillExport chunk, loaded on click): measured 1159.9 locally; CI runs ~0.6 higher.
   // Dec 2026, email capture on the lookup card, empty search and phone banner (EmailMapLink, ClaimRequestForm open by default): measured 1164.0 in CI.
-  totalJsGzipKb: 1165.0,
+  // Dec 2026, the lazy /connect/qgis sign-in approval page and the admin QGIS plugin tab: measured 1167.2.
+  totalJsGzipKb: 1168.5,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
   worldMapPageJsGzipKb: 60,
 

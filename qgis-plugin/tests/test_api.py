@@ -53,13 +53,13 @@ class HeaderAndUrlTests(ApiTestCase, unittest.TestCase):
         self.assertIsNone(task.error)
         h = self.server.requests[-1]["headers"]
         v = api.plugin_version()
-        self.assertEqual(v, "0.1.1")
+        self.assertEqual(v, "0.2.0")
         # QgsNetworkAccessManager overwrites User-Agent with its own value, so the
         # identity is carried by the X-EM-* headers; check what we build instead.
         ua = api.build_headers()["User-Agent"]
-        self.assertTrue(ua.startswith("ExplorationMaps-QGIS/0.1.1 (QGIS "), ua)
+        self.assertTrue(ua.startswith("ExplorationMaps-QGIS/0.2.0 (QGIS "), ua)
         self.assertIn("QGIS", h["user-agent"])
-        self.assertEqual(h["x-em-plugin"], "0.1.1")
+        self.assertEqual(h["x-em-plugin"], "0.2.0")
         self.assertEqual(h["x-em-qgis"], api.qgis_version())
         self.assertEqual(h["x-em-install"], api.install_id())
         self.assertEqual(h["authorization"], "Bearer " + FREE_KEY)

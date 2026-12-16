@@ -9,6 +9,7 @@ const AdminPage = lazyGuarded(() => import('./components/AdminPage'), { page: tr
 const EditorApp = lazyGuarded(() => import('./App'), { page: true });
 const HowToUseModal = lazyGuarded(() => import('./components/HowToUseModal'));
 const OAuthConsentPage = lazyGuarded(() => import('./components/OAuthConsentPage'), { page: true });
+const QgisConnectPage = lazyGuarded(() => import('./components/QgisConnectPage'), { page: true });
 const EmbedMapPage = lazyGuarded(() => import('./components/EmbedMapPage'), { page: true });
 
 export function needsWorkspace(location = window.location) {
@@ -60,6 +61,10 @@ export default function AppRouter() {
   // Supabase's OAuth server sends an assistant's account-connection request here.
   if (window.location.pathname === '/oauth/consent') {
     return <React.Suspense fallback={<div className="shared-map-loading" role="status">Loading…</div>}><OAuthConsentPage /></React.Suspense>;
+  }
+  // The QGIS plugin's "Sign in with browser" lands here to be approved.
+  if (window.location.pathname === '/connect/qgis') {
+    return <React.Suspense fallback={<div className="shared-map-loading" role="status">Loading…</div>}><QgisConnectPage /></React.Suspense>;
   }
   if (adminEntry) return <React.Suspense fallback={<div className="shared-map-loading" role="status">Opening analytics…</div>}>
     <AdminPage onExit={() => { window.history.pushState({}, '', '/'); setAdminEntry(false); }} />

@@ -10,6 +10,7 @@ const QGIS_HANDLERS = {
   'qgis-claims': () => import('./_lib/qgis/claims.js'),
   'qgis-key': () => import('./_lib/qgis/key.js'),
   'qgis-export': () => import('./_lib/qgis/export.js'),
+  'qgis-connect': () => import('./_lib/qgis/connect.js'),
 };
 
 const HANDLERS = {

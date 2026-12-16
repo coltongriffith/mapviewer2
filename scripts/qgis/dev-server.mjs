@@ -8,7 +8,7 @@
 // two test keys printed at start: one on the Free plan, one on Pro. No
 // production data or credentials are involved.
 import http from 'node:http';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 const API_PORT = Number(process.env.PORT || 8787);
 const DB_PORT = API_PORT + 1;
@@ -38,8 +38,24 @@ const db = http.createServer(async (req, res) => {
   const send = (status, body, headers = {}) => { res.writeHead(status, { 'Content-Type': 'application/json', ...headers }); res.end(body === undefined ? '' : JSON.stringify(body)); };
   const raw = await readBody(req);
   if (url.pathname === '/rest/v1/agent_api_keys') {
-    if (req.method !== 'GET') return send(204);
-    return send(200, KEYS.filter((k) => k.token_hash === eq('token_hash')));
+    const live = (k) => !k.revoked_at;
+    if (req.method === 'POST') {
+      // "Sign in with browser" mints a key for the dev sign-in user.
+      const key = { id: randomUUID(), revoked_at: null, expires_at: null, ...JSON.parse(raw || '{}') };
+      KEYS.push(key);
+      return send(201, { id: key.id, name: key.name });
+    }
+    if (req.method === 'PATCH') {
+      KEYS.filter((k) => live(k) && k.user_id === eq('user_id') && k.name === eq('name')).forEach((k) => Object.assign(k, JSON.parse(raw || '{}')));
+      return send(204);
+    }
+    if (req.method === 'HEAD') return send(200, undefined, { 'Content-Range': `*/${KEYS.filter((k) => live(k) && k.user_id === eq('user_id')).length}` });
+    return send(200, KEYS.filter((k) => live(k) && k.token_hash === eq('token_hash')));
+  }
+  // Any bearer passes as the dev sign-in user: `dev-pro` on Pro, anything else on Free.
+  if (url.pathname === '/auth/v1/user') {
+    const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    return send(200, { id: bearer === 'dev-pro' ? KEYS[1].user_id : KEYS[0].user_id, email: 'geologist@example.com', aud: 'authenticated' });
   }
   if (url.pathname === '/rest/v1/user_plans') {
     const plan = PLANS[eq('user_id')];
@@ -64,7 +80,20 @@ const { default: agent } = await import('../../api/agent.js');
 const api = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://api');
   if (url.pathname === '/__events') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(events)); }
-  const match = url.pathname.match(/^\/api\/qgis\/v1\/(companies|claims|key|export)$/);
+  // Stand-in for the /connect/qgis approval page: approves at once as the dev
+  // user and sends the browser back to the plugin, as the real page does.
+  if (url.pathname === '/connect/qgis') {
+    const body = { port: Number(url.searchParams.get('port')), state: url.searchParams.get('state'), challenge: url.searchParams.get('challenge'), install: url.searchParams.get('install') || '' };
+    const approved = await fetch(`http://127.0.0.1:${API_PORT}/api/qgis/v1/connect`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${url.searchParams.get('as') || 'dev-free'}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }).then((r) => r.json());
+    if (!approved.redirect_url) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(approved)); }
+    res.writeHead(302, { Location: approved.redirect_url });
+    return res.end();
+  }
+  const match = url.pathname.match(/^\/api\/qgis\/v1\/(companies|claims|key|export|connect)$/);
   if (!match) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end('{"error":{"code":"NOT_FOUND","message":"Not found."}}'); }
   const raw = await readBody(req);
   let body;

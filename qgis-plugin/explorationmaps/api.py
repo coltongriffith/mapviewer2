@@ -289,6 +289,13 @@ def merge_pages(pages):
     return {"type": "FeatureCollection", "features": features, "meta": meta}
 
 
+def parse_connect_response(data):
+    """Validate a /connect response; raises ApiError when no key came back."""
+    if not isinstance(data, dict) or not str(data.get("api_key") or "").strip():
+        raise ApiError("BAD_RESPONSE", "The server did not return an API key. Please try again.")
+    return data
+
+
 def key_summary(info):
     """Human readable one-liner for a /key response."""
     tier = str(info.get("tier") or "free")
@@ -399,6 +406,22 @@ class KeyTask(ApiTask):
         if not isinstance(info, dict) or not info.get("valid", False):
             raise ApiError("UNAUTHORIZED", "That API key is not valid.", 401)
         return info
+
+
+class ConnectTask(ApiTask):
+    """POST /connect: exchange the browser sign-in code (plus PKCE verifier) for a key.
+
+    Sent without an Authorization header; result_data is the response dict."""
+
+    def __init__(self, code, verifier, callback=None):
+        super().__init__("ExplorationMaps sign in", callback)
+        self.code = code
+        self.verifier = verifier
+
+    def work(self):
+        body = json.dumps({"code": self.code, "verifier": self.verifier}).encode("utf-8")
+        res = http_request("POST", build_url("/connect", None, self.base), build_headers(), body, self.feedback)
+        return parse_connect_response(parse_json_result(res))
 
 
 class ExportTask(ApiTask):
