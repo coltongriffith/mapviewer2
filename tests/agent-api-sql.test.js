@@ -24,7 +24,7 @@ describe('agent API migration security contract', () => {
 
 describe('agent map save uses the editor saved-map limit', () => {
   const dir = path.join(process.cwd(), 'supabase/migrations');
-  const file = '20261216100000_agent_project_limit_matches_editor.sql';
+  const file = '20261216110000_agent_project_limit_matches_editor.sql';
   const fix = fs.readFileSync(path.join(dir, file), 'utf8');
   const fn = fix.slice(fix.indexOf('create or replace function'), fix.indexOf('\n$$;'));
   const definedIn = (name) => fs.readdirSync(dir).sort()
