@@ -56,6 +56,7 @@ const PublicationCheck = lazyGuarded(() => import('./components/PublicationCheck
 const ExportBackground = lazyGuarded(() => import('./components/ExportBackground'));
 // The watermark band toggle and the designer layers ZIP, in the Export step.
 const ExportExtras = lazyGuarded(() => import('./components/ExportExtras'));
+const Web3DExport = lazyGuarded(() => import('./components/Web3DExport'));
 const DisclosureControls = lazyGuarded(() => import('./components/DisclosureControls'));
 const StudioCard = lazyGuarded(() => import('./components/StudioCard'));
 const StudioControls = lazyGuarded(() => import('./components/StudioControls'));
@@ -747,6 +748,7 @@ export default function App({ initialAction = null }) {
   const projectIdRef = useRef(initialWorkspace.projectId);
   projectIdRef.current = projectId;
   const [projectName, setProjectName] = useState(initialWorkspace.projectName);
+  const [web3dOpen, setWeb3dOpen] = useState(false);
   // The one name the header, saves and copies use (utils/mapName.js).
   const currentMapName = mapName(projectName, project.layout.title);
   // Save As… asks in a dialog (window.prompt blocked the page): the default name while open.
@@ -6067,6 +6069,7 @@ export default function App({ initialAction = null }) {
             <MenuItem hint="SVG" onClick={() => { try { handleExportClick('svg'); } catch (err) { setExportError(`Export failed: ${err.message}`); } }}>Vector for editing</MenuItem>
             <MenuItem hint="ZIP" title="SVG bundled with a separate basemap PNG — opens correctly in Adobe Illustrator" onClick={() => { try { handleExportClick('svg_ai'); } catch (err) { setExportError(`Export failed: ${err.message}`); } }}>Vector for Illustrator</MenuItem>
             <MenuItem hint="PDF" onClick={() => { try { handleExportClick('pdf'); } catch (err) { setExportError(`Export failed: ${err.message}`); } }}>Document for reports</MenuItem>
+            <MenuItem hint="ZIP" title="Terrain, claims, targets and drill holes as a 3D scene package for a website" onClick={() => setWeb3dOpen(true)}>Web 3D (.zip)</MenuItem>
             <MenuSeparator />
             <MenuItem onClick={() => { setInspectorTab('export'); setInspectorOpen(true); }}>Export settings…</MenuItem>
           </Menu>
@@ -6078,6 +6081,7 @@ export default function App({ initialAction = null }) {
           >Edit</button>
         </div>
       </header>
+      {web3dOpen && <React.Suspense fallback={null}><Web3DExport payload={project} mapId={projectId || null} mapName={projectName || project.layout?.title || ''} savedAt={new Date().toISOString().slice(0, 10)} onClose={() => setWeb3dOpen(false)} /></React.Suspense>}
       <div className="ed-body">
       <Sidebar
         tab={inspectorTab}
