@@ -27,6 +27,15 @@ const NEIGHBOUR_PALETTE = ['#4F86B5', '#6FA05B', '#A67DB8', '#CFA23C', '#4FA69D'
 const OTHER_HOLDER = { fill: '#98A1A6', line: '#5F6A70' };
 const R = 6378137;
 
+// Relative luminance (WCAG) of a #rrggbb colour.
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 export const mercX = (lng) => R * lng * Math.PI / 180;
 export const mercY = (lat) => R * Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, lat)) * Math.PI / 360));
 const invMercX = (x) => x / R * 180 / Math.PI;
@@ -214,7 +223,7 @@ function clusterBlocks(shapes, gap = 5) {
   });
 }
 
-function locatorInset(box, centreLngLat, provinceId) {
+function locatorInset(box, centreLngLat, provinceId, dot = ACCENT) {
   const [lng, lat] = centreLngLat;
   const home = regions.find((r) => r.id === provinceId)
     || regions.find((r) => lng >= r.bbox[0] && lng <= r.bbox[2] && lat >= r.bbox[1] && lat <= r.bbox[3]);
@@ -240,19 +249,30 @@ function locatorInset(box, centreLngLat, provinceId) {
   return `<g><rect x="${n1(box.x)}" y="${n1(box.y)}" width="${n1(box.w)}" height="${n1(box.h)}" fill="#FFFFFF" stroke="${INK}" stroke-width="0.8"/>`
     + `<clipPath id="${id}"><rect x="${n1(inner.x)}" y="${n1(inner.y)}" width="${n1(inner.w)}" height="${n1(inner.h)}"/></clipPath>`
     + `<g clip-path="url(#${id})"><rect x="${n1(inner.x)}" y="${n1(inner.y)}" width="${n1(inner.w)}" height="${n1(inner.h)}" fill="#DCE8EE"/>${paths}</g>`
-    + `<circle cx="${n1(mx)}" cy="${n1(my)}" r="5.2" fill="#FFFFFF"/><circle cx="${n1(mx)}" cy="${n1(my)}" r="3.4" fill="${ACCENT}" stroke="${INK}" stroke-width="0.8"/>`
+    + `<circle cx="${n1(mx)}" cy="${n1(my)}" r="5.2" fill="#FFFFFF"/><circle cx="${n1(mx)}" cy="${n1(my)}" r="3.4" fill="${dot}" stroke="${INK}" stroke-width="0.8"/>`
     + `<rect x="${n1(inner.x)}" y="${n1(inner.y + inner.h - 13)}" width="${n1(inner.w)}" height="13" fill="#FFFFFF" fill-opacity="0.9"/>`
     + `<text x="${n1(inner.x + 4)}" y="${n1(inner.y + inner.h - 3.6)}" font-family="Inter" font-size="7.5" font-weight="700" fill="${INK}" letter-spacing="0.4">${esc(home.name.toUpperCase())}</text></g>`;
 }
 
-const PROVINCE_REGION = { BC: 'CA-BC', ON: 'CA-ON', QC: 'CA-QC' };
+const PROVINCE_REGION = { BC: 'CA-BC', ON: 'CA-ON', QC: 'CA-QC', SK: 'CA-SK', YT: 'CA-YT' };
 
 /**
  * @param {object} request validated export request (see export.js)
- * @param {object} options { footer: boolean, measure(text,size,weight), date: Date }
+ * @param {object} options { footer: boolean, measure(text,size,weight), date: Date,
+ *   brand?: { primary?, accent?, logo?: { href, w, h } } } brand is Pro-only; absent means the stock look
+
  * @returns {{ svg: string, width: number, height: number, layout: object, stats: object }}
  */
-export function renderFigureSvg(request, { footer = true, measure, date = new Date() } = {}) {
+export function renderFigureSvg(request, { footer = true, measure, date = new Date(), brand = null } = {}) {
+  // Brand colours: the header bar takes primary (else accent). Claims take
+  // accent (else primary), unless it is so light they would vanish on paper
+  // or imagery, in which case the stock claim colours stay.
+  const usable = (c) => (c && luminance(c) <= 0.8 ? c : null);
+  const barColour = usable(brand?.primary) || usable(brand?.accent) || ACCENT;
+  const claimFill = usable(brand?.accent || brand?.primary);
+  const subjectStyle = claimFill ? { fill: claimFill, line: mix(claimFill, '#000000', 0.55) } : SUBJECT;
+  const subjectLabel = claimFill ? mix(claimFill, '#000000', 0.8) : '#1B1208';
+  const logo = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(brand?.logo?.href || '') && brand.logo.w > 0 && brand.logo.h > 0 ? brand.logo : null;
   const layout = LAYOUTS[request.layout] || LAYOUTS.letter_landscape;
   const { width: W, height: H } = layout;
   const frameW = W - 2 * MARGIN;
@@ -375,11 +395,11 @@ export function renderFigureSvg(request, { footer = true, measure, date = new Da
     });
   }
   if (subjectBlocks.length) {
-    map.push(blockGroup(subjectBlocks, SUBJECT, hasBackdrop ? 0.74 : 0.82));
+    map.push(blockGroup(subjectBlocks, subjectStyle, hasBackdrop ? 0.74 : 0.82));
     legend.unshift({
       kind: 'polygon',
       label: subjectHolders.length === 1 ? `${prettyHolder(subjectHolders[0])} claims` : 'Subject claims',
-      fill: SUBJECT.fill, fillOpacity: 0.85, stroke: SUBJECT.line,
+      fill: subjectStyle.fill, fillOpacity: 0.85, stroke: subjectStyle.line,
     });
   }
   const expiring = subjectShapes.filter((s) => s.props.expiry_flag === true);
@@ -446,7 +466,7 @@ export function renderFigureSvg(request, { footer = true, measure, date = new Da
   const centre = [(view[0] + view[2]) / 2, centreLat];
   const province = [...subjectShapes, ...neighbourShapes].map((s) => s.props.province).find(Boolean);
   const insetRect = place(insetBox, ['tr', 'tl', 'br', 'bl']);
-  const insetSvg = locatorInset(insetRect, centre, PROVINCE_REGION[province]);
+  const insetSvg = locatorInset(insetRect, centre, PROVINCE_REGION[province], claimFill || ACCENT);
   const obstacles = [scaleRect, ...(legendRect ? [legendRect] : []), ...(insetSvg ? [insetRect] : [])];
 
   // ── Labels: place by priority, never overlapping each other or furniture ─
@@ -506,7 +526,7 @@ export function renderFigureSvg(request, { footer = true, measure, date = new Da
     if (!box) { skipped += 1; continue; }
     placed.push({ x: box.x - 2, y: box.y - 1, w: box.w + 4, h: box.h + 2 });
     if (candidate.role === 'neighbour') neighbourLabels += 1;
-    const fill = subject ? '#1B1208' : candidate.role === 'point' ? INK : '#2C363B';
+    const fill = subject ? subjectLabel : candidate.role === 'point' ? INK : '#2C363B';
     const tspans = lines.map((line, i) => `<tspan x="${n1(box.x + w / 2)}" y="${n1(box.y + size * 0.92 + i * lineH)}">${esc(line)}</tspan>`).join('');
     const attrs = `font-family="Inter" font-size="${size}" font-weight="${weight}" text-anchor="middle"`;
     labelSvg.push(`<text ${attrs} fill="none" stroke="#FFFFFF" stroke-opacity="0.92" stroke-width="${halo}" stroke-linejoin="round">${tspans}</text><text ${attrs} fill="${fill}">${tspans}</text>`);
@@ -555,14 +575,18 @@ export function renderFigureSvg(request, { footer = true, measure, date = new Da
   const dateText = date.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
   const dateW = measure(dateText, 9.5, 400);
   let titleSize = 21;
-  const titleMax = frame.w - dateW - 28;
+  // The logo sits at the right edge and the date to its left, on the title line.
+  const logoGap = 16;
+  const logoSpace = logo ? logo.w + logoGap : 0;
+  const titleMax = frame.w - dateW - 28 - logoSpace;
   while (titleSize > 15 && measure(request.title, titleSize, 700) > titleMax) titleSize -= 1;
   const title = fitText(request.title, titleMax, measure, titleSize, 700);
   const subtitle = request.subtitle ? fitText(request.subtitle, titleMax, measure, 11.5, 400) : '';
-  const header = `<rect x="${MARGIN}" y="${n1(TOP)}" width="3.5" height="${subtitle ? 40 : 24}" fill="${ACCENT}"/>`
+  const header = `<rect x="${MARGIN}" y="${n1(TOP)}" width="3.5" height="${subtitle ? 40 : 24}" fill="${barColour}"/>`
     + `<text x="${MARGIN + 12}" y="${n1(TOP + 19)}" font-family="Inter" font-size="${titleSize}" font-weight="700" fill="${INK}">${esc(title)}</text>`
     + (subtitle ? `<text x="${MARGIN + 12}" y="${n1(TOP + 38)}" font-family="Inter" font-size="11.5" fill="${MUTED}">${esc(subtitle)}</text>` : '')
-    + `<text x="${W - MARGIN}" y="${n1(TOP + 19)}" font-family="Inter" font-size="9.5" fill="${MUTED}" text-anchor="end">${esc(dateText)}</text>`;
+    + `<text x="${n1(W - MARGIN - logoSpace)}" y="${n1(TOP + 19)}" font-family="Inter" font-size="9.5" fill="${MUTED}" text-anchor="end">${esc(dateText)}</text>`
+    + (logo ? `<image x="${n1(W - MARGIN - logo.w)}" y="${n1(TOP + 20 - logo.h / 2)}" width="${n1(logo.w)}" height="${n1(logo.h)}" preserveAspectRatio="xMidYMid meet" href="${logo.href}"/>` : '');
 
   // ── Footer: sources always; branding on the free tier ────────────────────
   const footerTop = frame.y + frame.h + FOOTER_GAP;

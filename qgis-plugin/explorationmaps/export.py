@@ -61,7 +61,8 @@ class ExportError(Exception):
 
 class ExportOptions:
     def __init__(self, title="", subtitle="", layer_ids=None, layout="letter_landscape",
-                 fmt="png", backdrop=False, folder="", basename="exploration-map", frame="view"):
+                 fmt="png", backdrop=False, folder="", basename="exploration-map", frame="view",
+                 brand=True):
         self.title = title
         self.subtitle = subtitle
         self.layer_ids = list(layer_ids or [])
@@ -71,6 +72,7 @@ class ExportOptions:
         self.folder = folder
         self.basename = basename
         self.frame = frame  # view | subject
+        self.brand = brand  # False: ask the server to skip the account's brand kit
 
 
 # --------------------------------------------------------------------------
@@ -363,7 +365,7 @@ def sources_for(layers):
 
 
 def build_payload(layers, extent, layout, fmt, title, subtitle="", backdrop=None,
-                  sources=None, project=None, max_bytes=MAX_BODY_BYTES):
+                  sources=None, project=None, max_bytes=MAX_BODY_BYTES, brand=True):
     """Build the /export JSON payload.
 
     Returns (payload_dict, body_bytes, tolerance_used). Re-simplifies with a
@@ -399,6 +401,8 @@ def build_payload(layers, extent, layout, fmt, title, subtitle="", backdrop=None
         sub = (subtitle or "").strip()[:160]
         if sub:
             payload["subtitle"] = sub
+        if not brand:
+            payload["brand"] = False  # only sent when unticked; the server default applies the kit
         body = serialise(payload)
         if len(body) <= max_bytes:
             return payload, body, tolerance
@@ -507,7 +511,7 @@ def prepare_export(options, canvas_rect, canvas_crs, project=None):
     formats = FORMATS[options.fmt]
     payload, body, tol = build_payload(
         layers, extent, options.layout, formats[0], options.title, options.subtitle,
-        backdrop, sources, project,
+        backdrop, sources, project, brand=getattr(options, "brand", True),
     )
     requests = [(formats[0], body)]
     for fmt in formats[1:]:

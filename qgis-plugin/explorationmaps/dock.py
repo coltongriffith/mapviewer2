@@ -87,6 +87,17 @@ class ExplorationMapsDock(QDockWidget):
         btn_row.addWidget(self.export_btn)
         lay.addLayout(btn_row)
 
+        action_row = QHBoxLayout()
+        self.open_btn = QPushButton("Open in ExplorationMaps")
+        self.open_btn.setToolTip("Save the loaded claims and the layers you tick as a map in your account, then open it in your browser")
+        self.open_btn.clicked.connect(self.plugin.open_in_explorationmaps)
+        self.watch_btn = QPushButton("Watch claims")
+        self.watch_btn.setToolTip("Get emails before the good-to dates of the loaded claims (British Columbia)")
+        self.watch_btn.clicked.connect(self.plugin.watch_claims)
+        action_row.addWidget(self.open_btn)
+        action_row.addWidget(self.watch_btn)
+        lay.addLayout(action_row)
+
         row2 = QHBoxLayout()
         self.settings_btn = QPushButton("Settings…")
         self.settings_btn.clicked.connect(self.plugin.open_settings)
@@ -279,6 +290,7 @@ class ExplorationMapsDock(QDockWidget):
         layers.add_to_project(result)
         self.plugin.last_context = {
             "title": result.title,
+            "province": province,
             "province_label": self.province_label(province),
         }
         self.plugin.zoom_to(result.primary_layer)

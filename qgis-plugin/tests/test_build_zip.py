@@ -26,7 +26,7 @@ class BuildZipTests(unittest.TestCase):
         out = tempfile.mkdtemp()
         self.assertEqual(build_zip.main(["--out", out]), 0)
         path = os.path.join(out, "explorationmaps-%s.zip" % build_zip.read_version())
-        self.assertEqual(build_zip.read_version(), "0.1.1")
+        self.assertEqual(build_zip.read_version(), "0.2.0")
         self.assertEqual(build_zip.verify(path), [])
         with zipfile.ZipFile(path) as zf:
             names = zf.namelist()

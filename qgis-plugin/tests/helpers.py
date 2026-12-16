@@ -37,6 +37,9 @@ from qgis.PyQt.QtWidgets import QMainWindow  # noqa: E402
 _app = None
 FREE_KEY = "em_live_testfree0123456789"
 PRO_KEY = "em_live_testpro0123456789"
+CONNECT_KEY = "em_live_testconnect0123456"
+CONNECT_CODE = "goodcode"
+BRAND_KIT_HEADER = "My%20Brand%20Kit"
 # 1x1 transparent PNG
 PNG_BYTES = bytes.fromhex(
     "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
@@ -207,7 +210,24 @@ class _Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         raw = self.rfile.read(length)
         self._record(raw)
-        if urlparse(self.path).path != "/api/qgis/v1/export":
+        if urlparse(self.path).path == "/api/qgis/v1/connect":
+            try:
+                payload = json.loads(raw)
+            except ValueError:
+                return self._send(400, error_body("INVALID_REQUEST", "Invalid JSON."))
+            if payload.get("code") == "expired":
+                return self._send(400, error_body("CODE_EXPIRED", "That sign-in code has expired. Start again from QGIS."))
+            if payload.get("code") != CONNECT_CODE or not payload.get("verifier"):
+                return self._send(400, error_body("INVALID_REQUEST", "Invalid sign-in request."))
+            return self._send(200, json.dumps({
+                "api_key": CONNECT_KEY, "key_name": "QGIS (test)", "tier": "free", "footer": True,
+                "exports": {"limit": 20, "window_hours": 24, "remaining": 20}}).encode())
+        path = urlparse(self.path).path
+        if path == "/api/qgis/v1/open":
+            return self._open(raw)
+        if path == "/api/qgis/v1/watch":
+            return self._watch(raw)
+        if path != "/api/qgis/v1/export":
             return self._send(404, error_body("NOT_FOUND", "Unknown endpoint"))
         tier = self._auth_tier()
         if not tier:
@@ -223,8 +243,61 @@ class _Handler(BaseHTTPRequestHandler):
         fmt = payload.get("format")
         ctype = "image/png" if fmt == "png" else "application/pdf"
         data = PNG_BYTES if fmt == "png" else b"%PDF-1.4 fake"
-        self._send(200, data, ctype, {"X-EM-Tier": tier, "X-EM-Footer": "1" if tier == "free" else "0",
-                                      "X-EM-Exports-Remaining": "16"})
+        headers = {"X-EM-Tier": tier, "X-EM-Footer": "1" if tier == "free" else "0", "X-EM-Exports-Remaining": "16"}
+        if tier == "pro" and payload.get("brand") is not False:
+            headers["X-EM-Brand-Kit"] = BRAND_KIT_HEADER
+        self._send(200, data, ctype, headers)
+
+    def _open(self, raw):
+        if not self._auth_tier():
+            return self._send(401, error_body("UNAUTHORIZED", "Opening a map needs your account."))
+        if len(raw) > 3_500_000:
+            return self._send(413, error_body("PAYLOAD_TOO_LARGE", "That is too much data to send."))
+        try:
+            payload = json.loads(raw)
+        except ValueError:
+            return self._send(400, error_body("INVALID_REQUEST", "Request body must be JSON."))
+        if not payload.get("layers"):
+            return self._send(400, error_body("INVALID_REQUEST", "layers must list at least one layer."))
+        title = payload.get("title")
+        if title == "LIMIT":
+            return self._send(402, error_body("PROJECT_LIMIT", "Your plan's saved maps are all in use."))
+        if title == "COMPLEX":
+            return self._send(413, error_body("MAP_TOO_COMPLEX", "These layers are too large for one map."))
+        if title == "SLOW":
+            return self._send(429, error_body("RATE_LIMITED", "Too many maps sent this hour.", True))
+        layers = payload["layers"]
+        claims = sum(len(la["features"]["features"]) for la in layers if la["role"] == "subject")
+        neighbours = sum(len(la["features"]["features"]) for la in layers if la["role"] == "neighbour")
+        body = {
+            "id": "proj-1", "title": title, "editor_url": "https://example.com/?project=proj-1&utm_source=qgis",
+            "share_url": "https://example.com/map/abc", "claims": claims,
+            "layers": sum(1 for la in layers if la["role"] == "other"), "neighbours": neighbours,
+            "warnings": ["Neighbouring claims were left out."] if title == "WARN" else [],
+        }
+        self._send(201, json.dumps(body).encode())
+
+    def _watch(self, raw):
+        tier = self._auth_tier()
+        if not tier:
+            return self._send(401, error_body("UNAUTHORIZED", "Watching claims needs your account."))
+        payload = json.loads(raw)
+        if payload.get("province") != "bc":
+            return self._send(400, error_body("PROVINCE_UNSUPPORTED", "Claim alerts cover British Columbia only for now."))
+        ids = payload.get("claim_ids") or []
+        if "DOWN" in ids:
+            return self._send(503, error_body("UNAVAILABLE", "Claim alerts are not available right now.", True))
+        limit = 50 if tier == "pro" else 3
+        added = min(len(ids), limit)
+        over = len(ids) - added
+        body = {
+            "added": added, "already_watching": 0, "over_limit": over, "not_in_registry": 0,
+            "watching_total": added, "plan_limit": limit, "alert_days": [90, 30, 1],
+            "manage_url": "https://example.com/tenure-monitor?utm_source=qgis",
+            "upgrade_url": "https://example.com/account",
+            "message": "Watching %d more claims." % added + (" %d not added." % over if over else ""),
+        }
+        self._send(200, json.dumps(body).encode())
 
 
 class MockServer:

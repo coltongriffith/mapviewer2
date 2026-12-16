@@ -10,7 +10,7 @@ vi.mock('../api/_lib/supabase-server.js', () => ({ serverSupabase: () => state.s
 
 const companiesHandler = (await import('../api/_lib/qgis/companies.js')).default;
 const keyHandler = (await import('../api/_lib/qgis/key.js')).default;
-const { createClaimsHandler, clearClaimsCache, expiryStatus, neighbourWindows } = await import('../api/_lib/qgis/claims.js');
+const { createClaimsHandler, clearClaimsCache, expiryStatus, neighbourWindows, toPluginFeature } = await import('../api/_lib/qgis/claims.js');
 const { createExportHandler, validateExportRequest, MAX_BODY_BYTES } = await import('../api/_lib/qgis/export.js');
 const { renderFigureSvg, prettyHolder, frameExtent, LAYOUTS } = await import('../api/_lib/qgis/render.js');
 const { measureText } = await import('../api/_lib/qgis/raster.js');
@@ -142,12 +142,12 @@ describe('company directory', () => {
     expect(searchDirectory('g')).toEqual([]);
   });
 
-  it('serves results only for enabled provinces and lists all three', async () => {
+  it('serves results only for enabled provinces and lists every province', async () => {
     const out = await call(companiesHandler, { query: { q: 'gold' } });
     expect(out.status).toBe(200);
     expect(out.body.results.length).toBeGreaterThan(0);
     expect(out.body.results.every((row) => row.province === 'bc')).toBe(true);
-    expect(out.body.provinces.map((p) => [p.code, p.enabled])).toEqual([['bc', true], ['on', false], ['qc', false]]);
+    expect(out.body.provinces.map((p) => [p.code, p.enabled])).toEqual([['bc', true], ['on', false], ['qc', false], ['sk', false], ['yt', false]]);
     process.env.QGIS_ENABLED_PROVINCES = 'bc,on';
     const both = await call(companiesHandler, { query: { q: 'gold' } });
     expect(both.body.provinces.find((p) => p.code === 'on').enabled).toBe(true);
@@ -156,6 +156,15 @@ describe('company directory', () => {
 });
 
 describe('claims endpoint', () => {
+  it('shows a sole holder by name in every registry\'s format', () => {
+    const holder = (value, province) => toPluginFeature({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] }, properties: { OWNER_NAME: value } }, 'subject', province, new Date()).properties.holder;
+    expect(holder('(100) Dryden Gold Corp.', 'on')).toBe('Dryden Gold Corp.');
+    expect(holder('CAMECO CORPORATION: 100.000%', 'sk')).toBe('CAMECO CORPORATION');
+    expect(holder('Banyan Gold Corporation - 100%', 'yt')).toBe('Banyan Gold Corporation');
+    expect(holder('A CORP: 50.000%; B CORP: 50.000%', 'sk')).toBe('A CORP: 50.000%; B CORP: 50.000%');
+    expect(holder('Goliath Resources Ltd.', 'bc')).toBe('Goliath Resources Ltd.');
+  });
+
   it('flags good-to dates inside 12 months, to the day', () => {
     expect(expiryStatus('2027-12-14', NOW)).toEqual({ expiry_flag: true, days_to_expiry: 364 });
     expect(expiryStatus('2027-12-15', NOW)).toEqual({ expiry_flag: false, days_to_expiry: 365 });

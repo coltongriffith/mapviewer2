@@ -84,11 +84,15 @@ export function expiryStatus(goodTo, today = new Date()) {
 }
 
 // Ontario prefixes each holder with its percentage: "(100) Dryden Gold Corp.".
+// A sole holder is shown by name alone; shared titles keep the registry's text.
 function cleanHolder(value) {
   const text = String(value ?? '').trim();
   if (!text) return null;
   const sole = text.match(/^\(100(?:\.0+)?\)\s*(.+)$/);
-  return sole && !/\(\d/.test(sole[1]) ? sole[1].trim() : text;
+  if (sole && !/\(\d/.test(sole[1])) return sole[1].trim();
+  // Saskatchewan appends the share ("CAMECO CORPORATION: 100.000%"), Yukon too ("Banyan Gold Corporation - 100%").
+  const whole = text.match(/^([^:;]+?)(?::| -)\s*100(?:\.0+)?%$/);
+  return whole ? whole[1].trim() : text;
 }
 
 export function toPluginFeature(feature, role, province, today) {
@@ -280,7 +284,7 @@ export function createClaimsHandler({ search = runClaimsSearch, now = () => new 
     }
 
     const province = String(req.query?.province || '').toLowerCase();
-    if (!QGIS_PROVINCES[province]) return agentError(res, 400, 'INVALID_REQUEST', 'province must be one of bc, on, qc.', false);
+    if (!QGIS_PROVINCES[province]) return agentError(res, 400, 'INVALID_REQUEST', `province must be one of ${Object.keys(QGIS_PROVINCES).join(', ')}.`, false);
     if (!enabledProvinces().has(province)) {
       return agentError(res, 403, 'PROVINCE_DISABLED', `${QGIS_PROVINCES[province].label} claims are not available in the plugin yet.`, false);
     }

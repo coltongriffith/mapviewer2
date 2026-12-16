@@ -389,6 +389,55 @@ class ServerExportTests(ApiTestCase, unittest.TestCase):
         finally:
             plugin.unload()
 
+    def test_brand_flag_only_sent_when_unchecked(self):
+        project, _, _ = make_project(False)
+        ids = all_ids(project)
+        default = json.loads(export.prepare_export(export.ExportOptions(layer_ids=ids), EXTENT, CRS, project)[0][1])
+        self.assertNotIn("brand", default)
+        off = export.prepare_export(export.ExportOptions(layer_ids=ids, brand=False, fmt="both"), EXTENT, CRS, project)
+        self.assertEqual([json.loads(body)["brand"] for _fmt, body in off], [False, False])
+
+    def test_export_dialog_brand_checkbox_default_and_remembered(self):
+        from explorationmaps.export_dialog import ExportDialog
+
+        project, _, _ = make_project(False)
+        dlg = ExportDialog(project, "T", "")
+        self.assertTrue(dlg.brand_check.isChecked())
+        self.assertEqual(dlg.brand_check.text(), "Use my brand kit (Pro and Company)")
+        self.assertTrue(dlg.options().brand)
+        dlg.brand_check.setChecked(False)
+        self.assertFalse(dlg.options().brand)
+        again = ExportDialog(project, "T", "")
+        self.assertFalse(again.brand_check.isChecked())
+        self.assertFalse(again.options().brand)
+
+    def test_brand_header_surfaced_and_in_message(self):
+        import explorationmaps
+
+        api.set_api_key(PRO_KEY)
+        task = run_task(api.ExportTask(self.requests_for("png")))
+        self.assertEqual(task.result_data[0]["brand_kit"], "My Brand Kit")
+        iface = StubIface()
+        plugin = explorationmaps.classFactory(iface)
+        plugin.initGui()
+        try:
+            opts = export.ExportOptions(folder=tempfile.mkdtemp(), basename="fig")
+            plugin._on_exported(task, opts)
+            widgets = [m for m in iface.messageBar().messages if m[0] == "widget"]
+            self.assertIn("Saved fig.png (16 exports remaining). Brand kit: My Brand Kit.", widgets[0][1].text())
+        finally:
+            plugin.unload()
+
+    def test_brand_kit_not_applied_when_unchecked_or_free(self):
+        api.set_api_key(PRO_KEY)
+        project, _, _ = make_project(False)
+        opts = export.ExportOptions(layer_ids=all_ids(project), brand=False)
+        task = run_task(api.ExportTask(export.prepare_export(opts, EXTENT, CRS, project)))
+        self.assertEqual(task.result_data[0]["brand_kit"], "")
+        api.set_api_key(FREE_KEY)
+        task = run_task(api.ExportTask(self.requests_for("png")))
+        self.assertEqual(task.result_data[0]["brand_kit"], "")
+
 
 if __name__ == "__main__":
     unittest.main()

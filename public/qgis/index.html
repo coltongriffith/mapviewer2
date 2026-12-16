@@ -17,7 +17,7 @@
   <meta name="twitter:description" content="Load mineral tenure by company or ticker in QGIS and export an investor-ready exploration map.">
   <meta name="twitter:image" content="https://www.explorationmaps.com/qgis/figure-free.png">
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"ExplorationMaps Claims & Investor Figures","applicationCategory":"GIS plugin","operatingSystem":"Windows, macOS, Linux (QGIS 3.34 or later)","softwareVersion":"0.1.1","license":"https://www.gnu.org/licenses/old-licenses/gpl-2.0.html","url":"https://www.explorationmaps.com/qgis/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"ExplorationMaps Claims & Investor Figures","applicationCategory":"GIS plugin","operatingSystem":"Windows, macOS, Linux (QGIS 3.34 or later)","softwareVersion":"0.2.0","license":"https://www.gnu.org/licenses/old-licenses/gpl-2.0.html","url":"https://www.explorationmaps.com/qgis/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
   </script>
   <style>
     *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;color:#142126;background:#fff;line-height:1.6}
@@ -41,9 +41,9 @@
   <h1>Mining claims in QGIS, by company name or ticker.</h1>
   <p class="lead">Type a company, holder or ticker. The plugin loads that holder's mineral tenure and the neighbouring claims as styled QGIS layers, flags claims with a good-to date inside 12 months, and exports the view as an investor-ready figure.</p>
   <div class="cta">
-    <a class="btn primary" href="/qgis/explorationmaps-0.1.1.zip">Download plugin (ZIP, v0.1.1)</a>
-    <a class="btn" href="#install">Install steps</a>
-    <a class="btn" href="#api-key">Get a free API key</a>
+    <a class="btn primary" href="#install">Install from QGIS</a>
+    <a class="btn" href="/qgis/explorationmaps-0.2.0.zip">Download ZIP (v0.2.0)</a>
+    <a class="btn" href="#api-key">Connect your account</a>
   </div>
   <div class="note">British Columbia is available now. Ontario and Quebec are built and get switched on as each registry's data licence is confirmed. Requires QGIS 3.34 or later.</div>
 
@@ -58,6 +58,8 @@
     <section class="card"><h3>Shows the neighbours</h3><p class="muted">Claims around the subject ground load as a second layer, labelled by holder, so you can see who is next door.</p></section>
     <section class="card"><h3>Flags expiring tenure</h3><p class="muted">Every claim carries holder, claim ID, hectares, good-to date and province. Good-to dates that have passed or fall within 12 months are flagged.</p></section>
     <section class="card"><h3>Exports the figure</h3><p class="muted">Sends the frame and the layers you tick to ExplorationMaps and saves a laid-out PNG and vector PDF: title, legend, scale bar, north arrow, locator and source line.</p></section>
+    <section class="card"><h3>Opens in the editor</h3><p class="muted"><strong>Open in ExplorationMaps</strong> saves the loaded claims and the layers you tick as a map in your account and opens it in the web editor, ready for basemaps, callouts and your branding.</p></section>
+    <section class="card"><h3>Watches the claims</h3><p class="muted"><strong>Watch claims</strong> adds a holder's B.C. claims to your tenure monitor, which emails you ahead of their good-to dates.</p></section>
   </div>
 
   <h2>The exported figure</h2>
@@ -69,23 +71,22 @@
 
   <h2 id="install">Install</h2>
   <ol class="steps">
-    <li>Download <a href="/qgis/explorationmaps-0.1.1.zip">explorationmaps-0.1.1.zip</a>. Do not unzip it.</li>
-    <li>In QGIS open <strong>Plugins → Manage and Install Plugins → Install from ZIP</strong>, choose the file and click <strong>Install Plugin</strong>.</li>
+    <li>In QGIS open <strong>Plugins → Manage and Install Plugins</strong>, search for <strong>ExplorationMaps</strong> and click <strong>Install Plugin</strong>.</li>
     <li>Open the panel from <strong>Plugins → ExplorationMaps</strong> or the toolbar button.</li>
     <li>Search a company or ticker, select a result and click <strong>Load Claims</strong>.</li>
-    <li>For figures, click <strong>Settings</strong>, paste your API key, then <strong>Export Figure</strong>.</li>
+    <li>For figures, click <strong>Settings → Sign in with browser</strong>, approve the connection, then <strong>Export Figure</strong>.</li>
   </ol>
-  <p class="muted">Once the plugin is approved in the official QGIS repository you will also find it by searching "ExplorationMaps" under <strong>Plugins → Manage and Install Plugins</strong>, with <em>Show also experimental plugins</em> ticked in Settings.</p>
+  <p class="muted">Prefer a file? Download <a href="/qgis/explorationmaps-0.2.0.zip">explorationmaps-0.2.0.zip</a> and use <strong>Install from ZIP</strong> in the same window. Do not unzip it first.</p>
 
   <div class="two">
     <div>
-      <h2 id="api-key">Get a free API key</h2>
+      <h2 id="api-key">Connect your account</h2>
       <ol class="steps">
-        <li><a href="/account">Create an ExplorationMaps account or sign in</a>.</li>
-        <li>On the Account page, go to <strong>Agent Connections</strong> and create a key. Name it QGIS.</li>
-        <li>Copy the key (it starts with <code>em_live_</code> and is shown once) into the plugin's <strong>Settings</strong> and click save. The plugin checks it before storing it.</li>
+        <li>In the plugin, open <strong>Settings</strong> and click <strong>Sign in with browser</strong>.</li>
+        <li>Your browser opens ExplorationMaps. Sign in or create a free account, then click <strong>Allow</strong>.</li>
+        <li>Back in QGIS the dialog shows your plan and the exports you have left.</li>
       </ol>
-      <p class="muted">Revoke a key any time from the same page. Loading claims never needs a key.</p>
+      <p class="muted">The plugin gets its own API key, which you can revoke under <a href="/account">Account</a> → Agent Connections. You can also create a key there and paste it into Settings. Loading claims never needs an account.</p>
     </div>
     <figure><img src="/qgis/qgis-export.png" width="480" height="483" alt="ExplorationMaps export dialog in QGIS with title, layers, layout, frame and format options"><figcaption>The export dialog.</figcaption></figure>
   </div>
@@ -98,15 +99,18 @@
       <tr><td>Figure exports per 24 hours</td><td>20</td><td>400</td></tr>
       <tr><td>PNG and vector PDF</td><td>Yes</td><td>Yes</td></tr>
       <tr><td>Footer</td><td>"Made with ExplorationMaps"</td><td>Clean, no ExplorationMaps footer</td></tr>
+      <tr><td>Your brand kit on figures</td><td>No</td><td>Logo and colours from your default kit</td></tr>
+      <tr><td>Maps opened in the editor</td><td>2 saved maps</td><td>Unlimited</td></tr>
+      <tr><td>Claims watched for good-to dates (B.C.)</td><td>3</td><td>50</td></tr>
     </tbody>
   </table>
   <p class="muted">A PNG and a PDF of the same figure count as two exports. The tier comes from the plan on the account that owns the key. <a href="/account">Upgrade from your account</a>.</p>
 
   <h2>What the plugin sends</h2>
-  <p class="muted">Searches send the search text or map extent. An export sends the frame, the title, and the geometry and a few attributes of the layers you tick, plus a rendered backdrop image if you include one. Each request carries a random install ID and the plugin and QGIS versions. Exports are logged against your key with your email domain so the free limit can be enforced. See the <a href="/privacy/">privacy policy</a>.</p>
+  <p class="muted">Searches send the search text or map extent. An export sends the frame, the title, and the geometry and a few attributes of the layers you tick, plus a rendered backdrop image if you include one. <strong>Open in ExplorationMaps</strong> uploads the loaded claims and the layers you tick, and saves them as a map in your account. <strong>Watch claims</strong> sends the claim numbers. Each request carries a random install ID and the plugin and QGIS versions. Exports are logged against your key with your email domain so the free limit can be enforced. See the <a href="/privacy/">privacy policy</a>.</p>
 
   <h2>FAQ</h2>
-  <details><summary>Is the QGIS mining claims plugin free?</summary><p>Yes. The plugin is open source under GPL v2 or later; the full source is in the zip. Claim loading is free without an account, and a free key gives 20 figure exports per 24 hours.</p></details>
+  <details><summary>Is the QGIS mining claims plugin free?</summary><p>Yes. The plugin is open source under GPL v2 or later; the full source is in the zip. Claim loading is free without an account, and a free account gives 20 figure exports per 24 hours.</p></details>
   <details><summary>Where does the tenure data come from?</summary><p>British Columbia claims come from Mineral Titles Online through the BC Data Catalogue, under the Open Government Licence – British Columbia. The data is public registry information, not a legal survey or title opinion. Check the registry before relying on it.</p></details>
   <details><summary>How is this different from other QGIS geology plugins?</summary><p>Plugins such as Geoscience and OpenLog work with drillhole data and sections. This one does two other things: it finds tenure by who holds it, and it produces a finished investor figure. They work well side by side.</p></details>
   <details><summary>How is an expiring claim defined?</summary><p>A claim is flagged when its registry good-to date has passed or is less than 12 calendar months away. The plugin reads the live registry, so a tenure the registry still lists after its good-to date is shown and flagged.</p></details>

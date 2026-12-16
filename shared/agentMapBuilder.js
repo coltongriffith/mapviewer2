@@ -1,5 +1,5 @@
 import { createInitialProjectState, MAP_TYPES, FONT_OPTIONS } from './projectState.js';
-import { applyRoleToLayer } from './mapPresets.js';
+import { applyRoleToLayer, inferRoleFromLayer } from './mapPresets.js';
 import { AGENT_OVERLAYS, AGENT_JURISDICTIONS } from './agentSchema.js';
 import { claimCentroid, claimHolder } from './claimData.js';
 
@@ -36,6 +36,7 @@ export function createAgentMapProject(input, {
   neighbours = null,
   source = null,
   sourceMeta = null,
+  extraLayers = [],
 } = {}) {
   if (!input) throw new Error('Agent map input is required.');
   if (!featureCollection?.features?.length) throw new Error('At least one mapped feature is required.');
@@ -90,6 +91,27 @@ export function createAgentMapProject(input, {
     legend: { enabled: true, label: 'Neighbouring claims' },
     style: { stroke: onDark ? '#ffffff' : '#8b95a3', fill: '#a9b0bb', fillOpacity: onDark ? 0 : 0.06, strokeWidth: 1, dashArray: '4 4' },
   }, 'claims', 1) : null;
+  // The user's own layers sent along with the claims (the QGIS plugin's "Open
+  // in ExplorationMaps"): context under the subject, styled by a guessed role
+  // and left for the user to restyle in the editor.
+  const contextLayers = (extraLayers || []).filter((extra) => extra?.geojson?.features?.length).map((extra, index) => {
+    const name = String(extra.name || `Layer ${index + 1}`).slice(0, 80);
+    const layer = {
+      id: id(),
+      name,
+      sourceName: name,
+      dataSource: 'upload',
+      displayName: name,
+      type: detectKind(extra.geojson),
+      visible: true,
+      focus: false,
+      geojson: extra.geojson,
+      userStyled: false,
+      legend: { enabled: true, label: name },
+      provenance: { source: extra.source || 'User supplied layer', generatedBy: 'ExplorationMaps Agent API' },
+    };
+    return applyRoleToLayer(layer, extra.role || inferRoleFromLayer(layer), 1);
+  });
   // Point the project callout at the property's eastern-most claim and set the box out to the east, so the
   // leader reaches the claims and the box sits beside them rather than over them.
   const anchor = featureCollection.features.map(claimCentroid).filter(Boolean).reduce((best, c) => (!best || c.lng > best.lng ? c : best), null);
@@ -133,7 +155,7 @@ export function createAgentMapProject(input, {
 
   return {
     ...project,
-    layers: [...(neighbourLayer ? [neighbourLayer] : []), mappedLayer],
+    layers: [...(neighbourLayer ? [neighbourLayer] : []), mappedLayer, ...contextLayers],
     callouts: [...(role === 'claims' && anchor && callout.show !== false ? [{
       id: id(), type: 'boxed', priority: 1,
       text: String(callout.fields?.project || facts.project || input.title),

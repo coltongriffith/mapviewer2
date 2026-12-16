@@ -84,6 +84,18 @@
       "destination": "/api/agent?action=qgis-export"
     },
     {
+      "source": "/api/qgis/v1/connect",
+      "destination": "/api/agent?action=qgis-connect"
+    },
+    {
+      "source": "/api/qgis/v1/open",
+      "destination": "/api/agent?action=qgis-open"
+    },
+    {
+      "source": "/api/qgis/v1/watch",
+      "destination": "/api/agent?action=qgis-watch"
+    },
+    {
       "source": "/api/agent/openapi.json",
       "destination": "/agent/openapi.json"
     },
@@ -141,6 +153,10 @@
     },
     {
       "source": "/oauth/consent",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/connect/qgis",
       "destination": "/index.html"
     },
     {
@@ -357,6 +373,15 @@
     },
     {
       "source": "/oauth/consent",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/connect/qgis",
       "headers": [
         {
           "key": "Cache-Control",

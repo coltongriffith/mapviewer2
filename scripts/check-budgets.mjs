@@ -345,7 +345,8 @@ const BUDGETS = {
   // Dec 2026, admin Sessions tab and sign-in link relay fallback, as totalJsGzipKb: +1.6.
   // Dec 2026, workspace "Download drill data (.xlsx)" (lazy drillExport chunk), as totalJsGzipKb: CI measured 1231.8.
   // Dec 2026, email capture on the lookup card, empty search and phone banner: measured 1235.0 in CI.
-  totalAuthJsGzipKb: 1236.0,
+  // Dec 2026, the lazy /connect/qgis approval page and admin QGIS plugin tab, as totalJsGzipKb: measured 1239.1.
+  totalAuthJsGzipKb: 1240.5,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -455,7 +456,8 @@ const BUDGETS = {
   // Dec 2026, admin Sessions tab (lazy admin chunk) and the sign-in link relay fallback: measured 1156.4 locally; CI runs ~0.6 higher.
   // Dec 2026, workspace "Download drill data (.xlsx)" (lazy drillExport chunk, loaded on click): measured 1159.9 locally; CI runs ~0.6 higher.
   // Dec 2026, email capture on the lookup card, empty search and phone banner (EmailMapLink, ClaimRequestForm open by default): measured 1164.0 in CI.
-  totalJsGzipKb: 1165.0,
+  // Dec 2026, the lazy /connect/qgis sign-in approval page and the admin QGIS plugin tab: measured 1167.2.
+  totalJsGzipKb: 1168.5,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
   worldMapPageJsGzipKb: 60,
 
@@ -819,7 +821,8 @@ const BUDGETS = {
   // Live hero 3D tour on desktop (HeroTour, the scene itself lazy): measured 360.1.
   // Editor map-type prompt and export-sizes line (lazy; first-layer effect in App): measured 360.8.
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 362.8 locally (Dec 2026).
-  editorAuthJsGzipKb: 363.4,
+  // Opening a saved map by link (/?project=<id>, the QGIS plugin's "Open in ExplorationMaps"): measured 363.7.
+  editorAuthJsGzipKb: 364.2,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.
@@ -845,7 +848,8 @@ const BUDGETS = {
   // Live hero 3D tour on desktop (HeroTour, the scene itself lazy): measured 291.2.
   // Editor map-type prompt and export-sizes line (lazy chunks; first-layer effect in App): measured 291.8.
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 293.8 (Dec 2026).
-  editorJsGzipKb: 294.2,
+  // Opening a saved map by link (/?project=<id>), as editorAuthJsGzipKb: measured 294.4.
+  editorJsGzipKb: 294.9,
   // 355 to 355.3 (Oct 2026): claims shares the editor API bridge/control names; measured 355.0 in CI.
   // Same shared compression increase as above (274.4 measured).
   // Claims also restores drafts through shared compression (355.3 measured).
