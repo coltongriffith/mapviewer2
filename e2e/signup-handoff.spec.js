@@ -20,8 +20,11 @@ const jwt = `${Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toStrin
 const session = { user, access_token: jwt, refresh_token: 'synthetic-refresh', expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, token_type: 'bearer' };
 
 async function setup(page) {
-  const calls = { otp: [], stashes: [], claims: [], acks: [], creates: [] };
-  await page.route('**/api/track', route => route.fulfill({ status: 204 }));
+  const calls = { otp: [], stashes: [], claims: [], acks: [], creates: [], tracks: [] };
+  await page.route('**/api/track', route => {
+    calls.tracks.push(route.request().postDataJSON());
+    return route.fulfill({ status: 204 });
+  });
   await page.route('https://example.supabase.co/**', route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -37,7 +40,7 @@ async function setup(page) {
     }
     if (fn === 'peek_signup_handoff') {
       calls.claims.push(request.postDataJSON());
-      return reply(calls.acks.length ? null : { payload: calls.stashes[0].p_payload, project_name: 'Goliath claims', extras: null });
+      return reply(calls.acks.length ? null : { payload: calls.stashes[0].p_payload, project_name: 'Goliath claims', extras: calls.stashes[0].p_extras });
     }
     if (fn === 'ack_signup_handoff') {
       calls.acks.push(request.postDataJSON());
@@ -89,6 +92,35 @@ test('an export sign-in link restores and saves the map in another browser', asy
   await expect(page.getByText(/map from before you signed in is saved to your account/i)).toBeVisible();
   // Deleted from the server only after the account save landed.
   await expect.poll(() => calls.acks).toEqual([{ p_token: handoffToken }]);
+});
+
+test('an export sign-in link saves a map held in the same browser exactly once', async ({ page }) => {
+  const calls = await setup(page);
+  await page.goto('/companies/got/');
+  await page.getByRole('link', { name: /Open this company's claims map/ }).click();
+  await expect(page.locator('.leaflet-container').first()).toBeVisible();
+  await page.getByRole('tab', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'Export PNG', exact: true }).first().click();
+  await page.getByLabel('Work email').fill(user.email);
+  await page.getByRole('button', { name: 'Email sign-in link & download PNG' }).click();
+
+  await expect.poll(() => calls.stashes.length).toBe(1);
+  await expect.poll(() => calls.otp.length).toBe(1);
+
+  // Keep the anonymous draft/local map, as a magic-link opened by the same
+  // browser would. Its presence must not substitute for the promised account
+  // save, or acknowledge the server copy before cloud persistence succeeds.
+  await page.evaluate(s => {
+    localStorage.setItem('sb-example-auth-token', JSON.stringify(s));
+  }, session);
+  await page.goto(calls.otp[0].redirect);
+
+  await expect.poll(() => calls.creates.length).toBe(1);
+  await expect.poll(() => calls.acks).toEqual([{ p_token: handoffToken }]);
+  await expect.poll(() => calls.tracks.filter((x) => x?.event === 'project_saved').length).toBe(1);
+  await page.reload();
+  await page.waitForTimeout(300);
+  expect(calls.creates).toHaveLength(1);
 });
 
 test('a map the account cannot save stays on the server for a retry', async ({ page }) => {

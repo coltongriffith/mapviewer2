@@ -68,6 +68,7 @@ export function useRpc(fn, params, enabled = true) {
 const reportingParams = window => ({ ...window, p_tz: window.p_start >= '2026-03-09' ? 'Etc/GMT+7' : 'America/Vancouver' });
 export const useSummary = (window, enabled) => useRpc('admin_get_summary', reportingParams(window), enabled);
 export const useThreeDUsage = (window, enabled) => useRpc('admin_get_three_d_usage', reportingParams(window), enabled);
+export const useQgisFunnel = (window, enabled) => useRpc('admin_get_qgis_funnel', reportingParams(window), enabled);
 export const useUsersOverview = enabled => useRpc('admin_get_users_overview', { p_tz: pacificDate() >= '2026-03-09' ? 'Etc/GMT+7' : 'America/Vancouver' }, enabled);
 export const useRecentSessions = (days, enabled) => useRpc('admin_recent_sessions', { p_days: days, p_limit: 200 }, enabled);
 export const useRevenue = enabled => useRpc('admin_get_billing_metrics', {}, enabled);

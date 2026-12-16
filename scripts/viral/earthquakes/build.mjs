@@ -17,6 +17,7 @@ import {
 } from '../lib.mjs';
 import { renderVariants, downloadsHtml, downloadFaq, downloadSchema, DOWNLOAD_CSS } from '../variants.mjs';
 
+const CTA = { intent: 'claims', heading: "Map the claims behind a project", text: "Exploration Maps searches public mineral claim registries by company, claim number or area, and puts the claims on a map you can export.", label: "Search claims" }
 const SLUG = 'earthquakes';
 const OUT = path.join(ROOT, 'public', SLUG);
 const DATA = path.join(ROOT, 'data', 'earthquakes');
@@ -369,7 +370,7 @@ ${glossaryHtml(GLOSSARY)}
 ${sourcesHtml(SOURCES)}`;
   const extraCss = DOWNLOAD_CSS + QUIZ_CSS + TABLE_CSS;
   const schema = seriesSchema({ slug: SLUG, title, description, faq: FAQ, about: ['Earthquakes', 'Seismology', 'Plate tectonics', 'Ring of Fire'], published: PUBLISHED, crumb: 'Earthquake map', images: downloadSchema(parts, OUT) });
-  return { html: pageShell({ slug: SLUG, title, description, accent: ACCENT, ogAlt: 'World map of every magnitude 6+ earthquake since 1900', schema, body, extraCss, published: 'December 2026' }), FAQ };
+  return { html: pageShell({ slug: SLUG, title, description, accent: ACCENT, ogAlt: 'World map of every magnitude 6+ earthquake since 1900', schema, body, extraCss, published: 'December 2026', cta: CTA }), FAQ };
 }
 
 async function main() {

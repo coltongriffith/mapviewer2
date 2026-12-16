@@ -81,6 +81,14 @@ describe('loader: rows and geometry', () => {
 });
 
 describe('loader: paging BLM', () => {
+  it('measures the copy age for the catch-up run', async () => {
+    const { mirrorAgeDays } = await import('../scripts/update-us-claims.mjs');
+    const now = Date.parse('2026-12-15T12:00:00Z');
+    expect(mirrorAgeDays('2026-12-04', now)).toBe(11);
+    expect(mirrorAgeDays('2026-12-15', now)).toBe(0);
+    expect(mirrorAgeDays(null, now)).toBeNull();
+  });
+
   it('cuts sorted ids into OBJECTID ranges', () => {
     expect(idRanges([5, 1, 9, 3, 7], 2)).toEqual([[1, 3], [5, 7], [9, 9]]);
   });
@@ -312,6 +320,7 @@ describe('/api/claims US read path: mirror first, live fallback', () => {
   let mirrorUrls;
   let blmCalls;
   let mirrorDown;
+  let blmDown;
   // The bbox RPC as PostgREST serves it: at most maxRows per response whatever
   // is asked, offset/limit applied to the function's result (which stops at
   // p_limit), and the total in Content-Range only for Prefer: count=exact.
@@ -329,6 +338,7 @@ describe('/api/claims US read path: mirror first, live fallback', () => {
     mirrorUrls = [];
     blmCalls = 0;
     mirrorDown = false;
+    blmDown = false;
     maxRows = 1000;
     rpcCalls = [];
     rpcFailAt = null;
@@ -373,6 +383,8 @@ describe('/api/claims US read path: mirror first, live fallback', () => {
       }
       // Live BLM: a minimal layer that answers ids-first with one claim.
       blmCalls += 1;
+      // BLM's December 2026 failure: HTTP 200 with an ArcGIS error body.
+      if (blmDown) return json({ error: { code: 500, message: 'Error handling service request :GISService not instantiated and set in the thread local storage.' } });
       if (/MapServer\/\d+\?f=json/.test(u)) {
         return json({ name: 'Active Mining Claims', maxRecordCount: 2000, fields: [
           { name: 'OBJECTID', type: 'esriFieldTypeOID' }, { name: 'CSE_NR', type: 'esriFieldTypeString' },
@@ -573,6 +585,35 @@ describe('/api/claims US read path: mirror first, live fallback', () => {
     res = await run({ bbox: '-117.1,40.3,-116.8,40.5', province: 'us-nv' });
     expect(res.statusCode).toBe(200);
     expect(res.body.meta.source).toBe('live');
+  });
+
+  // The December 2026 outage: the weekly refresh had failed, the copy was 11
+  // days old, and BLM's service was erroring. Every US search returned 502.
+  it('answers from a stale mirror when live BLM is down, and says it is stale', async () => {
+    mirrorDate = new Date(Date.now() - 11 * 86400000).toISOString().slice(0, 10);
+    blmDown = true;
+    let res = await run({ q: 'chivo', type: 'name', province: 'us-nv' });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.features).toHaveLength(2);
+    expect(res.body.meta).toMatchObject({ source: 'mirror', mirrorStale: true, mirrorRetrievedAt: mirrorDate, mirrorAgeDays: 11 });
+    expect(blmCalls).toBeGreaterThan(0);
+
+    res = await run({ bbox: '-117.1,40.3,-116.8,40.5', province: 'us-nv' });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.features).toHaveLength(2);
+    expect(res.body.meta).toMatchObject({ source: 'mirror', mirrorStale: true, mirrorAgeDays: 11 });
+  });
+
+  it('still fails when live BLM is down and there is no copy at all', async () => {
+    mirrorDate = null;
+    blmDown = true;
+    const res = await run({ q: 'chivo', type: 'name', province: 'us-nv' });
+    expect(res.statusCode).toBe(502);
+  });
+
+  it('does not mark a fresh mirror as stale', async () => {
+    const res = await run({ q: 'chivo', type: 'name', province: 'us-nv' });
+    expect(res.body.meta.mirrorStale).toBeUndefined();
   });
 
   it('can be switched off with US_CLAIMS_MIRROR=off', async () => {

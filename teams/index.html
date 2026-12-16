@@ -323,6 +323,9 @@
         <p class="muted">Prefer email? <a href="mailto:support@explorationmaps.com?subject=Exploration%20Maps%20for%20Teams">support@explorationmaps.com</a></p>
       </div>
       <form id="enquiry" class="form" novalidate>
+        <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden">
+          <label>Website<input name="website_url" type="text" tabindex="-1" autocomplete="off"></label>
+        </div>
         <div class="row2">
           <label>Your name<input name="name" autocomplete="name" maxlength="200"></label>
           <label><span>Work email<span class="req" aria-hidden="true"> *</span></span><input name="email" type="email" autocomplete="email" required maxlength="320"></label>

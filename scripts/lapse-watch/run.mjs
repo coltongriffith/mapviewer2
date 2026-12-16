@@ -434,6 +434,10 @@ async function main() {
   console.log(`lapse watch: ${exp.data?.length || 0} company claims expiring in 14 days, ${lap.data?.length || 0} lapsed in ${days} days; to send: ${expiring.length} expiring, ${lapsed.length} lapsed, ${picks} sell-back candidates`);
   const recipient = process.env.LAPSE_WATCH_TO || process.env.TENURE_ADMIN_EMAIL || await settingsRecipient(sb);
   await runSim(sb, { dry, recipient });
+  if (process.env.LAPSE_WATCH_DIGEST_EMAIL === '0' && !dry) {
+    console.log('Legacy lapse-watch digest email disabled; no email stages recorded.');
+    return;
+  }
   if (!expiring.length && !lapsed.length) return;
 
   const syncedAt = synced.data?.[0]?.last_synced_at ? new Date(synced.data[0].last_synced_at).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : null;

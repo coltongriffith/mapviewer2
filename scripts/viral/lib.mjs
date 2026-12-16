@@ -88,6 +88,31 @@ export async function renderPng(html, out, w, h) {
 
 const LOGO = (accent) => `<svg width="20" height="20" viewBox="0 0 480 520" fill="none" aria-hidden="true"><path fill="#0F2040" d="M60 40H180V85H410V250H445V480H30V385H60Z"/><path fill="none" stroke="#ffffff" stroke-width="22" d="M18 180H132L205 250H240V325L320 400V490"/><path fill="none" stroke="#ffffff" stroke-width="22" d="M205 250L260 195"/><rect x="250" y="145" width="90" height="90" fill="#ffffff"/><rect x="273" y="168" width="44" height="44" fill="${accent}"/></svg>`;
 
+// Call to action into the product. Same tracked link convention as the blog posts:
+// acquisition.js reports a content_cta_clicked event for utm_source=blog links.
+// cta: { heading, text, label, intent }. Copy lives with each page.
+export function ctaHref(slug, cta, position) {
+  return `/?intent=${cta.intent || 'claims'}&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=${slug}&amp;utm_content=${position}`;
+}
+export function navCtaHtml(slug, cta) {
+  return `<a class="nav-cta" href="${ctaHref(slug, cta, 'nav')}">${esc(cta.navLabel || cta.label)} →</a>`;
+}
+export function ctaHtml(slug, cta) {
+  return `<section class="cta-band"><div class="wrap narrow">
+  <div class="cta-box">
+    <div class="cta-copy"><h2>${esc(cta.heading)}</h2><p>${esc(cta.text)}</p></div>
+    <a class="btn btn-primary" href="${ctaHref(slug, cta, 'bottom')}">${esc(cta.label)} →</a>
+  </div>
+</div></section>`;
+}
+export const CTA_CSS = `.nav-cta{margin-left:14px;font-size:14px;font-weight:700;text-decoration:none;color:#fff;background:var(--navy);border-radius:999px;padding:7px 14px;white-space:nowrap}.nav-cta:hover{background:#1d3360}
+.nav{gap:10px}.nav-link{margin-left:auto}
+.cta-box{display:flex;align-items:center;gap:22px;justify-content:space-between;background:#fff;border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:16px;padding:24px 28px}
+.cta-box h2{font-size:clamp(20px,2.6vw,26px);margin-bottom:6px}
+.cta-box p{color:var(--ink2);font-size:16px}
+.cta-box .btn{flex:none;white-space:nowrap}
+@media(max-width:560px){.cta-box{flex-direction:column;align-items:flex-start;padding:20px}.nav-brand{white-space:nowrap}.nav-link{display:none}.nav-cta{margin-left:auto}}`;
+
 // Base CSS shared by the series pages (same look as /nuclear-fuel-cycle/), themed by one accent.
 export function baseCss(accent) {
   return `:root{--navy:#0F2040;--accent:${accent};--ocean:#DBE6EE;--ink2:#3B4A66;--muted:#5B6B85;--line:#E3E8F0;--bg:#F6F8FB}
@@ -181,7 +206,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
 }
 
 // The whole page document. `body` is the <main> content.
-export function pageShell({ slug, title, description, accent, ogAlt, schema, body, extraCss = '', published }) {
+export function pageShell({ slug, title, description, accent, ogAlt, schema, body, extraCss = '', published, cta }) {
   const url = `${SITE}/${slug}/`;
   return `<!DOCTYPE html>
 <html lang="en">
@@ -211,6 +236,7 @@ export function pageShell({ slug, title, description, accent, ogAlt, schema, bod
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <style>
 ${baseCss(accent)}
+${CTA_CSS}
 ${extraCss}
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18358773663"></script>
@@ -222,9 +248,11 @@ ${extraCss}
 <nav class="nav">
   <a class="nav-brand" href="/">${LOGO(accent)} Exploration Maps</a>
   <a class="nav-link" href="#explore">Explore the map</a>
+  ${cta ? navCtaHtml(slug, cta) : ''}
 </nav>
 <main>
 ${body}
+${cta ? ctaHtml(slug, cta) : ''}
 ${seriesHtml(slug)}
 </main>
 <footer>Compiled from public sources, ${esc(published)}. Made with <a href="/?utm_source=${slug}&amp;utm_medium=footer">Exploration Maps</a>.</footer>

@@ -689,6 +689,9 @@ export default function App({ initialAction = null }) {
   const [showAuthFromGate, setShowAuthFromGate] = useState(false);
   const accountSaveTicketRef = useRef(null);
   const signupHandoffModuleRef = useRef(null);
+  // Fixed for this mount: URL cleanup happens before entitlement resolution,
+  // but bulk migration must keep yielding to the handoff for the whole visit.
+  const signupHandoffActiveRef = useRef(new URLSearchParams(window.location.search).has('handoff'));
   // Set when a visitor arrives from a company page's "Claim this page" CTA
   // (/?claims=TICKER&claim=1). After their claims load we prompt account
   // creation — claiming a company map is the natural moment to ask for an account.
@@ -780,6 +783,8 @@ export default function App({ initialAction = null }) {
   // result card that answers the lookup on desktop. See ClaimLookupCard.
   const contentEntryRef = useRef(null);
   const [lookupCard, setLookupCard] = useState(null); // { layerIds: [] }
+  // The last registry search that found nothing, for the card's request form.
+  const [lastEmptySearch, setLastEmptySearch] = useState(null);
   const [hasExported, setHasExported] = useState(false);
   // ── Inspector ─────────────────────────────────────────────────────────────
   // Every editing control lives in one of five groups. The tab is only a view
@@ -1345,6 +1350,10 @@ export default function App({ initialAction = null }) {
     // account can be treated as Free, enter the plan-limit back-off, and never
     // retry when the Pro/Company entitlement finishes loading (PR #426 review).
     if (!user || !supabase || !planReady) return;
+    // A sign-in URL carrying a map has its own verified server copy and save
+    // flow below. Let that flow own the map before bulk-migrating local state;
+    // otherwise both effects can create the same project in the account.
+    if (signupHandoffActiveRef.current) return;
     const ticket = saveCoordRef.current.begin();
     (async () => {
       const pending = loadAccountSave();
@@ -5012,7 +5021,12 @@ export default function App({ initialAction = null }) {
   // even when the email opens in a different browser from this one.
   const linkTarget = async (email, extras = null) => {
     const { stashSignupHandoff, handoffRedirectPath } = await import('./utils/signupHandoff');
-    return handoffRedirectPath(await stashSignupHandoff({ email, payload: project, projectName, extras }));
+    return handoffRedirectPath(await stashSignupHandoff({
+      email,
+      payload: project,
+      projectName,
+      extras: { ...(extras || {}), migrationSource: projectId || 'draft' },
+    }));
   };
 
   const sendExportLink = async (email) => {
@@ -5045,6 +5059,16 @@ export default function App({ initialAction = null }) {
     }
   };
 
+  // "Email me this map" (lookup card, phone banner): the same lead + map
+  // handoff + sign-in link as the export gate, without the export. Rejects
+  // when the link could not be sent so the caller can offer a retry.
+  const sendMapLink = async (email, { context, projectTitle = '' }) => {
+    saveLead({ email, projectTitle: projectTitle || project.layout?.title || projectName || '' });
+    saveDraft({ payload: project, projectId, projectName });
+    const redirectPath = await linkTarget(email);
+    await signInWithMagicLink(email, { resumeEditor: true, context, redirectPath });
+  };
+
   const spendFullResCredit = () => {
     setFullResOffer(null);
     handleExport('png', { noWatermark: true, fullResCredit: true });
@@ -5063,8 +5087,9 @@ export default function App({ initialAction = null }) {
 
   // Back from a sign-in link that carries a map (utils/signupHandoff.js).
   // The server keeps the map until it is safely somewhere else: saved to the
-  // account, or already held in this browser (the local-to-cloud migration
-  // saves that copy). Until then a refresh retries. The map is opened only if
+  // account. A local copy is not enough: the user asked to save the map to an
+  // account, and local migration may not include an unsaved editor draft.
+  // Until the cloud save succeeds a refresh retries. The map is opened only if
   // the workspace holds nothing the visitor could lose.
   useEffect(() => {
     if (!user || !supabase) return;
@@ -5085,11 +5110,6 @@ export default function App({ initialAction = null }) {
         if (claimed.status !== 'claimed') { handoff.clearPendingHandoff(pending.token); return; }
         const done = () => { handoff.clearPendingHandoff(pending.token); handoff.ackSignupHandoff(pending.token); };
 
-        let current = null;
-        try { current = JSON.parse(lastSerializedRef.current || 'null'); } catch { /* treat as unknown */ }
-        const kept = [current, loadDraft()?.payload, ...listProjects().map((p) => p.payload)].filter(Boolean);
-        if (handoff.heldLocally(claimed.payload, kept)) { done(); return; }
-
         const name = claimed.projectName || claimed.payload?.layout?.title || 'Untitled map';
         trackEvent('signup_handoff_claimed', { layers: claimed.payload?.layers?.length || 0 }, user.id);
         let saved = null;
@@ -5097,7 +5117,29 @@ export default function App({ initialAction = null }) {
         try {
           saved = await saveCloudProject({ id: null, name, payload: claimed.payload, silent: true });
         } catch (err) { saveError = err; }
-        if (saved) done();
+        if (saved) {
+          const source = claimed.extras?.migrationSource;
+          if (source) {
+            const { recordCloudMigrationSource } = await import('./utils/cloudMigration');
+            recordCloudMigrationSource(user.id, source, saved.id);
+            // Point the anonymous draft at the cloud row too. This preserves
+            // edits made after the link was sent and prevents a reload from
+            // treating that draft as another map to migrate.
+            const draft = loadDraft();
+            if (draft?.payload && (source === 'draft' ? !draft.projectId : draft.projectId === source)) {
+              saveDraft({
+                payload: draft.payload,
+                projectId: saved.id,
+                projectName: draft.projectName || name,
+                baseRevision: saved.revision ?? null,
+              });
+            }
+          }
+          // This is a real account save even though the low-level create stays
+          // silent to avoid double-counting it as a fresh editor project.
+          trackEventOnce('project_saved', saved.id, { project_id: saved.id, source: 'signup_handoff' });
+          done();
+        }
 
         // Replace the workspace only if it is the one we started with and
         // holds nothing unsaved: empty, or an unchanged saved map.
@@ -5569,6 +5611,46 @@ export default function App({ initialAction = null }) {
     }).catch(() => {});
   }, [user, screen]);
 
+  // /?project=<id>: a saved map opened by link, as the QGIS plugin's "Open in
+  // ExplorationMaps" does. Only the owner can load it, so a signed-out visitor
+  // is asked to sign in first and the map opens once they have.
+  // The id is also kept for two hours, because an emailed sign-in link comes
+  // back as a fresh page load without the query.
+  const [linkedProject, setLinkedProject] = useState(() => {
+    const valid = (id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || '');
+    const id = new URLSearchParams(window.location.search).get('project');
+    if (valid(id)) return { id, fromLink: true };
+    try {
+      const kept = JSON.parse(localStorage.getItem('em_pending_project') || 'null');
+      if (valid(kept?.id) && Date.now() - kept.at < 2 * 3600_000) return { id: kept.id, fromLink: false };
+    } catch { /* storage unavailable */ }
+    return null;
+  });
+  useEffect(() => {
+    if (!linkedProject || authLoading) return;
+    const forget = () => { try { localStorage.removeItem('em_pending_project'); } catch { /* noop */ } };
+    if (!user) {
+      // A kept id only matters once someone signs in; it never interrupts a signed-out visit.
+      if (!linkedProject.fromLink) return;
+      try { window.history.replaceState({}, '', '/'); } catch { /* noop */ }
+      try { localStorage.setItem('em_pending_project', JSON.stringify({ id: linkedProject.id, at: Date.now() })); } catch { /* noop */ }
+      setScreen('editor');
+      setUploadStatus({ type: 'info', message: 'Sign in to open the map you sent from QGIS.' });
+      setShowAuthFromGate(true);
+      return;
+    }
+    if (linkedProject.fromLink) { try { window.history.replaceState({}, '', '/'); } catch { /* noop */ } }
+    setLinkedProject(null);
+    forget();
+    setScreen('editor');
+    setShowAuthFromGate(false);
+    loadCloudProject(linkedProject.id)
+      .then((full) => openProjectFromRecent({ id: full.id, name: full.name, payload: full.payload, revision: full.revision ?? null }))
+      .catch(() => setUploadStatus({ type: 'error', message: 'That map could not be opened. It may belong to a different account than the one signed in here.' }));
+  // openProjectFromRecent is a fresh closure each render; this runs once per link and sign-in.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedProject, authLoading, user]);
+
   const initialActionHandled = useRef(false);
   useEffect(() => {
     if (!initialAction || initialActionHandled.current) return;
@@ -5818,6 +5900,7 @@ export default function App({ initialAction = null }) {
           <MobileEditorBanner preview={previewMode} hasData={onbStep1} signedIn={Boolean(user)}
             onPreview={() => setPreviewMode(!previewMode)}
             onSave={requestAccountSave}
+            onEmailLink={(email) => sendMapLink(email, { context: 'mobile_banner' })}
             onDismiss={() => setShowMobileBanner(false)} />
         </React.Suspense>
       )}
@@ -7949,6 +8032,9 @@ export default function App({ initialAction = null }) {
               project={project}
               layerIds={lookupCard.layerIds}
               returnTo={contentEntryRef.current.returnTo}
+              signedIn={Boolean(user)}
+              onEmailLink={(email, projectTitle) => sendMapLink(email, { context: 'lookup_card', projectTitle })}
+              emptySearch={lastEmptySearch}
               onExport={() => handleExportClick('png')}
               onSearchAgain={() => {
                 const last = project.layers.find((l) => l.id === lookupCard.layerIds[lookupCard.layerIds.length - 1]);
@@ -8564,6 +8650,7 @@ export default function App({ initialAction = null }) {
             initialMode={addClaimsMode}
             onSearchNear={searchClaimsNear}
             onPickArea={pickClaimsArea}
+            onEmptySearch={setLastEmptySearch}
             onClose={() => {
               closeAddClaimsModal();
               // Closed with or without a result: a lookup visitor keeps a card

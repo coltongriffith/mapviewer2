@@ -44,6 +44,8 @@ const form = document.getElementById('enquiry');
 const errorEl = document.getElementById('form-error');
 const submit = document.getElementById('submit');
 const params = new URLSearchParams(location.search);
+// When the form rendered, so the server can tell a person from a script.
+const renderedAt = Date.now();
 const ref = (params.get('ref') || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
 
 // A plan's button picks that level; a link from the 3D maker ticks 3D.
@@ -91,6 +93,8 @@ form.addEventListener('submit', async (e) => {
     message: f.message.value.trim(),
     files: chosen.map((x) => ({ name: x.name, size: x.size, type: x.type })),
     ref,
+    website_url: f.website_url ? f.website_url.value : '',
+    elapsed_ms: Date.now() - renderedAt,
   };
   submit.disabled = true;
   submit.textContent = 'Sending…';

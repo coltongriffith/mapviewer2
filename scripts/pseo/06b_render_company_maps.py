@@ -8,6 +8,9 @@
 Output, per ticker, in public/companies-assets/:
     [TICKER]-map.webp       1600x1000
     [TICKER]-map-800.webp    800x500
+    [TICKER]-og.jpg         1200x630 share image (og:image), the same map composed for that shape
+and records the other directory companies drawn on each map in data/pseo/map_neighbours.json (largest first),
+which 07 uses for the alt text and caption. 07 then renames the three images to their descriptive names.
 
 Style follows docs/mockups/home/src/base.py + fur.py (the "Stewart District" map): pale relief from AWS
 Terrarium DEM tiles, the company's claims dissolved with a 0.34 fill, white halo and coloured stroke, other
@@ -38,6 +41,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 ASSETS = os.path.join(ROOT, 'public', 'companies-assets')
 PAGES = os.path.join(ROOT, 'public', 'companies')
 W, H = 1600, 1000
+MAIN_SIZE = (1600, 1000)
+# The share image is composed at 1600x840 (the 1200x630 shape) and scaled down, so the type keeps its proportions.
+OG_CANVAS, OG_SIZE = (1600, 840), (1200, 630)
+NEIGHBOURS = os.path.join(ROOT, 'data', 'pseo', 'map_neighbours.json')
 DEFAULT_COLOR = '#c65322'
 INK, MUTED = '#1c2629', '#5f6e72'
 PROVINCES = {'BC': ('British Columbia', 'BC Mineral Titles Online', 'CA-BC'),
@@ -236,7 +243,8 @@ def choose_frame(co):
     return bb
 
 def build_frame(bb):
-    """bb in lon/lat -> (x0, y0, w, h) in zoom-0 world units, padded, 16:10, min ~12 km."""
+    """bb in lon/lat -> (x0, y0, w, h) in zoom-0 world units, padded, the canvas shape (16:10 for the map), min ~12 km."""
+    ar = W / H
     lat_c = (bb[1] + bb[3]) / 2
     xa, ya = merc0(bb[0], bb[3])
     xb, yb = merc0(bb[2], bb[1])
@@ -244,11 +252,11 @@ def build_frame(bb):
     # at least ~12 km across AND at least 800 native DEM pixels at zoom 12 (so the 1600 px map never upsamples the DEM more than 2x)
     min_w = max(12000 / (EARTH * math.cos(math.radians(lat_c))), 800 / 2 ** 12)  # zoom-0 px
     w = max(w * 1.7, min_w)
-    h = max(h * 1.7, min_w / 1.6)
-    if w / h > 1.6:
-        h = w / 1.6
+    h = max(h * 1.7, min_w / ar)
+    if w / h > ar:
+        h = w / ar
     else:
-        w = h * 1.6
+        w = h * ar
     cx, cy = (xa + xb) / 2, (ya + yb) / 2
     return cx - w / 2, cy - h / 2, w, h, lat_c
 
@@ -321,7 +329,8 @@ def locator(region_id, frame_ll, regions, x, y, bw, bh, clip_id, marker_col):
     out += f'<rect x="{mx - 3:.1f}" y="{my - 3:.1f}" width="{rw + 6:.1f}" height="{rh + 6:.1f}" fill="{marker_col}" fill-opacity=".3" stroke="{marker_col}" stroke-width="2.6"/></g>'
     return out, bw, bh
 
-KEEP_OUT = [(28, 28, 372, 372, 1.0), (28, 770, 450, 952, 1.0), (W - 700, 28, W - 28, 175, 0.7), (W - 330, 800, W - 28, 952, 0.6)]
+def keep_out():
+    return [(28, 28, 372, 372, 1.0), (28, H - 230, 450, H - 48, 1.0), (W - 700, 28, W - 28, 175, 0.7), (W - 330, H - 200, W - 28, H - 48, 0.6)]
 
 def shift_frame(co, bb, fx, fy, fw0, fh0, n):
     """Return a (fx, fy) near the given one where own claims overlap the fixed furniture least and stay inside the frame."""
@@ -357,7 +366,7 @@ def shift_frame(co, bb, fx, fy, fw0, fh0, n):
                     d.polygon([((x + ox) / 8, (y + oy) / 8) for x, y in r], fill=255)
             arr = np.asarray(m) > 0
             cost = 0.0
-            for x0, y0, x1, y1, wgt in KEEP_OUT:
+            for x0, y0, x1, y1, wgt in keep_out():
                 sub = arr[y0 // 8:y1 // 8, x0 // 8:x1 // 8]
                 cost += wgt * float(sub.mean()) * 10
             for v in (max(0, 36 - bx0), max(0, bx1 - (W - 36)), max(0, 36 - by0), max(0, by1 - (H - 70))):
@@ -582,7 +591,10 @@ def render_company(co, others, names, dates, colors, regions, cache, outdir):
             f'<body style="margin:0">{svg}</body>')
     hp = os.path.join(outdir, f'{t}.html')
     open(hp, 'w', encoding='utf8').write(page)
-    return {'ticker': t, 'html': hp, 'png': os.path.join(outdir, f'{t}.png'), 'svg': svg,
+    # The other companies drawn on this map, largest area in the frame first.
+    drawn = [tk for tk, _, u in sorted(neigh, key=lambda x: -x[2].area)]
+    return {'ticker': t, 'html': hp, 'png': os.path.join(outdir, f'{t}.png'), 'svg': svg, 'neighbours': drawn,
+            'w': W, 'h': H,
             'info': f'{t}: z{z}, {n_own} claims in frame (+{outside} elsewhere), {len(neigh)} neighbours, slots {slots}'}
 
 # ---------------------------------------------------------------- main
@@ -608,32 +620,65 @@ def main():
     others = list(companies.values())
 
     work = tempfile.mkdtemp(prefix='pseo-maps-')
-    jobs = []
-    for t in todo:
-        r = render_company(companies[t], others, names, dates, colors, regions, args.cache, work)
-        print(' ', r['info'], flush=True)
-        jobs.append(r)
-        if args.keep_svg:
-            open(os.path.join(args.out, f'{t}-map.svg'), 'w', encoding='utf8').write(r['svg'])
-    jf = os.path.join(work, 'jobs.json')
-    json.dump([{'html': j['html'], 'png': j['png']} for j in jobs], open(jf, 'w'))
     helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), '06b_rasterise.mjs')
-    subprocess.run(['node', helper, jf], check=True, cwd=ROOT)
+
+    def render_pass(size, sub):
+        """Compose and screenshot every requested company on a size[0] x size[1] canvas."""
+        global W, H
+        W, H = size
+        outdir = os.path.join(work, sub)
+        os.makedirs(outdir, exist_ok=True)
+        jobs = []
+        for t in todo:
+            r = render_company(companies[t], others, names, dates, colors, regions, args.cache, outdir)
+            print(' ', sub, r['info'], flush=True)
+            jobs.append(r)
+        jf = os.path.join(outdir, 'jobs.json')
+        json.dump([{'html': j['html'], 'png': j['png'], 'w': j['w'], 'h': j['h']} for j in jobs], open(jf, 'w'))
+        subprocess.run(['node', helper, jf], check=True, cwd=ROOT)
+        return jobs
+
+    def save_under(img, fmt, limit, **kw):
+        for q in (80, 76, 72, 68, 64, 60):
+            bio = io.BytesIO()
+            img.save(bio, fmt, quality=q, **kw)
+            if bio.tell() <= limit:
+                break
+        return bio.getvalue(), q
+
+    jobs = render_pass(MAIN_SIZE, 'map')
     for j in jobs:
+        if args.keep_svg:
+            open(os.path.join(args.out, f'{j["ticker"]}-map.svg'), 'w', encoding='utf8').write(j['svg'])
         im = Image.open(j['png']).convert('RGB')
-        assert im.size == (W, H), im.size
+        assert im.size == MAIN_SIZE, im.size
         sizes = []
-        for out, size in ((f'{j["ticker"]}-map.webp', (W, H)), (f'{j["ticker"]}-map-800.webp', (800, 500))):
-            img = im if size == (W, H) else im.resize(size, Image.LANCZOS)
-            limit = 250_000 if size == (W, H) else 90_000
-            for q in (80, 76, 72, 68, 64, 60):
-                bio = io.BytesIO()
-                img.save(bio, 'WEBP', quality=q, method=6)
-                if bio.tell() <= limit:
-                    break
-            open(os.path.join(args.out, out), 'wb').write(bio.getvalue())
-            sizes.append(f'{out} {bio.tell() // 1024} KB (q{q})')
+        for out, size in ((f'{j["ticker"]}-map.webp', MAIN_SIZE), (f'{j["ticker"]}-map-800.webp', (800, 500))):
+            img = im if size == MAIN_SIZE else im.resize(size, Image.LANCZOS)
+            data, q = save_under(img, 'WEBP', 250_000 if size == MAIN_SIZE else 90_000, method=6)
+            open(os.path.join(args.out, out), 'wb').write(data)
+            sizes.append(f'{out} {len(data) // 1024} KB (q{q})')
         print('  wrote', ', '.join(sizes), flush=True)
+
+    # Share image: JPEG, because some link previews do not read WebP.
+    for j in render_pass(OG_CANVAS, 'og'):
+        im = Image.open(j['png']).convert('RGB')
+        assert im.size == OG_CANVAS, im.size
+        data, q = save_under(im.resize(OG_SIZE, Image.LANCZOS), 'JPEG', 300_000, optimize=True, progressive=True)
+        out = f'{j["ticker"]}-og.jpg'
+        open(os.path.join(args.out, out), 'wb').write(data)
+        print(f'  wrote {out} {len(data) // 1024} KB (q{q})', flush=True)
+
+    # Which other directory companies each map shows. Only the rendered tickers change; the rest keep the
+    # neighbours their own (older) image was drawn with.
+    drawn = {}
+    if os.path.exists(NEIGHBOURS):
+        drawn = json.load(open(NEIGHBOURS, encoding='utf8'))
+    for j in jobs:
+        drawn[j['ticker']] = j['neighbours']
+    drawn = {t: v for t, v in drawn.items() if t in allco}
+    with open(NEIGHBOURS, 'w', encoding='utf8') as fh:
+        fh.write('{\n' + ',\n'.join(f'{json.dumps(t)}: {json.dumps(drawn[t])}' for t in sorted(drawn)) + '\n}\n')
 
 if __name__ == '__main__':
     main()

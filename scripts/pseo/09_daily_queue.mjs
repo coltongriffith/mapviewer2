@@ -71,7 +71,7 @@ export function runGates(tickers, { matches, issuers, geoDir, assetsDir, pagesDi
       if (stats.claims < GATES.minClaimsIndex) fail(`only ${stats.claims} claim(s): below the ${GATES.minClaimsIndex}-claim indexing rule`);
       if (stats.claims < GATES.minClaims && stats.ha < GATES.minHa) fail(`${stats.claims} claims and ${Math.round(stats.ha)} ha: below ${GATES.minClaims} claims or ${GATES.minHa} ha`);
     }
-    for (const f of [`${t}-map.webp`, `${t}-map-800.webp`]) {
+    for (const f of [`${t}-map.webp`, `${t}-map-800.webp`, `${t}-og.jpg`]) {
       if (!fs.existsSync(path.join(assetsDir, f)) || fs.statSync(path.join(assetsDir, f)).size < 1000) fail(`missing or empty ${f} (06b)`);
     }
     rows.push({ ticker: t, company: iss?.company || '', province: [...new Set(mine.map((m) => m.province))].join('/'), owners: [...new Set(mine.map((m) => m.owner_raw))], score: minScore, ...stats, registryClaims: mine.reduce((a, m) => a + Number(m.claims), 0) });
@@ -87,7 +87,7 @@ export function prBody(rows, date = todayIso()) {
 |---|---|---|---:|---:|---|---:|---|
 ${rows.map(line).join('\n')}
 
-Quality gates passed: owner score 100 (or alias), no other ticker shares the owner string, at least 3 claims and at least 5 claims or 1,000 ha, geometry present, both map webp files rendered.
+Quality gates passed: owner score 100 (or alias), no other ticker shares the owner string, at least 3 claims and at least 5 claims or 1,000 ha, geometry present, both map webp files and the share image rendered.
 
 **Before merging (nothing here is auto-merged):**
 - [ ] Open the Vercel preview of each new page and confirm the map and claim list look right.

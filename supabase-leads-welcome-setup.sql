@@ -1,10 +1,10 @@
 -- ============================================================
 -- Exploration Maps -- Lead welcome email + conversion tracking
 -- Run in Supabase Dashboard -> SQL Editor. Safe to re-run.
--- Pairs with the send-welcome edge function.
+-- welcomed_at is now set by api/_lib/lifecycle.js (the send-welcome edge function was removed).
 -- ============================================================
 
--- Dedupe marker: set by send-welcome after a welcome email goes out, so a
+-- Dedupe marker: set after a welcome email goes out, so a
 -- returning exporter isn't emailed twice.
 alter table leads add column if not exists welcomed_at timestamptz;
 

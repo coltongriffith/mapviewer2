@@ -22,7 +22,11 @@ function trackedFiles() {
     // the public GitHub repository owner (io.github.<owner>/*). server.json is
     // machine registry metadata, not site copy or a contact point. Keep the
     // existing personal-info guard strict everywhere else.
-    .filter((f) => f !== 'server.json');
+    .filter((f) => f !== 'server.json')
+    // Same reason for the QGIS plugin: plugins.qgis.org requires `repository`
+    // and `tracker` URLs in metadata.txt, and they are this public GitHub
+    // repository. Only that one file is exempt.
+    .filter((f) => f !== 'qgis-plugin/explorationmaps/metadata.txt');
 }
 
 // Split so the literals do not appear as searchable strings in this file.

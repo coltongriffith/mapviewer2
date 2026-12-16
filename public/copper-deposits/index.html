@@ -89,6 +89,7 @@ h2{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.02em;font-
 .ex-side li button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;font-size:14px;padding:9px 16px;border:0;border-bottom:1px solid #EEF1F6;background:#fff;color:var(--navy);cursor:pointer}
 .ex-side li button:hover{background:#F6F8FB}
 .ex-side li i{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.ex-side li.more{padding:10px 16px;font-size:13px;font-weight:600;color:var(--muted)}
 .ex-side li small{display:block;color:var(--muted);font-size:12.5px}
 .loading{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-weight:600}
 .ex-map.leaflet-container,.leaflet-container{font-family:Inter,system-ui,sans-serif;background:var(--ocean)}
@@ -112,6 +113,13 @@ dl.gloss dd{font-size:15.5px;color:var(--ink2)}
 footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-align:center;font-size:14px;color:var(--muted)}
 @media(max-width:899px){.cards,.numbers,.series{grid-template-columns:repeat(2,1fr)}.ex-body{grid-template-columns:1fr;grid-template-rows:440px auto;height:auto}.ex-side{border-left:0;border-top:1px solid var(--line);max-height:420px}}
 @media(max-width:560px){.cards,.numbers,.series{grid-template-columns:1fr}.fact{padding:26px 22px}section{padding:34px 0}.ex-bar select{min-width:0;flex:1}.ex-bar label{flex:1 1 100%}}
+.nav-cta{margin-left:14px;font-size:14px;font-weight:700;text-decoration:none;color:#fff;background:var(--navy);border-radius:999px;padding:7px 14px;white-space:nowrap}.nav-cta:hover{background:#1d3360}
+.nav{gap:10px}.nav-link{margin-left:auto}
+.cta-box{display:flex;align-items:center;gap:22px;justify-content:space-between;background:#fff;border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:16px;padding:24px 28px}
+.cta-box h2{font-size:clamp(20px,2.6vw,26px);margin-bottom:6px}
+.cta-box p{color:var(--ink2);font-size:16px}
+.cta-box .btn{flex:none;white-space:nowrap}
+@media(max-width:560px){.cta-box{flex-direction:column;align-items:flex-start;padding:20px}.nav-brand{white-space:nowrap}.nav-link{display:none}.nav-cta{margin-left:auto}}
 .dl-lede{color:var(--ink2);max-width:780px;margin-bottom:22px}
 .dl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
 .dl-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
@@ -191,6 +199,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
 <nav class="nav">
   <a class="nav-brand" href="/"><svg width="20" height="20" viewBox="0 0 480 520" fill="none" aria-hidden="true"><path fill="#0F2040" d="M60 40H180V85H410V250H445V480H30V385H60Z"/><path fill="none" stroke="#ffffff" stroke-width="22" d="M18 180H132L205 250H240V325L320 400V490"/><path fill="none" stroke="#ffffff" stroke-width="22" d="M205 250L260 195"/><rect x="250" y="145" width="90" height="90" fill="#ffffff"/><rect x="273" y="168" width="44" height="44" fill="#B4531F"/></svg> Exploration Maps</a>
   <a class="nav-link" href="#explore">Explore the map</a>
+  <a class="nav-cta" href="/?intent=claims&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=copper-deposits&amp;utm_content=nav">Search claims →</a>
 </nav>
 <main>
 <div class="wrap">
@@ -426,6 +435,12 @@ footer{border-top:1px solid var(--line);background:#fff;padding:26px 20px;text-a
     <li><a href="https://mrdata.usgs.gov/sedcu/" rel="noopener">USGS Sediment-hosted copper deposits of the world (Open-File Report 03-107)</a></li>
     <li><a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth (country borders)</a></li>
   </ul>
+</div></section>
+<section class="cta-band"><div class="wrap narrow">
+  <div class="cta-box">
+    <div class="cta-copy"><h2>See who holds the claims around a deposit</h2><p>Search any company's claims in the public registries and put them on a map. You can also search by claim number or by area.</p></div>
+    <a class="btn btn-primary" href="/?intent=claims&amp;utm_source=blog&amp;utm_medium=cta&amp;utm_campaign=copper-deposits&amp;utm_content=bottom">Search claims →</a>
+  </div>
 </div></section>
 <section id="related"><div class="wrap">
   <h2>More world maps in this series</h2>

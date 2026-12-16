@@ -47,11 +47,12 @@ jobs:
           cache: npm
       - name: Install (locked)
         run: npm ci
-      - name: Find claims worth a heads-up and email them
+      - name: Find claims worth a heads-up
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          LAPSE_WATCH_DIGEST_EMAIL: '0'
           LAPSE_WATCH_TO: ${{ secrets.LAPSE_WATCH_TO }}
           TENURE_ADMIN_EMAIL: ${{ secrets.TENURE_ADMIN_EMAIL }}
           TENURE_ALERT_FROM: ${{ vars.TENURE_ALERT_FROM }}

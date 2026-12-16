@@ -3,7 +3,7 @@ name: Update US Claims Mirror
 # Weekly copy of BLM's "Active Mining Claims" layer into public.us_claims
 # (scripts/update-us-claims.mjs). /api/claims serves US searches from the copy
 # while it is fresh and falls back to live BLM otherwise, so a missed week only
-# costs speed, never correctness.
+# costs speed, never correctness. A stale copy still answers when BLM is down.
 
 on:
   schedule:
@@ -11,6 +11,10 @@ on:
     # tenure crons (11, 15, 23 UTC). Cron delivery is best-effort; the shared
     # concurrency group and the disk-headroom check are what keep imports apart.
     - cron: '0 6 * * 4'
+    # Catch-up, every other day at 07:30 UTC: does nothing unless the copy is
+    # 8+ days old, i.e. Thursday's load failed (BLM returned 500s for hours on
+    # 2026-12-10 and the copy went stale). Retries until one succeeds.
+    - cron: '30 7 * * 0,1,2,3,5,6'
   # Manual trigger from the Actions tab (first load, or after a BLM outage).
   workflow_dispatch:
 
@@ -51,7 +55,12 @@ jobs:
           BLM_MLRS_SERVICE_URL:      ${{ vars.BLM_MLRS_SERVICE_URL }}
           BLM_MLRS_LAYER_ID:         ${{ vars.BLM_MLRS_LAYER_ID }}
           IMPORT_DB_SIZE_CEILING_MB: ${{ vars.IMPORT_DB_SIZE_CEILING_MB }}
-        run: node scripts/update-us-claims.mjs
+        run: |
+          if [ "${{ github.event.schedule }}" = "30 7 * * 0,1,2,3,5,6" ]; then
+            node scripts/update-us-claims.mjs --only-if-older-than 8
+          else
+            node scripts/update-us-claims.mjs
+          fi
 
       # The script discards its own staging when it fails, but not when the job
       # is cancelled or times out.

@@ -238,7 +238,7 @@ const PLACE_KIND_LABELS = {
   cell: 'an Ontario cell ID',
 };
 
-export default function RegistrySearch({ onImport, onBack, initialProvince, initialQuery = '', autoSearch = false, initialMode = null, onSearchNear = null, onPickArea = null }) {
+export default function RegistrySearch({ onImport, onBack, initialProvince, initialQuery = '', autoSearch = false, initialMode = null, onSearchNear = null, onPickArea = null, onEmptySearch = null }) {
   // Default to a deep-link province, else the last province this browser used,
   // else BC — so a repeat visitor isn't reset to BC every time.
   const [province, setProvince] = useState(() => {
@@ -531,6 +531,20 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
   }, [results, submitted, query, mode, province, provinceCfg]);
   const recoverySearch = submitted || { mode, query, province };
   const recoveryCfg = ALL_JURISDICTIONS.find(p => p.value === recoverySearch.province) || provinceCfg;
+
+  // Tell the parent which search came back empty (or that the last one did
+  // not), so the lookup card can carry "tell us the project" after the
+  // dialog closes.
+  const emptySearchKey = results && submitted
+    ? (allFeatures.length === 0 ? JSON.stringify([recoverySearch.query, recoverySearch.province, recoverySearch.mode]) : '')
+    : null;
+  useEffect(() => {
+    if (!onEmptySearch || emptySearchKey === null) return;
+    onEmptySearch(emptySearchKey ? {
+      query: recoverySearch.query, province: recoverySearch.province, provinceLabel: recoveryCfg.label, mode: recoverySearch.mode,
+    } : null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emptySearchKey]);
 
   // ── Company mode: owner picker + clustering ──
   // Holder label for a feature. US federal records carry no claimant, so their

@@ -60,8 +60,10 @@ registry per owner string from `matches.csv`):
 
 1. `05 --ticker T` (geometry, stamped with today's `data_date`), copy the geojson
    to `public/companies-assets/`, `06 --ticker T --skip-og`
-2. `06b_render_company_maps.py T` (relief map webp, needs Python with pillow,
-   numpy, scipy, shapely and Playwright Chromium)
+2. `06b_render_company_maps.py T` (relief map webp at 1600 and 800 px, the
+   1200x630 share image `T-og.jpg`, and the neighbours drawn on the map in
+   `data/pseo/map_neighbours.json`; needs Python with pillow, numpy, scipy,
+   shapely and Playwright Chromium)
 3. `09_daily_queue.mjs gate`: fails the job, with no PR, if any gate fails:
    under 3 claims, under 5 claims and under 1,000 ha, missing geometry, missing
    webp, owner match score under 100 (no alias), another ticker with the same
@@ -168,3 +170,28 @@ playwright`, add a `npx playwright install --with-deps chromium` step to
   them. Everything that actually needs to persist or deploy (`aliases.csv`,
   `publish_batch.txt`, `matches.csv`, `review_queue.csv`, `issuers.csv`, and
   the generated `public/companies*` output) is tracked in git.
+
+## Map images: names, alt text, share image
+
+`07` gives each company's images descriptive names and writes everything that
+refers to them, so a new company inherits all of it:
+
+- Files: `{company}-{ticker}-claims-map-{province}.webp`, `…-800.webp` and
+  `…-og.jpg` (for example `dolly-varden-silver-dv-claims-map-bc.webp`). `06b`
+  still writes `T-map.webp`, `T-map-800.webp` and `T-og.jpg`; `07` renames them
+  on its next run. The name logic is `scripts/pseo/companyImages.mjs`.
+- Alt text and the visible caption under the map: company, ticker, province,
+  company-reported projects (from `company_facts.json`) and the neighbouring
+  holders `06b` drew on that image. Nothing is named that is not on the map.
+- `og:image` / `twitter:image`: the company's `…-og.jpg` with width, height and
+  alt. The site default is used only if the file is missing.
+- `sitemap-companies.xml` lists each page's map as an image entry.
+- Old `T-map.webp` addresses that were live are redirected through
+  `scripts/blog-data/company-asset-redirects.json`, which `generate-blog.js`
+  writes into `vercel.json`.
+
+After a template change, rebuild every page without a registry pull:
+
+    python3 scripts/pseo/06b_render_company_maps.py     # only if the images must change
+    node scripts/pseo/07_generate_pages.mjs --from-assets --data-date=2026-09-01
+    node scripts/generate-blog.js                        # refreshes the redirects in vercel.json

@@ -23,7 +23,8 @@ beforeAll(async () => {
     create table public.export_events (session_id text);
   `);
   // Oldest to newest; the last one to define a function is the one in effect.
-  for (const file of ['20260928181314_exclude_internal_and_automated_sessions.sql', '20261019120000_admin_crawler_sessions.sql']) {
+  for (const file of ['20260928181314_exclude_internal_and_automated_sessions.sql', '20261019120000_admin_crawler_sessions.sql',
+    '20261215110000_crawler_sessions_scripted_events.sql']) {
     const sql = readFileSync(`supabase/migrations/${file}`, 'utf8');
     await db.exec(sql);
     await db.exec(sql);
@@ -78,6 +79,19 @@ describe('admin_session_ids', () => {
     // The same drive-by anywhere else is a reader who left quickly, not a crawler.
     await visit('ca-quick', { utm: null, country: 'CA', events: [] });
     expect(await excluded()).toEqual(['cn-home', 'sg-blog']);
+  });
+
+  it('still calls an SG or CN drive-by a crawler when the page fires its own events', async () => {
+    await visit('sg-scrolled', { utm: null, country: 'SG', events: [['page_engaged']] });
+    await visit('sg-explorer', { utm: null, country: 'SG', events: [['explorer_open'], ['page_engaged']] });
+    await visit('cn-3d', { utm: null, country: 'CN', events: [['three_d_landing'], ['three_d_opened']] });
+    await visit('sg-nudged', { utm: null, country: 'SG', events: [['editor_opened'], ['onboarding_step', { step: 'map_type_nudge', action: 'shown' }]] });
+    // A person there who does something a page cannot do for itself is kept.
+    await visit('sg-styled', { utm: null, country: 'SG', events: [['editor_opened'], ['onboarding_step', { step: 'style', via: 'tab' }]] });
+    await visit('sg-downloaded', { utm: null, country: 'SG', events: [['explorer_open'], ['map_download']] });
+    // Elsewhere a scroll still marks a reader, including on an internal blog link.
+    await visit('ca-blog-reader', { events: [['page_engaged']] });
+    expect(await excluded()).toEqual(['cn-3d', 'sg-explorer', 'sg-nudged', 'sg-scrolled']);
   });
 
   it('keeps automated tabs apart from your own', async () => {

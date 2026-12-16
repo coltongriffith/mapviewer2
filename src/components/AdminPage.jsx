@@ -10,10 +10,11 @@ const UsersTab = lazyGuarded(() => import('./admin/UsersTab'));
 const RevenueTab = lazyGuarded(() => import('./admin/RevenueTab'));
 const TenureTab = lazyGuarded(() => import('./admin/TenureTab'));
 const ThreeDTab = lazyGuarded(() => import('./admin/ThreeDTab'));
+const QgisTab = lazyGuarded(() => import('./admin/QgisTab'));
 const SessionsTab = lazyGuarded(() => import('./admin/SessionsTab'));
 import {
   useRpc, useDashboardWindow, useSummary, useUsersOverview, useUserDetail, useFeedback, useClaimRequests, useTeamEnquiries, useRevenue, useTenureOps,
-  useThreeDUsage, useRecentSessions,
+  useThreeDUsage, useQgisFunnel, useRecentSessions,
 } from './admin/useDashboardData';
 import { pacificDate, addCalendarDays } from './admin/dateWindow';
 import { parseTimelineDetail } from './admin/timelineDetail';
@@ -91,11 +92,11 @@ function SessionTimelineModal({ sessionId, events, error, onClose }) {
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 const TABS = [
-  ['overview', 'Overview'], ['three_d', '3D & sharing'], ['users', 'Users'], ['sessions', 'Sessions'], ['feedback', 'Feedback'],
+  ['overview', 'Overview'], ['three_d', '3D & sharing'], ['qgis', 'QGIS plugin'], ['users', 'Users'], ['sessions', 'Sessions'], ['feedback', 'Feedback'],
   ['revenue', 'Revenue'], ['tenure', 'Tenure'],
 ];
 // Tabs that report on the chosen 7/30/90-day window.
-const RANGED = new Set(['overview', 'three_d']);
+const RANGED = new Set(['overview', 'three_d', 'qgis']);
 
 export default function AdminPage({ onExit }) {
   const { user, loading: authLoading, signIn, signOut } = useAuth();
@@ -115,6 +116,7 @@ export default function AdminPage({ onExit }) {
   const dashWindow = useDashboardWindow(range);
   const summary = useSummary(dashWindow, isAdmin && tab === 'overview');
   const threeD = useThreeDUsage(dashWindow, isAdmin && tab === 'three_d');
+  const qgis = useQgisFunnel(dashWindow, isAdmin && tab === 'qgis');
   const [sessionDays, setSessionDays] = useState(7);
   const sessions = useRecentSessions(sessionDays, isAdmin && tab === 'sessions');
   const usersOverview = useUsersOverview(isAdmin && tab === 'users');
@@ -125,7 +127,7 @@ export default function AdminPage({ onExit }) {
   const revenue = useRevenue(isAdmin && tab === 'revenue');
   const tenureOps = useTenureOps(isAdmin && tab === 'tenure');
   const userDetail = useUserDetail();
-  const active = { overview: summary, three_d: threeD, users: usersOverview, sessions, revenue, tenure: tenureOps, feedback }[tab];
+  const active = { overview: summary, three_d: threeD, qgis, users: usersOverview, sessions, revenue, tenure: tenureOps, feedback }[tab];
   const timeline = useRpc('admin_get_session_timeline', { p_session_id: openSessionId }, isAdmin && !!openSessionId);
   const openSession = id => setOpenSessionId(id);
   const openUser = id => { userDetail.load(id); setFocusedUser(id); setTab('users'); };
@@ -229,6 +231,7 @@ export default function AdminPage({ onExit }) {
         {tab === 'three_d' && threeD.data && (
           <ThreeDTab data={threeD.data} onOpenUser={openUser} />
         )}
+        {tab === 'qgis' && qgis.data && <QgisTab data={qgis.data} />}
         {tab === 'users' && (
           <UsersTab
             data={usersOverview.data}

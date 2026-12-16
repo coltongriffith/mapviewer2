@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { runCloudMigration, readMigrationState } from '../src/utils/cloudMigration.js';
+import { runCloudMigration, readMigrationState, recordCloudMigrationSource } from '../src/utils/cloudMigration.js';
 
 const USER = 'user-abc';
 const proj = (id) => ({ id, name: `Project ${id}`, payload: { layers: [{}], layout: { title: id } } });
@@ -86,6 +86,15 @@ describe('local → cloud migration reliability', () => {
     expect(upload).toHaveBeenCalledTimes(1);
     expect(second.skipped).toBe(0); // done → whole run short-circuits as complete
     expect(second.complete).toBe(true);
+  });
+
+  it('does not duplicate a source already saved by the signup handoff', async () => {
+    recordCloudMigrationSource(USER, 'draft', 'cloud-handoff');
+    const upload = vi.fn();
+    const draft = { payload: { layers: [{}], layout: { title: 'WIP' } }, projectId: null };
+    const result = await runCloudMigration({ userId: USER, localProjects: [], draft, uploadProject: upload });
+    expect(upload).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ migrated: 0, skipped: 1, complete: true });
   });
 
   it("reports where each map landed, so the open one can be re-pointed instead of duplicated", async () => {

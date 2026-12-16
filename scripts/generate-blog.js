@@ -5,7 +5,7 @@
  * Outputs static HTML to public/blog/[slug]/index.html
  */
 
-import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -1220,6 +1220,7 @@ function buildSitemap(allUrls, landingUrls = []) {
     [`${SITE}/agent/`, '2026-11-30'],
     [`${SITE}/muse/`, '2026-11-30'],
     [`${SITE}/mcp/`, '2026-11-30'],
+    [`${SITE}/qgis/`, '2026-12-15'],
     // Standalone Vite pages. /teams/ was last revised in #275; /3d became
     // indexable, with its About section, on the same date.
     [`${SITE}/teams/`, '2026-10-20'],
@@ -1281,6 +1282,14 @@ function buildRedirects() {
   for (const c of redirectMap.canonical || []) {
     out.push({ source: c.source, destination: c.destination, permanent: true });
   }
+  // Renamed company map images (written by scripts/pseo/07_generate_pages.mjs). Exact file paths, so verbatim.
+  const assetFile = join(__dirname, 'blog-data', 'company-asset-redirects.json');
+  if (existsSync(assetFile)) {
+    for (const [ticker, moves] of Object.entries(JSON.parse(readFileSync(assetFile, 'utf8')))) {
+      if (ticker.startsWith('_')) continue;
+      for (const [source, destination] of Object.entries(moves)) out.push({ source, destination, permanent: true });
+    }
+  }
   return out;
 }
 
@@ -1327,7 +1336,7 @@ function writeRedirectsToVercelConfig() {
 async function main() {
   // Static product/API docs live outside the generated blog tree but belong in
   // the primary sitemap alongside the generated content pages.
-  const allUrls = [`${SITE}/agent/`, `${SITE}/muse/`, `${SITE}/mcp/`, `${SITE}/blog/`];
+  const allUrls = [`${SITE}/agent/`, `${SITE}/muse/`, `${SITE}/mcp/`, `${SITE}/qgis/`, `${SITE}/blog/`];
   const allPosts = [...howToPosts, ...compPosts];
 
   console.log('🗺  Generating blog...');
