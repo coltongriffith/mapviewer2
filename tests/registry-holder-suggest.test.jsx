@@ -103,4 +103,18 @@ describe('holder suggestions', () => {
     expect(screen.queryByText(/Did you mean/)).toBeNull();
     expect(screen.getByRole('link', { name: /Browse listed companies/ })).toBeInTheDocument();
   });
+
+  it('points an empty search for an acquired company at its current owner', async () => {
+    const { view, RegistrySearch } = await renderRegistry();
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'marban' } });
+    fireEvent.submit(input.closest('form'));
+    Object.assign(useClaimsState, { results: EMPTY });
+    view.rerender(<RegistrySearch onImport={() => {}} onBack={() => {}} />);
+
+    expect(await screen.findByText(/Marban now belongs to Agnico Eagle/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Search Agnico Eagle' }));
+    expect(useClaimsState.search).toHaveBeenLastCalledWith('Agnico Eagle', 'company', 'bc');
+    expect(trackEvent).toHaveBeenCalledWith('search_recovery_clicked', expect.objectContaining({ source: 'acquired_owner' }));
+  });
 });

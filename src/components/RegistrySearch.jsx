@@ -1090,7 +1090,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
           </p>
           {recoverySearch.mode === 'company' && !isUsJurisdiction(recoverySearch.province) && (
             <React.Suspense fallback={null}>
-              <HolderSuggest variant="didyoumean" query={recoverySearch.query} onPick={pickHolder} />
+              <HolderSuggest variant="didyoumean" query={recoverySearch.query} province={recoverySearch.province} onPick={pickHolder} />
             </React.Suspense>
           )}
           <ClaimRequestForm query={recoverySearch.query} province={recoverySearch.province}

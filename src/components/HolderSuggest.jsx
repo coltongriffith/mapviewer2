@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { findHolders } from '../utils/holderSuggest.js';
+import { acquiredFor } from '../utils/acquiredHolders.js';
 
 // Lazy part of the claim search (loaded with the holder matcher on first use,
 // so neither weighs on the route's initial JS).
@@ -64,11 +65,25 @@ function Typeahead({ query, province, inputRef, onPick, onClose }) {
   );
 }
 
-function DidYouMean({ query, onPick }) {
+function DidYouMean({ query, province = '', onPick }) {
   const asked = query.trim().toUpperCase();
   const hits = useHolders(query, { limit: 6 }).filter((h) => h.name.trim().toUpperCase() !== asked).slice(0, 5);
+  const acquired = acquiredFor(query);
   return (
     <div className="holder-didyoumean">
+      {acquired && (
+        <>
+          <p className="holder-didyoumean-label">
+            {acquired.former} now belongs to {acquired.owner} ({acquired.note}), so its claims are listed under {acquired.owner}.
+          </p>
+          <div className="claims-recovery-actions">
+            <button type="button" className="ui-btn"
+              onClick={() => onPick({ name: acquired.search, province: province.toUpperCase() }, 'acquired_owner')}>
+              Search {acquired.owner}
+            </button>
+          </div>
+        </>
+      )}
       {hits.length > 0 && (
         <>
           <p className="holder-didyoumean-label">Did you mean…</p>

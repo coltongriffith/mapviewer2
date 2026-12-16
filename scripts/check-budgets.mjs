@@ -346,7 +346,8 @@ const BUDGETS = {
   // Dec 2026, workspace "Download drill data (.xlsx)" (lazy drillExport chunk), as totalJsGzipKb: CI measured 1231.8.
   // Dec 2026, email capture on the lookup card, empty search and phone banner: measured 1235.0 in CI.
   // Dec 2026, the lazy /connect/qgis approval page and admin QGIS plugin tab, as totalJsGzipKb: measured 1239.1.
-  totalAuthJsGzipKb: 1240.5,
+  // Dec 2026, one free SVG/PDF per account at the vector gate (gate in App, lazy FreeVectorOfferModal): +2.0.
+  totalAuthJsGzipKb: 1242.5,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -457,7 +458,8 @@ const BUDGETS = {
   // Dec 2026, workspace "Download drill data (.xlsx)" (lazy drillExport chunk, loaded on click): measured 1159.9 locally; CI runs ~0.6 higher.
   // Dec 2026, email capture on the lookup card, empty search and phone banner (EmailMapLink, ClaimRequestForm open by default): measured 1164.0 in CI.
   // Dec 2026, the lazy /connect/qgis sign-in approval page and the admin QGIS plugin tab: measured 1167.2.
-  totalJsGzipKb: 1168.5,
+  // Dec 2026, one free SVG/PDF per account at the vector gate (gate in App, lazy FreeVectorOfferModal): measured 1170.1 locally; CI runs ~0.6 higher.
+  totalJsGzipKb: 1171.0,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
   worldMapPageJsGzipKb: 60,
 
@@ -823,7 +825,8 @@ const BUDGETS = {
   // Editor map-type prompt and export-sizes line (lazy; first-layer effect in App): measured 360.8.
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 362.8 locally (Dec 2026).
   // Opening a saved map by link (/?project=<id>, the QGIS plugin's "Open in ExplorationMaps"): measured 363.7.
-  editorAuthJsGzipKb: 364.2,
+  // Dec 2026, the free SVG/PDF gate in App (freeVectorExport.js), as editorJsGzipKb: +0.8.
+  editorAuthJsGzipKb: 365.0,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.
@@ -850,7 +853,8 @@ const BUDGETS = {
   // Editor map-type prompt and export-sizes line (lazy chunks; first-layer effect in App): measured 291.8.
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 293.8 (Dec 2026).
   // Opening a saved map by link (/?project=<id>), as editorAuthJsGzipKb: measured 294.4.
-  editorJsGzipKb: 294.9,
+  // Dec 2026, the free SVG/PDF gate in App (freeVectorExport.js): 294.4 -> measured 295.1.
+  editorJsGzipKb: 295.7,
   // 355 to 355.3 (Oct 2026): claims shares the editor API bridge/control names; measured 355.0 in CI.
   // Same shared compression increase as above (274.4 measured).
   // Claims also restores drafts through shared compression (355.3 measured).
@@ -875,7 +879,8 @@ const BUDGETS = {
   // Registry search progress line and undo baseline, as claimsJsGzipKb: measured 376.5 (Dec 2026).
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 378.2 locally (Dec 2026).
   // Email capture on the lookup card, empty search and phone banner: measured 379.5 in CI (Dec 2026).
-  claimsAuthJsGzipKb: 380.0,
+  // Dec 2026, the free SVG/PDF gate in App (freeVectorExport.js), as claimsJsGzipKb: +0.8.
+  claimsAuthJsGzipKb: 380.8,
   // Live web map merged with main (Point inspector, numeric classification): measured 293.2.
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 301.3.
   // Claims opens the registry search, which now reads place-shaped queries
@@ -889,7 +894,8 @@ const BUDGETS = {
   // Registry search progress line (RegistrySearch) and the undo baseline fix in App: measured 307.3+ (Dec 2026).
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 309.1 (Dec 2026).
   // Email capture on the lookup card, empty search and phone banner (EmailMapLink + the open request form; claims shares App): measured 310.2 in CI (Dec 2026).
-  claimsJsGzipKb: 310.7,
+  // Dec 2026, the free SVG/PDF gate in App (freeVectorExport.js): 310.5 -> measured 311.2.
+  claimsJsGzipKb: 311.5,
   // Live investor web map (/embed/map/<id>): map, legend, layer list, drill-result callouts and the drill plan
   // (its overlay loaded only when published with one), no editor; measured 243.9 configured, 177.5 plain with main.
   // MapCanvas opt-in key/annotation hand-off: measured 244.2 configured;
