@@ -14,7 +14,7 @@ const EmbedMapPage = lazyGuarded(() => import('./components/EmbedMapPage'), { pa
 
 export function needsWorkspace(location = window.location) {
   const params = new URLSearchParams(location.search);
-  return location.pathname !== '/' || ['intent', 'demo', 'claims', 'tenure', 'billing', 'code'].some((key) => params.has(key))
+  return location.pathname !== '/' || ['intent', 'demo', 'claims', 'tenure', 'billing', 'code', 'project'].some((key) => params.has(key))
     || /access_token=|type=recovery/.test(location.hash || '');
 }
 

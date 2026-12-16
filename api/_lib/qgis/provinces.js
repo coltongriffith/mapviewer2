@@ -32,6 +32,27 @@ export const QGIS_PROVINCES = Object.freeze({
     licence_url: 'https://diffusion.mern.gouv.qc.ca/public/GESTIM/cartes_quebec_minier/entente.pdf',
     defaultEnabled: false,
   },
+  // Saskatchewan and Yukon come through the same registry search the web app
+  // already uses. Off until the owner confirms the licence notes in
+  // docs/qgis-plugin.md.
+  sk: {
+    code: 'sk',
+    label: 'Saskatchewan',
+    abbrev: 'SK',
+    source: 'Saskatchewan Mineral Tenure, Ministry of Energy and Resources',
+    attribution: 'Contains information licensed under the Government of Saskatchewan Standard Unrestricted Use Data Licence (Version 2.0).',
+    licence_url: 'https://gisappl.saskatchewan.ca/Html5Ext/Resources/GOS_Standard_Unrestricted_Use_Data_Licence_v2.0.pdf',
+    defaultEnabled: false,
+  },
+  yt: {
+    code: 'yt',
+    label: 'Yukon',
+    abbrev: 'YT',
+    source: 'GeoYukon quartz claims, Government of Yukon',
+    attribution: 'Contains information licensed under the Open Government Licence – Yukon.',
+    licence_url: 'https://open.yukon.ca/open-government-licence-yukon',
+    defaultEnabled: false,
+  },
 });
 
 export const QGIS_DISCLAIMER = 'Public registry data, provided as is. Not an official record, legal survey or title opinion; confirm with the registry before relying on it.';

@@ -21,7 +21,7 @@ try:  # Qt6 moved QAction to QtGui
 except ImportError:  # Qt5
     from qgis.PyQt.QtWidgets import QAction
 
-from . import api, export
+from . import api, export, open_map
 
 MENU = "ExplorationMaps"
 PLUGIN_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -159,25 +159,42 @@ class ExplorationMapsPlugin:
             dlg.cancel_signin()
             self._settings_dlg = None
 
+    # ---- shared helpers --------------------------------------------------
+    def _exec_box(self, box):
+        """Run a message box and return the button the user clicked."""
+        box.exec()
+        return box.clickedButton()
+
+    def require_key(self, action):
+        """True when an API key is saved. Otherwise explains that `action`
+        needs a free account and offers the settings; returns False."""
+        if api.get_api_key():
+            return True
+        box = QMessageBox(self.iface.mainWindow())
+        box.setWindowTitle("Sign in needed")
+        box.setIcon(QMessageBox.Icon.Information)
+        box.setText("%s needs a free ExplorationMaps account.\nLoading claims does not need one." % action)
+        settings_btn = box.addButton("Open Settings", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(QMessageBox.StandardButton.Cancel)
+        if self._exec_box(box) is settings_btn:
+            self.open_settings()
+        return False
+
+    def default_title(self, vector_layers):
+        title = (self.last_context or {}).get("title")
+        return ("%s – Mineral Claims" % title) if title else export.default_title(vector_layers)
+
+    def _open_web_url(self, url):
+        """Open an http(s) link in the browser; False when it cannot be opened."""
+        if not api.is_web_url(url):
+            return False
+        return bool(QDesktopServices.openUrl(QUrl(url)))
+
     # ---- export ----------------------------------------------------------
     def export_figure(self):
         from .export_dialog import ExportDialog
 
-        if not api.get_api_key():
-            box = QMessageBox(self.iface.mainWindow())
-            box.setWindowTitle("API key needed")
-            box.setIcon(QMessageBox.Icon.Information)
-            box.setText("Exporting a figure needs a free ExplorationMaps API key.\n"
-                        "Loading claims does not need one.")
-            settings_btn = box.addButton("Open Settings", QMessageBox.ButtonRole.AcceptRole)
-            signup_btn = box.addButton("Get a free key", QMessageBox.ButtonRole.ActionRole)
-            box.addButton(QMessageBox.StandardButton.Cancel)
-            box.exec()
-            clicked = box.clickedButton()
-            if clicked is signup_btn:
-                QDesktopServices.openUrl(QUrl(api.SIGNUP_URL))
-            elif clicked is settings_btn:
-                self.open_settings()
+        if not self.require_key("Exporting a figure"):
             return
         project = QgsProject.instance()
         vector_layers = export.visible_vector_layers(project)
@@ -185,9 +202,7 @@ class ExplorationMapsPlugin:
             self.notify("warning", "ExplorationMaps", "There are no visible vector layers to export. Load claims first.")
             return
         ctx = self.last_context or {}
-        title = ctx.get("title")
-        default_title = ("%s – Mineral Claims" % title) if title else export.default_title(vector_layers)
-        dlg = ExportDialog(project, default_title, ctx.get("province_label", ""), self.iface.mainWindow())
+        dlg = ExportDialog(project, self.default_title(vector_layers), ctx.get("province_label", ""), self.iface.mainWindow())
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         options = dlg.options()
@@ -241,6 +256,9 @@ class ExplorationMapsPlugin:
             text += " (%s exports remaining)" % remaining
         if footer:
             text += ". Pro removes the ExplorationMaps footer."
+        brand_kit = next((o.get("brand_kit", "") for o in outputs if o.get("brand_kit")), "")
+        if brand_kit:
+            text += ("" if text.endswith(".") else ".") + " Brand kit: %s." % brand_kit
         if self.dock is not None:
             self.dock.set_status(text)
         bar = self.iface.messageBar()
@@ -250,3 +268,133 @@ class ExplorationMapsPlugin:
         button.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(folder)))
         widget.layout().addWidget(button)
         bar.pushWidget(widget, Qgis.MessageLevel.Success, 0)
+
+    # ---- open in ExplorationMaps -----------------------------------------
+    def open_in_explorationmaps(self):
+        from .open_dialog import OpenDialog
+
+        if not self.require_key("Opening a map in ExplorationMaps"):
+            return
+        project = QgsProject.instance()
+        vector_layers = export.visible_vector_layers(project)
+        if not vector_layers:
+            self.notify("warning", "ExplorationMaps", "There are no visible vector layers to send. Load claims first.")
+            return
+        dlg = OpenDialog(project, self.default_title(vector_layers), self.iface.mainWindow())
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        self.send_open(dlg.options())
+
+    def send_open(self, options):
+        """Build the payload (GUI thread) and send it on a background task."""
+        province = (self.last_context or {}).get("province")
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        if self.dock is not None:
+            self.dock.set_status("Preparing the map...")
+        try:
+            _payload, body = open_map.prepare_open(options, QgsProject.instance(), province)
+        except open_map.OpenMapError as exc:
+            self._open_failed(str(exc))
+            return None
+        except Exception as exc:
+            self._open_failed("Could not prepare the map: %s" % exc)
+            return None
+        finally:
+            QApplication.restoreOverrideCursor()
+        task = api.OpenTask(body, self._on_opened)
+        if self.dock is not None:
+            task.statusChanged.connect(self.dock.set_status)
+        return self.run_task(task, "Saving the map to your account...")
+
+    def _open_failed(self, message):
+        if self.dock is not None:
+            self.dock.set_status(message, error=True)
+        self.notify("warning", "Open in ExplorationMaps", message, duration=15)
+
+    def _on_opened(self, task):
+        if task.error is not None:
+            if task.error.code == "CANCELED":
+                if self.dock is not None:
+                    self.dock.set_status("Canceled.")
+            else:
+                self._open_failed(task.error.message)
+            return
+        data = task.result_data
+        url = data["editor_url"]
+        opened = self._open_web_url(url)
+        text = "Map saved to your ExplorationMaps account. Opening it in your browser."
+        if data["warnings"]:
+            text += " " + " ".join(data["warnings"])
+        self.notify("success", "ExplorationMaps", text, duration=15)
+        if self.dock is not None:
+            status = "Map saved: %s." % data.get("title", "")
+            if not opened:
+                status = "Map saved, but the browser could not be opened. Open this link: %s" % url
+            self.dock.set_status(status)
+
+    # ---- watch claims ----------------------------------------------------
+    def watch_claims(self):
+        if not self.require_key("Watching claims"):
+            return
+        selection = open_map.watch_selection(QgsProject.instance())
+        if not selection.ids:
+            self.notify("warning", "ExplorationMaps", "Load claims first.")
+            return
+        provinces = selection.provinces or [(self.last_context or {}).get("province") or "bc"]
+        if any(p != "bc" for p in provinces):
+            self.notify("info", "ExplorationMaps", "Claim alerts cover British Columbia only for now.")
+            return
+        count = len(selection.ids)
+        if count > open_map.MAX_WATCH_CLAIMS:
+            self.notify(
+                "warning", "ExplorationMaps",
+                "Too many claims to watch at once (%d). The limit is %d. Load a smaller set of claims and try again."
+                % (count, open_map.MAX_WATCH_CLAIMS),
+                duration=12,
+            )
+            return
+        box = QMessageBox(self.iface.mainWindow())
+        box.setWindowTitle("Watch claims")
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setText(
+            "Watch %d claim%s%s?\nExplorationMaps emails you before their good-to dates. "
+            "Free accounts watch 3 claims; Pro watches 50."
+            % (count, "" if count == 1 else "s", (" for %s" % selection.holder) if selection.holder else "")
+        )
+        ok_btn = box.addButton(QMessageBox.StandardButton.Ok)
+        box.addButton(QMessageBox.StandardButton.Cancel)
+        if self._exec_box(box) is not ok_btn:
+            return
+        self.send_watch(provinces[0], selection.ids)
+
+    def send_watch(self, province, claim_ids):
+        task = api.WatchTask(province, claim_ids, self._on_watched)
+        if self.dock is not None:
+            task.statusChanged.connect(self.dock.set_status)
+        return self.run_task(task, "Adding claims to your watchlist...")
+
+    def _on_watched(self, task):
+        if task.error is not None:
+            if task.error.code != "CANCELED":
+                if self.dock is not None:
+                    self.dock.set_status(task.error.message, error=True)
+                self.notify_error("Watch claims failed", task.error)
+            return
+        data = task.result_data
+        message = str(data["message"])
+        if self.dock is not None:
+            self.dock.set_status(message)
+        box = QMessageBox(self.iface.mainWindow())
+        box.setWindowTitle("Watch claims")
+        box.setIcon(QMessageBox.Icon.Information)
+        box.setText(message)
+        manage_btn = box.addButton("Manage alerts", QMessageBox.ButtonRole.ActionRole)
+        upgrade_btn = None
+        if (data.get("over_limit") or 0) > 0:
+            upgrade_btn = box.addButton("Upgrade", QMessageBox.ButtonRole.ActionRole)
+        box.addButton(QMessageBox.StandardButton.Close)
+        clicked = self._exec_box(box)
+        if clicked is manage_btn:
+            self._open_web_url(data.get("manage_url"))
+        elif upgrade_btn is not None and clicked is upgrade_btn:
+            self._open_web_url(data.get("upgrade_url"))

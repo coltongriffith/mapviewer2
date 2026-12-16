@@ -15,7 +15,7 @@ export default async function companiesHandler(req, res) {
 
   const q = String(req.query?.q || '').trim().slice(0, 120);
   const province = String(req.query?.province || '').toLowerCase();
-  if (province && !QGIS_PROVINCES[province]) return agentError(res, 400, 'INVALID_REQUEST', 'province must be one of bc, on, qc.', false);
+  if (province && !QGIS_PROVINCES[province]) return agentError(res, 400, 'INVALID_REQUEST', `province must be one of ${Object.keys(QGIS_PROVINCES).join(', ')}.`, false);
 
   const enabled = enabledProvinces();
   const results = searchDirectory(q, { province: province || null, limit: 25 })

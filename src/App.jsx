@@ -5611,6 +5611,46 @@ export default function App({ initialAction = null }) {
     }).catch(() => {});
   }, [user, screen]);
 
+  // /?project=<id>: a saved map opened by link, as the QGIS plugin's "Open in
+  // ExplorationMaps" does. Only the owner can load it, so a signed-out visitor
+  // is asked to sign in first and the map opens once they have.
+  // The id is also kept for two hours, because an emailed sign-in link comes
+  // back as a fresh page load without the query.
+  const [linkedProject, setLinkedProject] = useState(() => {
+    const valid = (id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || '');
+    const id = new URLSearchParams(window.location.search).get('project');
+    if (valid(id)) return { id, fromLink: true };
+    try {
+      const kept = JSON.parse(localStorage.getItem('em_pending_project') || 'null');
+      if (valid(kept?.id) && Date.now() - kept.at < 2 * 3600_000) return { id: kept.id, fromLink: false };
+    } catch { /* storage unavailable */ }
+    return null;
+  });
+  useEffect(() => {
+    if (!linkedProject || authLoading) return;
+    const forget = () => { try { localStorage.removeItem('em_pending_project'); } catch { /* noop */ } };
+    if (!user) {
+      // A kept id only matters once someone signs in; it never interrupts a signed-out visit.
+      if (!linkedProject.fromLink) return;
+      try { window.history.replaceState({}, '', '/'); } catch { /* noop */ }
+      try { localStorage.setItem('em_pending_project', JSON.stringify({ id: linkedProject.id, at: Date.now() })); } catch { /* noop */ }
+      setScreen('editor');
+      setUploadStatus({ type: 'info', message: 'Sign in to open the map you sent from QGIS.' });
+      setShowAuthFromGate(true);
+      return;
+    }
+    if (linkedProject.fromLink) { try { window.history.replaceState({}, '', '/'); } catch { /* noop */ } }
+    setLinkedProject(null);
+    forget();
+    setScreen('editor');
+    setShowAuthFromGate(false);
+    loadCloudProject(linkedProject.id)
+      .then((full) => openProjectFromRecent({ id: full.id, name: full.name, payload: full.payload, revision: full.revision ?? null }))
+      .catch(() => setUploadStatus({ type: 'error', message: 'That map could not be opened. It may belong to a different account than the one signed in here.' }));
+  // openProjectFromRecent is a fresh closure each render; this runs once per link and sign-in.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedProject, authLoading, user]);
+
   const initialActionHandled = useRef(false);
   useEffect(() => {
     if (!initialAction || initialActionHandled.current) return;

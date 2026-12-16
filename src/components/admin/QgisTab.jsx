@@ -56,11 +56,16 @@ export default function QgisTab({ data }) {
       <Card title="Claim searches by province" count={Number(t.searches) || null}>
         <HBarsV2 rows={rows(data.searches_by_province, PROVINCE)} color="#176b87" empty={<EmptyHint>No claim searches in this period.</EmptyHint>} />
       </Card>
-      <Card title="How people connected">
+      <Card title="Into the product" eyebrow="What plugin accounts did next">
         <div className="admx-health">
           <div className="admx-health-stat"><strong>{fmtNum(t.browser_signins)}</strong><span>signed in from the plugin</span></div>
           <div className="admx-health-stat"><strong>{fmtNum(t.accounts)}</strong><span>accounts used a key</span></div>
+          <div className="admx-health-stat"><strong>{fmtNum(t.opened_accounts)}</strong><span>opened a map in the editor ({fmtNum(t.maps_opened)} maps)</span></div>
+          <div className="admx-health-stat"><strong>{fmtNum(t.watching_accounts)}</strong><span>started watching claims</span></div>
         </div>
+        {(Number(t.open_blocked) > 0 || Number(t.watch_capped) > 0) && (
+          <p className="admx-since-note sum-excluded">Hit a Free limit: {fmtNum(t.open_blocked)} map sends stopped at the saved-map limit, {fmtNum(t.watch_capped)} watch requests capped at the plan's claim count.</p>
+        )}
       </Card>
       <Card title="Plugin and QGIS versions" eyebrow="Installs">
         <HBarsV2 rows={(data.versions || []).map((v) => ({ label: `${v.plugin} on QGIS ${String(v.qgis).split('.').slice(0, 2).join('.')}`, value: v.installs }))} color="#142126"

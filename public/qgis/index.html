@@ -58,6 +58,8 @@
     <section class="card"><h3>Shows the neighbours</h3><p class="muted">Claims around the subject ground load as a second layer, labelled by holder, so you can see who is next door.</p></section>
     <section class="card"><h3>Flags expiring tenure</h3><p class="muted">Every claim carries holder, claim ID, hectares, good-to date and province. Good-to dates that have passed or fall within 12 months are flagged.</p></section>
     <section class="card"><h3>Exports the figure</h3><p class="muted">Sends the frame and the layers you tick to ExplorationMaps and saves a laid-out PNG and vector PDF: title, legend, scale bar, north arrow, locator and source line.</p></section>
+    <section class="card"><h3>Opens in the editor</h3><p class="muted"><strong>Open in ExplorationMaps</strong> saves the loaded claims and the layers you tick as a map in your account and opens it in the web editor, ready for basemaps, callouts and your branding.</p></section>
+    <section class="card"><h3>Watches the claims</h3><p class="muted"><strong>Watch claims</strong> adds a holder's B.C. claims to your tenure monitor, which emails you ahead of their good-to dates.</p></section>
   </div>
 
   <h2>The exported figure</h2>
@@ -97,12 +99,15 @@
       <tr><td>Figure exports per 24 hours</td><td>20</td><td>400</td></tr>
       <tr><td>PNG and vector PDF</td><td>Yes</td><td>Yes</td></tr>
       <tr><td>Footer</td><td>"Made with ExplorationMaps"</td><td>Clean, no ExplorationMaps footer</td></tr>
+      <tr><td>Your brand kit on figures</td><td>No</td><td>Logo and colours from your default kit</td></tr>
+      <tr><td>Maps opened in the editor</td><td>2 saved maps</td><td>Unlimited</td></tr>
+      <tr><td>Claims watched for good-to dates (B.C.)</td><td>3</td><td>50</td></tr>
     </tbody>
   </table>
   <p class="muted">A PNG and a PDF of the same figure count as two exports. The tier comes from the plan on the account that owns the key. <a href="/account">Upgrade from your account</a>.</p>
 
   <h2>What the plugin sends</h2>
-  <p class="muted">Searches send the search text or map extent. An export sends the frame, the title, and the geometry and a few attributes of the layers you tick, plus a rendered backdrop image if you include one. Each request carries a random install ID and the plugin and QGIS versions. Exports are logged against your key with your email domain so the free limit can be enforced. See the <a href="/privacy/">privacy policy</a>.</p>
+  <p class="muted">Searches send the search text or map extent. An export sends the frame, the title, and the geometry and a few attributes of the layers you tick, plus a rendered backdrop image if you include one. <strong>Open in ExplorationMaps</strong> uploads the loaded claims and the layers you tick, and saves them as a map in your account. <strong>Watch claims</strong> sends the claim numbers. Each request carries a random install ID and the plugin and QGIS versions. Exports are logged against your key with your email domain so the free limit can be enforced. See the <a href="/privacy/">privacy policy</a>.</p>
 
   <h2>FAQ</h2>
   <details><summary>Is the QGIS mining claims plugin free?</summary><p>Yes. The plugin is open source under GPL v2 or later; the full source is in the zip. Claim loading is free without an account, and a free account gives 20 figure exports per 24 hours.</p></details>

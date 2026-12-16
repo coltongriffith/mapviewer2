@@ -32,6 +32,7 @@ from qgis.PyQt.QtWidgets import (
 from . import export
 
 KEY_FOLDER = "explorationmaps/export_folder"
+KEY_BRAND = "explorationmaps/export_brand"
 
 
 class ExportDialog(QDialog):
@@ -83,6 +84,10 @@ class ExportDialog(QDialog):
         self.backdrop_check.setChecked(has_raster)
         self.backdrop_check.setEnabled(has_raster)
         form.addRow("", self.backdrop_check)
+
+        self.brand_check = QCheckBox("Use my brand kit (Pro and Company)")
+        self.brand_check.setChecked(bool(QgsSettings().value(KEY_BRAND, True, type=bool)))
+        form.addRow("", self.brand_check)
 
         folder_row = QWidget()
         hl = QHBoxLayout(folder_row)
@@ -138,6 +143,7 @@ class ExportDialog(QDialog):
     def options(self):
         folder = self.folder_edit.text().strip()
         QgsSettings().setValue(KEY_FOLDER, folder)
+        QgsSettings().setValue(KEY_BRAND, self.brand_check.isChecked())
         return export.ExportOptions(
             title=self.title_edit.text().strip(),
             subtitle=self.subtitle_edit.text().strip(),
@@ -146,6 +152,7 @@ class ExportDialog(QDialog):
             fmt=self.format_combo.currentData(),
             backdrop=self.backdrop_check.isChecked(),
             frame=self.frame_combo.currentData(),
+            brand=self.brand_check.isChecked(),
             folder=folder,
             basename=export.safe_basename(self.base_edit.text()),
         )

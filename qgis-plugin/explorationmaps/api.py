@@ -16,7 +16,7 @@ import configparser
 import json
 import os
 import uuid
-from urllib.parse import urlencode
+from urllib.parse import unquote, urlencode, urlparse
 
 from qgis.core import Qgis, QgsBlockingNetworkRequest, QgsFeedback, QgsSettings, QgsTask
 from qgis.PyQt.QtCore import QByteArray, QUrl, pyqtSignal
@@ -308,6 +308,33 @@ def key_summary(info):
     return text
 
 
+def is_web_url(url):
+    """True for an http(s) URL; the plugin only opens those in the browser."""
+    try:
+        return urlparse(str(url or "")).scheme in ("http", "https")
+    except ValueError:
+        return False
+
+
+def parse_open_response(data):
+    """Validate an /open response; raises ApiError without a usable editor link."""
+    if not isinstance(data, dict) or not is_web_url(data.get("editor_url")):
+        raise ApiError("BAD_RESPONSE", "The server did not return a link to the saved map. Please try again.")
+    out = dict(data)
+    out["warnings"] = [str(w) for w in (data.get("warnings") or []) if str(w).strip()]
+    return out
+
+
+def parse_watch_response(data):
+    """Validate a /watch response; fills in a message when the server sent none."""
+    if not isinstance(data, dict) or "added" not in data:
+        raise ApiError("BAD_RESPONSE", "The server returned an unexpected response.")
+    out = dict(data)
+    if not str(out.get("message") or "").strip():
+        out["message"] = "Watching %s more, %s already watched." % (out.get("added", 0), out.get("already_watching", 0))
+    return out
+
+
 # --------------------------------------------------------------------------
 # Tasks (run off the GUI thread; finished() runs on the GUI thread)
 # --------------------------------------------------------------------------
@@ -427,7 +454,7 @@ class ConnectTask(ApiTask):
 class ExportTask(ApiTask):
     """POST /export once per requested format. requests = [(fmt, body_bytes)].
 
-    result_data: list of dicts {format, data, tier, footer, remaining};
+    result_data: list of dicts {format, data, tier, footer, remaining, brand_kit};
     errors: list of (format, ApiError) for formats that failed."""
 
     def __init__(self, requests, callback=None):
@@ -455,6 +482,7 @@ class ExportTask(ApiTask):
                     "tier": res.headers.get("x-em-tier", ""),
                     "footer": res.headers.get("x-em-footer", "") == "1",
                     "remaining": res.headers.get("x-em-exports-remaining", ""),
+                    "brand_kit": unquote(res.headers.get("x-em-brand-kit", "")).strip(),
                 })
             except ApiError as exc:
                 if exc.code == "CANCELED":
@@ -466,3 +494,36 @@ class ExportTask(ApiTask):
         if not out and self.errors:
             self.error = self.errors[0][1]
         return out
+
+
+class OpenTask(ApiTask):
+    """POST /open: save the claims and layers as a map in the account.
+
+    body is the JSON bytes from open_map.prepare_open; result_data is the
+    response dict (id, title, editor_url, share_url, claims, layers,
+    neighbours, warnings)."""
+
+    def __init__(self, body, callback=None):
+        super().__init__("ExplorationMaps open in ExplorationMaps", callback)
+        self.body = body
+
+    def work(self):
+        self.statusChanged.emit("Saving the map to your account...")
+        headers = build_headers(self.key)
+        res = http_request("POST", build_url("/open", None, self.base), headers, self.body, self.feedback, EXPORT_TIMEOUT_MS)
+        return parse_open_response(parse_json_result(res))
+
+
+class WatchTask(ApiTask):
+    """POST /watch: add claim numbers to the account's tenure monitor."""
+
+    def __init__(self, province, claim_ids, callback=None):
+        super().__init__("ExplorationMaps watch claims", callback)
+        self.province = province
+        self.claim_ids = list(claim_ids)
+
+    def work(self):
+        self.statusChanged.emit("Adding claims to your watchlist...")
+        body = json.dumps({"province": self.province, "claim_ids": self.claim_ids}, separators=(",", ":")).encode("utf-8")
+        res = http_request("POST", build_url("/watch", None, self.base), build_headers(self.key), body, self.feedback)
+        return parse_watch_response(parse_json_result(res))

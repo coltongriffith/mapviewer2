@@ -88,6 +88,14 @@
       "destination": "/api/agent?action=qgis-connect"
     },
     {
+      "source": "/api/qgis/v1/open",
+      "destination": "/api/agent?action=qgis-open"
+    },
+    {
+      "source": "/api/qgis/v1/watch",
+      "destination": "/api/agent?action=qgis-watch"
+    },
+    {
       "source": "/api/agent/openapi.json",
       "destination": "/agent/openapi.json"
     },

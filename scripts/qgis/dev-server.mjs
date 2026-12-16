@@ -18,11 +18,13 @@ export const TEST_KEYS = {
 };
 const sha = (token) => createHash('sha256').update(token, 'utf8').digest('hex');
 const KEYS = [
-  { id: '00000000-0000-4000-8000-000000000001', user_id: '00000000-0000-4000-8000-0000000000f1', name: 'QGIS (dev, free)', scopes: ['claims:search'], token_hash: sha(TEST_KEYS.free), revoked_at: null, expires_at: null },
-  { id: '00000000-0000-4000-8000-000000000002', user_id: '00000000-0000-4000-8000-0000000000f2', name: 'QGIS (dev, pro)', scopes: ['claims:search'], token_hash: sha(TEST_KEYS.pro), revoked_at: null, expires_at: null },
+  { id: '00000000-0000-4000-8000-000000000001', user_id: '00000000-0000-4000-8000-0000000000f1', name: 'QGIS (dev, free)', scopes: ['maps:create', 'maps:read', 'claims:search'], token_hash: sha(TEST_KEYS.free), revoked_at: null, expires_at: null },
+  { id: '00000000-0000-4000-8000-000000000002', user_id: '00000000-0000-4000-8000-0000000000f2', name: 'QGIS (dev, pro)', scopes: ['maps:create', 'maps:read', 'claims:search'], token_hash: sha(TEST_KEYS.pro), revoked_at: null, expires_at: null },
 ];
 const PLANS = { [KEYS[1].user_id]: 'pro' };
 const events = [];
+const maps = [];
+const watched = {};
 
 function readBody(req) {
   return new Promise((resolve) => {
@@ -67,6 +69,25 @@ const db = http.createServer(async (req, res) => {
     return send(200, req.method === 'HEAD' ? undefined : [], { 'Content-Range': `*/${used}` });
   }
   if (url.pathname === '/rest/v1/rpc/check_rate_limit') return send(200, false);
+  // Saved maps and the watchlist, kept in memory so the plugin's "Open in
+  // ExplorationMaps" and "Watch these claims" can be tried end to end.
+  if (url.pathname === '/rest/v1/rpc/create_agent_project_and_share') {
+    const args = JSON.parse(raw || '{}');
+    const count = maps.filter((m) => m.user_id === args.p_user_id).length;
+    if (PLANS[args.p_user_id] !== 'pro' && count >= 2) return send(400, { code: 'P0001', message: 'PROJECT_LIMIT: free plan allows 2 cloud projects' });
+    const map = { project_id: randomUUID(), share_id: randomUUID().replace(/-/g, ''), user_id: args.p_user_id, name: args.p_name, payload: args.p_payload };
+    maps.push(map);
+    return send(200, { project_id: map.project_id, share_id: map.share_id });
+  }
+  if (url.pathname === '/rest/v1/rpc/qgis_watch_claims') {
+    const args = JSON.parse(raw || '{}');
+    const max = PLANS[args.p_user] === 'pro' ? 50 : 3;
+    const mine = watched[args.p_user] ||= new Set();
+    let added = 0, already = 0, over = 0;
+    for (const n of args.p_numbers) { if (mine.has(n)) already += 1; else if (mine.size < max) { mine.add(n); added += 1; } else over += 1; }
+    return send(200, { added, already_present: already, skipped_over_limit: over, skipped_unknown: 0, not_in_registry: 0, current_total: mine.size, max_monitored_tenures: max, alert_offsets: max === 3 ? [90, 30, 1] : [90, 30, 7, 1], alerts_paused: false, has_recipient: true, portfolio_created: false });
+  }
+  if (url.pathname === '/__maps') return send(200, maps);
   if (url.pathname.startsWith('/auth/v1/admin/users/')) return send(200, { id: url.pathname.split('/').pop(), email: 'geologist@example.com' });
   if (url.pathname === '/__events') return send(200, events);
   return send(404, { message: 'not faked' });
@@ -80,6 +101,7 @@ const { default: agent } = await import('../../api/agent.js');
 const api = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://api');
   if (url.pathname === '/__events') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(events)); }
+  if (url.pathname === '/__maps') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(maps)); }
   // Stand-in for the /connect/qgis approval page: approves at once as the dev
   // user and sends the browser back to the plugin, as the real page does.
   if (url.pathname === '/connect/qgis') {
@@ -93,7 +115,7 @@ const api = http.createServer(async (req, res) => {
     res.writeHead(302, { Location: approved.redirect_url });
     return res.end();
   }
-  const match = url.pathname.match(/^\/api\/qgis\/v1\/(companies|claims|key|export|connect)$/);
+  const match = url.pathname.match(/^\/api\/qgis\/v1\/(companies|claims|key|export|connect|open|watch)$/);
   if (!match) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end('{"error":{"code":"NOT_FOUND","message":"Not found."}}'); }
   const raw = await readBody(req);
   let body;

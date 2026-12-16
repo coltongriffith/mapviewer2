@@ -6,6 +6,7 @@ import { authenticateAgent } from '../agent-auth.js';
 import { agentError, requestId } from '../agent-response.js';
 import { serverSupabase } from '../supabase-server.js';
 import { LAYOUTS, renderFigureSvg } from './render.js';
+import { loadBrand } from './brand.js';
 import { measureText, svgToPdf, svgToPng } from './raster.js';
 import { keyEntitlement, siteUrl } from './key.js';
 import { EXPORT_WINDOW_HOURS, emailDomain, logQgisEvent } from './usage.js';
@@ -123,8 +124,8 @@ export function validateExportRequest(body) {
   return { ok: true, value: { format, layout, title, subtitle: text(body.subtitle, 160) || null, extent, layers, backdrop, sources } };
 }
 
-export async function renderExport(request, { footer, date = new Date() }) {
-  const figure = renderFigureSvg(request, { footer, measure: measureText, date });
+export async function renderExport(request, { footer, date = new Date(), brand = null }) {
+  const figure = renderFigureSvg(request, { footer, measure: measureText, date, brand });
   if (request.format === 'pdf') {
     return { buffer: await svgToPdf(figure.svg, { ...figure.layout, title: request.title }), type: 'application/pdf', stats: figure.stats };
   }
@@ -186,9 +187,13 @@ export function createExportHandler({ supabase = serverSupabase, authenticate = 
       return agentError(res, 429, 'RATE_LIMITED', `Export limit reached: ${entitlement.limit} renders per ${EXPORT_WINDOW_HOURS} hours on the ${entitlement.tier === 'free' ? 'Free' : 'paid'} plan.${upgrade}`, true);
     }
 
+    // Brand kits are a paid feature, read from the account here and never from the request.
+    // Only an explicit brand: false opts out.
+    const brand = entitlement.tier !== 'free' && body?.brand !== false ? await loadBrand(sb, auth.apiKey.userId) : null;
+
     let rendered;
     try {
-      rendered = await renderExport(request, { footer: entitlement.footer, date: now() });
+      rendered = await renderExport(request, { footer: entitlement.footer, date: now(), brand });
     } catch (error) {
       await logQgisEvent(sb, req, 'export', { ...base, status: 'failed' });
       if (error?.status === 413) return agentError(res, 413, 'PAYLOAD_TOO_LARGE', String(error.message), false);
@@ -200,7 +205,7 @@ export function createExportHandler({ supabase = serverSupabase, authenticate = 
       ...base,
       status: 'ok',
       email_domain: await emailDomain(sb, auth.apiKey.userId),
-      detail: { layout: request.layout, layers: request.layers.length, backdrop: Boolean(request.backdrop), bytes: rendered.buffer.length, labels: rendered.stats.labels_placed },
+      detail: { layout: request.layout, layers: request.layers.length, backdrop: Boolean(request.backdrop), bytes: rendered.buffer.length, labels: rendered.stats.labels_placed, ...(brand ? { brand_kit: brand.name } : {}) },
     });
 
     const remaining = entitlement.remaining == null ? '' : String(Math.max(0, entitlement.remaining - 1));
@@ -209,8 +214,9 @@ export function createExportHandler({ supabase = serverSupabase, authenticate = 
     res.setHeader('Content-Disposition', `attachment; filename="explorationmaps-figure.${request.format}"`);
     res.setHeader('X-EM-Tier', entitlement.tier);
     res.setHeader('X-EM-Footer', entitlement.footer ? '1' : '0');
+    if (brand) res.setHeader('X-EM-Brand-Kit', encodeURIComponent(brand.name));
     if (remaining) res.setHeader('X-EM-Exports-Remaining', remaining);
-    res.setHeader('Access-Control-Expose-Headers', 'X-EM-Tier, X-EM-Footer, X-EM-Exports-Remaining, X-Request-Id');
+    res.setHeader('Access-Control-Expose-Headers', 'X-EM-Tier, X-EM-Footer, X-EM-Brand-Kit, X-EM-Exports-Remaining, X-Request-Id');
     return res.status(200).end(rendered.buffer);
   };
 }
