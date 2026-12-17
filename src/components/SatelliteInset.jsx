@@ -188,7 +188,9 @@ export default function SatelliteInset({ layers, layout, markerColor, region, ba
       // Where the marker landed, for the Studio locator card's ringed marker and project name: on the element
       // for the export (renderScene reads it beside the captured tiles), and to the card on the stage.
       const p = map.latLngToContainerPoint(centre);
-      elRef.current.dataset.marker = `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+      // The map's own container, not elRef: on unmount React clears the ref before the passive cleanups
+      // disconnect the ResizeObserver, and a resize in that gap used to throw reading `dataset` of null.
+      map.getContainer().dataset.marker = `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
       onMarker?.(p);
     }
   }, [activeRegion, bounds?.minLat, bounds?.minLng, bounds?.maxLat, bounds?.maxLng, markerBounds?.minLat, markerBounds?.minLng, markerBounds?.maxLat, markerBounds?.maxLng, markerColor, onMarker]);
