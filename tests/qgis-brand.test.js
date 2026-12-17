@@ -261,3 +261,30 @@ describe('export handler', () => {
     expect(out.headers['x-em-brand-kit']).toBeUndefined();
   });
 });
+
+describe('Quebec authorisation conditions', () => {
+  it('keeps the source line, the notice and the agreement link in the layer credit and every figure footer', async () => {
+    const { QGIS_PROVINCES } = await import('../api/_lib/qgis/provinces.js');
+    const qc = QGIS_PROVINCES.qc;
+    expect(qc.attribution).toContain('Source : GESTIM, © Gouvernement du Québec');
+    expect(qc.attribution).toContain('Not the official map of Quebec mining titles');
+    expect(qc.attribution).toContain(qc.licence_url);
+    // The plugin sends "source. attribution." for each layer it draws.
+    const line = `${qc.source}. ${qc.attribution}.`;
+    const square = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[-76.8, 52.8], [-76.78, 52.8], [-76.78, 52.82], [-76.8, 52.82], [-76.8, 52.8]]] }, properties: { role: 'subject', holder: 'EXPLORATION AZIMUT INC' } };
+    for (const layout of ['letter_landscape', 'a4_landscape', 'slide_16_9']) {
+      for (const footer of [true, false]) {
+        const request = validateExportRequest({
+          format: 'png', layout, title: 'Azimut', extent: [-76.9, 52.74, -76.6, 52.9], sources: [line],
+          layers: [{ name: 'Subject claims', role: 'subject', features: { type: 'FeatureCollection', features: [square] } }],
+        }).value;
+        const svg = renderFigureSvg(request, { footer, measure: measureText, date: NOW }).svg;
+        const text = [...svg.matchAll(/font-size="7.9" fill="[^"]+">([^<]*)</g)].map((m) => m[1]).join(' ');
+        expect(text).toContain('Source : GESTIM, © Gouvernement du Québec');
+        expect(text).toContain('Not the official map of Quebec mining titles');
+        expect(text).toContain(qc.licence_url);
+        expect(text).toContain('not a legal survey or title opinion.');
+      }
+    }
+  });
+});

@@ -2405,6 +2405,10 @@ button.claim-notices-chip[aria-expanded="true"] { border-color: var(--ui-border-
 .shared-map-cta-btn:hover { background: var(--ui-action-hover); }
 .shared-map-bar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .shared-map-bar-note { color: #f0b4a0; font-size: 12px; }
+.shared-map-bar-notice { flex: 1 1 260px; min-width: 0; font-size: 11.5px; line-height: 1.35; }
+.shared-map-bar { gap: 14px; }
+.claims-registry-notice { margin: 10px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--ui-text-muted); }
+.claims-registry-notice a { color: inherit; text-decoration: underline; }
 @media (max-width: 600px) { .shared-map-bar { flex-wrap: wrap; gap: 8px; padding: 10px 16px; } .shared-map-bar-actions { justify-content: flex-start; } }
 .shared-map-edit-btn {
   background: transparent; color: var(--ui-border); border: 1px solid var(--ui-text-muted);

@@ -12,6 +12,8 @@ import { shareMap } from '../utils/cloudStorage';
 import { trackEvent } from '../utils/track';
 import { detectRegion } from '../utils/detectRegion';
 import { US_GEOMETRY_DISCLAIMER, isUsJurisdiction } from '../utils/jurisdictions';
+import QuebecRegistryNotice from './RegistryNotice.jsx';
+import { QC_ATTRIBUTION_HTML } from '../../shared/registryNotices.js';
 
 const ReadOnlyMapStage = lazyGuarded(() => import('./ReadOnlyMapStage'));
 
@@ -143,6 +145,15 @@ export default function MobileClaimsViewer({
     mapRef.current = map;
     return () => { map.remove(); mapRef.current = null; };
   }, []);
+
+  // Quebec claims: the GESTIM source line, not-official notice and agreement link on the map itself.
+  const showsQuebec = claims.some((c) => c.registry?.code === 'qc');
+  useEffect(() => {
+    const control = mapRef.current?.attributionControl;
+    if (!control || !showsQuebec) return undefined;
+    control.addAttribution(QC_ATTRIBUTION_HTML);
+    return () => { control.removeAttribution(QC_ATTRIBUTION_HTML); };
+  }, [showsQuebec]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -540,6 +551,7 @@ export default function MobileClaimsViewer({
             <button type="button" className="mcv-btn" onClick={() => { setView('list'); setSheet('peek'); setSelectedKey(null); act('list'); }}>See all claims</button>
           </div>
           <p className="mcv-fine">{isUs ? US_GEOMETRY_DISCLAIMER : 'From the public registry. Not a legal title opinion.'}</p>
+          {selected.registry?.code === 'qc' && <QuebecRegistryNotice className="mcv-fine" />}
         </section>
       )}
 
