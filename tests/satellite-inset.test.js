@@ -164,3 +164,12 @@ describe('the inset shows what is on the map', () => {
     expect(component).toMatch(/reportError\(/);
   });
 });
+
+describe('the satellite locator survives unmount', () => {
+  it('writes the marker to the map container, not the React ref', () => {
+    // A resize between React clearing elRef and the cleanup disconnecting the ResizeObserver
+    // threw "Cannot read properties of null (reading 'dataset')" on the homepage (Dec 2026).
+    expect(component).not.toMatch(/elRef\.current\.dataset/);
+    expect(component).toMatch(/map\.getContainer\(\)\.dataset\.marker/);
+  });
+});
