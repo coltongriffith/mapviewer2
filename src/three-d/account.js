@@ -76,7 +76,7 @@ if (window.EM3D && $('acct-save') && !viewing) {
   $('acct-save').addEventListener('click', () => run((m) => m.save()));
   $('acct-maps').addEventListener('click', () => run((m) => m.toggleMenu()));
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); run((m) => m.save()); }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key || '').toLowerCase() === 's') { e.preventDefault(); run((m) => m.save()); }
   });
   if (!localRestoreBoot && somethingToPickUp()) core().catch(() => { /* retried on the first click */ });
 }

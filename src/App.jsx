@@ -1335,7 +1335,7 @@ export default function App({ initialAction = null }) {
   useEffect(() => {
     const handler = (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
-      const key = e.key.toLowerCase();
+      const key = (e.key || '').toLowerCase();
       if (key !== 'z' && key !== 'y') return;
       const tag = document.activeElement?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || document.activeElement?.isContentEditable) return;
