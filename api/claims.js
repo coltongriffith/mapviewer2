@@ -2302,8 +2302,8 @@ async function legacyClaimResult(cfg, currentLayerUrl, term) {
 
 // Quebec has no live queryable registry, so its claims are loaded weekly into a
 // Supabase table (see scripts/update-qc-claims.js + supabase-qc-claims-setup.sql)
-// and searched here via PostgREST. Reads use the anon key + a public-read RLS
-// policy; rows are already normalized to the BC-style property names.
+// and searched here via PostgREST with a server-only key (qcReadCreds); rows are
+// already normalized to the BC-style property names.
 // Quebec is self-hosted in Supabase. Accept either the bare server-side names
 // or the VITE_-prefixed ones the frontend Supabase client already uses — both
 // point at the same project, and the anon key is public-safe (it ships in the
@@ -2315,6 +2315,31 @@ function qcSupabaseCreds() {
   // key that bypasses RLS — a missing anon key means "not configured", never
   // "use the service role instead".
   const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  if (!base || !key) return null;
+  return { base, key };
+}
+
+// Reads of the Quebec claims themselves (qc_claims, qc_claims_in_bbox).
+//
+// Quebec allows use of GESTIM data on condition that it is not redistributed
+// raw and whole (docs/qgis-plugin.md, "Quebec in the web app"). The anon key is
+// in the client bundle, so while anon could select qc_claims anyone could page
+// the whole table out of PostgREST without touching this endpoint and its
+// caps. The table and the bbox function are therefore closed to anon and
+// authenticated (migration 20261217170000), and these reads use the
+// service-role key, which never leaves the server.
+//
+// That key bypasses RLS, so it is used for nothing else here: the path is
+// fixed to qc_claims or the one RPC, the columns to QC_COLUMNS, and every
+// value a caller supplies is URI-encoded into a filter. The other stores this
+// file reads stay on the anon key (qcSupabaseCreds).
+//
+// Without a service-role key (local dev, a test) it falls back to the anon
+// key, which works only where the table is still open.
+function qcReadCreds() {
+  const creds = qcSupabaseCreds();
+  const base = creds?.base || process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || creds?.key;
   if (!base || !key) return null;
   return { base, key };
 }
@@ -2841,7 +2866,7 @@ export function mergeQcCoOwners({ features, meta }) {
 }
 
 async function searchQc(term, type, res, { numberList = null } = {}) {
-  const creds = qcSupabaseCreds();
+  const creds = qcReadCreds();
   if (!creds) {
     return res.status(503).json({ error: 'Quebec claims data is not available right now.' });
   }
@@ -3072,7 +3097,7 @@ function postgrestTotal(r) {
 }
 
 async function searchQcBbox(minLng, minLat, maxLng, maxLat, res) {
-  const creds = qcSupabaseCreds();
+  const creds = qcReadCreds();
   if (!creds) {
     return res.status(503).json({ error: 'Quebec claims data is not available right now.' });
   }
