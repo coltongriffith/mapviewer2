@@ -143,6 +143,7 @@ import {
   renameProjectRecord,
   resolveInitialWorkspace,
   saveDraft as saveDraftRecord,
+  saveDraftPointer,
   DRAFT_OWNER_KEY,
   updateDraftBaseRevision,
   saveProjectRecord,
@@ -916,6 +917,14 @@ export default function App({ initialAction = null }) {
   latestProjectRef.current = project;
   // A draft write still waiting on its debounce; flushed when the page hides.
   const pendingDraftRef = useRef(null);
+  // Set after a local save: the draft points at the saved record, so the
+  // browser doesn't keep the same map twice until the next edit.
+  const draftPointerRef = useRef(null);
+  const pointDraftAtSaved = (saved, savedProject) => {
+    draftPointerRef.current = savedProject;
+    pendingDraftRef.current = null;
+    saveDraftPointer({ localProjectId: saved.id, projectName: saved.name, tabId: tabIdRef.current });
+  };
   // Bumped to re-run cloud autosave after a transient failure (backoff).
   const [autosaveRetry, setAutosaveRetry] = useState(0);
   const autosaveFailuresRef = useRef(0);
@@ -1114,6 +1123,9 @@ export default function App({ initialAction = null }) {
     // Looking around is not an edit: it doesn't make the map unsaved (the view
     // is still kept in this browser's draft, and saves with the next change).
     if (!viewOnly) setIsDirty(serialized !== lastSavedSnapshotRef.current);
+    // Just saved to this browser: the draft already points at that record.
+    if (draftPointerRef.current === project) return undefined;
+    draftPointerRef.current = null;
     const pending = { payload: project, projectId, projectName };
     pendingDraftRef.current = pending;
     const timer = window.setTimeout(() => {
@@ -1293,7 +1305,13 @@ export default function App({ initialAction = null }) {
           const n = autosaveFailuresRef.current++;
           const delay = Math.min(30000 * 2 ** n, 300000);
           window.setTimeout(() => setAutosaveRetry((v) => v + 1), delay);
-          setUploadStatus({ type: 'error', message: `Couldn't auto-save to the cloud (${err.message}). Your work is safe in this browser. Retrying automatically, or click Save to retry now.` });
+          const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+          setUploadStatus({
+            type: 'error',
+            message: offline
+              ? 'You\'re offline, so this map couldn\'t auto-save to the cloud. Your work is safe in this browser and saves when you\'re back online.'
+              : `Couldn't auto-save to the cloud (${err.message}). Your work is safe in this browser. Retrying automatically, or click Save to retry now.`,
+          });
         }
       } else if (outcome.status === 'saved' || outcome.status === 'saved-but-dirty') {
         autosaveFailuresRef.current = 0;
@@ -1301,6 +1319,14 @@ export default function App({ initialAction = null }) {
     }, 10000);
     return () => window.clearTimeout(t);
   }, [project, user, projectId, currentMapName, isDirty, projectHome?.readOnly, autosaveRetry]);
+
+  // Back online: retry a pending cloud autosave now rather than at the next
+  // backoff step.
+  useEffect(() => {
+    const onOnline = () => { if (autosaveFailuresRef.current > 0) setAutosaveRetry((v) => v + 1); };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, []);
 
   // Warn before leaving with unsaved cloud changes. Only for signed-in users:
   // anonymous work is continuously persisted to the local draft, so a prompt
@@ -5458,7 +5484,7 @@ export default function App({ initialAction = null }) {
     } else {
       // Local store needs an explicit id; reuse the current one or mint a new
       // record. (saveProjectRecord updates in place when the id already exists.)
-      const saved = saveProjectRecord({ id: projectId || crypto.randomUUID(), name: nameToSave, payload: project });
+      const saved = saveProjectRecord({ id: projectId || crypto.randomUUID(), name: nameToSave, payload: project }, { draftCanPoint: true });
       if (!saved.storage?.ok) {
         // The write FAILED — never claim success. The in-memory project is
         // untouched and stays dirty so the user can free space and retry.
@@ -5470,7 +5496,7 @@ export default function App({ initialAction = null }) {
       setRecentProjects(listProjects());
       lastSavedSnapshotRef.current = JSON.stringify(project);
       setIsDirty(false);
-      saveDraft({ payload: project, projectId: saved.id, projectName: saved.name });
+      pointDraftAtSaved(saved, project);
       setUploadStatus({ type: 'success', message: `Saved project: ${saved.name}` });
       captureAndStoreThumbnail(saved.id, false);
       return { status: 'saved', result: { id: saved.id, name: saved.name } };
@@ -5552,7 +5578,7 @@ export default function App({ initialAction = null }) {
       }
       return outcome;
     } else {
-      const saved = saveProjectRecord({ id: crypto.randomUUID(), name: nameToSave, payload: project });
+      const saved = saveProjectRecord({ id: crypto.randomUUID(), name: nameToSave, payload: project }, { draftCanPoint: true });
       if (!saved.storage?.ok) {
         setUploadStatus({ type: 'error', message: `Couldn't save to this browser: ${saved.storage?.message || 'storage write failed.'} Your map is still open — free up space and try again.` });
         return { status: 'error', err: new Error(saved.storage?.message || 'Browser storage write failed.') };
@@ -5562,7 +5588,7 @@ export default function App({ initialAction = null }) {
       setRecentProjects(listProjects());
       lastSavedSnapshotRef.current = JSON.stringify(project);
       setIsDirty(false);
-      saveDraft({ payload: project, projectId: saved.id, projectName: saved.name });
+      pointDraftAtSaved(saved, project);
       setUploadStatus({ type: 'success', message: `Saved as new project: ${saved.name}` });
       captureAndStoreThumbnail(saved.id, false);
       return { status: 'saved', result: { id: saved.id, name: saved.name } };
@@ -5721,7 +5747,7 @@ export default function App({ initialAction = null }) {
       setRecentProjects(listProjects());
       lastSavedSnapshotRef.current = JSON.stringify(project);
       setIsDirty(false);
-      saveDraft({ payload: project, projectId: saved.id, projectName: saved.name });
+      pointDraftAtSaved(saved, project);
       setUploadStatus({ type: 'success', message: `Duplicated project as: ${saved.name}` });
       return { status: 'saved', result: { id: saved.id, name: saved.name } };
     }

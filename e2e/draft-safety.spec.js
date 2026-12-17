@@ -69,3 +69,27 @@ test('a tab is told when another tab takes over the unsaved draft', async ({ con
   await expect(a.getByText(/editing a map in another tab too/)).toBeVisible();
   await expect(b.getByText(/editing a map in another tab too/)).toHaveCount(0);
 });
+
+test('a map saved in this browser is stored once, and reopens from the saved copy', async ({ page }) => {
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await stub(page);
+  await openEditor(page);
+  await page.evaluate(async () => {
+    await EMAP.setTitle({ title: 'Kept once' });
+    await EMAP.saveAs('Kept once');
+  });
+  await page.waitForTimeout(600); // past the draft debounce
+  const raw = await page.evaluate(() => localStorage.getItem('mapviewer.draft.v1'));
+  const draft = read(raw);
+  expect(draft.payload).toBeNull();
+  expect(draft.localRef).toBeTruthy();
+
+  await openEditor(page);
+  expect(await page.evaluate(() => EMAP.getProject().layout.title)).toBe('Kept once');
+
+  // The next edit keeps a full draft again.
+  await page.evaluate(() => EMAP.setTitle({ title: 'Edited after save' }));
+  await page.waitForTimeout(600);
+  expect(read(await page.evaluate(() => localStorage.getItem('mapviewer.draft.v1'))).payload.layout.title).toBe('Edited after save');
+  expect(errors).toEqual([]);
+});

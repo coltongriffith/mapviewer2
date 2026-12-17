@@ -197,3 +197,30 @@ describe('the submitted search is captured at dispatch, not at resolution', () =
     expect(search).toMatch(/setResults\(null\)/);
   });
 });
+
+describe('truncation notice follows the server signal', () => {
+  const feats = (n) => Array.from({ length: n }, (_, i) => ({
+    type: 'Feature', geometry: null, properties: { TENURE_NUMBER: String(i), OWNER_NAME: 'Acme' },
+  }));
+  async function show(results) {
+    localStorage.clear();
+    Object.assign(useClaimsState, { results: null, loading: false, error: null, crossProvinceHits: null, crossProvinceLoading: false });
+    const { view, RegistrySearch } = await renderRegistry();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Acme' } });
+    fireEvent.submit(screen.getByRole('textbox').closest('form'));
+    resolveWith(view, RegistrySearch, { results });
+  }
+  it('warns on a truncated response under 500', async () => {
+    await show({ features: feats(120), resolution: { status: 'resolved' }, meta: { truncated: true, totalKnown: null } });
+    expect(screen.getByText(/Large result set — showing the first 120/)).toBeInTheDocument();
+  });
+  it('does not warn on an untruncated response of exactly 500', async () => {
+    await show({ features: feats(500), resolution: { status: 'resolved' }, meta: { truncated: false } });
+    expect(screen.queryByText(/Large result set/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Showing first 500/)).not.toBeInTheDocument();
+  });
+  it('falls back to the count only when the server sends no flag', async () => {
+    await show({ features: feats(500), resolution: { status: 'resolved' }, meta: {} });
+    expect(screen.getByText(/Large result set — showing the first 500/)).toBeInTheDocument();
+  });
+});

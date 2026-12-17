@@ -484,6 +484,20 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     return feats.filter((f) => (f.properties?.CLAIM_TYPE || 'unknown') === usTypeFilter);
   }, [results, isUS, usTypeFilter]);
 
+  // "Results were cut short" notice. Every search path (company, area, number,
+  // multi-province, adopted cross-province hits) lands in `results` with the
+  // server's own `meta`, so the signal is meta.truncated (set by api/claims.js
+  // and fetchWfsAll for bc-claims). Counts use the UNFILTERED feature list: the
+  // US type filter shrinks allFeatures but not what the server cut off.
+  // Fallback: only when a source sends no truncated flag at all (undefined,
+  // not false) do we guess from a full 500-row page; an explicit
+  // truncated:false never warns, even at exactly 500 rows.
+  const fetchedCount = results?.features?.length || 0;
+  const serverTruncated = results?.meta?.truncated;
+  const showTruncationNotice = fetchedCount > 0 && !results?.meta?.relaxedLimited
+    && (serverTruncated === undefined || serverTruncated === null ? fetchedCount >= 500 : Boolean(serverTruncated));
+  const serverTotal = results?.meta?.truncated && !(isUS && usTypeFilter !== 'all') ? results.meta.totalKnown : null;
+
   // Degraded-scoping warning for the current result set (null when precise).
   const claimsScopingWarning = useMemo(() => scopingWarning(results?.meta), [results]);
 
@@ -1065,11 +1079,12 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
           relaxation notice above already says "capped at 50", and telling
           somebody to "narrow the search" when the search was WIDENED to answer
           them at all is advice pointing the wrong way. */}
-      {results?.meta?.truncated && !results?.meta?.relaxedLimited && allFeatures.length > 0 && (
-        <p className="claims-error" role="status">
-          ⚠ Large result set — showing the first {allFeatures.length.toLocaleString()}
-          {results.meta.totalKnown ? ` of ${results.meta.totalKnown.toLocaleString()}` : ''} claims.
-          Narrow the search (full company name or claim number) to see everything.
+      {showTruncationNotice && (
+        <p className="claims-error claims-limit-warning" role="status">
+          ⚠ Large result set — showing the first {fetchedCount.toLocaleString()}
+          {serverTotal ? ` of ${serverTotal.toLocaleString()}` : ''} claims.
+          {usTypeFilter !== 'all' && isUS ? ` (${allFeatures.length.toLocaleString()} match the type filter.)` : ''}
+          {' '}Narrow the search (full company name or claim number) to see everything.
         </p>
       )}
 
@@ -1157,10 +1172,6 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
           initialMessage={`I need help finding a claim in ${recoveryCfg.label}. `}
           context={{ province: recoverySearch.province, mode: recoverySearch.mode, outcome: 'empty' }} />
       </React.Suspense>}
-
-      {allFeatures.length >= 500 && (
-        <p className="claims-limit-warning">⚠ Showing first 500 results — try a more specific search if your target is missing.</p>
-      )}
 
       {/* US claim-type filter (lode/placer/mill/tunnel). Applies to whichever
           list renders below — US company results are grouped geographically,

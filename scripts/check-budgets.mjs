@@ -350,7 +350,8 @@ const BUDGETS = {
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
   // Dec 2026, live-error fixes in App (unsaved map kept apart, handoff size check, cached serialization) and the Tenure Monitor dialogs: measured 1245.5 in CI.
   // Dec 2026, audit batch 2 (draft kept on tab close and storage-full notice, cloud autosave retry, two-tab warning, CSV import limits): measured 1246.7.
-  totalAuthJsGzipKb: 1247.2,
+  // Dec 2026, audit batch 3 (saved local map kept once in browser storage, offline-aware cloud auth errors, truncation notice from the server flag): measured 1247.3.
+  totalAuthJsGzipKb: 1248.0,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -840,7 +841,8 @@ const BUDGETS = {
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
   // Dec 2026, live-error fixes in App (unsaved map kept apart, handoff size check, cached serialization) and the Tenure Monitor dialogs: measured 366.4.
   // Dec 2026, audit batch 2 (draft kept on tab close and storage-full notice, cloud autosave retry, two-tab warning, CSV import limits): measured 367.4.
-  editorAuthJsGzipKb: 367.9,
+  // Dec 2026, audit batch 3 (saved local map kept once in browser storage, offline-aware cloud auth errors, truncation notice from the server flag): measured 367.9.
+  editorAuthJsGzipKb: 368.6,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.
@@ -902,7 +904,8 @@ const BUDGETS = {
   // Dec 2026, Quebec GESTIM licence notice (source line, not-official notice, agreement link) in MapCanvas, RegistrySearch, the share/embed pages and export credits: measured 381.7.
   // Dec 2026, live-error fixes in App (unsaved map kept apart, handoff size check, cached serialization) and the Tenure Monitor dialogs: measured 382.7 in CI.
   // Dec 2026, audit batch 2 (draft kept on tab close and storage-full notice, cloud autosave retry, two-tab warning, CSV import limits): measured 383.7.
-  claimsAuthJsGzipKb: 384.2,
+  // Dec 2026, audit batch 3 (saved local map kept once in browser storage, offline-aware cloud auth errors, truncation notice from the server flag): measured 384.2.
+  claimsAuthJsGzipKb: 384.9,
   // Live web map merged with main (Point inspector, numeric classification): measured 293.2.
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 301.3.
   // Claims opens the registry search, which now reads place-shaped queries
@@ -934,7 +937,8 @@ const BUDGETS = {
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 248.6.
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 250.1 locally (Dec 2026).
   // Dec 2026, Quebec GESTIM licence notice (source line, not-official notice, agreement link) in MapCanvas, RegistrySearch, the share/embed pages and export credits: measured 251.3.
-  embedAuthJsGzipKb: 251.6,
+  // Dec 2026, audit batch 3 (saved local map kept once in browser storage, offline-aware cloud auth errors, truncation notice from the server flag): measured 251.8.
+  embedAuthJsGzipKb: 252.3,
   // Same opt-in MapCanvas hand-off: hosted plain measured 177.8 at the exact
   // threshold; retain 0.4 KiB stamp/hash allowance as on the configured route.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 179.7.
@@ -944,7 +948,8 @@ const BUDGETS = {
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 182.1.
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 183.6 (Dec 2026).
   // Dec 2026, Quebec GESTIM licence notice (source line, not-official notice, agreement link) in MapCanvas, RegistrySearch, the share/embed pages and export credits: measured 184.5.
-  embedJsGzipKb: 184.8,
+  // Dec 2026, audit batch 3 (saved local map kept once in browser storage, offline-aware cloud auth errors, truncation notice from the server flag): measured 185.1.
+  embedJsGzipKb: 185.6,
   // Stylesheet, gzipped. Today ~29 kB.
   maxCssGzipKb: 40,
   // Any single image shipped from public/, including legacy PNG downloads.

@@ -251,7 +251,7 @@ export function listProjects() {
  * Save/update a local project record. Returns the record with a `storage`
  * result attached — callers MUST check storage.ok before reporting success.
  */
-export function saveProjectRecord({ id, name, payload }) {
+export function saveProjectRecord({ id, name, payload }, { draftCanPoint = false } = {}) {
   const now = new Date().toISOString();
   const projects = unwrapProjects(readProjects());
   const next = {
@@ -263,9 +263,46 @@ export function saveProjectRecord({ id, name, payload }) {
   const index = projects.findIndex((item) => item.id === id);
   if (index >= 0) projects[index] = next;
   else projects.push(next);
-  const storage = writeProjects(projects);
+  let storage = writeProjects(projects);
+  // The draft usually holds this same map, so the browser was keeping it
+  // twice and a map that fit as a draft couldn't be saved. When the caller
+  // says the draft is this map, make room by dropping it and retry; a pointer
+  // to the saved record replaces it. On a second failure the draft goes back.
+  if (!storage.ok && storage.reason === 'quota' && draftCanPoint) {
+    let previousDraft = null;
+    try { previousDraft = localStorage.getItem(DRAFT_KEY); } catch { /* unreadable */ }
+    if (previousDraft != null) {
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* noop */ }
+      storage = writeProjects(projects);
+      if (storage.ok) saveDraftPointer({ localProjectId: id, projectName: next.name });
+      else { try { localStorage.setItem(DRAFT_KEY, previousDraft); } catch { /* nothing more to do */ } }
+    }
+  }
   if (storage.ok) safeSetItem(LAST_OPENED_PROJECT_KEY, id);
   return { ...next, storage };
+}
+
+/**
+ * Point the draft at a saved local project instead of storing the map a
+ * second time. The next edit writes a full draft again.
+ */
+export function saveDraftPointer({ localProjectId, projectName, tabId = null }) {
+  const result = safeSetItem(DRAFT_KEY, JSON.stringify({
+    schemaVersion: STORAGE_SCHEMA_VERSION,
+    payload: null,
+    localRef: localProjectId,
+    projectId: localProjectId,
+    projectName: projectName || null,
+    baseRevision: null,
+    updatedAt: new Date().toISOString(),
+  }));
+  if (result.ok) {
+    try {
+      localStorage.removeItem(DRAFT_STALE_KEY);
+      if (tabId) localStorage.setItem(DRAFT_OWNER_KEY, tabId);
+    } catch { /* noop */ }
+  }
+  return result;
 }
 
 export function duplicateProjectRecord({ sourcePayload, name }) {
@@ -332,6 +369,11 @@ export function loadDraft() {
   try { stored = localStorage.getItem(DRAFT_KEY); } catch { return null; }
   const draft = safeParse(stored, null, DRAFT_KEY);
   if (!draft) return null;
+  if (draft.localRef && !draft.payload) {
+    // A pointer: the map is the saved local project (already migrated).
+    const record = listProjects().find((item) => item.id === draft.localRef);
+    return record ? { ...draft, payload: record.payload, updatedAt: draft.updatedAt || record.updatedAt } : null;
+  }
   const from = Number.isInteger(draft.schemaVersion) ? draft.schemaVersion : 0;
   if (from < STORAGE_SCHEMA_VERSION && draft.payload) {
     try {
