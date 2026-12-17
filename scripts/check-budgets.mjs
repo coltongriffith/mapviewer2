@@ -348,7 +348,8 @@ const BUDGETS = {
   // Dec 2026, the lazy /connect/qgis approval page and admin QGIS plugin tab, as totalJsGzipKb: measured 1239.1.
   // Dec 2026, one free SVG/PDF per account at the vector gate (gate in App, lazy FreeVectorOfferModal): +2.0.
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
-  totalAuthJsGzipKb: 1244.0,
+  // Dec 2026, Quebec's GESTIM licence notice in 2D (shared/registryNotices.js) and on the 3D figure, the Web 3D export and the tour, as on the unconfigured build: CI measured 1245.0.
+  totalAuthJsGzipKb: 1245.6,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -834,7 +835,8 @@ const BUDGETS = {
   // Opening a saved map by link (/?project=<id>, the QGIS plugin's "Open in ExplorationMaps"): measured 363.7.
   // Dec 2026, the free SVG/PDF gate in App (freeVectorExport.js), as editorJsGzipKb: +0.8.
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
-  editorAuthJsGzipKb: 365.7,
+  // Dec 2026, Quebec's GESTIM licence notice in 2D (shared/registryNotices.js) and on the 3D figure, the Web 3D export and the tour, as on the unconfigured build: CI measured 365.8.
+  editorAuthJsGzipKb: 366.3,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.
@@ -891,7 +893,8 @@ const BUDGETS = {
   // Email capture on the lookup card, empty search and phone banner: measured 379.5 in CI (Dec 2026).
   // Dec 2026, the free SVG/PDF gate in App (freeVectorExport.js), as claimsJsGzipKb: +0.8.
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
-  claimsAuthJsGzipKb: 381.5,
+  // Dec 2026, Quebec's GESTIM licence notice in 2D (shared/registryNotices.js) and on the 3D figure, the Web 3D export and the tour, as on the unconfigured build: CI measured 382.0.
+  claimsAuthJsGzipKb: 382.5,
   // Live web map merged with main (Point inspector, numeric classification): measured 293.2.
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 301.3.
   // Claims opens the registry search, which now reads place-shaped queries
@@ -920,7 +923,8 @@ const BUDGETS = {
   // Live hero 3D tour on desktop (HeroTour, the scene itself lazy): measured 248.4.
   // Holder-name suggestions in company search (lazy HolderSuggest chunk ~2.9 kB + the RegistrySearch hook): measured 248.6.
   // Atlas theme (lockup, legend strips, badge north, plate scale, tag callout, pills; App, studio cards and renderScene): measured 250.1 locally (Dec 2026).
-  embedAuthJsGzipKb: 250.6,
+  // Dec 2026, Quebec's GESTIM licence notice in 2D (shared/registryNotices.js) and on the 3D figure, the Web 3D export and the tour, as on the unconfigured build: CI measured 251.7.
+  embedAuthJsGzipKb: 252.2,
   // Same opt-in MapCanvas hand-off: hosted plain measured 177.8 at the exact
   // threshold; retain 0.4 KiB stamp/hash allowance as on the configured route.
   // GA4 key events (sign_up, map_export, map_saved, claim_search) mapped in utils/track.js, which every app bundle carries: measured 179.7.
