@@ -32,6 +32,11 @@ import { esriGeometryToGeoJSON } from './_lib/esri.js';
 import { resolveUsCompanyTiers, matchesCompany } from './_lib/us-aliases.js';
 import { parseClaimNumbers, cleanSingleNumber, MAX_CLAIM_NUMBERS, MAX_NUMBER_LIST_LENGTH } from '../shared/claimNumbers.js';
 import { US_STATE_CODES, US_SERIAL_PREFIXES, legalDescriptionStates } from '../shared/usClaimStates.js';
+import { QC_SOURCE_LINE, QC_NOT_OFFICIAL_NOTICE, QC_AGREEMENT_URL } from '../shared/registryNotices.js';
+
+// What Quebec's licence terms ask every use of GESTIM data to carry, on each
+// Quebec response's meta (docs/qgis-plugin.md, "Registry licences").
+const QC_LICENCE_META = { attribution: QC_SOURCE_LINE, notice: QC_NOT_OFFICIAL_NOTICE, licence_url: QC_AGREEMENT_URL };
 
 export { legalDescriptionStates };
 
@@ -3450,7 +3455,7 @@ export default async function handler(req, res) {
     // Quebec is self-hosted; its spatial lookup runs in Postgres/PostGIS.
     if (province === 'qc') {
       try {
-        return await searchQcBbox(minLng, minLat, maxLng, maxLat, res);
+        return await searchQcBbox(minLng, minLat, maxLng, maxLat, withExtraMeta(res, QC_LICENCE_META));
       } catch (e) {
         return res.status(502).json({ error: publicErrorMessage(e, 'Failed to reach the Quebec claims store.') });
       }
@@ -3672,7 +3677,7 @@ export default async function handler(req, res) {
 
   try {
     if (province === 'bc') return await searchBc(term, type, out, { numberList });
-    if (province === 'qc') return await searchQc(term, type, out, { numberList });
+    if (province === 'qc') return await searchQc(term, type, withExtraMeta(out, QC_LICENCE_META), { numberList });
     const cfg = getArcgisJurisdiction(province);
     if (cfg.provider === 'blm-mlrs') {
       // The weekly mirror answers when it is fresh; a mirror failure falls

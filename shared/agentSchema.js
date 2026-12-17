@@ -1,11 +1,13 @@
 import { MAP_TYPES } from './projectState.js';
+import { QC_NOTICE_TEXT } from './registryNotices.js';
 
 export const AGENT_API_VERSION = '1.1.0';
 
 export const AGENT_JURISDICTIONS = Object.freeze({
   bc: { label: 'British Columbia', country: 'CA', registry: 'BC Mineral Titles' },
   on: { label: 'Ontario', country: 'CA', registry: 'Ontario Mining Lands' },
-  qc: { label: 'Quebec', country: 'CA', registry: 'GESTIM / ExplorationMaps mirror' },
+  // The caveat is the licence notice: it rides in every response's warnings and on the map layer's provenance.
+  qc: { label: 'Quebec', country: 'CA', registry: 'GESTIM / ExplorationMaps mirror', caveat: QC_NOTICE_TEXT },
   sk: { label: 'Saskatchewan', country: 'CA', registry: 'Saskatchewan mineral dispositions' },
   mb: { label: 'Manitoba', country: 'CA', registry: 'Manitoba mineral dispositions' },
   nl: { label: 'Newfoundland & Labrador', country: 'CA', registry: 'Newfoundland & Labrador mineral rights' },

@@ -1,3 +1,4 @@
+import { QC_SOURCE_LINE, QC_NOT_OFFICIAL_NOTICE } from '../shared/registryNotices.js';
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { capabilities, AGENT_JURISDICTIONS, AGENT_BASEMAPS } from '../shared/agentSchema.js';
 import { createAgentMapProject } from '../shared/agentMapBuilder.js';
@@ -740,7 +741,7 @@ async function createPreview(req, args) {
     layersEmpty.push('facts_panel');
     warnings.push('facts_panel is drawn in the project callout, which claims_callout.show=false turned off.');
   }
-  const caption = `Figure 1. ${input.title}: ${claims.features.length} mineral claims in ${jurisdiction?.label || input.jurisdiction}, from ${jurisdiction?.registry || 'public registry'} records accessed ${new Date().toISOString().slice(0, 10)}. Verify current title with the registry.`;
+  const caption = `Figure 1. ${input.title}: ${claims.features.length} mineral claims in ${jurisdiction?.label || input.jurisdiction}, from ${jurisdiction?.registry || 'public registry'} records accessed ${new Date().toISOString().slice(0, 10)}. Verify current title with the registry.${input.jurisdiction === 'qc' ? ` ${QC_SOURCE_LINE}. ${QC_NOT_OFFICIAL_NOTICE}` : ''}`;
   const altText = `Map of ${input.title} showing ${claims.features.length} selected mineral claims${neighbours.features.length ? ` and ${neighbours.features.length} neighbouring claims` : ''} in ${jurisdiction?.label || input.jurisdiction}.`;
 
   return {

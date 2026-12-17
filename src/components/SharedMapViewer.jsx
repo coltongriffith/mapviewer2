@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { loadSharedMap } from '../utils/cloudStorage';
 import { trackEvent } from '../utils/track';
 import { lazyGuarded } from '../utils/preloadGuard';
+import QuebecRegistryNotice from './RegistryNotice.jsx';
+import { projectShowsQuebecClaims } from '../../shared/registryNotices.js';
 
 const ReadOnlyMapStage = lazyGuarded(() => import('./ReadOnlyMapStage'), { page: true });
 
@@ -127,6 +129,7 @@ export default function SharedMapViewer({ mapId, onExit, user, entitlements, ent
         <span className="shared-map-bar-brand">
           Made with <a href="/" rel="noopener">ExplorationMaps</a>
         </span>
+        {projectShowsQuebecClaims(project) && <QuebecRegistryNotice as="span" className="shared-map-bar-notice" />}
         <div className="shared-map-bar-actions">
           {download === 'failed' && <span className="shared-map-bar-note" role="alert">The PNG could not be made. Try again, or use Edit this map → Export.</span>}
           <button className="shared-map-edit-btn" onClick={downloadPng} disabled={!exporter || download === 'working'}>
