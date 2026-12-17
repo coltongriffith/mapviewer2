@@ -17,6 +17,9 @@ export const LAYOUTS = Object.freeze({
 const MARGIN = 34;
 const HEADER = 58;
 const FOOTER_GAP = 9;
+// Two lines fit the reserved footer; a third sits in the bottom margin and is
+// only used when a registry's required credit, link and notice need the room.
+const FOOTER_MAX_LINES = 3;
 
 const INK = '#142126';
 const MUTED = '#55626A';
@@ -279,7 +282,6 @@ export function renderFigureSvg(request, { footer = true, measure, date = new Da
   const frameH = frameW / layout.aspect;
   // Footer needs about 34 units; any slack is split above and below.
   const TOP = MARGIN + Math.max(0, (H - 2 * MARGIN - HEADER - frameH - 34) / 2);
-  const footerSpace = 34;
   const frame = { x: MARGIN, y: TOP + HEADER, w: frameW, h: frameH };
   const [mx0, my0, mx1, my1] = frameExtent(request.extent, layout.aspect);
   const project = ([lng, lat]) => [frame.x + (mercX(lng) - mx0) / (mx1 - mx0) * frame.w, frame.y + (my1 - mercY(lat)) / (my1 - my0) * frame.h];
@@ -593,7 +595,7 @@ export function renderFigureSvg(request, { footer = true, measure, date = new Da
   const brandW = footer ? 196 : 0;
   const sources = [...new Set([...(request.sources || []), ...(request.backdrop?.attribution ? [`Backdrop: ${request.backdrop.attribution}`] : [])])];
   const sourceText = `${sources.length ? `Sources: ${sources.map((t) => (/[.!?]$/.test(t) ? t : `${t}.`)).join(' ')} ` : ''}Retrieved ${dateText}. Projection: Web Mercator (EPSG:3857), north up. Claim boundaries are public registry data, not a legal survey or title opinion.`;
-  const footerLines = wrapText(sourceText, frame.w - brandW - (footer ? 18 : 0), measure, 7.9, 400, Math.max(2, Math.floor((footerSpace - FOOTER_GAP) / 10.4)));
+  const footerLines = wrapText(sourceText, frame.w - brandW - (footer ? 18 : 0), measure, 7.9, 400, FOOTER_MAX_LINES);
   let footerSvg = footerLines.map((line, i) => `<text x="${MARGIN}" y="${n1(footerTop + 8 + i * 10.4)}" font-family="Inter" font-size="7.9" fill="${MUTED}">${esc(line)}</text>`).join('');
   if (footer) {
     const bx = W - MARGIN - brandW;

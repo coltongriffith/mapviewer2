@@ -120,7 +120,7 @@ export function validateExportRequest(body) {
     backdrop = { image, mime, bbox_3857: bbox, attribution: text(body.backdrop.attribution, 200) || null };
   }
 
-  const sources = Array.isArray(body.sources) ? body.sources.map((line) => text(line, 220)).filter(Boolean).slice(0, 5) : [];
+  const sources = Array.isArray(body.sources) ? body.sources.map((line) => text(line, 320)).filter(Boolean).slice(0, 5) : [];
   return { ok: true, value: { format, layout, title, subtitle: text(body.subtitle, 160) || null, extent, layers, backdrop, sources } };
 }
 

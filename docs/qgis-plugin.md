@@ -137,16 +137,22 @@ gets a kit. Send `"brand": false` to skip it. A response with a kit carries
 
 ## Registry licences
 
-Reviewed 2026-12-15 from the catalogue records and licence texts. This is not
-legal advice.
+Reviewed 2026-12-15 from the catalogue records and licence texts, updated
+2026-12-17. This is not legal advice.
 
 | Province | Source | Licence | Status |
 | --- | --- | --- | --- |
 | BC | DataBC `WHSE_MINERAL_TENURE.MTA_ACQUIRED_TENURE_SVW` | Open Government Licence – British Columbia | **Enabled.** Commercial use and redistribution allowed with attribution. |
-| Ontario | MLAS operational map service | Catalogue record says "King's Printer for Ontario", not OGL-Ontario | **Disabled.** The copyright page allows non-commercial reproduction only; commercial use needs a licence from the King's Printer (Copyright@ontario.ca). |
-| Quebec | GESTIM weekly shapefile (`qc_claims`) | GESTIM data agreement | **Disabled.** Clause 5 allows selling and distributing the data "à l'exception des données brutes, entières, sans traitement ou valeur ajoutée". An API that returns the raw layer probably falls under that exception. |
-| Saskatchewan | `P_Mineral_Tenure_Crown_Dispositions` map service | Government of Saskatchewan Standard Unrestricted Use Data Licence v2.0, named on the sibling service's metadata record | **Built, disabled.** The licence allows commercial use and redistribution with attribution. Not confirmed: that it covers this exact service, and whether holder names count as excluded "Personal Information". |
-| Yukon | GeoYukon `GY_Mining` quartz claims | Open Government Licence – Yukon on the open.yukon.ca dataset records | **Built, disabled.** Reported as allowing commercial reuse with attribution; the licence page could not be read directly during this review (2026-12-16), so read it before enabling. |
+| Ontario | MLAS operational map service | Catalogue record says "King's Printer for Ontario", not OGL-Ontario | **Disabled.** The copyright page allows non-commercial reproduction only; commercial use needs a licence from the King's Printer (Copyright@ontario.ca). Licence requested from Copyright@ontario.ca on 2026-12-16; no reply yet. |
+| Quebec | GESTIM weekly shapefile (`qc_claims`) | GESTIM data agreement, plus written authorisation | **Enabled.** The Centre de services des mines (services.mines@mrnf.gouv.qc.ca) authorised the web app, the QGIS plugin and exported figures by email on 2026-12-17; the reply is in the hello@ inbox. Conditions: no redistribution of the raw, whole, unprocessed data; the line « Source : GESTIM, © Gouvernement du Québec »; a link to the data agreement; a notice on maps and figures that they are not the official map of Quebec mining titles. |
+| Saskatchewan | `P_Mineral_Tenure_Crown_Dispositions` map service | Government of Saskatchewan Standard Unrestricted Use Data Licence v2.0, named in this service's own item info (checked 2026-12-16) | **Built, disabled.** The licence allows commercial use and redistribution with attribution. Open point, as for BC: it excludes "Personal Information", and some holders are individuals. |
+| Yukon | GeoYukon `GY_Mining` quartz claims | Open Government Licence – Yukon, named on the open data records for "Quartz Claims - 50k" and "- 1M", which point at this service (federal catalogue, checked 2026-12-16) | **Built, disabled.** The licence text itself has not been read (open.yukon.ca refused the request). Asked geomatics.help@yukon.ca on 2026-12-16 to confirm commercial use and owner names; no reply yet. |
+
+Quebec's conditions are met by the `qc` attribution in
+`api/_lib/qgis/provinces.js`, which carries the source line, the notice and the
+agreement link into the layer metadata and every figure footer (the footer
+grows to a third line for it). Searches return only the claims that match, with
+a cap per request.
 
 Conditions that apply to BC and are implemented: the OGL-BC attribution line is
 in the layer metadata and on every figure; figures and API responses say the
@@ -166,8 +172,9 @@ public domain but carry claim names only, with no claimant, so a search by
 company does not work there.
 
 The same Ontario and Quebec data is already served by `/api/claims` to the web
-editor. That predates this work and is outside its scope, but the same terms
-apply to it.
+editor, which predates this work. Quebec's authorisation covers the web app on
+the same four conditions; the editor and its exports have not been checked
+against them. Ontario's terms apply to the editor too.
 
 ## Running it locally
 
