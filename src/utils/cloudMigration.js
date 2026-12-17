@@ -60,6 +60,10 @@ function legacyFlagSet(userId) {
 // the account is on an unlimited plan (ED-8). The maps stay in this browser.
 const LIMIT_BACKOFF_MS = 7 * 24 * 3600 * 1000;
 
+// create_cloud_project refuses a payload over 8 MB ('project payload too large').
+// Retrying can't fix that, so the caller says so instead of "will retry".
+export const isTooLarge = (e) => /too large/i.test(String(e?.message || e || ''));
+
 export async function runCloudMigration({ userId, localProjects, draft, uploadProject, maxUploads = Infinity, unlimited = false, now = Date.now() }) {
   // Users migrated under the old single-flag scheme are treated as complete:
   // re-uploading everything they already migrated would create duplicates.
@@ -90,6 +94,7 @@ export async function runCloudMigration({ userId, localProjects, draft, uploadPr
   const blockedAt = Date.parse(state.limitBlockedAt || '');
   if (!unlimited && Number.isFinite(blockedAt) && now - blockedAt < LIMIT_BACKOFF_MS) maxUploads = 0;
   let limitHit = false;
+  let tooLarge = 0;
   for (const job of jobs) {
     const prior = state.projects[job.key];
     if (prior?.status === 'done' && prior.cloudId) { skipped += 1; continue; }
@@ -113,6 +118,7 @@ export async function runCloudMigration({ userId, localProjects, draft, uploadPr
         at: new Date().toISOString(),
       };
       failed += 1;
+      if (isTooLarge(e)) tooLarge += 1;
     }
     writeMigrationState(userId, state); // persist progress after EVERY job
   }
@@ -123,7 +129,7 @@ export async function runCloudMigration({ userId, localProjects, draft, uploadPr
     writeMigrationState(userId, state);
   }
 
-  return { attempted: jobs.length - skipped, migrated, failed, skipped, complete, uploaded };
+  return { attempted: jobs.length - skipped, migrated, failed, tooLarge, skipped, complete, uploaded };
 }
 
 /**

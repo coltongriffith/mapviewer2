@@ -29,6 +29,18 @@ describe('local → cloud migration reliability', () => {
     expect(state.projects.p3.status).toBe('done');
   });
 
+  // Production, 9 Dec 2026: a ~30 MB anonymous map hit create_cloud_project's
+  // 8 MB limit and the user was told it "will retry", which it never can.
+  it('counts maps the server refuses as too large apart from other failures', async () => {
+    const upload = vi.fn(async ({ name }) => {
+      if (name === 'Project big') throw new Error('project payload too large');
+      if (name === 'Project p2') throw new Error('network blip');
+      return `cloud-${name}`;
+    });
+    const result = await runCloudMigration({ userId: USER, localProjects: [proj('big'), proj('p2')], draft: null, uploadProject: upload });
+    expect(result).toMatchObject({ migrated: 0, failed: 2, tooLarge: 1, complete: false });
+  });
+
   it('on retry, the two successes are NOT duplicated and the failed one retries', async () => {
     const firstUpload = vi.fn(async ({ name }) => {
       if (name === 'Project p2') throw new Error('network blip');

@@ -1389,7 +1389,13 @@ export default function App({ initialAction = null }) {
         listCloudProjects().then(setRecentProjects).catch(() => {});
         setUploadStatus({ type: 'success', message: `${result.migrated} map${result.migrated === 1 ? '' : 's'} from this browser ${result.migrated === 1 ? 'is' : 'are'} now saved to your account.` });
       }
-      if (result.failed > 0) {
+      if (result.tooLarge > 0) {
+        // Retrying can't fix this one; say what can.
+        trackEvent('cloud_migration_failed', { reason: 'too_large', count: result.tooLarge }, user.id);
+        const n = result.tooLarge;
+        setUploadStatus({ type: 'error', message: `${n} map${n === 1 ? ' is' : 's are'} too large to save to your account. ${n === 1 ? 'It is' : 'They are'} still safe in this browser. Remove some claim layers, then save again.` });
+      } else if (result.failed > 0) {
+        trackEvent('cloud_migration_failed', { reason: 'other', count: result.failed }, user.id);
         setUploadStatus({ type: 'info', message: `${result.failed} local map${result.failed === 1 ? '' : 's'} couldn't be uploaded to your account yet — they're still safe in this browser and will retry next time you sign in.` });
       }
     })();
@@ -5055,6 +5061,14 @@ export default function App({ initialAction = null }) {
       payload: project,
       projectName,
       extras: { ...(extras || {}), migrationSource: projectId || 'draft' },
+      // Without a token the map only reaches the account from this browser.
+      // Say so, and record it: these failures used to be invisible.
+      onFail: (reason, bytes) => {
+        trackEvent('signup_handoff_stash_failed', { reason, kb: Number.isFinite(bytes) ? Math.round(bytes / 1024) : null }, user?.id);
+        if (reason === 'too_large') {
+          setUploadStatus({ type: 'info', message: 'This map is too large to travel with the email link. Open the link in this browser to keep it.' });
+        }
+      },
     }));
   };
 
@@ -5648,7 +5662,21 @@ export default function App({ initialAction = null }) {
   // A registry search or upload begun from the home page, the dashboard or an
   // ?intent= link starts a new map. It used to land in the last saved map, so
   // the new claims, and autosave, went into a map nobody had opened.
-  const leaveSavedMap = () => { if (projectId) startNewProject(); };
+  // An unsaved map with layers (an anonymous visitor's draft) used to be
+  // added to instead: a second blog link in a new tab piled its search onto
+  // the first tab's map until the map was too big to save or keep in memory.
+  // Keep it as a map in this browser first; if that copy can't be written
+  // (storage full), add to it rather than lose it.
+  const leaveSavedMap = () => {
+    if (projectId) { startNewProject(); return; }
+    if (demoLoadRef.current || !project.layers?.length) return;
+    const name = projectName && projectName !== 'Untitled map' ? projectName : (project.layout?.title || 'Untitled map');
+    const kept = saveProjectRecord({ id: crypto.randomUUID(), name, payload: project });
+    if (!kept.storage?.ok) return;
+    trackEvent('unsaved_map_kept', { layers: project.layers.length }, user?.id);
+    startNewProject();
+    setUploadStatus({ type: 'info', message: `Started a new map. Your previous map is kept in this browser: ${name}. Open it from your maps.` });
+  };
 
   // "New map in this property": the row is created in the property first, so
   // every save after this goes to the company, then the editor opens it.
