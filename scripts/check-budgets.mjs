@@ -461,7 +461,9 @@ const BUDGETS = {
   // Dec 2026, the lazy /connect/qgis sign-in approval page and the admin QGIS plugin tab: measured 1167.2.
   // Dec 2026, one free SVG/PDF per account at the vector gate (gate in App, lazy FreeVectorOfferModal): measured 1170.1 locally; CI runs ~0.6 higher.
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
-  totalJsGzipKb: 1172.5,
+  // Dec 2026, live-error fixes in App (keep an unsaved map apart on a search link, size checks on the sign-in
+  // map handoff, cached project serialization for pans) and the Tenure Monitor dialogs: CI measured 1172.8.
+  totalJsGzipKb: 1173.4,
   // Web 3D export: encoder worker + lazy export chunks, measured 272 kB gzip (Dec 2026).
   web3dExportJsGzipKb: 285,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
@@ -903,7 +905,8 @@ const BUDGETS = {
   // Email capture on the lookup card, empty search and phone banner (EmailMapLink + the open request form; claims shares App): measured 310.2 in CI (Dec 2026).
   // Dec 2026, the free SVG/PDF gate in App (freeVectorExport.js): 310.5 -> measured 311.2.
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
-  claimsJsGzipKb: 312.2,
+  // Dec 2026, live-error fixes in App (unsaved map kept apart, handoff size check, cached serialization): CI measured 312.4.
+  claimsJsGzipKb: 312.9,
   // Live investor web map (/embed/map/<id>): map, legend, layer list, drill-result callouts and the drill plan
   // (its overlay loaded only when published with one), no editor; measured 243.9 configured, 177.5 plain with main.
   // MapCanvas opt-in key/annotation hand-off: measured 244.2 configured;

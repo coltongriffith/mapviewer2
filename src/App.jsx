@@ -1083,8 +1083,8 @@ export default function App({ initialAction = null }) {
 
   // A pan or zoom only replaces project.mapView (and ratioMapStates); every
   // other key keeps its identity. On a map of tens of thousands of claims,
-  // re-serializing and recompressing the whole project after each pan froze
-  // the tab, and marking it unsaved uploaded the full payload to the cloud.
+  // re-serializing the whole project after each pan froze the tab, and
+  // marking it unsaved uploaded the full payload to the cloud.
   const prevProjectRef = useRef(null);
   useEffect(() => {
     const prev = prevProjectRef.current;
@@ -1098,7 +1098,7 @@ export default function App({ initialAction = null }) {
     const serialized = serializeProject(project);
     lastSerializedRef.current = serialized;
     // Looking around is not an edit: it doesn't make the map unsaved (the view
-    // still saves with the next real change, and in this browser's draft).
+    // is still kept in this browser's draft, and saves with the next change).
     if (!viewOnly) setIsDirty(serialized !== lastSavedSnapshotRef.current);
     const timer = window.setTimeout(() => {
       const wrote = saveDraft({ payload: project, projectId, projectName });
@@ -1115,7 +1115,7 @@ export default function App({ initialAction = null }) {
       setSaveFlash(true);
       clearTimeout(saveFlashTimerRef.current);
       saveFlashTimerRef.current = setTimeout(() => setSaveFlash(false), 2000);
-    }, viewOnly ? 1500 : 250);
+    }, 250);
     return () => window.clearTimeout(timer);
   }, [project, projectId, projectName]);
 
