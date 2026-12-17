@@ -41,6 +41,7 @@ import { REFERENCE_OVERLAY_CONFIG, overlayAttribution } from '../utils/reference
 import { basemapConfig } from '../utils/basemapConfig.js';
 import { getTemplateStyle, getFeatureStyle, canDissolve } from '../utils/featureStyle.js';
 import { fillPatternSpec, hasFillPattern, patternIdPart } from '../../shared/fillPattern.js';
+import { projectShowsQuebecClaims, QC_ATTRIBUTION_HTML } from '../../shared/registryNotices.js';
 
 // Leaflet path options for one feature: template role defaults, then the
 // layer's style, then that feature's own override — the same resolution the
@@ -91,7 +92,7 @@ function detectGeomType(geojson) {
   return 'polygon';
 }
 
-export default function MapCanvas({ onReady, project, template, onFeatureClick, onMapClick, annotationToolRef, trimLayerId = null, featureStyleLayerId = null, onOverlayError, zones = null, legendItems = null }) {
+export default function MapCanvas({ onReady, project, template, onFeatureClick, onMapClick, annotationToolRef, trimLayerId = null, featureStyleLayerId = null, onOverlayError, zones = null, legendItems = null, registryNotice = true }) {
   const mapRef = useRef(null);
   // Pattern ids are document-wide; two maps on one page must not share them.
   const idPrefix = patternIdPart(useId());
@@ -151,6 +152,18 @@ export default function MapCanvas({ onReady, project, template, onFeatureClick, 
     mapRef.current = map;
     onReady?.(map);
   }, [onReady]);
+
+  // Quebec claims on the map: the GESTIM source line, the not-official notice
+  // and the data agreement link, in the map's own attribution, on every page
+  // that draws a map (editor, share page). registryNotice={false}: the page
+  // prints the notice itself (the embed's attribution strip covers this corner).
+  const showsQuebecClaims = registryNotice && projectShowsQuebecClaims(project);
+  useEffect(() => {
+    const control = mapRef.current?.attributionControl;
+    if (!control || !showsQuebecClaims) return undefined;
+    control.addAttribution(QC_ATTRIBUTION_HTML);
+    return () => { control.removeAttribution(QC_ATTRIBUTION_HTML); };
+  }, [showsQuebecClaims]);
 
   useEffect(() => () => {
     if (mapRef.current) {

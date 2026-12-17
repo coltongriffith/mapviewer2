@@ -172,9 +172,59 @@ public domain but carry claim names only, with no claimant, so a search by
 company does not work there.
 
 The same Ontario and Quebec data is already served by `/api/claims` to the web
-editor, which predates this work. Quebec's authorisation covers the web app on
-the same four conditions; the editor and its exports have not been checked
-against them. Ontario's terms apply to the editor too.
+editor. Ontario there predates this work and has not been reviewed; the same
+terms apply to it.
+
+### Quebec in the web app
+
+Quebec's Centre de services des mines (services.mines@mrnf.gouv.qc.ca)
+authorised use of GESTIM mining title data in the web app, the QGIS plugin and
+exported figures by email on 2026-12-17. The conditions:
+
+1. No redistribution of the data in raw, whole, unprocessed form.
+2. The source shown as exactly « Source : GESTIM, © Gouvernement du Québec ».
+3. A link to the data agreement:
+   https://diffusion.mern.gouv.qc.ca/public/GESTIM/cartes_quebec_minier/entente.pdf
+4. Maps and figures carry a notice that they are not the official map of
+   Quebec mining titles.
+
+Checked 2026-12-17. The text for 2 to 4 is written once, in
+`shared/registryNotices.js`, and shown wherever Quebec claims are:
+
+| Where | How |
+| --- | --- |
+| Registry search results | A line under the results (`RegistryNotice.jsx`). |
+| Editor map, share page (`/map/<id>`) | The map's attribution control (`MapCanvas.jsx`); the share page repeats it in its bottom bar. |
+| Embedded map (`/embed/map/<id>`) | The attribution strip. |
+| PNG, SVG and PDF exports, from the editor, the share page and the dashboard's package export | Three credit lines at the foot of the map on a light plate (`creditLinesFor` in `src/export/renderScene.js`). |
+| Nearby claims | Carry their province into the layers an export or share makes of them (`utils/nearbyClaims.js`). |
+| Agent, MCP and QGIS "Open in ExplorationMaps" maps | The share page and its PNG, as above. The notice is also the jurisdiction caveat, so it is in every response's `warnings`, and in the MCP caption. |
+| Phone claims viewer | The map's attribution and the claim's details. |
+| `/api/claims?province=qc` | `meta.attribution`, `meta.notice`, `meta.licence_url`. |
+| Layer data download (GeoJSON, CSV) | A top-level `attribution` member; a last `#` row. |
+
+A layer counts as Quebec claims when its `provenance.province` or
+`provenance.jurisdiction` is `qc`. `e2e/quebec-registry-notice.spec.js` follows
+a Quebec map from the search through the exports to its share and embed pages
+(`E2E_RENDER_DIR=<dir>` keeps the rendered files); `tests/registry-notices.test.js`
+covers the rest.
+
+Not done:
+
+- **3D.** The 3D studio (`/3d`) credits Quebec claims as "Claims: Quebec
+  GESTIM, retrieved …" (`claimsCredit` in `shared/claimSearch.js`), without the
+  exact source line, the notice or the link. The Web 3D export and the 3D tour
+  carry no claims source at all.
+- **Condition 1 is not met.** `qc_claims` can be read whole with the public
+  anon key: the table grants `select` to `anon` under a `using (true)` policy
+  (confirmed in production 2026-12-17), and `qc_claims_in_bbox` is executable
+  by `anon`. About 240,000 rows page out 1,000 at a time. Closing it means
+  moving the Quebec reads in `api/claims.js` to a server-only key and then
+  revoking `anon` and `authenticated`, in that order. No `/api` route returns
+  the dataset in one response (10,000 features per owner search, 100 numbers
+  per list, 2,000 per bounding box of at most 50 square degrees), but
+  `/api/claims` has only a per-instance rate limit, so a caller can tile
+  bounding boxes.
 
 ## Running it locally
 
