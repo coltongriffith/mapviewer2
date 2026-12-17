@@ -12,6 +12,7 @@ import { parseClaimNumbers, MAX_CLAIM_NUMBERS } from '../../shared/claimNumbers.
 import { relaxationNotice } from '../utils/relaxationNotice';
 import { searchProgressMessage } from '../utils/searchProgress';
 import { claimNamePrefix, sourceCredit, CLAIM_NAME_CAVEAT } from '../utils/claimProvenance';
+import QuebecRegistryNotice from './RegistryNotice.jsx';
 import { claimNotices } from '../utils/claimNotices';
 import ClaimNoticeStrip from './ClaimNoticeStrip';
 import ClaimRequestForm from './ClaimRequestForm';
@@ -1347,6 +1348,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
         </>
       )}
 
+      {province === 'qc' && allFeatures.length > 0 && <QuebecRegistryNotice className="claims-registry-notice" />}
 
       <button className="export-hd-skip" onClick={onBack}>← Back</button>
     </>

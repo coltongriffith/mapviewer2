@@ -44,7 +44,10 @@ test('the Quebec guide\'s search box runs a pasted list of claim numbers in the 
   await expect(page.getByRole('button', { name: 'Claim #' })).toHaveClass(/active/);
   await expect(page.getByText('Found 2 of 3 claim numbers.')).toBeVisible();
   await expect(page.getByText(/Not in our Quebec data: 2351790/)).toBeVisible();
-  await expect(page.getByRole('link', { name: /GESTIM/ })).toHaveAttribute('href', 'https://gestim.mines.gouv.qc.ca/');
+  await expect(page.getByRole('link', { name: 'GESTIM ↗' })).toHaveAttribute('href', 'https://gestim.mines.gouv.qc.ca/');
+  // Results from Quebec also carry the licence notice, whose link names GESTIM too.
+  await expect(page.getByRole('link', { name: 'GESTIM data agreement' }))
+    .toHaveAttribute('href', 'https://diffusion.mern.gouv.qc.ca/public/GESTIM/cartes_quebec_minier/entente.pdf');
   expect(requests).toEqual([{ q: '2351771 2351772 2351790', type: 'number', province: 'qc' }]);
   // The query string was dropped once read, so a reload does not search again.
   await expect(page).toHaveURL(/\/$/);

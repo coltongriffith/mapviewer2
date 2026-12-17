@@ -137,16 +137,22 @@ gets a kit. Send `"brand": false` to skip it. A response with a kit carries
 
 ## Registry licences
 
-Reviewed 2026-12-15 from the catalogue records and licence texts. This is not
-legal advice.
+Reviewed 2026-12-15 from the catalogue records and licence texts, updated
+2026-12-17. This is not legal advice.
 
 | Province | Source | Licence | Status |
 | --- | --- | --- | --- |
 | BC | DataBC `WHSE_MINERAL_TENURE.MTA_ACQUIRED_TENURE_SVW` | Open Government Licence – British Columbia | **Enabled.** Commercial use and redistribution allowed with attribution. |
-| Ontario | MLAS operational map service | Catalogue record says "King's Printer for Ontario", not OGL-Ontario | **Disabled.** The copyright page allows non-commercial reproduction only; commercial use needs a licence from the King's Printer (Copyright@ontario.ca). |
-| Quebec | GESTIM weekly shapefile (`qc_claims`) | GESTIM data agreement | **Disabled.** Clause 5 allows selling and distributing the data "à l'exception des données brutes, entières, sans traitement ou valeur ajoutée". An API that returns the raw layer probably falls under that exception. |
-| Saskatchewan | `P_Mineral_Tenure_Crown_Dispositions` map service | Government of Saskatchewan Standard Unrestricted Use Data Licence v2.0, named on the sibling service's metadata record | **Built, disabled.** The licence allows commercial use and redistribution with attribution. Not confirmed: that it covers this exact service, and whether holder names count as excluded "Personal Information". |
-| Yukon | GeoYukon `GY_Mining` quartz claims | Open Government Licence – Yukon on the open.yukon.ca dataset records | **Built, disabled.** Reported as allowing commercial reuse with attribution; the licence page could not be read directly during this review (2026-12-16), so read it before enabling. |
+| Ontario | MLAS operational map service | Catalogue record says "King's Printer for Ontario", not OGL-Ontario | **Disabled.** The copyright page allows non-commercial reproduction only; commercial use needs a licence from the King's Printer (Copyright@ontario.ca). Licence requested from Copyright@ontario.ca on 2026-12-16; no reply yet. |
+| Quebec | GESTIM weekly shapefile (`qc_claims`) | GESTIM data agreement, plus written authorisation | **Enabled.** The Centre de services des mines (services.mines@mrnf.gouv.qc.ca) authorised the web app, the QGIS plugin and exported figures by email on 2026-12-17; the reply is in the hello@ inbox. Conditions: no redistribution of the raw, whole, unprocessed data; the line « Source : GESTIM, © Gouvernement du Québec »; a link to the data agreement; a notice on maps and figures that they are not the official map of Quebec mining titles. |
+| Saskatchewan | `P_Mineral_Tenure_Crown_Dispositions` map service | Government of Saskatchewan Standard Unrestricted Use Data Licence v2.0, named in this service's own item info (checked 2026-12-16) | **Enabled 2026-12-17.** The licence allows commercial use and redistribution with attribution. Open point, as for BC: it excludes "Personal Information", and some holders are individuals. |
+| Yukon | GeoYukon `GY_Mining` quartz claims | Open Government Licence – Yukon, named on the open data records for "Quartz Claims - 50k" and "- 1M", which point at this service (federal catalogue, checked 2026-12-16) | **Built, disabled.** The licence text itself has not been read (open.yukon.ca refused the request). Asked geomatics.help@yukon.ca on 2026-12-16 to confirm commercial use and owner names; no reply yet. |
+
+Quebec's conditions are met by the `qc` attribution in
+`api/_lib/qgis/provinces.js`, which carries the source line, the notice and the
+agreement link into the layer metadata and every figure footer (the footer
+grows to a third line for it). Searches return only the claims that match, with
+a cap per request.
 
 Conditions that apply to BC and are implemented: the OGL-BC attribution line is
 in the layer metadata and on every figure; figures and API responses say the
@@ -166,29 +172,60 @@ public domain but carry claim names only, with no claimant, so a search by
 company does not work there.
 
 The same Ontario and Quebec data is already served by `/api/claims` to the web
-editor. That predates this work and is outside its scope, but the same terms
-apply to it.
+editor, which predates this work. Ontario there has not been reviewed; the same
+terms apply to it. Quebec's authorisation covers the web app on the same four
+conditions, checked below.
 
-## Running it locally
+### Quebec in the web app
 
-```bash
-node scripts/qgis/dev-server.mjs
-```
+Quebec's Centre de services des mines (services.mines@mrnf.gouv.qc.ca)
+authorised use of GESTIM mining title data in the web app, the QGIS plugin and
+exported figures by email on 2026-12-17. The conditions:
 
-That serves the real handlers on `http://127.0.0.1:8787` with Supabase faked
-and prints a Free and a Pro test key. Point QGIS at it with
-`EXPLORATIONMAPS_API_BASE=http://127.0.0.1:8787`. Claim searches still go to
-the live public registries.
+1. No redistribution of the data in raw, whole, unprocessed form.
+2. The source shown as exactly « Source : GESTIM, © Gouvernement du Québec ».
+3. A link to the data agreement:
+   https://diffusion.mern.gouv.qc.ca/public/GESTIM/cartes_quebec_minier/entente.pdf
+4. Maps and figures carry a notice that they are not the official map of
+   Quebec mining titles.
 
-## Before the API goes live
+Checked 2026-12-17. The text for 2 to 4 is written once, in
+`shared/registryNotices.js`, and shown wherever Quebec claims are:
 
-1. Apply `supabase/migrations/20261215180500_qgis_plugin_events.sql`.
-2. Deploy. Check `/api/qgis/v1/companies?q=GOT` and an export on the preview
-   deployment: the PNG and PDF renderers load native and font files that only a
-   real Vercel build proves are bundled.
+| Where | How |
+| --- | --- |
+| Registry search results | A line under the results (`RegistryNotice.jsx`). |
+| Editor map, share page (`/map/<id>`) | The map's attribution control (`MapCanvas.jsx`); the share page repeats it in its bottom bar. |
+| Embedded map (`/embed/map/<id>`) | The attribution strip. |
+| PNG, SVG and PDF exports, from the editor, the share page and the dashboard's package export | Three credit lines at the foot of the map on a light plate (`creditLinesFor` in `src/export/renderScene.js`). |
+| Nearby claims | Carry their province into the layers an export or share makes of them (`utils/nearbyClaims.js`). |
+| Agent, MCP and QGIS "Open in ExplorationMaps" maps | The share page and its PNG, as above. The notice is also the jurisdiction caveat, so it is in every response's `warnings`, and in the MCP caption. |
+| Phone claims viewer | The map's attribution and the claim's details. |
+| `/api/claims?province=qc` | `meta.attribution`, `meta.notice`, `meta.licence_url`. |
+| Layer data download (GeoJSON, CSV) | A top-level `attribution` member; a last `#` row. |
 
-## Release zip
+A layer counts as Quebec claims when its `provenance.province` or
+`provenance.jurisdiction` is `qc`. `e2e/quebec-registry-notice.spec.js` follows
+a Quebec map from the search through the exports to its share and embed pages
+(`E2E_RENDER_DIR=<dir>` keeps the rendered files); `tests/registry-notices.test.js`
+covers the rest.
 
-`python3 qgis-plugin/build_zip.py` writes `qgis-plugin/dist/explorationmaps-<version>.zip` (gitignored).
-The landing page serves a copy at `public/qgis/explorationmaps-<version>.zip`; after any plugin change,
-rebuild and copy it there, and update the file name on `public/qgis/index.html` when the version changes.
+Not done:
+
+- **3D.** The 3D studio (`/3d`) credits Quebec claims as "Claims: Quebec
+  GESTIM, retrieved …" (`claimsCredit` in `shared/claimSearch.js`), without the
+  exact source line, the notice or the link. The Web 3D export and the 3D tour
+  carry no claims source at all.
+- **Condition 1 needs one migration applied.** `qc_claims` granted `select`
+  to the public anon key under a `using (true)` policy, so the whole table
+  (about 240,000 rows) could be paged out of PostgREST. `api/claims.js` now
+  reads Quebec with the service-role key (`qcReadCreds`), and
+  `supabase/migrations/20261217170000_qc_claims_server_only.sql` closes the
+  table and `qc_claims_in_bbox` to `anon` and `authenticated`. Apply the
+  migration only once that code is live in production; applied first, Quebec
+  search fails until it is.
+
+Still open under condition 1: no `/api` route returns the dataset in one
+response (10,000 features per owner search, 100 numbers per list, 2,000 per
+bounding box of at most 50 square degrees), but `/api/claims` has only a
+per-instance rate limit, so a caller can tile bounding boxes.

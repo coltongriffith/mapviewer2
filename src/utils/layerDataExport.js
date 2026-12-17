@@ -1,4 +1,6 @@
 // Export saved vector data without display filters, styles or rounding.
+import { isQuebecClaimsLayer, QC_NOTICE_TEXT } from '../../shared/registryNotices.js';
+
 export function layerCollection(layer) {
   const data = layer?.geojson;
   if (data?.type === 'FeatureCollection' && Array.isArray(data.features)) return data;
@@ -48,9 +50,13 @@ export function layerDataFile(layer, format, projectName = 'Map') {
   if (!['csv', 'geojson'].includes(format)) throw new Error('Choose CSV or GeoJSON.');
   // eslint-disable-next-line no-control-regex -- filenames must exclude control characters.
   const clean = (s) => String(s || 'Layer').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').replace(/[. ]+$/g, '').slice(0, 80) || 'Layer';
+  // Quebec claims leave with their source line, not-official notice and
+  // agreement link: a last row in the CSV, a top-level member in the GeoJSON.
+  const quebec = isQuebecClaimsLayer(layer);
+  const notice = { csv: quebec ? cell(`# ${QC_NOTICE_TEXT}`) + '\r\n' : '', geojson: quebec ? { attribution: QC_NOTICE_TEXT } : {} };
   return {
     filename: clean(projectName) + '-' + clean(layer.name) + '.' + format,
-    blob: new Blob([format === 'csv' ? layerCsv(collection) : JSON.stringify(collection, null, 2)],
+    blob: new Blob([format === 'csv' ? layerCsv(collection) + notice.csv : JSON.stringify({ ...notice.geojson, ...collection }, null, 2)],
       { type: format === 'csv' ? 'text/csv;charset=utf-8' : 'application/geo+json' }),
   };
 }

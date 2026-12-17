@@ -16,6 +16,7 @@ import { leaderGeometry, leaderTangentFrom, leaderSvgD, anchorMark } from '../..
 import { dissolvePolygons } from '../utils/layerGeometry.js';
 import { exportCreditLines } from '../utils/claimProvenance';
 import { referenceOverlayCredits } from '../utils/referenceOverlayCredits.js';
+import { registryFigureLines } from '../../shared/registryNotices.js';
 import { featureKey, visibleGeojson } from '../utils/featureIdentity.js';
 import { getFeatureStyle as resolveFeatureStyle, canDissolve } from '../utils/featureStyle.js';
 import { groupLegendItems, isNearWhite, LIGHT_SWATCH_EDGE, legendNoteLines, noteInLegend } from '../utils/legendCustomization.js';
@@ -2404,6 +2405,10 @@ function drawCornerCredit(ctx, scene, scale, options, canvas) {
 // or a name-only link outright — see utils/claimProvenance.js.
 const CREDIT_FONT_PX = 7.5;
 const CREDIT_LINE_PX = 9.5;
+const CREDIT_PLATE_PAD = 3;
+const CREDIT_PLATE_FILL = 'rgba(255,255,255,0.86)';
+const CREDIT_PLATE_TEXT = '#1f2937';
+const creditPlate = (scene) => registryFigureLines(scene.project?.layers || []).length > 0;
 
 export function creditLinesFor(scene) {
   // Layer provenance first — it is about the map's subject. The reference
@@ -2415,6 +2420,9 @@ export function creditLinesFor(scene) {
   const note = layout.footerText && layout.footerEnabled !== false && !noteInLegend(layout) && !exportFooterBox(scene) ? [layout.footerText] : [];
   return [
     ...exportCreditLines(scene.project?.layers || []),
+    // A registry's licence terms (Quebec: source line, not-official notice and
+    // the data agreement link) on every figure that shows its claims.
+    ...registryFigureLines(scene.project?.layers || []),
     ...referenceOverlayCredits(layout.referenceOverlays),
     ...tileLayerCredits(scene.project?.layers || []),
     ...figureCredits(scene.project?.layers || []),
@@ -2447,9 +2455,15 @@ export function sourceCreditPlacement(scene, lines) {
     left = Math.max(...hits.map((o) => o.left + o.width)) + 8;
     if (left + width > W - 8) break;
   }
-  const below = obstacles.filter((o) => o.left < left0 + width && o.left + o.width > left0 && o.top + o.height > bottom0 - height);
-  const top = below.length ? Math.min(...below.map((o) => o.top)) : bottom0;
-  return { left: left0, bottom: top - 4 };
+  // No room along the bottom: up the left edge, above each panel in the way
+  // (the legend, then a scale bar stacked on it), until the lines sit clear.
+  let bottom = bottom0;
+  for (let i = 0; i < 8; i += 1) {
+    const hits = hit({ left: left0, top: bottom - height, width, height });
+    if (!hits.length) break;
+    bottom = Math.min(...hits.map((o) => o.top)) - 4;
+  }
+  return { left: left0, bottom };
 }
 
 function drawSourceCreditCanvas(ctx, scene, scale) {
@@ -2460,11 +2474,19 @@ function drawSourceCreditCanvas(ctx, scene, scale) {
   const bottom = place.bottom * scale;
   ctx.save();
   ctx.font = `${CREDIT_FONT_PX * scale}px Arial, sans-serif`;
-  ctx.fillStyle = 'rgba(71,85,105,0.82)';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'bottom';
-  ctx.shadowColor = 'rgba(255,255,255,0.75)';
-  ctx.shadowBlur = 3 * scale;
+  // A registry's licence notice has to be readable on any basemap, satellite
+  // included, so those figures set the credit on a light plate in darker type.
+  const plate = creditPlate(scene);
+  if (plate) {
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    ctx.fillStyle = CREDIT_PLATE_FILL;
+    ctx.fillRect(left - CREDIT_PLATE_PAD * scale, bottom - lines.length * CREDIT_LINE_PX * scale - CREDIT_PLATE_PAD * scale, w + 2 * CREDIT_PLATE_PAD * scale, lines.length * CREDIT_LINE_PX * scale + 2 * CREDIT_PLATE_PAD * scale);
+  }
+  ctx.fillStyle = plate ? CREDIT_PLATE_TEXT : 'rgba(71,85,105,0.82)';
+  ctx.shadowColor = plate ? 'transparent' : 'rgba(255,255,255,0.75)';
+  ctx.shadowBlur = plate ? 0 : 3 * scale;
   lines.forEach((line, i) => {
     const y = bottom - (lines.length - 1 - i) * CREDIT_LINE_PX * scale;
     ctx.fillText(line, left, y);
@@ -2480,9 +2502,13 @@ function renderSourceCreditSvg(scene, scale) {
   const place = sourceCreditPlacement(scene, lines);
   const left = place.left * scale;
   const bottom = place.bottom * scale;
-  return lines.map((line, i) => {
+  const plate = creditPlate(scene);
+  // No text measuring in SVG: the plate is as wide as the placement's estimate, which runs a little over.
+  const plateW = Math.max(...lines.map((l) => l.length)) * CREDIT_FONT_PX * 0.56 * scale;
+  const plateSvg = plate ? `<rect x="${(left - CREDIT_PLATE_PAD * scale).toFixed(1)}" y="${(bottom - lines.length * CREDIT_LINE_PX * scale - CREDIT_PLATE_PAD * scale).toFixed(1)}" width="${(plateW + 2 * CREDIT_PLATE_PAD * scale).toFixed(1)}" height="${(lines.length * CREDIT_LINE_PX * scale + 2 * CREDIT_PLATE_PAD * scale).toFixed(1)}" fill="#ffffff" fill-opacity="0.86" />` : '';
+  return plateSvg + lines.map((line, i) => {
     const y = bottom - (lines.length - 1 - i) * CREDIT_LINE_PX * scale;
-    return `<text x="${left.toFixed(1)}" y="${y.toFixed(1)}" font-family="Arial,sans-serif" font-size="${CREDIT_FONT_PX * scale}" fill="#475569" fill-opacity="0.82" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-opacity="0.7" stroke-width="${2 * scale}" stroke-linejoin="round">${escapeXml(line)}</text>`;
+    return `<text x="${left.toFixed(1)}" y="${y.toFixed(1)}" font-family="Arial,sans-serif" font-size="${CREDIT_FONT_PX * scale}" fill="${plate ? CREDIT_PLATE_TEXT : '#475569'}" fill-opacity="${plate ? 1 : 0.82}" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-opacity="0.7" stroke-width="${2 * scale}" stroke-linejoin="round">${escapeXml(line)}</text>`;
   }).join('');
 }
 
