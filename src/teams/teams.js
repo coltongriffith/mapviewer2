@@ -4,6 +4,8 @@
 // enquiry, emails the owner, and returns one signed upload URL per declared
 // file; files then go straight to the private storage bucket.
 
+import '../utils/ensureRandomUUID.js';
+
 // Program terms per service level, shown on the plan cards. Leave a field empty
 // while scope and costs are validated: an empty price keeps "Quoted after a
 // scoping call", and empty terms hide the line.

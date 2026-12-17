@@ -2,6 +2,12 @@ import { deflateSync, inflateSync, strToU8, strFromU8 } from 'fflate';
 
 const PROJECTS_KEY = 'mapviewer.projects.v1';
 const DRAFT_KEY = 'mapviewer.draft.v1';
+// Set when a draft write fails (storage full): the draft still holds an older
+// version, and a reload must say so instead of restoring it silently.
+const DRAFT_STALE_KEY = 'mapviewer.draft.stale.v1';
+// Which tab wrote the draft last. Tiny on purpose: other tabs watch it with
+// the 'storage' event to notice they are sharing the one draft slot.
+export const DRAFT_OWNER_KEY = 'mapviewer.draft.owner.v1';
 const ACCOUNT_SAVE_KEY = 'mapviewer.pendingAccountSave.v1';
 const LAST_OPENED_PROJECT_KEY = 'mapviewer.lastProjectId.v1';
 const ACCOUNT_SETTINGS_KEY = 'mapviewer.accountSettings.v1';
@@ -288,7 +294,7 @@ export function updateProjectThumbnailRecord(id, thumbnail) {
  * written by another tab, or written after a draft write failed: either made
  * the next save overwrite newer cloud content without a conflict (ED-5).
  */
-export function saveDraft({ payload, projectId, projectName, baseRevision = null }) {
+export function saveDraft({ payload, projectId, projectName, baseRevision = null, tabId = null }) {
   const result = safeSetItem(DRAFT_KEY, compress(JSON.stringify({
     schemaVersion: STORAGE_SCHEMA_VERSION,
     payload,
@@ -300,8 +306,25 @@ export function saveDraft({ payload, projectId, projectName, baseRevision = null
   if (result.ok) {
     if (projectId) safeSetItem(LAST_OPENED_PROJECT_KEY, projectId);
     else { try { localStorage.removeItem(LAST_OPENED_PROJECT_KEY); } catch { /* noop */ } }
+    try {
+      localStorage.removeItem(DRAFT_STALE_KEY);
+      if (tabId) localStorage.setItem(DRAFT_OWNER_KEY, tabId);
+    } catch { /* noop */ }
+  } else {
+    // Keep the older draft (it is still the user's work), but remember that
+    // newer edits were not stored. The first failure's time is kept.
+    try {
+      if (localStorage.getItem(DRAFT_STALE_KEY) == null) {
+        localStorage.setItem(DRAFT_STALE_KEY, new Date().toISOString());
+      }
+    } catch { /* storage full even for the marker: nothing more to do */ }
   }
   return result;
+}
+
+/** When the stored draft fell behind the user's edits, the ISO time it began; else null. */
+export function draftStaleSince() {
+  try { return localStorage.getItem(DRAFT_STALE_KEY); } catch { return null; }
 }
 
 export function loadDraft() {
@@ -388,6 +411,10 @@ export function resolveInitialWorkspace(fallbackProject) {
       projectName: draft.projectName || draft.payload?.layout?.title || 'Untitled map',
       // undefined: a draft written before base revisions were stored.
       baseRevision: Object.prototype.hasOwnProperty.call(draft, 'baseRevision') ? draft.baseRevision : undefined,
+      // Set when later edits failed to store: this draft is older than the
+      // map the user last saw, and the editor tells them so.
+      staleSince: draftStaleSince(),
+      draftUpdatedAt: draft.updatedAt || null,
     };
   }
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  loadCSV, csvToGeoJSON, loadShapefileSet, applyShapefileProjection, validateGeoJSON,  loadGeoJSON,
+  loadCSV, csvToGeoJSON, loadShapefileSet, applyShapefileProjection, validateGeoJSON,  loadGeoJSON, MAX_FEATURES,
 } from '../src/utils/importers.js';
 
 // ── fixtures ─────────────────────────────────────────────────────────────────
@@ -178,6 +178,29 @@ describe('csvToGeoJSON', () => {
     const fc = csvToGeoJSON(rows, { x: 'E', y: 'N', id: 'Hole' });
     expect(fc.features[0].geometry.coordinates).toEqual([-122.7, 49.5]);
     expect(fc.features[0].properties._holeid).toBe('DH-01');
+  });
+
+  it('keeps row properties identical for a normal lon/lat CSV', () => {
+    const rows = [{ E: '-122.7', N: '49.5', Hole: 'DH-01', Note: 'x' }];
+    const fc = csvToGeoJSON(rows, { x: 'E', y: 'N', id: 'Hole' });
+    expect(fc.features[0].properties).toEqual({ E: '-122.7', N: '49.5', Hole: 'DH-01', Note: 'x', _holeid: 'DH-01', label: 'DH-01' });
+  });
+
+  it('rejects UTM-valued columns mapped as lon/lat', () => {
+    const rows = [{ E: '500000', N: '5460000' }, { E: '500100', N: '5460100' }];
+    expect(() => csvToGeoJSON(rows, { x: 'E', y: 'N' })).toThrow(/don't look like longitude and latitude.*UTM eastings and northings/);
+  });
+
+  it('skips and counts stray out-of-range rows when most rows are fine', () => {
+    const rows = [{ E: '-122.7', N: '49.5' }, { E: '-122.8', N: '49.6' }, { E: '500000', N: '5460000' }];
+    const fc = csvToGeoJSON(rows, { x: 'E', y: 'N' });
+    expect(fc.features).toHaveLength(2);
+    expect(fc.meta.skippedRows).toBe(1);
+  });
+
+  it('throws the complexity error for an over-limit CSV', () => {
+    const rows = Array.from({ length: MAX_FEATURES + 1 }, () => ({ E: '-122.7', N: '49.5' }));
+    expect(() => csvToGeoJSON(rows, { x: 'E', y: 'N' })).toThrow(/maximum is/);
   });
 });
 

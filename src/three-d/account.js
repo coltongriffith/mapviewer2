@@ -1,3 +1,4 @@
+import '../utils/ensureRandomUUID.js';
 import { figureSignature, watchUnsavedFigure } from './save-state.js';
 import { localRestoreBoot, isLocalRestoreReady } from './local-restore-context.js';
 // Exploration Maps 3D: Save and My 3D maps, backed by the visitor's

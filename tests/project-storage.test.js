@@ -3,6 +3,7 @@ import {
   safeSetItem, saveProjectRecord, listProjects, saveDraft, loadDraft,
   getRecoveryInfo, exportRecoveryRecord, discardRecoveryRecord,
   migratePayload, STORAGE_SCHEMA_VERSION,
+  draftStaleSince, resolveInitialWorkspace, DRAFT_OWNER_KEY,
 } from '../src/utils/projectStorage.js';
 
 const PROJECTS_KEY = 'mapviewer.projects.v1';
@@ -165,5 +166,48 @@ describe('draft base revision', () => {
     const storage = await import('../src/utils/projectStorage');
     storage.saveDraft({ payload: { layers: [] }, projectId: null, projectName: 'x', baseRevision: 7 });
     expect(storage.resolveInitialWorkspace({ layers: [] }).baseRevision).toBeNull();
+  });
+});
+
+describe('draft that fell behind (storage full)', () => {
+  // Fails only the big draft write; the tiny marker write still succeeds.
+  function withFailingDraftWrite(fn) {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = vi.fn(function (key, value) {
+      if (key === DRAFT_KEY) throw new DOMException('quota', 'QuotaExceededError');
+      return original.call(this, key, value);
+    });
+    try { return fn(); } finally { Storage.prototype.setItem = original; }
+  }
+
+  it('keeps the older draft, flags it, and clears the flag on the next good write', () => {
+    saveDraft({ payload: { layers: [], v: 1 }, projectId: null, projectName: 'A' });
+    expect(draftStaleSince()).toBeNull();
+
+    const result = withFailingDraftWrite(() => saveDraft({ payload: { layers: [], v: 2 }, projectId: null, projectName: 'A' }));
+    expect(result.ok).toBe(false);
+    expect(loadDraft().payload.v).toBe(1);
+    const since = draftStaleSince();
+    expect(since).toBeTruthy();
+
+    // A second failure keeps the time of the first.
+    withFailingDraftWrite(() => saveDraft({ payload: { layers: [], v: 3 }, projectId: null, projectName: 'A' }));
+    expect(draftStaleSince()).toBe(since);
+
+    const ws = resolveInitialWorkspace({ layers: [] });
+    expect(ws.project.v).toBe(1);
+    expect(ws.staleSince).toBe(since);
+    expect(ws.draftUpdatedAt).toBeTruthy();
+
+    expect(saveDraft({ payload: { layers: [], v: 4 }, projectId: null, projectName: 'A' }).ok).toBe(true);
+    expect(draftStaleSince()).toBeNull();
+    expect(resolveInitialWorkspace({ layers: [] }).staleSince).toBeNull();
+  });
+
+  it('records which tab wrote the draft', () => {
+    saveDraft({ payload: { layers: [] }, projectId: null, projectName: 'A', tabId: 'tab-1' });
+    expect(localStorage.getItem(DRAFT_OWNER_KEY)).toBe('tab-1');
+    saveDraft({ payload: { layers: [] }, projectId: null, projectName: 'A' });
+    expect(localStorage.getItem(DRAFT_OWNER_KEY)).toBe('tab-1');
   });
 });

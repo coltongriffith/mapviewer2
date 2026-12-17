@@ -1,5 +1,6 @@
 // Exploration Maps 3D: drill CSVs in, a branded 3D drilling figure and section out.
 // A standalone page (/3d), deliberately separate from the map editor bundle.
+import '../utils/ensureRandomUUID.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { composite, collarGroups, autoCell, autoSearch } from './shell-core.js';

@@ -82,11 +82,11 @@ export default async function handler(req, res) {
     if (typeof raw === 'string' && raw.length > MAX_BODY_BYTES) return res.status(204).end();
     const body = typeof raw === 'string' ? JSON.parse(raw) : (raw || {});
     if (JSON.stringify(body).length > MAX_BODY_BYTES) return res.status(204).end();
-    const message = redact(body.message)?.slice(0, MAX_MESSAGE);
+    const message = redact(String(body.message ?? '').slice(0, MAX_MESSAGE));
     if (!message) return res.status(204).end();
     const kind = classifyKind(body.kind, message);
 
-    const stack = redact(body.stack)?.slice(0, MAX_STACK) || null;
+    const stack = redact(String(body.stack ?? '').slice(0, MAX_STACK)) || null;
     const path = String(body.path || '').slice(0, 300) || null;
     const release = String(body.release || '').slice(0, 60) || null;
     const sessionId = String(body.sessionId || '').slice(0, 100) || null;

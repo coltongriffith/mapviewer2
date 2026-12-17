@@ -349,7 +349,8 @@ const BUDGETS = {
   // Dec 2026, one free SVG/PDF per account at the vector gate (gate in App, lazy FreeVectorOfferModal): +2.0.
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
   // Dec 2026, live-error fixes in App (unsaved map kept apart, handoff size check, cached serialization) and the Tenure Monitor dialogs: measured 1245.5 in CI.
-  totalAuthJsGzipKb: 1246.0,
+  // Dec 2026, audit batch 2 (draft kept on tab close and storage-full notice, cloud autosave retry, two-tab warning, CSV import limits): measured 1246.7.
+  totalAuthJsGzipKb: 1247.2,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -465,7 +466,8 @@ const BUDGETS = {
   // Dec 2026, live-error fixes in App (keep an unsaved map apart on a search link, size checks on the sign-in
   // map handoff, cached project serialization for pans) and the Tenure Monitor dialogs, with main's Quebec GESTIM
   // notice: measured 1174.1.
-  totalJsGzipKb: 1174.8,
+  // Dec 2026, audit batch 2 (draft kept on tab close and storage-full notice, cloud autosave retry, two-tab warning, CSV import limits): measured 1175.3.
+  totalJsGzipKb: 1175.8,
   // Web 3D export: encoder worker + lazy export chunks, measured 272 kB gzip (Dec 2026).
   web3dExportJsGzipKb: 285,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
@@ -602,7 +604,8 @@ const BUDGETS = {
   // Dec 2026: callout card "tab" grammar shared with the legend, leader ends kept apart and off the block rim,
   // side title size (studio.js, block.js): measured 182.9.
   // Dec 2026: WebGL check at the top of studio.js and its plain message (webgl-guard.js): measured 183.5.
-  threeDJsGzipKb: 183.6,
+  // Dec 2026, crypto.randomUUID fallback so Save and Share work on Safari before 15.4: measured 183.7.
+  threeDJsGzipKb: 183.9,
   // /3d's own modules fetched on first use (the geology, geophysics and tag layers, the account
   // client). They never load with the page or the app, so they sit outside the page and app totals.
   // 32 → 34 (Oct 2026, round 4): per-hole tags, grouped pending tags, callouts beside or bracketed on their
@@ -836,7 +839,8 @@ const BUDGETS = {
   // Dec 2026, the free SVG/PDF gate in App (freeVectorExport.js), as editorJsGzipKb: +0.8.
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
   // Dec 2026, live-error fixes in App (unsaved map kept apart, handoff size check, cached serialization) and the Tenure Monitor dialogs: measured 366.4.
-  editorAuthJsGzipKb: 366.9,
+  // Dec 2026, audit batch 2 (draft kept on tab close and storage-full notice, cloud autosave retry, two-tab warning, CSV import limits): measured 367.4.
+  editorAuthJsGzipKb: 367.9,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.
@@ -867,7 +871,8 @@ const BUDGETS = {
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
   // Dec 2026, live-error fixes in App (unsaved map kept apart, handoff size check, cached serialization) with main's
   // Quebec GESTIM notice: measured 297.1.
-  editorJsGzipKb: 297.5,
+  // Dec 2026, audit batch 2 (draft kept on tab close and storage-full notice, cloud autosave retry, two-tab warning, CSV import limits): measured 298.1.
+  editorJsGzipKb: 298.6,
   // 355 to 355.3 (Oct 2026): claims shares the editor API bridge/control names; measured 355.0 in CI.
   // Same shared compression increase as above (274.4 measured).
   // Claims also restores drafts through shared compression (355.3 measured).
@@ -896,7 +901,8 @@ const BUDGETS = {
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
   // Dec 2026, Quebec GESTIM licence notice (source line, not-official notice, agreement link) in MapCanvas, RegistrySearch, the share/embed pages and export credits: measured 381.7.
   // Dec 2026, live-error fixes in App (unsaved map kept apart, handoff size check, cached serialization) and the Tenure Monitor dialogs: measured 382.7 in CI.
-  claimsAuthJsGzipKb: 383.2,
+  // Dec 2026, audit batch 2 (draft kept on tab close and storage-full notice, cloud autosave retry, two-tab warning, CSV import limits): measured 383.7.
+  claimsAuthJsGzipKb: 384.2,
   // Live web map merged with main (Point inspector, numeric classification): measured 293.2.
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 301.3.
   // Claims opens the registry search, which now reads place-shaped queries
@@ -914,7 +920,8 @@ const BUDGETS = {
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
   // Dec 2026, Quebec GESTIM licence notice (source line, not-official notice, agreement link) in MapCanvas, RegistrySearch, the share/embed pages and export credits: measured 312.3.
   // Dec 2026, live-error fixes in App (unsaved map kept apart, handoff size check, cached serialization): measured 313.2.
-  claimsJsGzipKb: 313.6,
+  // Dec 2026, audit batch 2 (draft kept on tab close and storage-full notice, cloud autosave retry, two-tab warning, CSV import limits): measured 314.3.
+  claimsJsGzipKb: 314.8,
   // Live investor web map (/embed/map/<id>): map, legend, layer list, drill-result callouts and the drill plan
   // (its overlay loaded only when published with one), no editor; measured 243.9 configured, 177.5 plain with main.
   // MapCanvas opt-in key/annotation hand-off: measured 244.2 configured;

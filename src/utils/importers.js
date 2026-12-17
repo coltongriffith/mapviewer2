@@ -457,16 +457,33 @@ async function parseCsvText(text) {
   return { headers, rows };
 }
 
+export const NOT_LONLAT_MESSAGE = "These columns don't look like longitude and latitude (values are outside ±180 / ±90). They may be UTM eastings and northings. Re-export with WGS84 lat/long, or use Add claims › Upload file to pick the projection.";
+
+const inLonLatRange = (x, y) => Math.abs(x) <= 180 && Math.abs(y) <= 90;
+
 export function csvToGeoJSON(rows, mapping) {
   // mapping: { x, y, id?, elev?, azimuth?, dip?, length? } — header names.
   // Orientation columns are normalised onto the collar as _azimuth/_dip/
   // _length so a trace can be built whatever the file called them.
   const features = [];
   const numberOrNaN = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : NaN; };
+  // Refuse when most mapped values are not lon/lat (e.g. UTM metres picked as
+  // Easting/Northing); stray out-of-range rows in an otherwise fine file are
+  // skipped below, like unparseable rows.
+  let numericRows = 0;
+  let inRangeRows = 0;
+  for (const row of rows) {
+    const x = parseFloat(row[mapping.x]);
+    const y = parseFloat(row[mapping.y]);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    numericRows++;
+    if (inLonLatRange(x, y)) inRangeRows++;
+  }
+  if (numericRows > 0 && inRangeRows * 2 <= numericRows) throw new Error(NOT_LONLAT_MESSAGE);
   for (const row of rows) {
     const xVal = parseFloat(row[mapping.x]);
     const yVal = parseFloat(row[mapping.y]);
-    if (isNaN(xVal) || isNaN(yVal)) continue;
+    if (!Number.isFinite(xVal) || !Number.isFinite(yVal) || !inLonLatRange(xVal, yVal)) continue;
     const props = { ...row };
     if (mapping.id) props._holeid = row[mapping.id] || '';
     for (const role of ['azimuth', 'dip', 'length']) {
@@ -474,16 +491,17 @@ export function csvToGeoJSON(rows, mapping) {
       const n = numberOrNaN(row[mapping[role]]);
       if (Number.isFinite(n)) props[`_${role}`] = n;
     }
-    const label = mapping.id ? (row[mapping.id] || '') : '';
+    props.label = mapping.id ? (row[mapping.id] || '') : '';
     features.push({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [xVal, yVal] },
-      properties: { ...props, label },
+      properties: props,
     });
   }
   if (!features.length) throw new Error("No valid coordinate rows found in CSV.");
   const skippedRows = rows.length - features.length;
-  return addDrillTraces({ type: 'FeatureCollection', features, ...(skippedRows > 0 ? { meta: { skippedRows } } : {}) }, { maxFeatures: MAX_FEATURES });
+  const fc = assertWithinComplexityLimits({ type: 'FeatureCollection', features, ...(skippedRows > 0 ? { meta: { skippedRows } } : {}) });
+  return assertWithinComplexityLimits(addDrillTraces(fc, { maxFeatures: MAX_FEATURES }));
 }
 
 export async function loadCSV(file) {
