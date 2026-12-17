@@ -146,6 +146,35 @@ describe('/api/claims Quebec responses', () => {
     return res;
   }
 
+  // Condition 1, no raw redistribution: the table is closed to the public anon key, so the proxy reads it with
+  // the service-role key, and never sends that key anywhere but the Quebec table and its bbox function.
+  it('read the Quebec table with the server-only key when there is one', async () => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
+    try {
+      for (const [query, ip] of [[{ q: '2351771', type: 'number', province: 'qc' }, '10.77.1.1'], [{ bbox: '-74.5,49.8,-74.3,50.0', province: 'qc' }, '10.77.1.2']]) {
+        const res = await ask(query, ip);
+        expect(res.statusCode).toBe(200);
+        const calls = fetch.mock.calls;
+        expect(calls.length).toBeGreaterThan(0);
+        for (const [url, init] of calls) {
+          expect(String(url)).toMatch(/^https:\/\/stub\.supabase\.co\/rest\/v1\/(qc_claims\?|rpc\/qc_claims_in_bbox\?)/);
+          expect(init.headers).toMatchObject({ apikey: 'service', Authorization: 'Bearer service' });
+        }
+      }
+    } finally {
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    }
+  });
+
+  it('close the table and the bbox function to the public key in the database', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const sql = (await readFile('supabase/migrations/20261217170000_qc_claims_server_only.sql', 'utf8')).replace(/--.*$/gm, '').replace(/\s+/g, ' ');
+    expect(sql).toContain('drop policy if exists "qc_claims public read" on public.qc_claims;');
+    expect(sql).toContain('revoke all on table public.qc_claims from public, anon, authenticated;');
+    expect(sql).toMatch(/revoke execute on function public\.qc_claims_in_bbox\([^)]*\) from public, anon, authenticated;/);
+    expect(sql).not.toMatch(/to (anon|authenticated|public)\b/);
+  });
+
   it('carry the source line, the notice and the agreement link in meta, for a search and for a bbox', async () => {
     for (const [query, ip] of [[{ q: '2351771', type: 'number', province: 'qc' }, '10.77.0.1'], [{ bbox: '-74.5,49.8,-74.3,50.0', province: 'qc' }, '10.77.0.2']]) {
       const res = await ask(query, ip);
