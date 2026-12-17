@@ -3,6 +3,7 @@
 // Returns { url } — the client redirects there; Stripe hosts the payment
 // page, so no card data ever touches this app.
 
+import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { applyCors, handleMethods, rateLimited, rateLimitedShared } from './_lib/guard.js';
 import { stripeRequest, stripeConfigured } from './_lib/stripe.js';
@@ -109,6 +110,8 @@ export default async function handler(req, res) {
     // Our row can lag Stripe (a webhook still retrying), and a subscription
     // that went `unpaid` is stored as canceled while it still exists. Ask
     // Stripe directly, so a second subscription is never sold (BILL-2b).
+    let reusable = null;
+    const expiredIds = [];
     if (planRow?.stripe_customer_id) {
       const subs = await stripeRequest(`/subscriptions?customer=${encodeURIComponent(customerId)}&status=all&limit=20`, null, { method: 'GET' });
       if ((subs?.data || []).some((sub) => LIVE_SUBSCRIPTION.has(sub.status))) {
@@ -117,16 +120,22 @@ export default async function handler(req, res) {
           code: 'ALREADY_SUBSCRIBED',
         });
       }
-      // Only the newest checkout stays payable: a monthly tab and a yearly
-      // tab, or two attempts in different 10-minute windows, otherwise leave
-      // two open sessions that could both be paid.
+      // Only one checkout stays payable: a monthly tab and a yearly tab, or
+      // two attempts in different 10-minute windows, otherwise leave two open
+      // sessions that could both be paid. An open session for the very same
+      // price is reused, not expired: Upgrade -> back out of Stripe -> Upgrade
+      // again would otherwise expire the session and then (same idempotency
+      // key) get the expired session's URL replayed back.
       const open = await stripeRequest(`/checkout/sessions?customer=${encodeURIComponent(customerId)}&status=open&limit=20`, null, { method: 'GET' });
       for (const stale of open?.data || []) {
         if (stale.mode !== 'subscription') continue;
+        if (!reusable && stale.url && stale.metadata?.price_id === priceId) { reusable = stale; continue; }
+        expiredIds.push(stale.id);
         try {
           await stripeRequest(`/checkout/sessions/${encodeURIComponent(stale.id)}/expire`, null, { idempotencyKey: `expire:${stale.id}` });
         } catch { /* already completed or expired: nothing left to pay */ }
       }
+      if (reusable) return res.status(200).json({ url: reusable.url });
     }
 
     const session = await stripeRequest('/checkout/sessions', {
@@ -134,6 +143,8 @@ export default async function handler(req, res) {
       customer: customerId,
       client_reference_id: user.id,
       line_items: [{ price: priceId, quantity: 1 }],
+      // Lets a later click find this session and reuse it (see above).
+      metadata: { price_id: priceId, interval },
       subscription_data: { metadata: { supabase_user_id: user.id } },
       allow_promotion_codes: 'true',
       // The session id lets the client verify completion server-side instead
@@ -146,7 +157,12 @@ export default async function handler(req, res) {
       // fix, a transient error) gets a fresh key instead of Stripe replaying a
       // stale cached error for up to 24 hours (confirmed via Stripe's own docs
       // — POST results, including 4xx errors, are cached per idempotency key).
-      idempotencyKey: `checkout:${user.id}:${interval}:${priceId}:${Math.floor(Date.now() / 600_000)}`,
+      // The ids of sessions we just expired are part of the key: a replay of a
+      // create that predates the expiry would hand back a session we have since
+      // expired. With them, the key only repeats while the same sessions were
+      // expired, i.e. when the cached session is still the open one. Hashed:
+      // Stripe keys stop at 255 characters and there can be 20 ids.
+      idempotencyKey: `checkout:${user.id}:${interval}:${priceId}:${Math.floor(Date.now() / 600_000)}${expiredIds.length ? `:${createHash('sha256').update(expiredIds.sort().join(',')).digest('hex').slice(0, 16)}` : ''}`,
     });
     return res.status(200).json({ url: session.url });
   } catch (e) {

@@ -95,7 +95,9 @@ export async function assertArchiveSane(buffer, label = 'Archive') {
   return zip;
 }
 
-export async function loadGeoJSON(file) {
+// opts.allowProjected: return projected GeoJSON untouched (useFileParser shows its own
+// CRS picker and reprojects). Everything else gets reprojected or rejected here.
+export async function loadGeoJSON(file, { allowProjected = false } = {}) {
   if (!file) throw new Error("No file provided.");
   if (file.size > MAX_UPLOAD_SIZE) {
     throw new Error(`File too large (${(file.size / 1024 / 1024).toFixed(0)} MB). Maximum is 50 MB.`);
@@ -184,7 +186,9 @@ export async function loadGeoJSON(file) {
     } catch {
       throw new Error("Invalid JSON — the file could not be parsed.");
     }
-    return assertWithinComplexityLimits(validateGeoJSON(data));
+    let fc = validateGeoJSON(data);
+    if (!allowProjected) fc = await ensureLonLatGeoJSON(fc, data);
+    return assertWithinComplexityLimits(fc);
   }
 
   if (name.endsWith(".shp")) {
@@ -312,17 +316,50 @@ function reprojectGeoJSON(fc, transform) {
   };
 }
 
+// Editor path: GeoJSON must end up as WGS84 lon/lat. Uses a declared EPSG crs
+// member when proj4 can handle it; otherwise rejects projected-looking data.
+async function ensureLonLatGeoJSON(fc, raw) {
+  const crsName = raw?.crs?.properties?.name;
+  const m = typeof crsName === 'string' ? crsName.match(/EPSG:{1,2}(\d{4,6})/i) : null;
+  const code = m ? Number(m[1]) : null;
+  if (code === 4326 || (typeof crsName === 'string' && /CRS84/i.test(crsName))) return fc;
+  if (code) {
+    let def = null;
+    if (code === 3005) def = '+proj=aea +lat_0=45 +lon_0=-126 +lat_1=50 +lat_2=58.5 +x_0=1000000 +y_0=0 +datum=NAD83 +units=m +no_defs';
+    else if (code === 3857) def = '+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +no_defs';
+    else if (code >= 26901 && code <= 26923) def = `+proj=utm +zone=${code - 26900} +datum=NAD83 +units=m +no_defs`;
+    else if (code >= 32601 && code <= 32660) def = `+proj=utm +zone=${code - 32600} +datum=WGS84 +units=m +no_defs`;
+    if (def) {
+      const { default: proj4 } = await import('proj4');
+      const converter = proj4(def, 'EPSG:4326');
+      const out = reprojectGeoJSON(fc, (xy) => converter.forward(xy));
+      delete out.crs;
+      if (!coordsLookLikeLonLat(out)) {
+        throw new Error("This file's declared projection didn't convert to lat/long properly. Re-export it in WGS84 lat/long.");
+      }
+      return out;
+    }
+  }
+  if (!coordsLookLikeLonLat(fc)) {
+    throw new Error("This file's coordinates look projected (e.g. UTM metres), and it doesn't say which projection. Re-export it in WGS84 lat/long, or use Add claims › Upload file to pick the projection.");
+  }
+  return fc;
+}
+
 // Sample up to 50 coordinate pairs; true when all are plausible lon/lat.
 function coordsLookLikeLonLat(fc) {
+  const feats = (fc.features || []).filter((f) => f.geometry?.coordinates);
+  const perFeature = Math.max(1, Math.ceil(50 / Math.max(1, feats.length)));
   const sample = [];
-  const visit = (coords) => {
-    if (sample.length >= 50) return;
-    if (typeof coords[0] === 'number') { sample.push(coords); return; }
-    for (const c of coords) visit(c);
-  };
-  for (const f of fc.features || []) {
-    if (f.geometry?.coordinates) visit(f.geometry.coordinates);
+  for (const f of feats) {
     if (sample.length >= 50) break;
+    let taken = 0;
+    const visit = (coords) => {
+      if (taken >= perFeature || sample.length >= 50) return;
+      if (typeof coords[0] === 'number') { sample.push(coords); taken += 1; return; }
+      for (const c of coords) visit(c);
+    };
+    visit(f.geometry.coordinates);
   }
   if (!sample.length) return true; // nothing to judge
   return sample.every(([x, y]) => Math.abs(x) <= 180 && Math.abs(y) <= 90);

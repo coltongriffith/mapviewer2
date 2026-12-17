@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { lazyGuarded, recoverFromStaleChunk } from './utils/preloadGuard';
+import { serializeProject, VIEW_KEYS } from './utils/serializeProject';
 import { isChunkLoadError, retryImport } from '../shared/chunkErrors.js';
 import { LegendPointSwatch, LegendLineSwatch, LegendAreaSwatch } from './components/LegendSwatches.jsx';
 import { hasFillPattern, DEFAULT_PATTERN_SPACING } from '../shared/fillPattern.js';
@@ -1080,14 +1081,25 @@ export default function App({ initialAction = null }) {
     export: hasExported,
   };
 
+  // A pan or zoom only replaces project.mapView (and ratioMapStates); every
+  // other key keeps its identity. On a map of tens of thousands of claims,
+  // re-serializing and recompressing the whole project after each pan froze
+  // the tab, and marking it unsaved uploaded the full payload to the cloud.
+  const prevProjectRef = useRef(null);
   useEffect(() => {
+    const prev = prevProjectRef.current;
+    prevProjectRef.current = project;
     if (!bootstrappedRef.current) {
       bootstrappedRef.current = true;
       return;
     }
-    const serialized = JSON.stringify(project);
+    const viewOnly = Boolean(prev) && prev !== project
+      && Object.keys({ ...prev, ...project }).every((k) => VIEW_KEYS.has(k) || prev[k] === project[k]);
+    const serialized = serializeProject(project);
     lastSerializedRef.current = serialized;
-    setIsDirty(serialized !== lastSavedSnapshotRef.current);
+    // Looking around is not an edit: it doesn't make the map unsaved (the view
+    // still saves with the next real change, and in this browser's draft).
+    if (!viewOnly) setIsDirty(serialized !== lastSavedSnapshotRef.current);
     const timer = window.setTimeout(() => {
       const wrote = saveDraft({ payload: project, projectId, projectName });
       if (!wrote.ok) {
@@ -1103,7 +1115,7 @@ export default function App({ initialAction = null }) {
       setSaveFlash(true);
       clearTimeout(saveFlashTimerRef.current);
       saveFlashTimerRef.current = setTimeout(() => setSaveFlash(false), 2000);
-    }, 250);
+    }, viewOnly ? 1500 : 250);
     return () => window.clearTimeout(timer);
   }, [project, projectId, projectName]);
 
