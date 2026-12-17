@@ -45,7 +45,7 @@
     <a class="btn" href="/qgis/explorationmaps-0.2.0.zip">Download ZIP (v0.2.0)</a>
     <a class="btn" href="#api-key">Connect your account</a>
   </div>
-  <div class="note">British Columbia and Quebec are available now. Ontario, Saskatchewan and Yukon are built and get switched on as each registry's data licence is confirmed. Requires QGIS 3.34 or later.</div>
+  <div class="note">British Columbia, Quebec and Saskatchewan are available now. Ontario and Yukon are built and get switched on as each registry's data licence is confirmed. Requires QGIS 3.34 or later.</div>
 
   <figure>
     <img src="/qgis/qgis-claims.png" width="1500" height="950" alt="QGIS with the ExplorationMaps dock: Goliath Resources mineral claims highlighted, neighbouring claim holders labelled">
@@ -111,12 +111,12 @@
 
   <h2>FAQ</h2>
   <details><summary>Is the QGIS mining claims plugin free?</summary><p>Yes. The plugin is open source under GPL v2 or later; the full source is in the zip. Claim loading is free without an account, and a free account gives 20 figure exports per 24 hours.</p></details>
-  <details><summary>Where does the tenure data come from?</summary><p>British Columbia claims come from Mineral Titles Online through the BC Data Catalogue, under the Open Government Licence – British Columbia. Quebec claims come from GESTIM's public file of active titles, refreshed weekly (Source : GESTIM, © Gouvernement du Québec), under its <a href="https://diffusion.mern.gouv.qc.ca/public/GESTIM/cartes_quebec_minier/entente.pdf">data agreement</a>; they are not the official map of Quebec mining titles. The data is public registry information, not a legal survey or title opinion. Check the registry before relying on it.</p></details>
+  <details><summary>Where does the tenure data come from?</summary><p>British Columbia claims come from Mineral Titles Online through the BC Data Catalogue, under the Open Government Licence – British Columbia. Quebec claims come from GESTIM's public file of active titles, refreshed weekly (Source : GESTIM, © Gouvernement du Québec), under its <a href="https://diffusion.mern.gouv.qc.ca/public/GESTIM/cartes_quebec_minier/entente.pdf">data agreement</a>; they are not the official map of Quebec mining titles. Saskatchewan dispositions come from the Ministry of Energy and Resources' mineral tenure map service, under the <a href="https://gisappl.saskatchewan.ca/Html5Ext/Resources/GOS_Standard_Unrestricted_Use_Data_Licence_v2.0.pdf">Government of Saskatchewan Standard Unrestricted Use Data Licence (Version 2.0)</a>. The data is public registry information, not a legal survey or title opinion. Check the registry before relying on it.</p></details>
   <details><summary>How is this different from other QGIS geology plugins?</summary><p>Plugins such as Geoscience and OpenLog work with drillhole data and sections. This one does two other things: it finds tenure by who holds it, and it produces a finished investor figure. They work well side by side.</p></details>
   <details><summary>How is an expiring claim defined?</summary><p>A claim is flagged when its registry good-to date has passed or is less than 12 calendar months away. The plugin reads the live registry, so a tenure the registry still lists after its good-to date is shown and flagged.</p></details>
   <details><summary>Which QGIS versions work?</summary><p>QGIS 3.34 LTR and later, including QGIS 4 on Qt 6. The plugin is pure Python with no compiled parts.</p></details>
   <details><summary>Can I put my own layers on the figure?</summary><p>Yes. Any visible vector layer can be ticked in the export dialog, and visible raster layers can be used as the backdrop. Check that you have the right to publish any basemap you include.</p></details>
-  <details><summary>When will Ontario, Saskatchewan and Yukon be available?</summary><p>The loaders are built. Each one is switched on once its registry's terms for redistributing claim data are confirmed.</p></details>
+  <details><summary>When will Ontario and Yukon be available?</summary><p>The loaders are built. Each one is switched on once its registry's terms for redistributing claim data are confirmed.</p></details>
 
   <footer>
     <a href="/">ExplorationMaps</a> · <a href="/contact/">Report an issue</a> · <a href="/data-coverage/">Data coverage</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a>

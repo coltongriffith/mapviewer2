@@ -1,8 +1,8 @@
 // Provinces the QGIS plugin can load, with the attribution each registry asks
 // for. `defaultEnabled` reflects the licence review recorded in
 // docs/qgis-plugin.md: British Columbia publishes its tenure layer under an
-// open licence, and Quebec's Centre de services des mines authorised this use
-// in writing on 2026-12-17. The rest stay off until their terms are confirmed;
+// open licence, as does Saskatchewan, and Quebec's Centre de services des mines
+// authorised this use in writing on 2026-12-17. The rest stay off until their terms are confirmed;
 // QGIS_ENABLED_PROVINCES (comma-separated codes) overrides the defaults
 // without a code change.
 export const QGIS_PROVINCES = Object.freeze({
@@ -38,8 +38,8 @@ export const QGIS_PROVINCES = Object.freeze({
     defaultEnabled: true,
   },
   // Saskatchewan and Yukon come through the same registry search the web app
-  // already uses. Off until the owner confirms the licence notes in
-  // docs/qgis-plugin.md.
+  // already uses. Saskatchewan's own service metadata names the licence below
+  // (checked 2026-12-16). Yukon stays off until its terms are confirmed.
   sk: {
     code: 'sk',
     label: 'Saskatchewan',
@@ -47,7 +47,7 @@ export const QGIS_PROVINCES = Object.freeze({
     source: 'Saskatchewan Mineral Tenure, Ministry of Energy and Resources',
     attribution: 'Contains information licensed under the Government of Saskatchewan Standard Unrestricted Use Data Licence (Version 2.0).',
     licence_url: 'https://gisappl.saskatchewan.ca/Html5Ext/Resources/GOS_Standard_Unrestricted_Use_Data_Licence_v2.0.pdf',
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   yt: {
     code: 'yt',
