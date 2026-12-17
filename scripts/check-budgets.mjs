@@ -348,7 +348,8 @@ const BUDGETS = {
   // Dec 2026, the lazy /connect/qgis approval page and admin QGIS plugin tab, as totalJsGzipKb: measured 1239.1.
   // Dec 2026, one free SVG/PDF per account at the vector gate (gate in App, lazy FreeVectorOfferModal): +2.0.
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
-  totalAuthJsGzipKb: 1244.0,
+  // Dec 2026, live-error fixes in App (unsaved map kept apart, handoff size check, cached serialization) and the Tenure Monitor dialogs: measured 1245.5 in CI.
+  totalAuthJsGzipKb: 1246.0,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -834,7 +835,8 @@ const BUDGETS = {
   // Opening a saved map by link (/?project=<id>, the QGIS plugin's "Open in ExplorationMaps"): measured 363.7.
   // Dec 2026, the free SVG/PDF gate in App (freeVectorExport.js), as editorJsGzipKb: +0.8.
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
-  editorAuthJsGzipKb: 365.7,
+  // Dec 2026, live-error fixes in App (unsaved map kept apart, handoff size check, cached serialization) and the Tenure Monitor dialogs: measured 366.4.
+  editorAuthJsGzipKb: 366.9,
   // Excel import: shared fflate's async ZIP worker support adds ~1.2 KiB (342.5 measured).
   // The XLSX parser and sheet picker remain lazy; the homepage does not load compression.
   // 270 → 271.0 (Oct 2026, production errors, measured 270.7, 269.6 on main): the same as editorAuthJsGzipKb above.
@@ -893,7 +895,8 @@ const BUDGETS = {
   // Dec 2026, the free SVG/PDF gate in App (freeVectorExport.js), as claimsJsGzipKb: +0.8.
   // Dec 2026, Export → Web 3D menu item and dashboard tile button (lazy dialog; the export itself is its own budget): +0.7.
   // Dec 2026, Quebec GESTIM licence notice (source line, not-official notice, agreement link) in MapCanvas, RegistrySearch, the share/embed pages and export credits: measured 381.7.
-  claimsAuthJsGzipKb: 382.0,
+  // Dec 2026, live-error fixes in App (unsaved map kept apart, handoff size check, cached serialization) and the Tenure Monitor dialogs: measured 382.7 in CI.
+  claimsAuthJsGzipKb: 383.2,
   // Live web map merged with main (Point inspector, numeric classification): measured 293.2.
   // Nov 2026, state-machine fixes merged with main (docs/state-machines.md): measured 301.3.
   // Claims opens the registry search, which now reads place-shaped queries
