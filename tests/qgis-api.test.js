@@ -147,7 +147,7 @@ describe('company directory', () => {
     expect(out.status).toBe(200);
     expect(out.body.results.length).toBeGreaterThan(0);
     expect(out.body.results.every((row) => row.province === 'bc')).toBe(true);
-    expect(out.body.provinces.map((p) => [p.code, p.enabled])).toEqual([['bc', true], ['on', false], ['qc', false], ['sk', false], ['yt', false]]);
+    expect(out.body.provinces.map((p) => [p.code, p.enabled])).toEqual([['bc', true], ['on', false], ['qc', true], ['sk', false], ['yt', false]]);
     process.env.QGIS_ENABLED_PROVINCES = 'bc,on';
     const both = await call(companiesHandler, { query: { q: 'gold' } });
     expect(both.body.provinces.find((p) => p.code === 'on').enabled).toBe(true);

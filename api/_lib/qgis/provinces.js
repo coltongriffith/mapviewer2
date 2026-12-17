@@ -1,9 +1,10 @@
 // Provinces the QGIS plugin can load, with the attribution each registry asks
 // for. `defaultEnabled` reflects the licence review recorded in
-// docs/qgis-plugin.md: only British Columbia publishes its tenure layer under
-// an open licence that plainly covers a third-party API. Ontario and Quebec
-// stay off until their terms are confirmed in writing; QGIS_ENABLED_PROVINCES
-// (comma-separated codes) turns them on without a code change.
+// docs/qgis-plugin.md: British Columbia publishes its tenure layer under an
+// open licence, and Quebec's Centre de services des mines authorised this use
+// in writing on 2026-12-17. The rest stay off until their terms are confirmed;
+// QGIS_ENABLED_PROVINCES (comma-separated codes) overrides the defaults
+// without a code change.
 export const QGIS_PROVINCES = Object.freeze({
   bc: {
     code: 'bc',
@@ -28,9 +29,13 @@ export const QGIS_PROVINCES = Object.freeze({
     label: 'Quebec',
     abbrev: 'QC',
     source: 'GESTIM, Ministère des Ressources naturelles et des Forêts',
-    attribution: 'Source : GESTIM, © Gouvernement du Québec. Not the official title map.',
+    // Conditions of the 2026-12-17 authorisation: this exact source line, a
+    // link to the data agreement, and a notice that the result is not the
+    // official map of Quebec mining titles. The attribution travels into the
+    // layer metadata and every figure footer, so all three live in it.
+    attribution: 'Source : GESTIM, © Gouvernement du Québec. Not the official map of Quebec mining titles. Data agreement: https://diffusion.mern.gouv.qc.ca/public/GESTIM/cartes_quebec_minier/entente.pdf',
     licence_url: 'https://diffusion.mern.gouv.qc.ca/public/GESTIM/cartes_quebec_minier/entente.pdf',
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
   // Saskatchewan and Yukon come through the same registry search the web app
   // already uses. Off until the owner confirms the licence notes in
