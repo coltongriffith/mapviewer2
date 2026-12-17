@@ -42,6 +42,8 @@
 .s3d.no-labels #tags,.s3d.no-labels .legend{display:none}
 #leaders{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}#leaders polyline{fill:none;stroke:#14212a;stroke-width:1.3}#leaders polyline.case{stroke:rgba(255,255,255,.9);stroke-width:4.5;stroke-linejoin:round}#leaders circle{fill:#fff;stroke:#14212a;stroke-width:1.5}.s3d.no-labels #leaders{display:none}.tag.side i,.tag.side b{display:none}.tag.side span{margin:0}
 .attr{position:absolute;right:118px;bottom:calc(var(--tabs-height,88px) + 17px);max-width:calc(100% - 440px);text-align:right;font-size:11px;color:#6f726b;pointer-events:none;padding:3px 8px;border-radius:3px;background:rgba(246,244,238,.9)}
+/* A registry's licence notice for the claims (config.notices): heads the credits, on screen in every view and mode, its link written out. */
+#registry{pointer-events:auto;user-select:text;-webkit-user-select:text;color:#3c423d;overflow-wrap:anywhere;margin-bottom:2px}#registry a{color:inherit}.night #registry{color:#2d332f}
 .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(29,36,33,.82);color:#fff;font-size:11px;letter-spacing:.06em;padding:8px 12px;border-radius:3px;pointer-events:none;opacity:0;transition:opacity .3s}
 .hud{position:absolute;left:22px;top:16px;display:flex;align-items:center;gap:12px;padding:7px 11px;pointer-events:none;font-size:12px;letter-spacing:.08em;color:#2d332f}
 .hud svg{width:16px;height:20px;overflow:visible}
@@ -64,14 +66,16 @@
 .night .hud path{stroke:#dfe4e2}.night #sbar{border-color:#dfe4e2}
 .night .foot,.night .status,.night .legend .ticks,.night .legend .bins small{color:#9aa7a9}.night .attr{color:#6f7c7e}
 .night .data-notes{color:#c9d1d1}
-@media(max-width:700px){.s3d{height:78vh}.tabs button{padding:10px 12px 12px;gap:8px}.tabs button small{display:none}.legend{bottom:66px;left:14px;font-size:11px}.tour{right:10px}.kicker{right:14px;top:14px;font-size:10px}.foot{position:absolute;left:14px;top:72px;right:14px;font-size:10px;color:#5c615b;pointer-events:none}.status{left:14px;top:34px}}
+@media(max-width:700px){.s3d{height:78vh}.tabs button{padding:10px 12px 12px;gap:8px}.tabs button small{display:none}.legend{bottom:66px;left:14px;font-size:11px}.tour{right:10px}.kicker{right:14px;top:14px;font-size:10px}.foot{position:absolute;left:14px;top:72px;right:14px;font-size:10px;color:#5c615b;pointer-events:none}.status{left:14px;top:34px}
+/* The credits had no room beside the legend on a phone (one word to a line); they go across the top, under the controls. */
+.attr{left:14px;right:14px;top:96px;bottom:auto;max-width:none;text-align:left;font-size:10px;line-height:1.35}}
 </style></head><body>
 <section class="s3d" id="s3d" aria-label="Interactive project 3D tour">
   <canvas id="c" tabindex="0" role="img" aria-label="3D project claims, reference terrain and drilling. Drag to rotate, scroll to zoom, arrow keys to orbit."></canvas>
   <div class="kicker glass">Project · Interactive 3D</div>
   <div class="foot">Equal scale · reference terrain, not a site survey</div>
   <div class="status" id="status">Loading terrain…</div>
-  <div class="attr" id="attr">Elevation: AWS Terrain Tiles · Imagery (when loaded): © Esri, Maxar, Earthstar Geographics · Made with Exploration Maps</div>
+  <div class="attr" id="attr"><div id="registry" hidden></div>Elevation: AWS Terrain Tiles · Imagery (when loaded): © Esri, Maxar, Earthstar Geographics · Made with Exploration Maps</div>
   <svg id="leaders" aria-hidden="true"></svg><div id="tags"></div><div class="tour-options" aria-label="Visible layers"><details class="layers"><summary class="glass">Layers</summary><div class="layers-menu glass"><button class="glass" id="claims-toggle" type="button" aria-pressed="true">Claims on</button><button class="glass" id="envelopes-toggle" type="button" aria-pressed="true">Envelopes on</button><button class="glass" id="labels-toggle" type="button" aria-pressed="true" title="Show or hide the labels and legend (L)">Labels on</button><span id="focus-btns" class="focus-btns"></span></div></details><button class="glass" id="present" type="button" aria-pressed="false" title="Full screen. Clicker, arrow keys or Page Up/Down step through the views; Esc exits.">Present</button></div><div class="step glass" id="step" hidden></div>
   <div class="hint" id="hint">Click the model to zoom with scroll</div>
   <div class="hud glass"><svg id="north" viewBox="0 0 16 20" aria-label="North"><path d="M8 19V3M3.5 8L8 2.5 12.5 8" fill="none" stroke="#2d332f" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>N</span><div class="scale"><div id="sbar"></div><span id="slab"></span></div></div>
@@ -524,6 +528,10 @@ function frame(now){
 let raf=0,idle=true;function kick(){if(!raf){if(idle){last=performance.now();sdt=0}idle=false;raf=requestAnimationFrame(frame)}}
 function applyConfig(){document.title=(C.title||'Project')+' · Interactive 3D';root.setAttribute('aria-label',(C.title||'Project')+' interactive 3D tour');if(D.fpoly?.length){const note=document.createElement('div');note.textContent='Footprint: generalized illustration, not a resource estimate';$('legend').append(note)}for(const [t,c] of BINS){const sp=document.createElement('span');sp.style.background=c;$('ramp').append(sp);const tk=document.createElement('span');tk.textContent=t.split('–')[0];$('ticks').append(tk)}if(C.legend&&C.legend.grade)$('gunit').textContent=C.legend.grade;
   if(C.title)document.querySelector('.kicker').textContent=C.title+' · Interactive 3D';
+  // Licence notices: text, then the link with its URL as the text. Opened in this tab when the tour is the page
+  // (a sandboxed page may not open another); in a frame it asks for a new tab, which a sandboxed frame refuses,
+  // leaving the URL to read.
+  if(C.notices&&C.notices.length){const box=$('registry');for(const n of C.notices){const d=document.createElement('div');d.append(n.text);if(n.url){const a=document.createElement('a');a.href=n.url;a.rel='noopener noreferrer';if(self!==top)a.target='_blank';a.textContent=n.url;d.append(' ',a)}box.append(d)}box.hidden=false}
   (C.tabs||[]).forEach((t,i)=>{const b=tabs[i];if(b){b.querySelector('b').textContent=t[0];b.querySelector('small').textContent=t[1]}});
   const L=C.legend||{};document.querySelectorAll('#legend div').forEach(d=>{const k=d.dataset.k;if(L[k])d.lastChild.textContent=L[k]});
   const hl=document.querySelector('#legend [data-k="holes"]'),cl=document.querySelector('#legend [data-k="claims"]'),cs=C.claimColors||[],sw=(d,c)=>d.firstChild.style.borderColor=c;if(hl&&C.traceColor)sw(hl,C.traceColor);if(!cl||!cs[0])return;

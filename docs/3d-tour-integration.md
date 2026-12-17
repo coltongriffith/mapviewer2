@@ -29,6 +29,13 @@ Terrain is a reference visualization, not a site survey. DEM and imagery require
 network access; the file contains its viewer and project geometry, with a labelled
 approximate surface fallback. Attribution remains visible.
 
+Quebec registry claims bring GESTIM's licence notice with them: the package's
+`config.notices` (`[{ text, url }]`, at most four; `url` only a known data
+agreement address, `package.ts`) heads the viewer's credits box with the source
+line, the not-official statement and the agreement link written out. See
+`docs/qgis-plugin.md`, "Quebec in the web app". On a phone the credits box runs
+across the top, under the controls; beside the legend it had no width.
+
 ## Dependencies and security
 
 The integration uses the app's existing Three 0.147 global build as export text

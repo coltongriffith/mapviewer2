@@ -253,6 +253,7 @@ export function buildTourPackage(inp: TourInput): TourPackage {
       bins: [...(below?[[`<${fmt(bins[0])}`,colors[0]] as [string,string]]:[]),...bins.map((b, i) => [i < bins.length - 1 ? `${fmt(b)}–${fmt(bins[i + 1])}` : `≥${fmt(b)}`, colors[i+(below?1:0)] || DEFAULT_COLORS[Math.min(i,3)]] as [string, string])],
       labels, imagery: inp.imageryUrl,claimColors,...(claimNames.size>1?{claimLegend:[...claimNames.values()].map(e=>({color:e.color,label:e.label||inp.claimsLegend||'Claims'}))}:{}),traceColor:inp.appearance?.traceColor,primary:inp.appearance?.primary,accent:inp.appearance?.accent,
       ...(inp.look?.theme==='night'?{theme:'night' as const}:{}),...(inp.look?.drillReveal===false?{drillReveal:false}:{}),
+      ...(rings.length&&inp.notices?.length?{notices:inp.notices.map(n=>({text:n.text,...(n.url?{url:n.url}:{})}))}:{}),
     },
     meta: { origin: [OX, OY, OZ], crs: W, holes: holes.length, built: new Date().toISOString(), warnings },
   };

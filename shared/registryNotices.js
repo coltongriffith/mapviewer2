@@ -31,7 +31,28 @@ export const QC_FIGURE_LINES = [
   QC_AGREEMENT_URL,
 ];
 
+// The same three items as footnotes for a 3D figure, where notes are joined on
+// a line and wrapped at word breaks: each stands alone, none wider than the URL.
+export const QC_NOTE_LINES = [
+  QC_SOURCE_LINE,
+  QC_NOT_OFFICIAL_NOTICE,
+  `Data agreement: ${QC_AGREEMENT_URL}`,
+];
+
+/** One object for data files (the Web 3D export's manifest and claims.json). */
+export const QC_ATTRIBUTION = {
+  registry: 'qc',
+  source: QC_SOURCE_LINE,
+  notice: QC_NOT_OFFICIAL_NOTICE,
+  licence_url: QC_AGREEMENT_URL,
+  licence_label: QC_AGREEMENT_LABEL,
+  required: 'Show the source exactly as written, the notice and a link to licence_url wherever these claims are drawn.',
+};
+
 const isQc = (value) => String(value || '').trim().toLowerCase() === 'qc';
+
+/** True for Quebec's province code, as a claim search or nearby claims carry it. */
+export const isQuebecProvince = isQc;
 
 /**
  * True for a layer of Quebec registry claims, however it was made: the
@@ -43,6 +64,16 @@ export function isQuebecClaimsLayer(layer) {
   if (!layer) return false;
   const p = layer.provenance || {};
   return isQc(p.province) || isQc(p.jurisdiction) || layer.sourceName === 'agent:qc';
+}
+
+/**
+ * True for a 3D studio overlay (src/three-d/overlays.js) of Quebec registry
+ * claims: "Find claims" stamps the province on it. A figure saved before it
+ * did is known by its registry credit ("Claims: Quebec GESTIM, retrieved …").
+ */
+export function isQuebecClaimsOverlay(overlay) {
+  if (!overlay || overlay.role !== 'claims') return false;
+  return isQc(overlay.province) || /^Claims: Quebec GESTIM\b/.test(String(overlay.credit || ''));
 }
 
 const shown = (layer) => layer?.visible !== false && Boolean(layer?.geojson?.features?.length);

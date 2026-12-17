@@ -26,12 +26,30 @@ export function details(view = '3d') {
     ['Date', M.date || today()],
     ['Coordinates', H.geo()?.label || 'Not set'],
     ['Sources', [M.sources, ...H.terrainCredits(view === '3d')].filter(Boolean).join(' · ')],
-    ['Notes', [S.footnote, ...H.autoNotes(view)].filter(Boolean).join(' ')],
+    ['Notes', [S.footnote, ...H.autoNotes(view)].filter(Boolean).map(sentence).join(' ')],
   ].filter(([, v]) => v) };
+}
+// Notes run together in one row, so each ends as a sentence (a note ending in a URL is left as it is).
+const sentence = (t) => (/[.!?…:;]$|https?:\/\/\S+$/.test(t) ? t : `${t}.`);
+// A word wider than the column (a URL) in pieces that fit, broken after "/", "." or "-" where it can be: nothing
+// in the card is cut short.
+function pieces(ctx, w, max) {
+  const out = [];
+  while (ctx.measureText(w).width > max && w.length > 1) {
+    let n = w.length - 1; while (n > 1 && ctx.measureText(w.slice(0, n)).width > max) n--;
+    let k = n; while (k > n * 0.5 && !'/.-_?&='.includes(w[k - 1])) k--;
+    if (k <= n * 0.5) k = n;
+    out.push(w.slice(0, k)); w = w.slice(k);
+  }
+  out.push(w); return out;
 }
 const wrap = (ctx, t, max) => {
   const out = []; let line = '';
-  t.split(/\s+/).filter(Boolean).forEach((w) => { const s = line ? `${line} ${w}` : w; if (line && ctx.measureText(s).width > max) { out.push(line); line = w; } else line = s; });
+  // cont: a later piece of a broken word, which starts its own line (no space was there).
+  t.split(/\s+/).filter(Boolean).flatMap((w) => pieces(ctx, w, max).map((x, k) => ({ x, cont: k > 0 }))).forEach(({ x, cont }) => {
+    const s2 = line ? `${line} ${x}` : x;
+    if (line && (cont || ctx.measureText(s2).width > max)) { out.push(line); line = x; } else line = s2;
+  });
   if (line) out.push(line);
   return out.map((l) => H.fitText(ctx, l, max));
 };

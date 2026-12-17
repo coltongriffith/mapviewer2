@@ -2,8 +2,10 @@
 // /api/claims and /api/bc-claims proxies) searched by holder, claim number or name, or round the model, and
 // added as area overlays (overlays.js) with role "claims": the project's in the brand accent, their neighbours
 // grey (or, asked, in their holder's colour, a few holders at most), each with the registry's credit for the
-// footer. On the terrain they are hairline outlines with no fill (opacity 0; the fill opacity control turns one
+// footer and its jurisdiction (Quebec's claims bring GESTIM's licence notice onto the figure: overlays.js
+// registryNotes; the panel shows it under a Quebec search). On the terrain they are hairline outlines with no fill (opacity 0; the fill opacity control turns one
 // on); the claim map inset fills them. Loaded by studio.js on the first click on Find claims or call of EM3D.findClaims.
+import { QC_SOURCE_LINE, QC_NOT_OFFICIAL_NOTICE, QC_AGREEMENT_URL, QC_AGREEMENT_LABEL, QC_NOTICE_TEXT } from '../../shared/registryNotices.js';
 import { searchClaims, claimsInBbox, bboxAround, toClaims, mergeClaims, splitClaims, ownersOf, claimsCredit, registryOf, claimContains } from '../../shared/claimSearch.js';
 
 let H, S;
@@ -31,12 +33,12 @@ export function asGeoJSON(o) {
   return { type: 'FeatureCollection', features };
 }
 // The claims in place of the group's overlays, keeping their style.
-async function put(group, sets) {
+async function put(group, sets, province) {
   const old = claimsOf(group), keep = old[0] || {}, ids = [];
   for (const o of old) await H.api.removeOverlay(o.id);
   for (const s of sets) {
     if (!s.fc.features.length) continue;
-    const r = await H.api.addOverlay({ name: s.name, data: { type: 'FeatureCollection', features: s.fc.features }, crs: 'EPSG:4326', kind: 'fill', role: 'claims', group, credit: s.credit, label: s.label, color: s.color ?? keep.color,
+    const r = await H.api.addOverlay({ name: s.name, data: { type: 'FeatureCollection', features: s.fc.features }, crs: 'EPSG:4326', kind: 'fill', role: 'claims', group, credit: s.credit, province, label: s.label, color: s.color ?? keep.color,
       opacity: keep.opacity ?? 0, width: keep.width ?? (group === 'project' ? 1.2 : 0.8), inset: true }); // on the terrain: outlines only (fills in the claim map)
     ids.push(...[r].flat());
   }
@@ -68,15 +70,15 @@ export async function find(o = {}) {
     project = o.owner ? splitClaims(fc, { owner: o.owner }).project : fc;
   }
   const owners = ownersOf(project), who = owners.length === 1 && owners[0].owner !== 'Unknown' ? owners[0].owner : '';
-  const ids = await put('project', [{ name: `Project claims${who ? ` (${who})` : ''}`.slice(0, 80), label: 'Project claims', fc: project, credit, color: S.accent }]);
+  const ids = await put('project', [{ name: `Project claims${who ? ` (${who})` : ''}`.slice(0, 80), label: 'Project claims', fc: project, credit, color: S.accent }], province);
   if (neighbours) {
     const top = o.byOwner ? ownersOf(neighbours).filter((x) => x.owner !== 'Unknown').slice(0, HOLDER_COLOURS.length) : [], by = new Map(top.map((x, i) => [x.owner, HOLDER_COLOURS[i]]));
     const sets = top.map((x) => ({ name: `Claims of ${x.owner}`.slice(0, 80), label: x.owner, color: by.get(x.owner), fc: { features: neighbours.features.filter((f) => f.properties.owner === x.owner) }, credit }));
     sets.push({ name: top.length ? 'Other claims' : 'Neighbouring claims', label: top.length ? 'Other claims' : 'Neighbouring claims', color: GREY, fc: { features: neighbours.features.filter((f) => !by.has(f.properties.owner)) }, credit });
-    ids.push(...await put('neighbours', sets));
+    ids.push(...await put('neighbours', sets, province));
   }
   if (o.inset !== false && (ids.length || claimsOf('project').length)) await H.setStyle({ insetStyle: 'claims' });
-  const r = { registry, province, found: fc.features.length, project: project.features.length, neighbours: neighbours?.features.length ?? 0, owners: ownersOf(fc).slice(0, 12), overlays: ids, credit };
+  const r = { registry, province, found: fc.features.length, project: project.features.length, neighbours: neighbours?.features.length ?? 0, owners: ownersOf(fc).slice(0, 12), overlays: ids, credit, ...(province === 'qc' && { notice: QC_NOTICE_TEXT }) };
   H.status(r.found ? `${registry}: ${r.project} project ${r.project === 1 ? 'claim' : 'claims'}${neighbours ? ` and ${r.neighbours} neighbouring` : ''} added.` : `${registry}: no claims found.`);
   return r;
 }
@@ -93,8 +95,9 @@ export function renderUI(el) {
     </div>
     <label class="check" style="margin-top:6px"><input type="checkbox" data-cf="byOwner" ${form.byOwner ? 'checked' : ''}>Neighbours in their holder's colour</label>
     <div class="row" style="margin-top:6px"><button class="btn" type="button" data-cx="search">Search</button><button class="btn" type="button" data-cx="around">Claims around the model</button></div>
-    <p class="muted" data-cmsg style="margin-top:6px">${esc(form.msg || (H.geo() ? 'Project claims in the brand colour, neighbours grey; the inset becomes the claim map.' : 'Set the coordinate system first (step 1) to place claims.'))}</p>`;
-  el.querySelectorAll('[data-cf]').forEach((c) => c.addEventListener('change', () => { form[c.dataset.cf] = c.type === 'checkbox' ? c.checked : c.value; }));
+    <p class="muted" data-cmsg style="margin-top:6px">${esc(form.msg || (H.geo() ? 'Project claims in the brand colour, neighbours grey; the inset becomes the claim map.' : 'Set the coordinate system first (step 1) to place claims.'))}</p>
+    <p class="muted" data-cnotice style="margin-top:6px" ${form.province === 'qc' ? '' : 'hidden'}>${esc(QC_SOURCE_LINE)}. ${esc(QC_NOT_OFFICIAL_NOTICE)} <a href="${esc(QC_AGREEMENT_URL)}" target="_blank" rel="noopener noreferrer">${esc(QC_AGREEMENT_LABEL)}</a></p>`;
+  el.querySelectorAll('[data-cf]').forEach((c) => c.addEventListener('change', () => { form[c.dataset.cf] = c.type === 'checkbox' ? c.checked : c.value; el.querySelector('[data-cnotice]').hidden = form.province !== 'qc'; }));
   const say = (t) => { form.msg = t; const p = el.querySelector('[data-cmsg]'); if (p) p.textContent = t; };
   el.querySelectorAll('[data-cx]').forEach((b) => b.addEventListener('click', async () => {
     const around = b.dataset.cx === 'around';

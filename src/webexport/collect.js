@@ -3,6 +3,7 @@
 // objects out), so it is tested without a browser.
 import { layerCollection } from '../utils/layerDataExport.js';
 import { claimSummary } from '../utils/claimInfo.js';
+import { isQuebecClaimsLayer, isQuebecProvince } from '../../shared/registryNotices.js';
 
 export const CLAIM_ROLES = ['primary', 'neighbour', 'optioned'];
 const NEIGHBOUR_NAME = /\b(other|others|neighbou?rs?|nearby|adjacent|surrounding|third[- ]party|not)\b/i;
@@ -68,12 +69,12 @@ export function collectScene(payload, { roles = null } = {}) {
   // Claims: the map's own claims layers (registry, uploads, the tenure monitor), then the neighbours search.
   for (const l of layers.filter((x) => x.role === 'claims')) {
     const fc = layerCollection(l); if (!fc) continue;
-    const role = CLAIM_ROLES.includes(R[l.id]) ? R[l.id] : 'primary';
+    const role = CLAIM_ROLES.includes(R[l.id]) ? R[l.id] : 'primary', registry = isQuebecClaimsLayer(l) ? 'qc' : null;
     fc.features.forEach((f, i) => {
       const polys = polygonsOf(f?.geometry); if (!polys.length) return;
       const s = claimSummary(f.properties || {});
       claims.push({
-        id: `${l.id}:${f.id ?? i}`, role, layer: l.displayName || l.name || null, source: l.dataSource || null,
+        id: `${l.id}:${f.id ?? i}`, role, layer: l.displayName || l.name || null, source: l.dataSource || null, registry,
         claim_number: s.tenure ? String(s.tenure) : null, claim_name: s.name, owner: s.owner && s.owner !== 'Unknown' ? s.owner : null,
         good_to: s.goodTo, rings: polys.flatMap((p) => p),
       });
@@ -88,7 +89,7 @@ export function collectScene(payload, { roles = null } = {}) {
       const s = claimSummary(f.properties || {}), raw = ac.ownerField ? text(f.properties?.[ac.ownerField]) : s.owner;
       if (raw && hidden.has(raw)) return;
       claims.push({
-        id: `nearby:${f.id ?? i}`, role: 'neighbour', layer: 'Nearby claims', source: 'registry',
+        id: `nearby:${f.id ?? i}`, role: 'neighbour', layer: 'Nearby claims', source: 'registry', registry: isQuebecProvince(ac.province) ? 'qc' : null,
         claim_number: s.tenure ? String(s.tenure) : null, claim_name: s.name, owner: raw ? (labels[raw] ?? raw) : null,
         good_to: s.goodTo, rings: polys.flatMap((p) => p),
       });
