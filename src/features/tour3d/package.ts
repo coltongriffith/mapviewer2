@@ -1,5 +1,10 @@
 import type { TourPackage } from './types';
 
+// The only links a package may carry: a registry's data agreement, shown with its claims. Written out here, not
+// imported: the hosted renderer's Function bundle holds this file and little else (tests/hosted-tour-bundle.test.js).
+// tests/registry-notices.test.js holds it to QC_AGREEMENT_URL in shared/registryNotices.js.
+export const NOTICE_URLS = ['https://diffusion.mern.gouv.qc.ca/public/GESTIM/cartes_quebec_minier/entente.pdf'];
+
 // Boundary for future hosted publishing: accept data, never uploaded HTML.
 // Keep this independent of the renderer and DB so both upload and read can check it.
 // Leave room for the trusted viewer under the Function's 4.5 MB response cap.
@@ -41,7 +46,9 @@ export function parseTourPackage(json: string): TourPackage {
     if (h.yr != null) integer(h.yr,0,9999,'year');
     bool(h.pv,'provisional');bool(h.sm,'target');coordinates(h.p,3,2,'hole path');
   });
-  const config = object(d.config,['title','tag','tabs','legend','bins','labels','imagery','traceColor','primary','accent','claimColors','claimLegend','envLegend','theme','drillReveal'],'config');
+  const config = object(d.config,['title','tag','tabs','legend','bins','labels','imagery','traceColor','primary','accent','claimColors','claimLegend','envLegend','theme','drillReveal','notices'],'config');
+  // Source notices are text; a link is one of the known agreement URLs, never an arbitrary address.
+  if(config.notices!=null)array(config.notices,0,4,'notices').forEach(n=>{object(n,['text','url'],'notice');text(n.text,500,'notice text');if(!n.text.trim())fail('notice text');if(n.url!=null&&!NOTICE_URLS.includes(n.url))fail('notice link');});
   if(config.theme!=null&&config.theme!=='light'&&config.theme!=='night')fail('theme');
   if(config.drillReveal!=null)bool(config.drillReveal,'drill reveal');
   for(const k of ['traceColor','primary','accent'])if(config[k]!=null)colour(config[k],k);

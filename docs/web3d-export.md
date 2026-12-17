@@ -44,7 +44,7 @@ Code: `src/webexport/` (pure: `collect.js`, `build.js`, `surface.js`, `drill.js`
 | `scene.json` | Manifest (below) |
 | `terrain.glb`, `terrain_mobile.glb` | Draco terrain meshes, UV (0,0) = north-west; material points at the JPEG |
 | `terrain_texture[_mobile].webp/.jpg` | Basemap drape |
-| `claims.json` | `claims[]`: `id, role (primary/neighbour/optioned), claim_number, claim_name, owner, good_to, layer, source, rings[]` |
+| `claims.json` | `claims[]`: `id, role (primary/neighbour/optioned), claim_number, claim_name, owner, good_to, layer, source, registry, rings[]`; `attribution` when a registry's terms apply (below) |
 | `targets.json` | `targets[]`: `id, name, layer, rings[]`; `zones[]`: `id, kind (zone/structure), name, rings[], lines[]` |
 | `drillholes.json` | `holes[]`: `id, collar [x,y,z], collar_wgs84, azimuth, dip, depth_m, trace_method, trace [[x,y,z,depth]], intervals[], reported_intervals[]` |
 | `preview.html` | Three.js viewer; serve the folder, or open from disk and drop the zip |
@@ -64,4 +64,11 @@ saved time), `crs {source_epsg, drill_collars_epsg, local_frame {proj4, origin {
 reason), `missing[]`, `brand {logo, accent_color, font_family, company}`,
 `cameras {overview, claims, target, drill}` (`position`, `target`, `fov`; frame metres before exaggeration: multiply
 y by VE), `labels[] {name, type (project/target/zone/hole), position}`, `disclosure {html}` (page HTML only, never
-drawn in 3D), `attribution {basemap, terrain}`, `notes[]`.
+drawn in 3D), `attribution {basemap, terrain, claims}`, `notes[]`.
+
+`attribution.claims` is null unless the map shows Quebec claims (a claim's `registry` is `qc`). Then it is
+`{registry, source, notice, licence_url, licence_label, required}`, repeated as `attribution` in `claims.json`:
+Quebec's licence for GESTIM data asks that a page drawing these claims shows `source` exactly as written
+(« Source : GESTIM, © Gouvernement du Québec »), `notice` (not the official map of Quebec mining titles) and a link
+to `licence_url`. `preview.html` shows all three above its status line. The text comes from
+`shared/registryNotices.js`; see `docs/qgis-plugin.md`, "Quebec in the web app".

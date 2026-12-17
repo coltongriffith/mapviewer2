@@ -1261,8 +1261,9 @@ function drawHeader(ctx, K, Wc, title, subtitle, logoW) {
   ctx.fillStyle = S.accent; ctx.fillRect(m, m, 5 * u, y - m + 5 * u);
   return y + 8 * u;
 }
-// Automatic footnote lines: the grade shell's disclosure (3D figure only, where it is drawn) and the
-// metal-equivalent formula and assumptions whenever the derived column is in use.
+// Automatic footnote lines: the grade shell's disclosure (3D figure only, where it is drawn), the
+// metal-equivalent formula and assumptions whenever the derived column is in use, and a registry's licence
+// notice with its claims (Quebec: overlays.js registryNotes).
 function autoNotes(view) {
   const out = [];
   if (view === '3d' && shellShown()) out.push(`Grade shell: exploratory envelope interpolated from drill assays (≥${shellCutText()}); not a geological model or mineral resource.`);
@@ -1622,8 +1623,8 @@ function drawOverlayPass(ctx, k, forExport) {
   const logo = BK?.logo ? { w: 0, bottom: m } : veil('title', () => drawLogo(ctx, K, W, forExport));
   const headBottom = BK?.title ? veil('title', () => BK.title()) : BK?.head ? m : veil('title', () => drawHeader(ctx, K, W, S.title, S.subtitle, logo.w)); // EXT hook: a block's side title
   // EXT hook: a standalone map's credits and notes go in the legend (mapuse.js), not the footer; a bare block section
-  // keeps its credits alone, small (block.js).
-  const SA = EXT.mapuse?.on(), footTop = BK?.foot && !SA ? veil('title', () => BK.foot(terrainCredits(true))) : veil('title', () => drawFooter(ctx, K, W, H, SA ? [] : terrainCredits(true), SA ? [] : autoNotes('3d'), SA ? '' : S.footnote));
+  // keeps its credits alone, small, under a registry's licence notice (block.js).
+  const SA = EXT.mapuse?.on(), footTop = BK?.foot && !SA ? veil('title', () => BK.foot(terrainCredits(true), registryNotes())) : veil('title', () => drawFooter(ctx, K, W, H, SA ? [] : terrainCredits(true), SA ? [] : autoNotes('3d'), SA ? '' : S.footnote));
   // The layout pass: everything below registers its box in occ; the text labels, placed by hand, first.
   occ.push(...idBoxes, [0, 0, W, headBottom], [0, footTop, W, H], ...labBoxes);
   const lay = makeLayout(W, H, 6 * u, occ);
@@ -2687,7 +2688,9 @@ const unitInk = (code) => { const e = code && S.geology.legend.find((x) => x.cod
 // brand colour, following the provisional-position pattern.
 const isPlanned = (h) => (S.tags.status[h.id] ? S.tags.status[h.id] === 'planned' : /\b(planned|proposed)\b/i.test(`${h.note || ''} ${h.c.raw ? Object.values(h.c.raw).join(' ') : ''}`) && !h.ints.length);
 const extCredits = () => [...(EXT.tags?.insetCredits() || []), ...(EXT.overlays?.credits() || [])]; // and the claims' registry
-const extNotes = () => [EXT.geology?.note(), EXT.geophys?.note()].filter(Boolean);
+// The registry notice goes with the claims, which only the 3D figure draws (a section has no map overlays).
+const registryNotes = () => EXT.overlays?.registryNotes() || [];
+const extNotes = (view) => [EXT.geology?.note(), EXT.geophys?.note(), ...(view === '3d' ? registryNotes() : [])].filter(Boolean);
 function extLegendRows() {
   const rows = project.holes.some((h) => h.planned) ? [{ label: S.tags.plannedLabel || 'Planned', draw: (ctx, x, cy, u) => { ctx.strokeStyle = pri(); ctx.lineWidth = 2 * u; ctx.setLineDash([5 * u, 3 * u]); ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + 22 * u, cy); ctx.stroke(); ctx.setLineDash([]); } }] : [];
   return EXT.tags ? EXT.tags.legendRows().concat(rows) : rows;

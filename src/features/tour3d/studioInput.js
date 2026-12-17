@@ -1,5 +1,6 @@
 import proj4 from 'proj4';
 import { ensureDef } from './build';
+import { QC_SOURCE_LINE, QC_NOT_OFFICIAL_NOTICE, QC_AGREEMENT_URL, isQuebecClaimsOverlay } from '../../../shared/registryNotices.js';
 
 // Use the maker's existing column mappings. Never re-guess columns or strip
 // unit suffixes: Cu_pct and Cu_ppm must remain different fields.
@@ -75,6 +76,7 @@ export function studioInput({ files, state, project, provisional = [], appearanc
     }
   }
   const claims = { type: 'FeatureCollection', features: [] };
+  let quebec = false; // Quebec registry claims go into the tour: GESTIM's licence notice goes with them
   for (const o of state.overlays || []) {
     if (o.role !== 'claims' || (o.group && o.group !== 'project')) continue;
     const crs = o.crs || state.crs;
@@ -83,6 +85,7 @@ export function studioInput({ files, state, project, provisional = [], appearanc
     for (const f of o.data?.features || []) {
       if (f.g !== 'A') continue;
       const coordinates = f.c.map(r => r.map(([x,y]) => crs === 'EPSG:4326' ? [x,y] : proj4(crs,'EPSG:4326',[x,y])));
+      quebec = quebec || isQuebecClaimsOverlay(o);
       claims.features.push({ type: 'Feature', properties: { ...f.p }, style:{color:o.color||'#b35a2c',...(o.name?{label:String(o.name).replace(/\.(geo)?json$|\.(kml|kmz|zip|shp|gpkg|csv)$/i,'')}:{})}, geometry: { type: 'Polygon', coordinates } });
     }
   }
@@ -119,5 +122,6 @@ export function studioInput({ files, state, project, provisional = [], appearanc
   return { title: state.title || 'Project', crs: state.crs, claims, collars, surveys, assays: [...merged.values()],envelopes,appearance,
     paths,
     fields: [...fields], warnings, grade: { field: state.valueCol, unit: unitOf(state.valueLabel||'')||unitOf(state.valueCol||''), bins: [...state.bins],colors:appearance.gradeColors,includeBelow:!!appearance.gradeColors?.length,displayCutoff:appearance.displayCutoff },
-    claimsLegend: 'Project claims' };
+    claimsLegend: 'Project claims',
+    ...(quebec && { notices: [{ text: `${QC_SOURCE_LINE}. ${QC_NOT_OFFICIAL_NOTICE} Data agreement:`, url: QC_AGREEMENT_URL }] }) };
 }

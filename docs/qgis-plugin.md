@@ -203,19 +203,33 @@ Checked 2026-12-17. The text for 2 to 4 is written once, in
 | Phone claims viewer | The map's attribution and the claim's details. |
 | `/api/claims?province=qc` | `meta.attribution`, `meta.notice`, `meta.licence_url`. |
 | Layer data download (GeoJSON, CSV) | A top-level `attribution` member; a last `#` row. |
+| 3D studio (`/3d`), its PNG, layers ZIP, share and embed pages | Drawn on the figure while the claims show. The usual pages and the block pages "clean", "full" and "side": three footer notes (`registryNotes` in `src/three-d/overlays.js`, through `autoNotes`). A standalone map: the Notes row of the legend card, the URL broken across lines (`mapuse.js`). The bare block page: three lines above the credits, on a light plate (`foot` in `block.js`). The section draws no claims and carries no notice. The Find claims panel shows it, with the link, when Quebec is chosen. |
+| Web 3D export (`.zip`) | `attribution.claims` in `scene.json`, `attribution` in `claims.json`, `registry: "qc"` on each claim, and `preview.html` shows the three items above its status line (`docs/web3d-export.md`). |
+| 3D tour (preview, downloaded HTML, `/tour/<id>`) | `config.notices` in the package, written by `studioInput.js` when the project's claims are Quebec's; the viewer heads its credits box with it, on screen in every view, with the labels off and when presenting. |
 
 A layer counts as Quebec claims when its `provenance.province` or
-`provenance.jurisdiction` is `qc`. `e2e/quebec-registry-notice.spec.js` follows
-a Quebec map from the search through the exports to its share and embed pages
-(`E2E_RENDER_DIR=<dir>` keeps the rendered files); `tests/registry-notices.test.js`
-covers the rest.
+`provenance.jurisdiction` is `qc`; a 3D overlay when its `province` is `qc`
+(Find claims stamps it), or, on a figure saved before that, when its credit
+starts "Claims: Quebec GESTIM". `e2e/quebec-registry-notice.spec.js` follows
+a Quebec map from the search through the exports to its share and embed pages,
+and `e2e/three-d-quebec-notice.spec.js` renders a 3D figure in every page mode
+and size, a tour and a Web 3D export (`E2E_RENDER_DIR=<dir>` keeps the rendered
+files); `tests/registry-notices.test.js` covers the rest.
+
+The agreement link in 3D:
+
+- A figure is a picture, so the link is its URL, printed in full.
+- The hosted tour is served under `sandbox allow-scripts`, which lets a page
+  open nothing in a new tab. Opened as the page, the link goes to the
+  agreement in the same tab. Inside an `<iframe>` (an embed, the studio's
+  preview) a click does nothing, and the URL is there to read and copy. Making
+  it open from an embed means adding `allow-popups
+  allow-popups-to-escape-sandbox` to the response's CSP, the embed snippet and
+  the preview frame; not done, the sandbox being pinned by tests.
+- A tour published before this carries no notice until it is republished.
 
 Not done:
 
-- **3D.** The 3D studio (`/3d`) credits Quebec claims as "Claims: Quebec
-  GESTIM, retrieved …" (`claimsCredit` in `shared/claimSearch.js`), without the
-  exact source line, the notice or the link. The Web 3D export and the 3D tour
-  carry no claims source at all.
 - **Condition 1 needs one migration applied.** `qc_claims` granted `select`
   to the public anon key under a `using (true)` policy, so the whole table
   (about 240,000 rows) could be paged out of PostgREST. `api/claims.js` now

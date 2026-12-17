@@ -2,6 +2,7 @@
 // side (exportWeb3d.js) fetches the DEM and basemap, encodes the meshes and zips; this decides every number in the
 // JSON files, so the same map gives byte-identical files.
 import { makeFrame, round } from './frame.js';
+import { QC_ATTRIBUTION } from '../../shared/registryNotices.js';
 import { clipToBox, drape, gridSize, makeSurface } from './surface.js';
 import { holeTrace, pointAtDepth } from './drill.js';
 
@@ -68,7 +69,7 @@ export function buildPackage(scene, heightAt, opts = {}) {
   });
   const claims = scene.claims.map((c) => {
     const rings = c.rings.flatMap((r) => lineOut(r, true));
-    return { id: c.id, role: c.role, claim_number: c.claim_number, claim_name: c.claim_name, owner: c.owner, good_to: c.good_to, layer: c.layer, source: c.source, rings };
+    return { id: c.id, role: c.role, claim_number: c.claim_number, claim_name: c.claim_name, owner: c.owner, good_to: c.good_to, layer: c.layer, source: c.source, registry: c.registry || null, rings };
   }).filter((c) => c.rings.length || (gone++, false));
   if (gone) clipNote.push(`${gone} claim${gone === 1 ? ' lies' : 's lie'} wholly off the terrain and ${gone === 1 ? 'is' : 'are'} left out.`);
   const targets = scene.targets.map((t) => ({ id: t.id, name: t.name, layer: t.layer, rings: t.rings.flatMap((r) => lineOut(r, true)) })).filter((t) => t.rings.length);
@@ -107,6 +108,7 @@ export function buildPackage(scene, heightAt, opts = {}) {
     drill: drillB ? camera(drillB, { pitch: 22, yaw: 30, ve, minRadius: 120 }) : camera(targetB, { pitch: 30, ve }),
   };
 
+  const claimsAttribution = claims.some((c) => c.registry === 'qc') ? { ...QC_ATTRIBUTION } : null;
   const layer = (id, file, items, reason) => (items.length ? { id, file, status: 'included', count: items.length } : { id, file: null, status: 'missing', reason });
   const files = opts.files || {};
   const manifest = {
@@ -136,13 +138,15 @@ export function buildPackage(scene, heightAt, opts = {}) {
     cameras,
     labels,
     disclosure: { html: opts.disclosure || '', render: 'Page HTML only. Never drawn in the 3D scene.' },
-    attribution: { basemap: opts.basemapCredit || null, terrain: opts.terrainCredit || null },
+    // claims: a registry's licence terms for the claims in claims.json (Quebec: the exact source line, the
+    // not-official notice and the data agreement link); null when no claim drawn comes under one.
+    attribution: { basemap: opts.basemapCredit || null, terrain: opts.terrainCredit || null, claims: claimsAttribution },
     notes: [...scene.notes, ...clipNote, ...(holes.some((x) => x.collar_elevation_source === 'terrain') ? ['Collar elevations come from the terrain: the map stores none.'] : []),
       ...(holes.some((x) => x.trace_method === 'minimum_curvature') ? ['Desurveyed traces follow the drill plan\'s minimum-curvature path; their vertical drop assumes the hole runs downward throughout.'] : [])],
   };
   const json = {
     'scene.json': manifest,
-    ...(claims.length && { 'claims.json': { schema: `${SCHEMA}/claims`, version: SCHEMA_VERSION, roles: ['primary', 'neighbour', 'optioned'], claims } }),
+    ...(claims.length && { 'claims.json': { schema: `${SCHEMA}/claims`, version: SCHEMA_VERSION, roles: ['primary', 'neighbour', 'optioned'], ...(claimsAttribution && { attribution: claimsAttribution }), claims } }),
     ...((targets.length || zones.length) && { 'targets.json': { schema: `${SCHEMA}/targets`, version: SCHEMA_VERSION, targets, zones } }),
     ...(holes.length && { 'drillholes.json': { schema: `${SCHEMA}/drillholes`, version: SCHEMA_VERSION, value_field: 'interval_value', note: 'Interval values are the map\'s downhole data as loaded (assays where given); they are not a modelled grade.', holes } }),
   };

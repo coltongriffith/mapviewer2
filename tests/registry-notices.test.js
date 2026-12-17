@@ -2,8 +2,15 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   QC_SOURCE_LINE, QC_AGREEMENT_URL, QC_NOT_OFFICIAL_NOTICE, QC_NOTICE_TEXT, QC_FIGURE_LINES, QC_ATTRIBUTION_HTML,
   isQuebecClaimsLayer, layersShowQuebecClaims, projectShowsQuebecClaims, registryFigureLines,
+  QC_NOTE_LINES, QC_ATTRIBUTION, isQuebecClaimsOverlay,
 } from '../shared/registryNotices.js';
+import { readFileSync } from 'node:fs';
 import { layersWithNearbyClaims } from '../src/utils/nearbyClaims.js';
+import { collectScene } from '../src/webexport/collect.js';
+import { buildPackage } from '../src/webexport/build.js';
+import { packageFromModel } from '../src/features/tour3d/packageFromModel';
+import { parseTourPackage, NOTICE_URLS } from '../src/features/tour3d/package';
+import { exportTourHtml } from '../src/features/tour3d/export';
 import { layerDataFile } from '../src/utils/layerDataExport.js';
 import { blobAs } from '../src/utils/svg';
 import { AGENT_JURISDICTIONS } from '../shared/agentSchema.js';
@@ -175,5 +182,88 @@ describe('/api/claims Quebec responses', () => {
       expect(res.body.features.length).toBeGreaterThan(0);
       expect(res.body.meta).toMatchObject({ attribution: QC_SOURCE_LINE, notice: QC_NOT_OFFICIAL_NOTICE, licence_url: QC_AGREEMENT_URL });
     }
+  });
+});
+
+describe('3D: studio overlays, the Web 3D export and the tour', () => {
+  it('writes the three items as notes for a 3D figure, none wider than the URL line', () => {
+    expect(QC_NOTE_LINES).toEqual([QC_SOURCE_LINE, QC_NOT_OFFICIAL_NOTICE, `Data agreement: ${QC_AGREEMENT_URL}`]);
+    expect(QC_ATTRIBUTION).toMatchObject({ registry: 'qc', source: QC_SOURCE_LINE, notice: QC_NOT_OFFICIAL_NOTICE, licence_url: QC_AGREEMENT_URL });
+  });
+
+  it('knows a 3D overlay of Quebec claims by its province, or by its registry credit on a figure saved before', () => {
+    expect(isQuebecClaimsOverlay({ role: 'claims', province: 'qc' })).toBe(true);
+    expect(isQuebecClaimsOverlay({ role: 'claims', credit: 'Claims: Quebec GESTIM, retrieved 2026-11-02' })).toBe(true);
+    expect(isQuebecClaimsOverlay({ role: 'claims', province: 'on', credit: 'Claims: Ontario MLAS, retrieved 2026-11-02' })).toBe(false);
+    expect(isQuebecClaimsOverlay({ role: 'overlay', province: 'qc' })).toBe(false); // an uploaded outline is not registry data
+    expect(isQuebecClaimsOverlay(null)).toBe(false);
+  });
+
+  const ring = [[[-74.4, 49.9], [-74.39, 49.9], [-74.39, 49.91], [-74.4, 49.91], [-74.4, 49.9]]];
+  const claimsLayer = (id, provenance) => ({ id, name: id, role: 'claims', dataSource: 'registry', visible: true, provenance, geojson: { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { TAG_NUMBER: '2351771' }, geometry: { type: 'Polygon', coordinates: ring } }] } });
+  const heightAt = () => 300;
+
+  it('puts the licence terms in the Web 3D manifest and claims.json, and marks each Quebec claim', () => {
+    const scene = collectScene({ layers: [claimsLayer('qc', { province: 'qc' }), claimsLayer('other', { province: 'on' })], layout: {} });
+    expect(scene.claims.map((c) => c.registry)).toEqual(['qc', null]);
+    const { json } = buildPackage(scene, heightAt, {});
+    const want = { registry: 'qc', source: QC_SOURCE_LINE, notice: QC_NOT_OFFICIAL_NOTICE, licence_url: QC_AGREEMENT_URL };
+    expect(json['scene.json'].attribution.claims).toMatchObject(want);
+    expect(json['claims.json'].attribution).toMatchObject(want);
+    expect(json['claims.json'].claims.map((c) => c.registry)).toEqual(['qc', null]);
+  });
+
+  it('counts Quebec nearby claims, and leaves a map without Quebec claims alone', () => {
+    const near = (province) => ({ visible: true, province, features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: ring } }] });
+    const withNear = buildPackage(collectScene({ layers: [claimsLayer('mine', { province: 'on' })], areaClaims: near('qc'), layout: {} }), heightAt, {}).json;
+    expect(withNear['scene.json'].attribution.claims).toMatchObject({ registry: 'qc' });
+    const none = buildPackage(collectScene({ layers: [claimsLayer('mine', { province: 'on' })], areaClaims: near('on'), layout: {} }), heightAt, {}).json;
+    expect(none['scene.json'].attribution.claims).toBeNull();
+    expect(none['claims.json']).not.toHaveProperty('attribution');
+  });
+
+  it('shows the terms in the export\'s preview page from the manifest, with the link', () => {
+    const html = readFileSync('src/webexport/preview.html', 'utf8');
+    expect(html).toContain('id="registry"');
+    expect(html).toMatch(/S\.attribution\?\.claims/);
+    expect(html).toMatch(/a\.href = reg\.licence_url/);
+  });
+
+  const tourState = (overlay) => ({
+    state: { title: 'Lac Example', crs: 'EPSG:4326', valueCol: 'Cu_pct', bins: [0.1, 0.2, 0.5, 1], overlays: [{ role: 'claims', crs: 'EPSG:4326', data: { features: [{ g: 'A', p: { number: '2351771' }, c: ring }] }, ...overlay }] },
+    project: { posDown: false, latlon: true },
+    files: [
+      { role: 'collar', header: ['Hole', 'Lon', 'Lat', 'Elev', 'Az', 'Dip', 'Depth'], cols: { hole: 0, lon: 1, lat: 2, elev: 3, az: 4, dip: 5, depth: 6 }, rows: [['H1', '-74.395', '49.905', '300', '0', '-60', '100']] },
+      { role: 'assay', header: ['Hole', 'From', 'To', 'Cu_pct'], cols: { hole: 0, from: 1, to: 2 }, grades: [{ name: 'Cu_pct', i: 3 }], rows: [['H1', '0', '10', '0.5']] },
+    ],
+  });
+  const NOTICE = { text: `${QC_SOURCE_LINE}. ${QC_NOT_OFFICIAL_NOTICE} Data agreement:`, url: QC_AGREEMENT_URL };
+
+  it('carries the notice into a tour made from Quebec project claims, and into none made from others', () => {
+    for (const overlay of [{ province: 'qc' }, { credit: 'Claims: Quebec GESTIM, retrieved 2026-11-02' }]) {
+      const pkg = packageFromModel(tourState(overlay));
+      expect(pkg.config.notices).toEqual([NOTICE]);
+      expect(parseTourPackage(JSON.stringify(pkg)).config.notices).toEqual([NOTICE]);
+    }
+    expect(packageFromModel(tourState({ province: 'on' })).config.notices).toBeUndefined();
+    // Neighbours are not drawn in a tour, so Quebec neighbours alone bring no notice.
+    const s = tourState({ province: 'on' }); s.state.overlays.push({ ...s.state.overlays[0], province: 'qc', group: 'neighbours' });
+    expect(packageFromModel(s).config.notices).toBeUndefined();
+  });
+
+  it('accepts only the agreement link in a tour package, and the viewer writes the notice out with it', () => {
+    expect(NOTICE_URLS).toEqual([QC_AGREEMENT_URL]);
+    const pkg = packageFromModel(tourState({ province: 'qc' }));
+    for (const change of [(n) => { n.url = 'https://example.test/entente.pdf'; }, (n) => { n.url = 'javascript:alert(1)'; }, (n) => { n.text = ''; }, (n) => { n.html = '<b>x</b>'; }, (n) => { n.text = 'x'.repeat(501); }]) {
+      const bad = structuredClone(pkg); change(bad.config.notices[0]);
+      expect(() => parseTourPackage(JSON.stringify(bad))).toThrow('Invalid tour package');
+    }
+    const many = structuredClone(pkg); many.config.notices = Array(5).fill(NOTICE);
+    expect(() => parseTourPackage(JSON.stringify(many))).toThrow('Invalid tour package');
+    const html = exportTourHtml(pkg, readFileSync('src/features/tour3d/tour-template.html', 'utf8'), '/* three */');
+    expect(html).toContain('<div id="registry" hidden></div>');
+    expect(html).toContain(JSON.stringify(QC_SOURCE_LINE).slice(1, -1));
+    expect(html).toContain(QC_AGREEMENT_URL);
+    expect(html).toMatch(/a\.href=n\.url/);
   });
 });
