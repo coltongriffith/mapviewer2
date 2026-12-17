@@ -59,6 +59,9 @@ export function layersWithNearbyClaims(project) {
       style: { ...style(areaClaims, color), layerOpacity: 1 },
       legend: { enabled: !!showInLegend, label: ownerLabels[owner] ?? owner },
       claimInfo: true,
+      // Which registry the claims came from, so the figure and the share page
+      // carry that registry's licence notice (shared/registryNotices.js).
+      ...(areaClaims.province ? { provenance: { province: areaClaims.province } } : {}),
     };
   });
   return [...layers, ...claimLayers];

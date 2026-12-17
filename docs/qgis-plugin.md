@@ -172,30 +172,60 @@ public domain but carry claim names only, with no claimant, so a search by
 company does not work there.
 
 The same Ontario and Quebec data is already served by `/api/claims` to the web
-editor, which predates this work. Quebec's authorisation covers the web app on
-the same four conditions; the editor and its exports have not been checked
-against them. Ontario's terms apply to the editor too.
+editor, which predates this work. Ontario there has not been reviewed; the same
+terms apply to it. Quebec's authorisation covers the web app on the same four
+conditions, checked below.
 
-## Running it locally
+### Quebec in the web app
 
-```bash
-node scripts/qgis/dev-server.mjs
-```
+Quebec's Centre de services des mines (services.mines@mrnf.gouv.qc.ca)
+authorised use of GESTIM mining title data in the web app, the QGIS plugin and
+exported figures by email on 2026-12-17. The conditions:
 
-That serves the real handlers on `http://127.0.0.1:8787` with Supabase faked
-and prints a Free and a Pro test key. Point QGIS at it with
-`EXPLORATIONMAPS_API_BASE=http://127.0.0.1:8787`. Claim searches still go to
-the live public registries.
+1. No redistribution of the data in raw, whole, unprocessed form.
+2. The source shown as exactly « Source : GESTIM, © Gouvernement du Québec ».
+3. A link to the data agreement:
+   https://diffusion.mern.gouv.qc.ca/public/GESTIM/cartes_quebec_minier/entente.pdf
+4. Maps and figures carry a notice that they are not the official map of
+   Quebec mining titles.
 
-## Before the API goes live
+Checked 2026-12-17. The text for 2 to 4 is written once, in
+`shared/registryNotices.js`, and shown wherever Quebec claims are:
 
-1. Apply `supabase/migrations/20261215180500_qgis_plugin_events.sql`.
-2. Deploy. Check `/api/qgis/v1/companies?q=GOT` and an export on the preview
-   deployment: the PNG and PDF renderers load native and font files that only a
-   real Vercel build proves are bundled.
+| Where | How |
+| --- | --- |
+| Registry search results | A line under the results (`RegistryNotice.jsx`). |
+| Editor map, share page (`/map/<id>`) | The map's attribution control (`MapCanvas.jsx`); the share page repeats it in its bottom bar. |
+| Embedded map (`/embed/map/<id>`) | The attribution strip. |
+| PNG, SVG and PDF exports, from the editor, the share page and the dashboard's package export | Three credit lines at the foot of the map on a light plate (`creditLinesFor` in `src/export/renderScene.js`). |
+| Nearby claims | Carry their province into the layers an export or share makes of them (`utils/nearbyClaims.js`). |
+| Agent, MCP and QGIS "Open in ExplorationMaps" maps | The share page and its PNG, as above. The notice is also the jurisdiction caveat, so it is in every response's `warnings`, and in the MCP caption. |
+| Phone claims viewer | The map's attribution and the claim's details. |
+| `/api/claims?province=qc` | `meta.attribution`, `meta.notice`, `meta.licence_url`. |
+| Layer data download (GeoJSON, CSV) | A top-level `attribution` member; a last `#` row. |
 
-## Release zip
+A layer counts as Quebec claims when its `provenance.province` or
+`provenance.jurisdiction` is `qc`. `e2e/quebec-registry-notice.spec.js` follows
+a Quebec map from the search through the exports to its share and embed pages
+(`E2E_RENDER_DIR=<dir>` keeps the rendered files); `tests/registry-notices.test.js`
+covers the rest.
 
-`python3 qgis-plugin/build_zip.py` writes `qgis-plugin/dist/explorationmaps-<version>.zip` (gitignored).
-The landing page serves a copy at `public/qgis/explorationmaps-<version>.zip`; after any plugin change,
-rebuild and copy it there, and update the file name on `public/qgis/index.html` when the version changes.
+Not done:
+
+- **3D.** The 3D studio (`/3d`) credits Quebec claims as "Claims: Quebec
+  GESTIM, retrieved …" (`claimsCredit` in `shared/claimSearch.js`), without the
+  exact source line, the notice or the link. The Web 3D export and the 3D tour
+  carry no claims source at all.
+- **Condition 1 needs one migration applied.** `qc_claims` granted `select`
+  to the public anon key under a `using (true)` policy, so the whole table
+  (about 240,000 rows) could be paged out of PostgREST. `api/claims.js` now
+  reads Quebec with the service-role key (`qcReadCreds`), and
+  `supabase/migrations/20261217170000_qc_claims_server_only.sql` closes the
+  table and `qc_claims_in_bbox` to `anon` and `authenticated`. Apply the
+  migration only once that code is live in production; applied first, Quebec
+  search fails until it is.
+
+Still open under condition 1: no `/api` route returns the dataset in one
+response (10,000 features per owner search, 100 numbers per list, 2,000 per
+bounding box of at most 50 square degrees), but `/api/claims` has only a
+per-instance rate limit, so a caller can tile bounding boxes.

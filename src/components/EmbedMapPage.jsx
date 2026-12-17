@@ -1,3 +1,5 @@
+import QuebecRegistryNotice from './RegistryNotice.jsx';
+import { projectShowsQuebecClaims } from '../../shared/registryNotices.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { loadSharedMap } from '../utils/cloudStorage';
@@ -83,7 +85,7 @@ export default function EmbedMapPage({ shareId }) {
     <div className="embed-map">
       <div className="embed-map-canvas">
         <React.Suspense fallback={null}>
-          <MapCanvas onReady={setMap} project={shown} template={template} onFeatureClick={null} onMapClick={null} annotationToolRef={{ current: null }} />
+          <MapCanvas onReady={setMap} project={shown} registryNotice={false} template={template} onFeatureClick={null} onMapClick={null} annotationToolRef={{ current: null }} />
         </React.Suspense>
         {map && <AnnotationOverlay map={map} markers={shown.markers || []} ellipses={shown.ellipses || []} polygons={shown.polygons || []}
           distanceLines={shown.distanceLines || []} labelFont={layout.fonts?.label} />}
@@ -124,6 +126,7 @@ export default function EmbedMapPage({ shareId }) {
       <div className="embed-map-attribution">
         {layout.companyName && <span>{layout.companyName}</span>}
         {shown.layers.some((l) => l.claimInfo) && <span>Claims from public registries; not a legal survey.</span>}
+        {projectShowsQuebecClaims(shown) && <QuebecRegistryNotice as="span" className="embed-map-registry-notice" />}
         <a href="/?utm_source=embed" target="_blank" rel="noopener">Made with ExplorationMaps</a>
       </div>
     </div>

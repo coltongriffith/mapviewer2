@@ -35,15 +35,14 @@ create index if not exists qc_claims_tag
   on public.qc_claims (tag_number);
 
 -- ── Row level security ──────────────────────────────────────────────────────
--- Public read-only: the claims data is already public, and the search proxy
--- reads it with the anon key. The weekly loader writes with the service-role
--- key, which bypasses RLS, so no write policy is needed.
+-- Server-only: Quebec allows use of GESTIM data on condition that it is not
+-- redistributed raw and whole, so the table has no policy and no grant to
+-- anon or authenticated. The search proxy and the weekly loader use the
+-- service-role key, which bypasses RLS (migration 20261217170000).
 alter table public.qc_claims enable row level security;
 
 drop policy if exists "qc_claims public read" on public.qc_claims;
-create policy "qc_claims public read"
-  on public.qc_claims for select
-  using (true);
+revoke all on table public.qc_claims from public, anon, authenticated;
 
 -- ── Fast table reset for the weekly loader ──────────────────────────────────
 -- The loader replaces the whole table each run. Deleting ~268k rows one by one
@@ -97,8 +96,8 @@ alter table public.qc_claims
 create index if not exists qc_claims_geom_gist
   on public.qc_claims using gist (geom);
 
--- Envelope-intersection lookup for the nearby-radius tool. security definer so
--- the public anon key can call it under the existing read-only policy. Returns
+-- Envelope-intersection lookup for the nearby-radius tool, called by the
+-- /api/claims proxy with the service-role key only. Returns
 -- the same columns the /api/claims proxy maps to BC-style property names.
 create or replace function public.qc_claims_in_bbox(
   min_lng double precision,
@@ -126,8 +125,10 @@ as $$
   limit 2000;
 $$;
 
+revoke execute on function public.qc_claims_in_bbox(double precision, double precision, double precision, double precision)
+  from public, anon, authenticated;
 grant execute on function public.qc_claims_in_bbox(double precision, double precision, double precision, double precision)
-  to anon, service_role;
+  to service_role;
 
 -- Quick sanity check after the first weekly load runs:
 --   select count(*), max(source_updated_at) from public.qc_claims;
