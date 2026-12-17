@@ -8,5 +8,5 @@ export function redact(text) {
     .replace(/(access_token|refresh_token|api[-_]?key|apikey|password|secret|authorization|bearer)=[^&\s"']+/gi, '$1=[redacted]')
     .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, '[jwt]')
     .replace(/\b(sk|pk|rk|whsec)_[A-Za-z0-9]{10,}/g, '[key]')
-    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]');
+    .replace(/[\w.+-]{1,64}@[\w-]+\.[\w.]+/g, '[email]');
 }

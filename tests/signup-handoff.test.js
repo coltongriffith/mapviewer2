@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const rpc = vi.fn();
 vi.mock('../src/lib/supabase', () => ({ supabase: { rpc: (...a) => rpc(...a) } }));
 
-const { stashSignupHandoff, handoffRedirectPath, captureHandoffToken, peekPendingHandoff, clearPendingHandoff, heldLocally, claimSignupHandoff, ackSignupHandoff, withHandoffLock } = await import('../src/utils/signupHandoff.js');
+const { HANDOFF_MAX_BYTES, stashSignupHandoff, handoffRedirectPath, captureHandoffToken, peekPendingHandoff, clearPendingHandoff, heldLocally, claimSignupHandoff, ackSignupHandoff, withHandoffLock } = await import('../src/utils/signupHandoff.js');
 
 const TOKEN = '0be0f3d7-150d-48b6-b764-800b16ea7d9b';
 const map = { layers: [{ id: 'claims' }], layout: { title: 'Zamida claim' } };
@@ -28,6 +28,28 @@ describe('signup map handoff', () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'try again later' } });
     expect(await stashSignupHandoff({ email: 'a@b.co', payload: map })).toBeNull();
     expect(handoffRedirectPath(null)).toBe('/?intent=resume');
+  });
+
+  // Production, 9 Dec 2026: a ~30 MB map was sent to the 2 MB stash, waited out
+  // the timeout and fell back to a plain link with nothing said or recorded.
+  it('does not send a map the server would refuse, and says why', async () => {
+    const big = { layers: [{ id: 'claims', geojson: 'x'.repeat(HANDOFF_MAX_BYTES) }] };
+    const onFail = vi.fn();
+    expect(await stashSignupHandoff({ email: 'a@b.co', payload: big, onFail })).toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(onFail).toHaveBeenCalledWith('too_large', expect.any(Number));
+  });
+
+  it('reports a refused stash once, and nothing when it succeeds', async () => {
+    const onFail = vi.fn();
+    rpc.mockResolvedValue({ data: null, error: { message: 'try again later' } });
+    await stashSignupHandoff({ email: 'a@b.co', payload: map, onFail });
+    expect(onFail).toHaveBeenCalledTimes(1);
+    expect(onFail).toHaveBeenCalledWith('error', expect.any(Number));
+    onFail.mockReset();
+    rpc.mockResolvedValue({ data: TOKEN, error: null });
+    await stashSignupHandoff({ email: 'a@b.co', payload: map, onFail });
+    expect(onFail).not.toHaveBeenCalled();
   });
 
   it('keeps the token until the claim has an answer', () => {

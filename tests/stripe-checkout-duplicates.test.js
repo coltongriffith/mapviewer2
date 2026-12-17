@@ -69,4 +69,34 @@ describe('checkout never sells a second subscription', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.url).toMatch(/cs_new/);
   });
+
+  it('reuses an open session for the same price instead of expiring it', async () => {
+    stripe.subscriptions = [];
+    stripe.openSessions = [{ id: 'cs_same', mode: 'subscription', url: 'https://checkout.stripe.test/cs_same', metadata: { price_id: 'price_m' } }];
+    const res = await checkout('month');
+    expect(res.statusCode).toBe(200);
+    expect(res.body.url).toBe('https://checkout.stripe.test/cs_same');
+    expect(calls.some((c) => c.endsWith('/expire'))).toBe(false);
+    expect(calls).not.toContain('POST /checkout/sessions');
+  });
+
+  it('reuses the same-price session but expires other open subscription sessions', async () => {
+    stripe.openSessions = [
+      { id: 'cs_other', mode: 'subscription', url: 'u', metadata: { price_id: 'price_y' } },
+      { id: 'cs_same', mode: 'subscription', url: 'https://checkout.stripe.test/cs_same', metadata: { price_id: 'price_m' } },
+    ];
+    const res = await checkout('month');
+    expect(res.body.url).toBe('https://checkout.stripe.test/cs_same');
+    expect(calls).toContain('POST /checkout/sessions/cs_other/expire');
+    expect(calls).not.toContain('POST /checkout/sessions/cs_same/expire');
+  });
+
+  it('expires a different-price open session and keys the new create on what it expired', async () => {
+    stripe.openSessions = [{ id: 'cs_yearly', mode: 'subscription', url: 'u', metadata: { price_id: 'price_y' } }];
+    const res = await checkout('month');
+    expect(res.body.url).toMatch(/cs_new/);
+    expect(calls).toContain('POST /checkout/sessions/cs_yearly/expire');
+    const createCall = fetch.mock.calls.find(([u]) => String(u).endsWith('/checkout/sessions'));
+    expect(createCall[1].headers['Idempotency-Key']).toMatch(/:[0-9a-f]{16}$/);
+  });
 });

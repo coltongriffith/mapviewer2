@@ -155,7 +155,7 @@ export function useFileParser() {
     setError(null);
     setNeedsCRS(null);
     try {
-      const geojson = await loadGeoJSON(file);
+      const geojson = await loadGeoJSON(file, { allowProjected: true });
 
       if (!isProjected(geojson)) return geojson; // already lon/lat
 

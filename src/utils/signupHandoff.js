@@ -14,14 +14,39 @@ function layerIdsOf(payload) {
   return (payload?.layers || []).map((l) => l?.id).filter(Boolean);
 }
 
-/** Stash the map; resolves to a token, or null (never throws, never waits long). */
-export async function stashSignupHandoff({ email, payload, projectName, extras = null }) {
+// The server refuses a map over 2,000,000 bytes (stash_signup_handoff), which
+// a registry map of ~2k claims reaches. Check here: sending it anyway only waited
+// out the timeout and silently fell back to a plain link. The server measures
+// jsonb text, which adds a space after every ',' and ':' (most of a GeoJSON map
+// is coordinates), so the client limit leaves room for that.
+export const HANDOFF_MAX_BYTES = 1_700_000;
+
+/** UTF-8 size of the map as the server measures it, or Infinity if it can't be serialized. */
+export function handoffBytes(payload) {
+  try { return new TextEncoder().encode(JSON.stringify(payload)).length; } catch { return Infinity; }
+}
+
+/**
+ * Stash the map; resolves to a token, or null (never throws, never waits long).
+ * onFail(reason, bytes) says why there is no token: 'too_large', 'error' or 'timeout'.
+ */
+export async function stashSignupHandoff({ email, payload, projectName, extras = null, onFail = null }) {
   if (!supabase || !email || !payload?.layers?.length) return null;
+  let reported = false; // one reason per stash, even if the call fails after the timeout
+  const fail = (reason, bytes = null) => {
+    if (!reported) { reported = true; try { onFail?.(reason, bytes); } catch { /* caller's problem */ } }
+    return null;
+  };
+  const bytes = handoffBytes(payload);
+  if (bytes > HANDOFF_MAX_BYTES) return fail('too_large', bytes);
+  let timedOut = false;
   const call = supabase.rpc('stash_signup_handoff', {
     p_email: email, p_payload: payload, p_project_name: projectName || null, p_extras: extras,
-  }).then(({ data, error }) => (error || !TOKEN_RE.test(String(data || '')) ? null : String(data)));
-  const timeout = new Promise((resolve) => { setTimeout(() => resolve(null), STASH_TIMEOUT_MS); });
-  const token = await Promise.race([call.catch(() => null), timeout]);
+  }).then(({ data, error }) => (error || !TOKEN_RE.test(String(data || '')) ? fail('error', bytes) : String(data)));
+  const timeout = new Promise((resolve) => { setTimeout(() => { timedOut = true; resolve(null); }, STASH_TIMEOUT_MS); });
+  const token = await Promise.race([call.catch(() => fail('error', bytes)), timeout]);
+  if (!token && timedOut) fail('timeout', bytes);
+  else if (token) reported = true; // a late failure after success is not a failure
   return token;
 }
 

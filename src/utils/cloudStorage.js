@@ -9,9 +9,21 @@ function requireSupabase() {
 }
 
 async function currentUser() {
-  const { data: { user } } = await requireSupabase().auth.getUser();
-  if (!user) throw new Error('Not authenticated');
+  const { data, error } = await requireSupabase().auth.getUser();
+  const user = data?.user;
+  if (!user) {
+    // getUser asks the server. Offline it fails with a fetch error and no
+    // user, which used to read "Not authenticated" to a signed-in user.
+    const signedOut = !error || error.name === 'AuthSessionMissingError' || [400, 401, 403].includes(error.status);
+    if (!signedOut) throw new Error(offlineMessage(error));
+    throw new Error('Not authenticated');
+  }
   return user;
+}
+
+function offlineMessage(error) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'You are offline';
+  return error?.message || 'Network error';
 }
 
 // ── Projects ─────────────────────────────────────────────────────────────────

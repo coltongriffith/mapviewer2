@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  loadCSV, csvToGeoJSON, loadShapefileSet, applyShapefileProjection, validateGeoJSON,
+  loadCSV, csvToGeoJSON, loadShapefileSet, applyShapefileProjection, validateGeoJSON,  loadGeoJSON, MAX_FEATURES,
 } from '../src/utils/importers.js';
 
 // ── fixtures ─────────────────────────────────────────────────────────────────
@@ -178,5 +178,58 @@ describe('csvToGeoJSON', () => {
     const fc = csvToGeoJSON(rows, { x: 'E', y: 'N', id: 'Hole' });
     expect(fc.features[0].geometry.coordinates).toEqual([-122.7, 49.5]);
     expect(fc.features[0].properties._holeid).toBe('DH-01');
+  });
+
+  it('keeps row properties identical for a normal lon/lat CSV', () => {
+    const rows = [{ E: '-122.7', N: '49.5', Hole: 'DH-01', Note: 'x' }];
+    const fc = csvToGeoJSON(rows, { x: 'E', y: 'N', id: 'Hole' });
+    expect(fc.features[0].properties).toEqual({ E: '-122.7', N: '49.5', Hole: 'DH-01', Note: 'x', _holeid: 'DH-01', label: 'DH-01' });
+  });
+
+  it('rejects UTM-valued columns mapped as lon/lat', () => {
+    const rows = [{ E: '500000', N: '5460000' }, { E: '500100', N: '5460100' }];
+    expect(() => csvToGeoJSON(rows, { x: 'E', y: 'N' })).toThrow(/don't look like longitude and latitude.*UTM eastings and northings/);
+  });
+
+  it('skips and counts stray out-of-range rows when most rows are fine', () => {
+    const rows = [{ E: '-122.7', N: '49.5' }, { E: '-122.8', N: '49.6' }, { E: '500000', N: '5460000' }];
+    const fc = csvToGeoJSON(rows, { x: 'E', y: 'N' });
+    expect(fc.features).toHaveLength(2);
+    expect(fc.meta.skippedRows).toBe(1);
+  });
+
+  it('throws the complexity error for an over-limit CSV', () => {
+    const rows = Array.from({ length: MAX_FEATURES + 1 }, () => ({ E: '-122.7', N: '49.5' }));
+    expect(() => csvToGeoJSON(rows, { x: 'E', y: 'N' })).toThrow(/maximum is/);
+  });
+});
+
+describe('loadGeoJSON projection handling', () => {
+  const mk = (obj) => new File([JSON.stringify(obj)], 'x.geojson');
+  const fc = (coords, extra = {}) => ({ type: 'FeatureCollection', ...extra, features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: coords } }] });
+
+  it('imports lon/lat unchanged', async () => {
+    const out = await loadGeoJSON(mk(fc([-123.1, 49.2])));
+    expect(out.features[0].geometry.coordinates).toEqual([-123.1, 49.2]);
+  });
+  it('rejects projected coordinates with no crs', async () => {
+    await expect(loadGeoJSON(mk(fc([500000, 5460000])))).rejects.toThrow(/look projected.*doesn't say which projection/);
+  });
+  it('reprojects a declared EPSG:26910 crs', async () => {
+    const out = await loadGeoJSON(mk(fc([500000, 5460000], { crs: { type: 'name', properties: { name: 'urn:ogc:def:crs:EPSG::26910' } } })));
+    const [x, y] = out.features[0].geometry.coordinates;
+    expect(x).toBeCloseTo(-123, 1);
+    expect(y).toBeCloseTo(49.3, 0);
+  });
+  it('allowProjected (useFileParser path) returns projected data untouched', async () => {
+    const out = await loadGeoJSON(mk(fc([500000, 5460000])), { allowProjected: true });
+    expect(out.features[0].geometry.coordinates).toEqual([500000, 5460000]);
+  });
+  it('detects projected coordinates beyond the first feature', async () => {
+    const data = { type: 'FeatureCollection', features: [
+      { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [-123, 49] } },
+      { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [500000, 5460000] } },
+    ] };
+    await expect(loadGeoJSON(mk(data))).rejects.toThrow(/projected/);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { ENTITLEMENTS, TIERS } from '../src/utils/entitlements';
 
@@ -86,5 +86,41 @@ describe('creating more than one group of claims', () => {
       ENTITLEMENTS[TIERS.FREE],
     );
     await waitFor(() => expect(screen.getByRole('button', { name: /new group/i })).toBeTruthy());
+  });
+});
+
+describe('in-page dialogs replace window.prompt', () => {
+  it('New group opens a dialog and creates the group; prompt is never called', async () => {
+    const prompt = vi.fn(() => null);
+    vi.stubGlobal('prompt', prompt);
+    window.prompt = prompt;
+    const tm = await import('../src/utils/tenureMonitor');
+    tm.createPortfolio.mockClear();
+    await renderPage([{ id: 'p1', name: 'Golden Triangle', alert_policy_id: 'a1' }]);
+    fireEvent.click(await screen.findByRole('button', { name: /new group/i }));
+    const input = await screen.findByLabelText(/group name/i);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.change(input, { target: { value: 'Cariboo' } });
+    fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    await waitFor(() => expect(tm.createPortfolio).toHaveBeenCalledWith('Cariboo'));
+    expect(prompt).not.toHaveBeenCalled();
+  });
+
+  it('Search a map extent accepts a valid box and rejects an invalid one inline', async () => {
+    const prompt = vi.fn(() => null);
+    window.prompt = prompt;
+    const tm = await import('../src/utils/tenureMonitor');
+    tm.searchTenures.mockClear();
+    await renderPage([{ id: 'p1', name: 'Golden Triangle', alert_policy_id: 'a1' }]);
+    fireEvent.click(await screen.findByRole('button', { name: /search a map extent/i }));
+    const input = await screen.findByLabelText(/bounding box/i);
+    fireEvent.change(input, { target: { value: 'nonsense' } });
+    fireEvent.click(screen.getByRole('button', { name: /^search$/i }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/four numbers/i);
+    expect(tm.searchTenures).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: '-123.5,52.8,-121,54.2' } });
+    fireEvent.click(screen.getByRole('button', { name: /^search$/i }));
+    await waitFor(() => expect(tm.searchTenures).toHaveBeenCalledWith('extent', '-123.5,52.8,-121,54.2'));
+    expect(prompt).not.toHaveBeenCalled();
   });
 });

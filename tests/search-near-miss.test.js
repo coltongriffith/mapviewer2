@@ -349,7 +349,8 @@ describe('a provincial claim-number search that used to dead-end', () => {
     // near-miss cap is what trimmed the list. Advising a narrower search after
     // widening one to answer at all points the wrong way.
     const ui = readFileSync('src/components/RegistrySearch.jsx', 'utf8');
-    expect(ui).toMatch(/meta\?\.truncated\s*&&\s*!results\?\.meta\?\.relaxedLimited/);
+    expect(ui).toMatch(/showTruncationNotice\s*=[^;]*!results\?\.meta\?\.relaxedLimited/);
+    expect(ui).toMatch(/\{showTruncationNotice && \(/);
   });
 
   it('leaves an exact hit exactly as it was — one request, no banner', async () => {
