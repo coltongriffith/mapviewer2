@@ -3458,6 +3458,13 @@ function withFallbackOnFailure(res, fallback) {
   return wrapped;
 }
 
+// A repeated query param (?province=bc&province=on) arrives as an array; take
+// the first value so string methods below can't throw outside any try/catch.
+export function firstQueryValue(v) {
+  const first = Array.isArray(v) ? v[0] : v;
+  return first == null ? undefined : String(first);
+}
+
 export default async function handler(req, res) {
   applyCors(req, res);
   res.setHeader('Cache-Control', 'no-store');
@@ -3467,9 +3474,11 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: 'rate limited — slow down and try again' });
   }
 
-  const { q, schema, bbox } = req.query;
-  let { type } = req.query;
-  const province = (req.query.province || 'bc').toLowerCase();
+  const q = firstQueryValue(req.query.q);
+  const schema = firstQueryValue(req.query.schema);
+  const bbox = firstQueryValue(req.query.bbox);
+  let type = firstQueryValue(req.query.type);
+  const province = (firstQueryValue(req.query.province) || 'bc').toLowerCase();
 
   // BBOX spatial query: return all claims within an envelope (nearby claims overlay)
   // BC bbox is handled by the dedicated /api/bc-claims proxy; this handles SK/ON/YT.
@@ -3653,7 +3662,7 @@ export default async function handler(req, res) {
           legalDescriptionField: pickField(cfg.legalDescriptionFields || [], numberResolved.fields)?.name || null,
           recordDateField: pickField(cfg.recordDateFields || [], numberResolved.fields)?.name || null,
           // A field that exists can still be empty — the October 2026 failure.
-          fillRates: req.query.fill === '0' ? 'skipped (fill=0)' : await usFieldFillRates(cfg, numberResolved.layerUrl, numberResolved.fields),
+          fillRates: firstQueryValue(req.query.fill) === '0' ? 'skipped (fill=0)' : await usFieldFillRates(cfg, numberResolved.layerUrl, numberResolved.fields),
         } : {}),
       });
     } catch (e) {

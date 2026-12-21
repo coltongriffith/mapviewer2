@@ -10,6 +10,7 @@ import { captureAttribution } from "./utils/attribution";
 import { inject } from "@vercel/analytics";
 import { installErrorReporting } from "./utils/errorReporter";
 import { installPreloadGuard } from "./utils/preloadGuard";
+import { ensureRandomUUID } from "./utils/ensureRandomUUID";
 
 // A tab left open across a deploy reloads once for the new build (unless it has unsaved work).
 installPreloadGuard();
@@ -18,12 +19,7 @@ installPreloadGuard();
 // effect strips the query string, so signup_completed can be attributed.
 captureAttribution();
 
-if (typeof crypto.randomUUID !== 'function') {
-  crypto.randomUUID = () =>
-    ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, (c) =>
-      (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)
-    );
-}
+ensureRandomUUID();
 
 if (import.meta.env.DEV) {
   import('./utils/leadCapture').then(({ exportLeadsCsv }) => { window.__exportLeads = exportLeadsCsv; });

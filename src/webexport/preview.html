@@ -22,6 +22,9 @@
   .lbl { position:absolute; transform:translate(-50%,-120%); white-space:nowrap; font-size:12px; font-weight:600; padding:2px 6px; border-radius:4px; background:rgba(255,255,255,.9); pointer-events:none; }
   .lbl.project { font-size:14px; background:var(--accent); color:#fff; }
   .lbl.hole { font-weight:500; font-size:11px; }
+  #fail { position:fixed; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:24px; background:#eef0f2; z-index:10; }
+  #fail.show { display:flex; }
+  #fail p { background:#fff; border:2px solid #9aa4ae; border-radius:10px; padding:24px 28px; max-width:420px; margin:0; }
   #labels { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
 </style>
 <script type="importmap">
@@ -37,7 +40,27 @@
 <div id="labels"></div>
 <div id="bar"><span id="title">Loading…</span><span id="cams"></span><button id="ve" type="button">VE</button><button id="lod" type="button">LOD</button></div>
 <div id="info"></div>
+<div id="fail" role="alert"><p id="failmsg"></p></div>
 <div id="drop"><div><p><strong>Drop the Web 3D .zip here</strong></p><p>Opened from disk, the browser cannot read the files next to this page.</p><input type="file" id="file" accept=".zip"></div></div>
+<script>
+// Classic (non-module) script: it still runs where the module below cannot (no import map support, blocked CDN).
+(function () {
+  var WEBGL = "This 3D view needs WebGL, which this browser has turned off or doesn't support. Try a current version of Chrome, Edge, Firefox or Safari.";
+  var LOAD = "The 3D viewer couldn't load its files. Check your connection and reload.";
+  window.__w3dFail = function (kind) {
+    var t = document.getElementById('title'), f = document.getElementById('fail');
+    if (!f || window.__w3dReady) return;
+    document.getElementById('failmsg').textContent = kind === 'webgl' ? WEBGL : LOAD;
+    f.className = 'show';
+    if (t && t.textContent.indexOf('Loading') === 0) t.textContent = '3D view unavailable';
+  };
+  if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) { window.__w3dFail('webgl'); return; }
+  setTimeout(function () {
+    var t = document.getElementById('title');
+    if (!window.__w3dReady && t && t.textContent.indexOf('Loading') === 0) window.__w3dFail('load');
+  }, 20000);
+})();
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -50,17 +73,22 @@ let files = null; // name → blob URL when read from a zip
 const url = (name) => (files ? files[name] : name);
 const getJson = async (name) => { const r = await fetch(url(name)); if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json(); };
 
+function fail(e) {
+  console.error(e);
+  window.__w3dFail(e && (e.webgl || /webgl/i.test(String(e.message || e))) ? 'webgl' : 'load');
+}
 async function start() {
   let scene;
-  try { scene = await getJson('scene.json'); } catch { $('drop').classList.add('show'); $('title').textContent = 'Web 3D preview'; return; }
+  try { scene = await getJson('scene.json'); } catch { window.__w3dReady = true; $('drop').classList.add('show'); $('title').textContent = 'Web 3D preview'; return; }
   $('drop').classList.remove('show');
   await show(scene);
 }
 async function fromZip(file) {
-  const { unzipSync } = await import('fflate');
+  let unzipSync;
+  try { ({ unzipSync } = await import('fflate')); } catch (e) { fail(e); return; }
   const out = unzipSync(new Uint8Array(await file.arrayBuffer())), type = (n) => (n.endsWith('.json') ? 'application/json' : n.endsWith('.webp') ? 'image/webp' : n.endsWith('.jpg') ? 'image/jpeg' : n.endsWith('.png') ? 'image/png' : n.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream');
   files = Object.fromEntries(Object.entries(out).map(([n, b]) => [n, URL.createObjectURL(new Blob([b], { type: type(n) }))]));
-  start();
+  start().catch(fail);
 }
 $('file').addEventListener('change', (e) => e.target.files[0] && fromZip(e.target.files[0]));
 addEventListener('dragover', (e) => e.preventDefault());
@@ -79,9 +107,12 @@ async function show(S) {
   const lod = S.lods[mobile ? 'mobile' : 'desktop'];
   let ve = S.vertical_exaggeration || 1;
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
-  renderer.setSize(innerWidth, innerHeight); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+    renderer.setSize(innerWidth, innerHeight); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  } catch (e) { e.webgl = true; throw e; }
   $('app').replaceChildren(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef0f2);
   const b = S.bounds.local, span = Math.hypot(b.max[0] - b.min[0], b.max[2] - b.min[2]);
@@ -206,9 +237,10 @@ async function show(S) {
 
   const missing = (S.missing || []).length ? ` · Not on this map: ${S.missing.join(', ')}` : '';
   $('info').textContent = `${mobile ? 'Mobile' : 'Desktop'} LOD · ${counts.join(' · ') || 'terrain only'}${missing} · loaded in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${[S.attribution?.basemap, S.attribution?.terrain].filter(Boolean).join(' · ')}`;
+  window.__w3dReady = true;
   window.__web3d = { loadedMs: performance.now() - t0, lod: mobile ? 'mobile' : 'desktop' };
 }
-start();
+start().catch(fail);
 </script>
 </body>
 </html>

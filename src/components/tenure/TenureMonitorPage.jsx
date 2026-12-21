@@ -14,6 +14,8 @@ import PortfolioSummary, { UrgencyLegend } from './PortfolioSummary';
 import TenureTable from './TenureTable';
 import TenureMap, { COLOUR_BY } from './TenureMap';
 import TenureDetailPanel from './TenureDetailPanel';
+import NameDialog from '../NameDialog';
+import BboxDialog from './BboxDialog';
 import AddTenuresModal from './AddTenuresModal';
 import AlertSettings from './AlertSettings';
 import PortfolioActivity from './PortfolioActivity';
@@ -100,6 +102,8 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
   const [selected, setSelected] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
   const [showAlerts, setShowAlerts] = useState(false);
+  const [askGroupName, setAskGroupName] = useState(false);
+  const [askBbox, setAskBbox] = useState(false);
   const [flash, setFlash] = useState(null);
 
   const now = useMemo(() => new Date(), []);
@@ -218,8 +222,11 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
       onUpgrade?.('tenure_portfolios');
       return;
     }
-    const name = window.prompt('Name this group of claims', 'My B.C. claims');
-    if (!name) return;
+    setAskGroupName(true);
+  }
+
+  async function submitGroupName(name) {
+    setAskGroupName(false);
     try {
       const id = await createPortfolio(name);
       const list = await listPortfolios();
@@ -355,12 +362,10 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
   }
 
   /** Claims inside the current map view — the "search this extent" path. */
-  async function searchExtent() {
-    const bounds = window.prompt(
-      'Paste a bounding box as minLng,minLat,maxLng,maxLat, or cancel.',
-      '-123.5,52.8,-121.0,54.2',
-    );
-    if (!bounds) return;
+  function searchExtent() { setAskBbox(true); }
+
+  async function submitExtent(bounds) {
+    setAskBbox(false);
     try {
       const body = await searchTenures('extent', bounds);
       setFlash({
@@ -409,6 +414,23 @@ export default function TenureMonitorPage({ onExit, onOpenTenuresInEditor, onUpg
 
   return (
     <div className="tm-shell">
+      {askGroupName && (
+        <NameDialog
+          title="Name this group of claims"
+          label="Group name"
+          initialValue="My B.C. claims"
+          confirmLabel="Create"
+          onSubmit={submitGroupName}
+          onClose={() => setAskGroupName(false)}
+        />
+      )}
+      {askBbox && (
+        <BboxDialog
+          initialValue="-123.5,52.8,-121.0,54.2"
+          onSubmit={submitExtent}
+          onClose={() => setAskBbox(false)}
+        />
+      )}
       <header className="tm-header">
         <div className="tm-header-left">
           <span className="tm-logo" aria-hidden="true">⛏</span>

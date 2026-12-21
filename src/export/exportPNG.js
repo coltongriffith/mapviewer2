@@ -26,5 +26,5 @@ export async function exportPNG(scene, options = {}) {
   const canvas = await figureCanvas(scene, options);
   // options.as (window.EMAP): the PNG, encoded as the download is, comes back instead.
   if (options.as) return blobAs(await new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The PNG could not be encoded.'))), 'image/png', 1.0)), options.as);
-  downloadCanvas(filename, canvas);
+  await downloadCanvas(filename, canvas);
 }

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { lazyGuarded, recoverFromStaleChunk } from './utils/preloadGuard';
+import { serializeProject, VIEW_KEYS } from './utils/serializeProject';
 import { isChunkLoadError, retryImport } from '../shared/chunkErrors.js';
 import { LegendPointSwatch, LegendLineSwatch, LegendAreaSwatch } from './components/LegendSwatches.jsx';
 import { hasFillPattern, DEFAULT_PATTERN_SPACING } from '../shared/fillPattern.js';
@@ -142,6 +143,8 @@ import {
   renameProjectRecord,
   resolveInitialWorkspace,
   saveDraft as saveDraftRecord,
+  saveDraftPointer,
+  DRAFT_OWNER_KEY,
   updateDraftBaseRevision,
   saveProjectRecord,
   touchLastOpenedProject,
@@ -903,7 +906,28 @@ export default function App({ initialAction = null }) {
     : rememberedCloudRevision(initialWorkspace.projectId)), [initialWorkspace]);
   const projectRevisionRef = useRef(initialRevision);
   // Every draft write records the revision its payload is based on.
-  const saveDraft = (draft) => saveDraftRecord({ ...draft, baseRevision: projectRevisionRef.current });
+  // This tab's id, stored with each draft write so another tab writing the
+  // same single draft slot can be noticed (see the 'storage' listener).
+  const tabIdRef = useRef(null);
+  if (!tabIdRef.current) tabIdRef.current = crypto.randomUUID();
+  const saveDraft = (draft) => saveDraftRecord({ ...draft, baseRevision: projectRevisionRef.current, tabId: tabIdRef.current });
+  // The project as of the latest render, for writes that finish after an
+  // await (the user may have kept editing meanwhile).
+  const latestProjectRef = useRef(project);
+  latestProjectRef.current = project;
+  // A draft write still waiting on its debounce; flushed when the page hides.
+  const pendingDraftRef = useRef(null);
+  // Set after a local save: the draft points at the saved record, so the
+  // browser doesn't keep the same map twice until the next edit.
+  const draftPointerRef = useRef(null);
+  const pointDraftAtSaved = (saved, savedProject) => {
+    draftPointerRef.current = savedProject;
+    pendingDraftRef.current = null;
+    saveDraftPointer({ localProjectId: saved.id, projectName: saved.name, tabId: tabIdRef.current });
+  };
+  // Bumped to re-run cloud autosave after a transient failure (backoff).
+  const [autosaveRetry, setAutosaveRetry] = useState(0);
+  const autosaveFailuresRef = useRef(0);
   // Set when a save is refused because the row changed elsewhere.
   const [saveConflict, setSaveConflict] = useState(null);
   // Always-fresh serialization of the current project, updated by the local
@@ -1080,16 +1104,33 @@ export default function App({ initialAction = null }) {
     export: hasExported,
   };
 
+  // A pan or zoom only replaces project.mapView (and ratioMapStates); every
+  // other key keeps its identity. On a map of tens of thousands of claims,
+  // re-serializing the whole project after each pan froze the tab, and
+  // marking it unsaved uploaded the full payload to the cloud.
+  const prevProjectRef = useRef(null);
   useEffect(() => {
+    const prev = prevProjectRef.current;
+    prevProjectRef.current = project;
     if (!bootstrappedRef.current) {
       bootstrappedRef.current = true;
       return;
     }
-    const serialized = JSON.stringify(project);
+    const viewOnly = Boolean(prev) && prev !== project
+      && Object.keys({ ...prev, ...project }).every((k) => VIEW_KEYS.has(k) || prev[k] === project[k]);
+    const serialized = serializeProject(project);
     lastSerializedRef.current = serialized;
-    setIsDirty(serialized !== lastSavedSnapshotRef.current);
+    // Looking around is not an edit: it doesn't make the map unsaved (the view
+    // is still kept in this browser's draft, and saves with the next change).
+    if (!viewOnly) setIsDirty(serialized !== lastSavedSnapshotRef.current);
+    // Just saved to this browser: the draft already points at that record.
+    if (draftPointerRef.current === project) return undefined;
+    draftPointerRef.current = null;
+    const pending = { payload: project, projectId, projectName };
+    pendingDraftRef.current = pending;
     const timer = window.setTimeout(() => {
-      const wrote = saveDraft({ payload: project, projectId, projectName });
+      if (pendingDraftRef.current === pending) pendingDraftRef.current = null;
+      const wrote = saveDraft(pending);
       if (!wrote.ok) {
         // Don't flash "Saved" on a failed write. Warn once per failure streak
         // (quota failures also raise the storage banner via its event).
@@ -1106,6 +1147,60 @@ export default function App({ initialAction = null }) {
     }, 250);
     return () => window.clearTimeout(timer);
   }, [project, projectId, projectName]);
+
+  // Edits made in the last 250 ms before the tab closes or is backgrounded
+  // (mobile browsers may kill it without unload) used to be lost.
+  useEffect(() => {
+    const flush = () => {
+      const pending = pendingDraftRef.current;
+      if (!pending) return;
+      pendingDraftRef.current = null;
+      saveDraft(pending);
+    };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+    // saveDraft only reads refs.
+  }, []);
+
+  // The browser keeps one unsaved draft. When another tab writes it, a reload
+  // here would open that tab's map, so say so once (this tab's next edit
+  // takes the slot back).
+  const foreignDraftWarnedRef = useRef(false);
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== DRAFT_OWNER_KEY || !e.newValue || e.newValue === tabIdRef.current) return;
+      if (foreignDraftWarnedRef.current) return;
+      foreignDraftWarnedRef.current = true;
+      setUploadStatus({
+        type: 'info',
+        message: user
+          ? 'This browser is editing a map in another tab too. Save this map to your account so neither tab\'s work depends on the other.'
+          : 'This browser is editing a map in another tab too. The browser keeps unsaved work from only one tab at a time, so save this map (or export it) to keep it.',
+      });
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [user]);
+
+  // A draft restored after this browser ran out of storage is older than the
+  // map the user last saw. Say so instead of restoring it silently.
+  useEffect(() => {
+    if (!initialWorkspace.staleSince) return;
+    const when = initialWorkspace.draftUpdatedAt ? new Date(initialWorkspace.draftUpdatedAt) : null;
+    const at = when && !Number.isNaN(when.getTime()) ? ` (from ${when.toLocaleString()})` : '';
+    trackEvent('stale_draft_restored', {}, null);
+    setUploadStatus({
+      type: 'error',
+      message: `This browser ran out of storage while you were editing, so this is the last version of your map that fit${at}. Later changes weren't kept. Save the map to your account or export it to keep it safe.`,
+    });
+    // Once, for the workspace this tab opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Maps built outside the editor (the MCP connector, the agent API) arrive
   // without the province/state a file import detects, so the Standard locator
@@ -1173,7 +1268,7 @@ export default function App({ initialAction = null }) {
         snapshot,
         doSave: () => saveCloudProject({ id: projectId, name: currentMapName, payload: project, expectedRevision: projectRevisionRef.current }),
         getCurrentSerialized: () => lastSerializedRef.current,
-        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision); lastSavedSnapshotRef.current = snapshot; setIsDirty(false); flashSaved(); },
+        onSaved: (r) => { autosaveFailuresRef.current = 0; projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision); lastSavedSnapshotRef.current = snapshot; setIsDirty(false); flashSaved(); },
         // Saved, but the user kept editing: advance the baseline to what the
         // cloud now holds and stay dirty so the newer edits save next pass.
         onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision); lastSavedSnapshotRef.current = snapshot; },
@@ -1205,12 +1300,33 @@ export default function App({ initialAction = null }) {
             setUploadStatus({ type: 'error', message: 'This map is no longer in your account (it was deleted, or you no longer have access). Your edits are still open in this browser — click Save to keep them as a new map.' });
           }
         } else {
-          setUploadStatus({ type: 'error', message: `Couldn't auto-save to the cloud (${err.message}). Your work is safe in this browser — click Save to retry.` });
+          // Usually a dropped connection. Retry on its own (30 s, 1, 2, 4,
+          // then every 5 min) instead of waiting for the next edit.
+          const n = autosaveFailuresRef.current++;
+          const delay = Math.min(30000 * 2 ** n, 300000);
+          window.setTimeout(() => setAutosaveRetry((v) => v + 1), delay);
+          const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+          setUploadStatus({
+            type: 'error',
+            message: offline
+              ? 'You\'re offline, so this map couldn\'t auto-save to the cloud. Your work is safe in this browser and saves when you\'re back online.'
+              : `Couldn't auto-save to the cloud (${err.message}). Your work is safe in this browser. Retrying automatically, or click Save to retry now.`,
+          });
         }
+      } else if (outcome.status === 'saved' || outcome.status === 'saved-but-dirty') {
+        autosaveFailuresRef.current = 0;
       }
     }, 10000);
     return () => window.clearTimeout(t);
-  }, [project, user, projectId, currentMapName, isDirty, projectHome?.readOnly]);
+  }, [project, user, projectId, currentMapName, isDirty, projectHome?.readOnly, autosaveRetry]);
+
+  // Back online: retry a pending cloud autosave now rather than at the next
+  // backoff step.
+  useEffect(() => {
+    const onOnline = () => { if (autosaveFailuresRef.current > 0) setAutosaveRetry((v) => v + 1); };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, []);
 
   // Warn before leaving with unsaved cloud changes. Only for signed-in users:
   // anonymous work is continuously persisted to the local draft, so a prompt
@@ -1335,7 +1451,7 @@ export default function App({ initialAction = null }) {
   useEffect(() => {
     const handler = (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
-      const key = e.key.toLowerCase();
+      const key = (e.key || '').toLowerCase();
       if (key !== 'z' && key !== 'y') return;
       const tag = document.activeElement?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || document.activeElement?.isContentEditable) return;
@@ -1389,7 +1505,13 @@ export default function App({ initialAction = null }) {
         listCloudProjects().then(setRecentProjects).catch(() => {});
         setUploadStatus({ type: 'success', message: `${result.migrated} map${result.migrated === 1 ? '' : 's'} from this browser ${result.migrated === 1 ? 'is' : 'are'} now saved to your account.` });
       }
-      if (result.failed > 0) {
+      if (result.tooLarge > 0) {
+        // Retrying can't fix this one; say what can.
+        trackEvent('cloud_migration_failed', { reason: 'too_large', count: result.tooLarge }, user.id);
+        const n = result.tooLarge;
+        setUploadStatus({ type: 'error', message: `${n} map${n === 1 ? ' is' : 's are'} too large to save to your account. ${n === 1 ? 'It is' : 'They are'} still safe in this browser. Remove some claim layers, then save again.` });
+      } else if (result.failed > 0) {
+        trackEvent('cloud_migration_failed', { reason: 'other', count: result.failed }, user.id);
         setUploadStatus({ type: 'info', message: `${result.failed} local map${result.failed === 1 ? '' : 's'} couldn't be uploaded to your account yet — they're still safe in this browser and will retry next time you sign in.` });
       }
     })();
@@ -5057,6 +5179,14 @@ export default function App({ initialAction = null }) {
       payload: project,
       projectName,
       extras: { ...(extras || {}), migrationSource: projectId || 'draft' },
+      // Without a token the map only reaches the account from this browser.
+      // Say so, and record it: these failures used to be invisible.
+      onFail: (reason, bytes) => {
+        trackEvent('signup_handoff_stash_failed', { reason, kb: Number.isFinite(bytes) ? Math.round(bytes / 1024) : null }, user?.id);
+        if (reason === 'too_large') {
+          setUploadStatus({ type: 'info', message: 'This map is too large to travel with the email link. Open the link in this browser to keep it.' });
+        }
+      },
     }));
   };
 
@@ -5346,7 +5476,8 @@ export default function App({ initialAction = null }) {
         const requested = accountSaveTicketRef.current;
         if (pending && (JSON.stringify(pending.payload) === snapshot
           || (requested?.nonce === pending.nonce && requested.ticket.stillCurrent()))) clearAccountSave(pending.nonce);
-        saveDraft({ payload: payloadToSave, projectId: cloudId, projectName: nameToSave });
+        // Edits made during the save are newer than what was saved: keep them.
+        saveDraft({ payload: outcome.status === 'saved-but-dirty' ? latestProjectRef.current : payloadToSave, projectId: cloudId, projectName: nameToSave });
         listCloudProjects().then(setRecentProjects).catch(() => {});
         setUploadStatus({ type: 'success', message: projectHome?.propertyName && projectId === cloudId ? `Saved to ${projectHome.propertyName}: ${nameToSave}` : `Saved to cloud: ${nameToSave}` });
         captureAndStoreThumbnail(cloudId, true);
@@ -5355,7 +5486,7 @@ export default function App({ initialAction = null }) {
     } else {
       // Local store needs an explicit id; reuse the current one or mint a new
       // record. (saveProjectRecord updates in place when the id already exists.)
-      const saved = saveProjectRecord({ id: projectId || crypto.randomUUID(), name: nameToSave, payload: project });
+      const saved = saveProjectRecord({ id: projectId || crypto.randomUUID(), name: nameToSave, payload: project }, { draftCanPoint: true });
       if (!saved.storage?.ok) {
         // The write FAILED — never claim success. The in-memory project is
         // untouched and stays dirty so the user can free space and retry.
@@ -5367,7 +5498,7 @@ export default function App({ initialAction = null }) {
       setRecentProjects(listProjects());
       lastSavedSnapshotRef.current = JSON.stringify(project);
       setIsDirty(false);
-      saveDraft({ payload: project, projectId: saved.id, projectName: saved.name });
+      pointDraftAtSaved(saved, project);
       setUploadStatus({ type: 'success', message: `Saved project: ${saved.name}` });
       captureAndStoreThumbnail(saved.id, false);
       return { status: 'saved', result: { id: saved.id, name: saved.name } };
@@ -5442,14 +5573,14 @@ export default function App({ initialAction = null }) {
         projectRevisionRef.current = outcome.result.revision ?? 1;
         setProjectId(cloudId);
         setProjectName(nameToSave);
-        saveDraft({ payload: payloadToSave, projectId: cloudId, projectName: nameToSave });
+        saveDraft({ payload: outcome.status === 'saved-but-dirty' ? latestProjectRef.current : payloadToSave, projectId: cloudId, projectName: nameToSave });
         listCloudProjects().then(setRecentProjects).catch(() => {});
         setUploadStatus({ type: 'success', message: intoProperty?.propertyName ? `Saved to ${intoProperty.propertyName} as: ${nameToSave}` : `Saved to cloud as: ${nameToSave}` });
         captureAndStoreThumbnail(cloudId, true);
       }
       return outcome;
     } else {
-      const saved = saveProjectRecord({ id: crypto.randomUUID(), name: nameToSave, payload: project });
+      const saved = saveProjectRecord({ id: crypto.randomUUID(), name: nameToSave, payload: project }, { draftCanPoint: true });
       if (!saved.storage?.ok) {
         setUploadStatus({ type: 'error', message: `Couldn't save to this browser: ${saved.storage?.message || 'storage write failed.'} Your map is still open — free up space and try again.` });
         return { status: 'error', err: new Error(saved.storage?.message || 'Browser storage write failed.') };
@@ -5459,7 +5590,7 @@ export default function App({ initialAction = null }) {
       setRecentProjects(listProjects());
       lastSavedSnapshotRef.current = JSON.stringify(project);
       setIsDirty(false);
-      saveDraft({ payload: project, projectId: saved.id, projectName: saved.name });
+      pointDraftAtSaved(saved, project);
       setUploadStatus({ type: 'success', message: `Saved as new project: ${saved.name}` });
       captureAndStoreThumbnail(saved.id, false);
       return { status: 'saved', result: { id: saved.id, name: saved.name } };
@@ -5602,7 +5733,7 @@ export default function App({ initialAction = null }) {
         setProjectId(outcome.result.id);
         projectRevisionRef.current = outcome.result.revision ?? 1;
         setProjectName(name);
-        saveDraft({ payload: payloadToSave, projectId: outcome.result.id, projectName: name });
+        saveDraft({ payload: outcome.status === 'saved-but-dirty' ? latestProjectRef.current : payloadToSave, projectId: outcome.result.id, projectName: name });
         listCloudProjects().then(setRecentProjects).catch(() => {});
         setUploadStatus({ type: 'success', message: `Duplicated to cloud as: ${name}` });
       }
@@ -5618,7 +5749,7 @@ export default function App({ initialAction = null }) {
       setRecentProjects(listProjects());
       lastSavedSnapshotRef.current = JSON.stringify(project);
       setIsDirty(false);
-      saveDraft({ payload: project, projectId: saved.id, projectName: saved.name });
+      pointDraftAtSaved(saved, project);
       setUploadStatus({ type: 'success', message: `Duplicated project as: ${saved.name}` });
       return { status: 'saved', result: { id: saved.id, name: saved.name } };
     }
@@ -5650,7 +5781,21 @@ export default function App({ initialAction = null }) {
   // A registry search or upload begun from the home page, the dashboard or an
   // ?intent= link starts a new map. It used to land in the last saved map, so
   // the new claims, and autosave, went into a map nobody had opened.
-  const leaveSavedMap = () => { if (projectId) startNewProject(); };
+  // An unsaved map with layers (an anonymous visitor's draft) used to be
+  // added to instead: a second blog link in a new tab piled its search onto
+  // the first tab's map until the map was too big to save or keep in memory.
+  // Keep it as a map in this browser first; if that copy can't be written
+  // (storage full), add to it rather than lose it.
+  const leaveSavedMap = () => {
+    if (projectId) { startNewProject(); return; }
+    if (demoLoadRef.current || !project.layers?.length) return;
+    const name = projectName && projectName !== 'Untitled map' ? projectName : (project.layout?.title || 'Untitled map');
+    const kept = saveProjectRecord({ id: crypto.randomUUID(), name, payload: project });
+    if (!kept.storage?.ok) return;
+    trackEvent('unsaved_map_kept', { layers: project.layers.length }, user?.id);
+    startNewProject();
+    setUploadStatus({ type: 'info', message: `Started a new map. Your previous map is kept in this browser: ${name}. Open it from your maps.` });
+  };
 
   // "New map in this property": the row is created in the property first, so
   // every save after this goes to the company, then the editor opens it.
@@ -8740,10 +8885,16 @@ export default function App({ initialAction = null }) {
             onImport={(geojson, name, provenance, source = 'registry') => {
               const added = addGeoJSONAsLayer(geojson, `${name}.geojson`, source, provenance, 'claims');
               if (source === 'registry' && !mobileViewerOffRef.current && isPhoneDevice()) {
-                added.then((id) => setMobileViewer((v) => (v ? { ...v, layerIds: [...v.layerIds, id] } : { source: 'search', layerIds: [id] })));
+                added.then((id) => { if (id) setMobileViewer((v) => (v ? { ...v, layerIds: [...v.layerIds, id] } : { source: 'search', layerIds: [id] })); }).catch(() => {});
               } else if (source === 'registry' && contentEntryRef.current) {
-                added.then((id) => { if (id) setLookupCard((c) => ({ layerIds: [...(c?.layerIds || []), id] })); });
+                added.then((id) => { if (id) setLookupCard((c) => ({ layerIds: [...(c?.layerIds || []), id] })); }).catch(() => {});
               }
+              // A company search imports one layer per group; one bad group
+              // must not fail silently (or stop the others).
+              added.catch((err) => {
+                trackEvent('claims_import_failed', { source, message: String(err?.message || err).slice(0, 200) }, user?.id);
+                setUploadStatus({ type: 'error', message: `Couldn't add "${name}" to the map (${err?.message || 'unknown error'}). Any other groups were added.` });
+              });
               setShowAddClaimsModal(false);
               setAddClaimsModalPath(null);
               if (screen !== 'editor') setScreen('editor');

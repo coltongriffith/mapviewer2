@@ -66,7 +66,11 @@ export default function AddClaimsModal({ onClose, onImport, onCSVFile, defaultPa
               // items is [{geojson, name, provenance}, ...] — one entry per
               // geographic group. provenance carries degraded-scoping and
               // auto-adopted-jurisdiction attribution onto the layer.
-              items.forEach(({ geojson, name, provenance }) => onImport(geojson, name, provenance));
+              // One group failing must not strand the rest or leave the
+              // dialog open; the editor reports each failure itself.
+              items.forEach(({ geojson, name, provenance }) => {
+                try { onImport(geojson, name, provenance); } catch (err) { console.error('Claims import failed', err); }
+              });
               close();
             }}
             onBack={() => setPath(null)}

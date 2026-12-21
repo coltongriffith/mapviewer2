@@ -2329,6 +2329,8 @@ export async function renderSceneToCanvas(sourceScene, options = {}) {
   await ensureExportFonts(scene);
   const scale = resolveExportScale(scene, options);
   const canvas = document.createElement('canvas'); canvas.width = Math.round(scene.width * scale); canvas.height = Math.round(scene.height * scale); const ctx = canvas.getContext('2d');
+  // A canvas over the browser's size or memory limit has no context; say so instead of a TypeError further down.
+  if (!ctx) throw new Error(`The browser couldn't make a ${canvas.width} × ${canvas.height} px image. Try a smaller export size.`);
   const mapBg = scene.project.layout?.basemap === 'blank' ? (scene.project.layout?.blankBg || '#ffffff') : '#ffffff';
   // options.background "transparent" (a PNG over a blank basemap): no page fill, so the map's own layers and
   // panels sit on transparency. Tile basemaps cover the frame anyway; the PDF always passes an opaque page.
@@ -3266,18 +3268,27 @@ export async function renderSceneToSvg(sourceScene, options = {}) {
   const defsBlock = svgDefs.length ? `<defs>${svgDefs.join('')}</defs>` : '';
   return `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${defsBlock}${options.background === 'transparent' || notesOnly ? '' : `<rect width="100%" height="100%" fill="${scene.project.layout?.basemap === 'blank' ? (scene.project.layout?.blankBg || '#ffffff') : '#ffffff'}" />`}${mapContent}</svg>`;
 }
+// Resolves once the download starts; rejects when the browser can't encode the
+// canvas (a very large export on a low-memory device yields a null blob). It used
+// to return quietly then, so the caller reported success with no file.
 export function downloadCanvas(filename, canvas) {
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.download = filename;
-    link.href = url;
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(url), 100);
-  }, 'image/png', 1.0);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        reject(new Error('The browser ran out of memory making this image. Try a smaller export size.'));
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = url;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 100);
+      resolve();
+    }, 'image/png', 1.0);
+  });
 }
 export function downloadSvg(filename, svgText) { downloadBlob(filename, new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' })); }
