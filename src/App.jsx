@@ -4880,11 +4880,6 @@ export default function App({ initialAction = null }) {
           opts.customWidth = fit.width;
           opts.customHeight = fit.height;
           opts.pixelRatio = 1;
-          trackEvent('pro_gate_shown', {
-            feature: 'export_resolution', format,
-            requested_px: requestedPx,
-            allowed_px: pixelPlan.max_export_pixels,
-          }, user?.id);
         }
       }
       // Publication check: findings are shown before anything downloads;
@@ -4938,6 +4933,13 @@ export default function App({ initialAction = null }) {
         });
       } else if (resolutionClamped && !api) {
         setUpgradeReason('export_resolution');
+        trackEvent('pro_gate_shown', {
+          feature: 'export_resolution', format,
+          requested_px: requestedPx,
+          allowed_px: pixelPlan.max_export_pixels,
+          tier,
+          signedIn: Boolean(user),
+        }, user?.id);
         setUploadStatus({
           type: 'info',
           message: `Exported at ${entitlements.max_export_pixels.toLocaleString()} px — the free plan's maximum. Upgrade to Pro for high-resolution output up to ${PRO_MAX_EXPORT_PIXELS.toLocaleString()} px.`,
@@ -5004,7 +5006,6 @@ export default function App({ initialAction = null }) {
     // Illustrator / PDF now require a resolved Pro entitlement (or the
     // confirmed-Pro grace window), rather than merely an unresolved plan.
     if (!canExportFormat(entitlements, format === 'layers' ? 'png' : format)) {
-      trackEvent('pro_gate_shown', { feature: 'export_format', format, tier, signedIn: Boolean(user) }, user?.id);
       // SVG/PDF: one free vector export per account. Anonymous exporters get it
       // for creating an account; a free account that has spent it sees Pro.
       const vectorMode = vectorGateMode({ format, user, cleanExport: entitlements.clean_export });
@@ -5014,6 +5015,7 @@ export default function App({ initialAction = null }) {
         trackEvent('free_vector_offer_shown', { mode: vectorMode, format }, user?.id);
         return;
       }
+      trackEvent('pro_gate_shown', { feature: 'export_format', format, tier, signedIn: Boolean(user) }, user?.id);
       setUpgradeReason('export');
       try { sessionStorage.setItem('em_pro_gate_export_format', format); } catch { /* noop */ }
       return;
