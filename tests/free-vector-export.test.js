@@ -52,13 +52,27 @@ describe('the account\'s one free vector export', () => {
 
 describe('editor wiring', () => {
   const app = readFileSync('src/App.jsx', 'utf8');
-  it('offers the free export at the format gate, before the Pro prompt', () => {
-    const gate = app.indexOf("trackEvent('pro_gate_shown', { feature: 'export_format'");
-    const offer = app.indexOf('setFreeVectorOffer({ mode: vectorMode, format })', gate);
-    const upgrade = app.indexOf("setUpgradeReason('export')", gate);
-    expect(gate).toBeGreaterThan(0);
-    expect(offer).toBeGreaterThan(gate);
-    expect(upgrade).toBeGreaterThan(offer);
+  it('counts an actual format upgrade prompt, not the free vector offer', () => {
+    const branch = app.indexOf("if (!canExportFormat(entitlements, format === 'layers' ? 'png' : format))");
+    const offer = app.indexOf('setFreeVectorOffer({ mode: vectorMode, format })', branch);
+    const offerReturn = app.indexOf('return;', offer);
+    const gate = app.indexOf("trackEvent('pro_gate_shown', { feature: 'export_format'", branch);
+    const upgrade = app.indexOf("setUpgradeReason('export')", branch);
+    expect(branch).toBeGreaterThan(0);
+    expect(offer).toBeGreaterThan(branch);
+    expect(offerReturn).toBeGreaterThan(offer);
+    expect(gate).toBeGreaterThan(offerReturn);
+    expect(upgrade).toBeGreaterThan(gate);
+  });
+  it('counts a resolution gate only after the free full-resolution offer is unavailable', () => {
+    const offer = app.indexOf('setFullResOffer({ mode: user ? \'credit\' : \'email\'');
+    const resolutionBranch = app.indexOf('} else if (resolutionClamped && !api) {', offer);
+    const upgrade = app.indexOf("setUpgradeReason('export_resolution')", resolutionBranch);
+    const gate = app.indexOf("trackEvent('pro_gate_shown', {", upgrade);
+    expect(offer).toBeGreaterThan(0);
+    expect(resolutionBranch).toBeGreaterThan(offer);
+    expect(upgrade).toBeGreaterThan(resolutionBranch);
+    expect(gate).toBeGreaterThan(upgrade);
   });
   it('refuses a vector render without the plan or an unspent free export', () => {
     expect(app).toContain('is a Pro format.');

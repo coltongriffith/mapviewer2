@@ -44,6 +44,14 @@ beforeAll(() => {
 const blogPages = () => [...pages.keys()].filter(p => p.startsWith('/blog/') && p !== '/blog/');
 
 describe('registry article journeys', () => {
+  it('keeps the tenure-monitor limit consistent across its page', () => {
+    const html = pages.get('/mineral-tenure-monitoring/');
+    expect(html).toContain('<td>Monitored BC claims</td><td>3</td><td>50</td>');
+    expect(html).toContain('Three, in one group');
+    expect(html).not.toContain('<td>Monitored BC claims</td><td>10</td>');
+    expect(html).not.toContain('Ten, in one group');
+  });
+
   it('keeps Ontario search context on section CTAs and offers an explicit upload path', () => {
     const html=pages.get('/blog/how-to-search-ontario-mining-claims/');
     const actions=[...html.matchAll(/class="inline-cta-btn" href="([^"]+)"/g)].map(m=>new URL(m[1].replaceAll('&amp;','&'),'https://www.explorationmaps.com'));

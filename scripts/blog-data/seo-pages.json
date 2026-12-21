@@ -645,7 +645,7 @@
           "rows": [
             [
               "Monitored BC claims",
-              "10",
+              "3",
               "50"
             ],
             [
@@ -686,7 +686,7 @@
       },
       {
         "q": "How many claims can I monitor free?",
-        "a": "Ten, in one group, with reminders to one address at 90, 30 and 1 day before each good-to-date. Pro is $29/month and raises that to 50 claims across several groups, with a 7-day reminder and a second recipient."
+        "a": "Three, in one group, with reminders to one address at 90, 30 and 1 day before each good-to-date. Pro is $29/month and raises that to 50 claims across several groups, with a 7-day reminder and a second recipient."
       },
       {
         "q": "Does Exploration Maps file my assessment work?",
@@ -706,7 +706,7 @@
       "mining-claim-search-by-company-name",
       "mining-map-software"
     ],
-    "updatedDate": "2026-09-05"
+    "updatedDate": "2026-12-21"
   },
   {
     "slug": "data-coverage",
