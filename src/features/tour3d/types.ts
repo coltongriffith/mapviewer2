@@ -55,7 +55,12 @@ export interface TourInput {
   tabs?: [string, string][];           // 3 view tabs [title, subtitle]
   claimsLegend?: string;               // "Star Copper claims"
   imageryUrl?: string;                 // XYZ template {z}/{x}/{y}; default Esri World Imagery
+  notices?: TourNotice[];              // a registry's licence terms for the claims shown (Quebec: shared/registryNotices.js)
 }
+
+// A source notice the viewer always shows: the text, then the link (its URL written out, so it reads where a
+// sandboxed embed cannot open it). package.ts accepts only the registries' own agreement URLs.
+export interface TourNotice { text: string; url?: string; }
 
 // ---------- OUTPUT (matches viewer template v1) ----------
 // Local frame: x = E - origin.E, y = elev - origin.Z, z = -(N - origin.N)  (metres, equal scale)
@@ -85,6 +90,7 @@ export interface TourPackage {
     claimLegend?:{color:string;label:string}[]; // one entry per distinct claim outline colour, when there are several
     theme?:'light'|'night';            // viewer look; light when absent
     drillReveal?:boolean;              // holes drill down during the tour; on when absent
+    notices?: TourNotice[];            // licence notices for the claims, always on screen
   };
   meta: { origin: [number, number, number]; crs: string; holes: number; built: string; warnings: string[] };
 }

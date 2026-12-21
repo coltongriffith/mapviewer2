@@ -1304,12 +1304,16 @@ Whole projects (to keep or move a figure):
   EM3D.findClaims({query, type: "company" | "number" | "name", province: "bc" | "on" | "sk" | "mb" | "nl" | "yt"
                    | "qc", owner})   claims from the registries (the 2D app's search), added as area overlays
                                   with role "claims" and the registry's credit in the footer; type "number"
-                                  takes several numbers at once; owner keeps only that holder's claims
+                                  takes several numbers at once; owner keeps only that holder's claims.
+                                  Quebec ("qc"): the figure also carries GESTIM's licence notice while the
+                                  claims show (the source line, "not the official map" and the data agreement
+                                  link: in the footer notes, a standalone map's legend, a bare block's credits)
   EM3D.findClaims({around: true, province, owner, numbers, pad, byOwner, inset})   every claim round the block
                                   (needs the coordinate system): the project's (owner's, the numbers given, else
                                   the holder under the block) in the accent, the neighbours grey (byOwner: a few
                                   holders in their own colour). The inset turns to the claim map unless inset:
-                                  false. Returns { registry, found, project, neighbours, owners, overlays }
+                                  false. Returns { registry, found, project, neighbours, owners, overlays, credit,
+                                  notice (Quebec) }
   EM3D.addOverlay({name, data | file, kind: "fill" | "line" | "points", color, dash: "solid" | "dashed" |
                    "dotted" (or true / false), width, opacity (0-1; an area's fill), label, labelField, crs})   a map overlay
                                   draped on the terrain: claims, targets, faults, soil points. data: GeoJSON

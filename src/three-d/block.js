@@ -37,6 +37,7 @@
 // inclFrom: false (no "from N m" on the incl. lines), scale "flat" (a flat bar under the figure) and scaleNote.
 import * as THREE from 'three';
 import { fitLine } from './section-geometry.js';
+import { wrapNotes } from './layout.js';
 import { tubesVisible } from './plan.js';
 import { ORANGE, RELEASE, clusters } from './tags.js';
 
@@ -397,7 +398,7 @@ export function begin(ctx, K) {
   const bare = B.page === 'bare';
   last = { ticks: [], ends: [], pads: [], scale: null };
   // ticks: no elevation ticks from studio.js (the side face's depths, or round 5H's ticks set); secs: the release legend.
-  return { head: B.page !== 'full' && S.wallLabels.some((l) => l.size === 'heading' || l.size === 'title'), title: B.page === 'side' && (() => sideTitle(ctx, K)), bare, foot: bare && ((credits) => foot(ctx, K, credits)), logo: !!F?.logo, legend: !!F?.legend, ticks: !!F?.ticks || !!B.ticks, scale: !!F?.scale || B.scale === 'flat',
+  return { head: B.page !== 'full' && S.wallLabels.some((l) => l.size === 'heading' || l.size === 'title'), title: B.page === 'side' && (() => sideTitle(ctx, K)), bare, foot: bare && ((credits, notes) => foot(ctx, K, credits, notes)), logo: !!F?.logo, legend: !!F?.legend, ticks: !!F?.ticks || !!B.ticks, scale: !!F?.scale || B.scale === 'flat',
     secs: B.legend && releaseSecs,
     late: B.ticks === 'elevation' ? (lay) => elevTicks(ctx, K, lay) : null, // after the callouts, as studio.js's ticks
     draw: (lay, footTop) => { if (F) furniture(ctx, K, lay, F); if (B.ends) ends(ctx, K, lay); if (B.scale === 'flat') flatScale(ctx, K, lay, footTop); } };
@@ -421,11 +422,23 @@ function sideTitle(ctx, K) {
   return y + 14 * u;
 }
 // A bare block section's foot: the sources (imagery, elevation) and the Exploration Maps credit, small, bottom right.
-// Returns the footer's top for the layout pass.
-function foot(ctx, K, credits) {
-  const { u, m, font } = K, [W, Hf] = H.frame(), t = [...credits, ...(S.credit ? ['Made with Exploration Maps'] : [])].join(' · ');
-  if (t) { font(400, 9.5); ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = H.MUTED; ctx.fillText(t, W - m, Hf - 14 * u); ctx.textAlign = 'left'; }
-  return Hf - 30 * u;
+// notes: a registry's licence notice (Quebec claims), which the page cannot leave out: one line each above the
+// credits, in the same small type. Every line is fitted to the frame's width: wrapped at word breaks, and the type
+// taken down (to 7 pt) before a single long word, a URL, would run off. Returns the footer's top for the layout pass.
+function foot(ctx, K, credits, notes = []) {
+  const { u, m, font } = K, [W, Hf] = H.frame(), wide = W - 2 * m, mw = (t) => ctx.measureText(t).width;
+  const t = [...credits, ...(S.credit ? ['Made with Exploration Maps'] : [])].join(' · ');
+  let fs = 9.5, lines; const texts = [...notes, t].filter(Boolean);
+  for (;;) { font(400, fs); lines = texts.flatMap((x) => wrapNotes([x], mw, wide, 99)); if (fs <= 7 || lines.every((x) => mw(x) <= wide)) break; fs -= 0.5; }
+  const lh = (fs + 3.5) * u, y = Hf - 14 * u;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+  if (notes.length) { // the notice stays readable where the block or its shadow reaches the corner
+    const w = Math.max(...lines.map(mw)), p = 5 * u; ctx.fillStyle = H.paper(0.9); ctx.fillRect(W - m - w - p, y - (lines.length - 1) * lh - fs * u - p, w + 2 * p, (lines.length - 1) * lh + fs * u + 2 * p);
+  }
+  ctx.fillStyle = H.MUTED;
+  lines.forEach((x, i) => ctx.fillText(x, W - m, y - (lines.length - 1 - i) * lh));
+  ctx.textAlign = 'left';
+  return Hf - 30 * u - Math.max(0, lines.length - 1) * lh;
 }
 // The legend's assay rows in the bars' orange palette (studio.js legendSecs), highest first; null with the usual colours.
 export function assayRows() {

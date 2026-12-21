@@ -15,7 +15,12 @@
   #title { font-weight:700; background:#fff; padding:6px 10px; border-radius:6px; border-left:4px solid var(--accent); }
   button { font:inherit; border:1px solid #c9cfd6; background:#fff; border-radius:6px; padding:6px 10px; cursor:pointer; }
   button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
-  #info { position:fixed; left:12px; bottom:12px; max-width:min(520px, calc(100vw - 24px)); background:rgba(255,255,255,.94); padding:8px 10px; border-radius:6px; font-size:12px; color:var(--muted); }
+  #foot { position:fixed; left:12px; bottom:12px; max-width:min(520px, calc(100vw - 24px)); background:rgba(255,255,255,.94); padding:8px 10px; border-radius:6px; font-size:12px; color:var(--muted); }
+  #foot:empty, #registry:empty, #info:empty { display:none; }
+  /* A registry's licence notice (scene.json attribution.claims): always shown with its claims, never truncated. */
+  #registry { color:var(--ink); overflow-wrap:anywhere; }
+  #registry + #info:not(:empty) { margin-top:4px; padding-top:4px; border-top:1px solid #dfe3e7; }
+  #registry a { color:inherit; }
   #drop { position:fixed; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:24px; }
   #drop.show { display:flex; }
   #drop div { background:#fff; border:2px dashed #9aa4ae; border-radius:10px; padding:32px; max-width:420px; }
@@ -36,7 +41,7 @@
 <div id="app"></div>
 <div id="labels"></div>
 <div id="bar"><span id="title">Loading…</span><span id="cams"></span><button id="ve" type="button">VE</button><button id="lod" type="button">LOD</button></div>
-<div id="info"></div>
+<div id="foot"><div id="registry"></div><div id="info"></div></div>
 <div id="drop"><div><p><strong>Drop the Web 3D .zip here</strong></p><p>Opened from disk, the browser cannot read the files next to this page.</p><input type="file" id="file" accept=".zip"></div></div>
 <script type="module">
 import * as THREE from 'three';
@@ -75,6 +80,12 @@ async function show(S) {
   document.documentElement.style.setProperty('--accent', accent);
   if (S.brand?.font_family) document.body.style.fontFamily = `"${S.brand.font_family}", system-ui, sans-serif`;
   $('title').textContent = [S.company, S.project_name].filter(Boolean).join(' · ') || 'Web 3D preview';
+  // The claims' registry terms, from the manifest: the source line, the notice and a link to the data agreement.
+  const reg = S.attribution?.claims;
+  if (reg) {
+    const a = document.createElement('a'); a.href = reg.licence_url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = reg.licence_label || reg.licence_url;
+    $('registry').replaceChildren(`${reg.source}. ${reg.notice} `, a);
+  }
   const mobile = params.get('lod') ? params.get('lod') === 'mobile' : matchMedia('(max-width: 820px), (pointer: coarse)').matches;
   const lod = S.lods[mobile ? 'mobile' : 'desktop'];
   let ve = S.vertical_exaggeration || 1;

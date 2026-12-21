@@ -3,13 +3,14 @@
 // first time a figure has an overlay or an overlay file. Areas are painted into the terrain image (so the relief
 // hides them where it should); outlines, lines, points and their labels are drawn on the figure, sampled along
 // the surface and broken where a ridge hides them, so they stay crisp at any export size.
-// S.overlays: [{ id, name, file | data, crs, kind, color, dash, width, opacity, label, labelField, show, inset, role, group, credit }].
+// S.overlays: [{ id, name, file | data, crs, kind, color, dash, width, opacity, label, labelField, show, inset, role, group, credit, province }].
 // inset: outlined in the inset too; unset, an area (fill) overlay is on a figure of design version 5. An
 // overlay from a file (role "overlay") keeps the file's name, the file being saved with the figure; one added
 // as data keeps its features. crs: null (the figure's own metres), "EPSG:4326" or another system's name.
 import { clipLine, clipRing, densify, sightTest, drapeRuns } from './drape.js';
 import { hits } from './layout.js';
 import { uses } from './design-version.js';
+import { QC_NOTE_LINES, isQuebecClaimsOverlay } from '../../shared/registryNotices.js';
 
 let H, S;
 export function init(host) { H = host; S = host.S; }
@@ -164,8 +165,9 @@ function patch(o, x, feats) {
   }
   if (x.show !== undefined) o.show = !!x.show;
   if (x.inset !== undefined) o.inset = !!x.inset;
-  // Claims found in a registry (claims.js): role "claims", group "project" or "neighbours", and the source credit.
-  ['role', 'group', 'credit'].forEach((k) => { if (x[k] === null || x[k] === '') delete o[k]; else if (x[k] !== undefined) o[k] = String(x[k]).slice(0, 120); });
+  // Claims found in a registry (claims.js): role "claims", group "project" or "neighbours", the source credit and
+  // the jurisdiction ("qc": the registry's licence notice, registryNotes below).
+  ['role', 'group', 'credit', 'province'].forEach((k) => { if (x[k] === null || x[k] === '') delete o[k]; else if (x[k] !== undefined) o[k] = String(x[k]).slice(0, 120); });
 }
 const fieldsOf = (feats) => [...new Set(feats.slice(0, 200).flatMap((f) => Object.keys(f.p || {})))];
 const mix = (h, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')).join('')}`;
@@ -325,6 +327,9 @@ export function claimShapes() {
 }
 // The sources of the overlays shown ("Claims: BC Mineral Titles Online, retrieved 2026-10-21"), for the footer.
 export const credits = () => [...new Set(S.overlays.filter((o) => o.show !== false && o.credit).map((o) => o.credit))];
+// What a registry's licence requires on a figure that shows its claims (Quebec: the source line, the not-official
+// notice and the data agreement link), as footnotes; none without such claims shown.
+export const registryNotes = () => (S.overlays.some((o) => o.show !== false && isQuebecClaimsOverlay(o)) ? [...QC_NOTE_LINES] : []);
 // Legend rows, each with a swatch the shape of its mark (a filled box, a line, a dot).
 const swatch = (o) => (ctx, x, cy, u) => {
   const w = Math.min(o.width, o.kind === 'points' ? 10 : 4) * u; ctx.save(); ctx.lineJoin = 'round'; if (o.kind !== 'fill') ctx.globalAlpha = Math.max(0.3, o.opacity);
