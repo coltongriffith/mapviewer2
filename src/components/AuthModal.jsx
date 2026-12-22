@@ -34,11 +34,11 @@ export default function AuthModal({ onClose, context = '', resumeEditor = false,
         await signIn(email, password);
         onClose();
       } else if (mode === 'signup') {
-        await signUp(email, password);
+        await signUp(email, password, { redirectPath });
         setInfo('Check your email to confirm your account, then sign in.');
         setMode('signin');
       } else if (mode === 'reset') {
-        await resetPassword(email);
+        await resetPassword(email, { redirectPath });
         setInfo('Password reset email sent. Check your inbox.');
         setMode('signin');
       }

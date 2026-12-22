@@ -5391,6 +5391,9 @@ export default function App({ initialAction = null }) {
     }
     accountSaveTicketRef.current = { nonce: result.request.nonce, ticket: saveCoordRef.current.begin() };
     saveDraft({ payload: project, projectId, projectName });
+    // Signing in to save this map must not swap it for one sent from QGIS earlier.
+    setLinkedProject(null);
+    try { localStorage.removeItem('em_pending_project'); } catch { /* noop */ }
     setShowAuthFromGate(true);
   };
 
@@ -5721,13 +5724,21 @@ export default function App({ initialAction = null }) {
       return;
     }
     if (linkedProject.fromLink) { try { window.history.replaceState({}, '', '/'); } catch { /* noop */ } }
+    // Kept until the map has loaded, so a dropped connection can be retried by reloading.
+    try { localStorage.setItem('em_pending_project', JSON.stringify({ id: linkedProject.id, at: Date.now() })); } catch { /* noop */ }
     setLinkedProject(null);
-    forget();
     setScreen('editor');
     setShowAuthFromGate(false);
     loadCloudProject(linkedProject.id)
-      .then((full) => openProjectFromRecent({ id: full.id, name: full.name, payload: full.payload, revision: full.revision ?? null }))
-      .catch(() => setUploadStatus({ type: 'error', message: 'That map could not be opened. It may belong to a different account than the one signed in here.' }));
+      .then((full) => { forget(); return openProjectFromRecent({ id: full.id, name: full.name, payload: full.payload, revision: full.revision ?? null }); })
+      .catch((err) => {
+        // PGRST116: no such row for this account. Anything else may be temporary.
+        const notFound = err?.code === 'PGRST116';
+        if (notFound) forget();
+        setUploadStatus({ type: 'error', message: notFound
+          ? 'That map could not be opened. It may belong to a different account than the one signed in here.'
+          : 'Your map could not be loaded. Reload the page to try again.' });
+      });
   // openProjectFromRecent is a fresh closure each render; this runs once per link and sign-in.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkedProject, authLoading, user]);
@@ -8855,11 +8866,15 @@ export default function App({ initialAction = null }) {
           </div>
         </div>
       )}
-      {showAuthFromGate && (linkedProject && !user ? (
+      {showAuthFromGate && (linkedProject?.fromLink && !user ? (
         // A map sent from QGIS: the link itself carries the map, so it opens in
         // whichever browser the email opens in, not only the one QGIS opened.
         <AuthModal
-          onClose={() => setShowAuthFromGate(false)}
+          onClose={() => {
+            setShowAuthFromGate(false);
+            // Later sign-in prompts are about whatever map is open then.
+            setLinkedProject((p) => p && { ...p, fromLink: false });
+          }}
           redirectPath={`/?project=${linkedProject.id}`}
           linkContext="qgis_open"
           context="Sign in to open the map you sent from QGIS. It is saved to your account."

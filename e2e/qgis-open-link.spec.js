@@ -18,7 +18,7 @@ const payload = createAgentMapProject({ map_type: 'claims', jurisdiction: 'bc', 
 });
 
 async function setup(page) {
-  const calls = { otp: [], projectReads: 0 };
+  const calls = { otp: [], signups: [], resets: [], projectReads: 0, failReads: 0 };
   await page.route('**/api/track', (route) => route.fulfill({ status: 204 }));
   await page.route('https://example.supabase.co/**', (route) => {
     const request = route.request();
@@ -28,8 +28,11 @@ async function setup(page) {
     if (fn === 'otp') { calls.otp.push(url.searchParams.get('redirect_to')); return reply({}); }
     if (fn === 'projects' && url.searchParams.get('id') === `eq.${projectId}`) {
       calls.projectReads += 1;
+      if (calls.failReads-- > 0) return route.fulfill({ status: 400, json: { code: 'XX000', message: 'temporary' } });
       return reply({ id: projectId, user_id: uid, name: 'Claims in extent – Mineral Claims', payload, revision: 1, created_at: '2026-12-21T00:00:00Z', updated_at: '2026-12-21T00:00:00Z' });
     }
+    if (fn === 'signup') { calls.signups.push(url.searchParams.get('redirect_to')); return reply(user); }
+    if (fn === 'recover') { calls.resets.push(url.searchParams.get('redirect_to')); return reply({}); }
     if (fn === 'user_plans') return reply({ plan: 'free', source: 'signup', status: 'active' });
     if (fn === 'token') return reply(session);
     if (fn === 'user') return reply(user);
@@ -58,4 +61,49 @@ test('a map sent from QGIS opens from the sign-in link in another browser', asyn
   await page.goto(calls.otp[0]);
   await expect(page.getByText('Opened project: Claims in extent – Mineral Claims')).toBeVisible({ timeout: 30_000 });
   expect(calls.projectReads).toBe(1);
+});
+
+const qgisDialog = (page) => page.getByRole('dialog').filter({ hasText: 'Sign in to open the map you sent from QGIS' });
+
+test('password sign-up and reset emails carry the QGIS map too', async ({ page }) => {
+  const calls = await setup(page);
+  await page.goto(`/?project=${projectId}`);
+  const dialog = qgisDialog(page);
+  await dialog.getByRole('button', { name: /password instead/i }).click();
+  await dialog.getByRole('button', { name: /forgot/i }).click();
+  await dialog.getByRole('textbox', { name: /email/i }).first().fill(user.email);
+  await dialog.locator('button[type=submit]').click();
+  await expect.poll(() => calls.resets.length).toBe(1);
+  expect(calls.resets[0]).toContain(`project=${projectId}`);
+
+  await page.goto(`/?project=${projectId}`);
+  await dialog.getByRole('button', { name: /password instead/i }).click();
+  await dialog.getByRole('button', { name: /create (an )?account|sign up/i }).first().click();
+  await dialog.getByRole('textbox', { name: /email/i }).first().fill(user.email);
+  for (const field of await dialog.locator('input[type=password]').all()) await field.fill('synthetic-pass-1');
+  await dialog.locator('button[type=submit]').click();
+  await expect.poll(() => calls.signups.length).toBe(1);
+  expect(calls.signups[0]).toContain(`project=${projectId}`);
+});
+
+test('a dismissed QGIS prompt does not take over a later save', async ({ page }) => {
+  await setup(page);
+  await page.goto(`/?project=${projectId}`);
+  await expect(qgisDialog(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(qgisDialog(page)).toHaveCount(0);
+  await page.getByRole('button', { name: /Save to (a free )?account/i }).first().click();
+  await expect(page.getByRole('dialog').filter({ hasText: 'Sign in on this device to save your map' })).toBeVisible();
+  await expect(qgisDialog(page)).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('em_pending_project'))).toBeNull();
+});
+
+test('a QGIS map that fails to load once opens after a reload', async ({ page }) => {
+  const calls = await setup(page);
+  calls.failReads = 1;
+  await page.addInitScript((s) => localStorage.setItem('sb-example-auth-token', JSON.stringify(s)), session);
+  await page.goto(`/?project=${projectId}`);
+  await expect(page.getByText('Your map could not be loaded. Reload the page to try again.')).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await expect(page.getByText('Opened project: Claims in extent – Mineral Claims')).toBeVisible({ timeout: 30_000 });
 });
