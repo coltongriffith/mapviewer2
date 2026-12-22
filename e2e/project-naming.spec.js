@@ -45,6 +45,8 @@ async function fakeSupabase(page) {
       const id = (url.searchParams.get('id') || '').replace(/^eq\./, '');
       if (id) {
         const row = db.rows.find((r) => r.id === id);
+        const override = await db.beforeProjectRead?.(id);
+        if (override) return json(override, 503);
         return row ? json(row) : json({ code: 'PGRST116', message: 'no rows' }, 406);
       }
       return json(db.rows.map(({ payload, ...r }) => r));
@@ -150,3 +152,51 @@ test('Duplicate names the copy "<name> (copy)", then "(copy 2)", switches to it 
   expect(db.updates.filter((u) => u.p_id === towerId)).toHaveLength(0);
   expect(db.nativeDialog).toBeUndefined();
 });
+
+for (const scenario of ['cloud read fails', 'local draft differs', 'response arrives after another workspace opens']) {
+  test(`dashboard verifies the restored dashboard draft: ${scenario}`, async ({ page }) => {
+    const db = await fakeSupabase(page);
+    const id = await newSavedMap(page, db, 'Tower');
+    if (scenario === 'local draft differs') {
+      const payload = db.rows[0].payload;
+      await page.addInitScript(draft => {
+        if (sessionStorage.getItem('fixture-restored-tower')) return;
+        sessionStorage.setItem('fixture-restored-tower', '1');
+        localStorage.setItem('mapviewer.draft.v1', JSON.stringify(draft));
+      }, { schemaVersion: 1, projectId: id, projectName: 'Tower',
+        payload: { ...payload, layout: { ...payload.layout, title: 'Edited local Tower' } } });
+    }
+    await page.goto('/dashboard');
+    let pending = 0;
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    db.beforeProjectRead = async projectId => {
+      if (projectId !== id) return;
+      pending++;
+      if (scenario === 'response arrives after another workspace opens') await gate;
+      if (scenario === 'cloud read fails') return { message: 'Fixture read failed' };
+    };
+    try {
+      await page.getByRole('button', { name: 'Search mineral claims' }).first().click();
+      await expect.poll(() => pending).toBeGreaterThan(0);
+      if (scenario === 'response arrives after another workspace opens') {
+        await page.getByRole('button', { name: '+ New map' }).first().click();
+        await page.waitForFunction(() => !!window.EMAP?.ready);
+        await page.evaluate(() => window.EMAP.setTitle({ title: 'A different new map' }));
+        const response = page.waitForResponse(r => r.url().includes('/rest/v1/projects?') && r.url().includes(id));
+        release();
+        await response;
+        await expect.poll(() => page.evaluate(() => window.EMAP?.getState()?.title?.title)).toBe('A different new map');
+        await expect(page.getByRole('dialog', { name: /Add Claims/i })).toHaveCount(0);
+      } else {
+        await expect(page.getByText(/Save your current map before starting a new home search/)).toBeVisible();
+        await expect(header(page)).toHaveText('Tower');
+        if (scenario === 'local draft differs') {
+          await expect.poll(() => page.evaluate(() => window.EMAP?.getState()?.title?.title)).toBe('Edited local Tower');
+        }
+      }
+      expect(db.updates).toHaveLength(0);
+      expect(db.creates).toHaveLength(1);
+    } finally { release(); }
+  });
+}

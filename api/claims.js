@@ -44,6 +44,8 @@ const ARCGIS_PROVINCES = {
   on: {
     service: 'https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/MLAS/mlas_op/MapServer',
     layerMatch: /mining\s*claim/i,
+    recordedStatusField: 'TENURE_STATUS_DESC',
+    exactNumberFirst: true,
     // Verified post-deploy: layer 1, fields HOLDER + TENURE_NUMBER_ID
     ownerFields: ['HOLDER', 'CLAIM_HOLDER', 'RECORDED_HOLDER', 'HOLDER_NAME', 'OWNER_NAME', 'OWNER', 'CLIENT_NAME'],
     numberFields: ['TENURE_NUMBER_ID', 'CLAIM_NUMBER', 'CLAIMNUM', 'CLAIM_NUM', 'TENURE_NUMBER', 'CLAIM_ID', 'CELL_CLAIM_NUMBER'],
@@ -1004,6 +1006,14 @@ function normalizeProps(props, cfg = null) {
     const k = findKey(/OWNER|HOLDER|CLIENT/i, true)
       || findKey(/LICENSEE|LICEN[CS]E_HOLDER|OPERATOR|CLAIMANT|COMPANY/i, true);
     if (k) out.OWNER_NAME = props[k];
+  }
+  // Ontario MLAS exposes a descriptive status, not STATUS/TENURE_STATUS.
+  // Preserve the registry's reported value without inferring validity or
+  // translating a code when its description was absent.
+  if (cfg?.recordedStatusField && (out.STATUS == null || String(out.STATUS).trim() === '')) {
+    const k = keys.find((key) => key.toUpperCase() === cfg.recordedStatusField
+      && typeof props[key] === 'string' && props[key].trim());
+    if (k) out.STATUS = props[k].trim();
   }
   if (out.TAG_NUMBER == null) {
     // DISPOSIT_1 is Saskatchewan's string disposition number (truncated name)
@@ -2021,7 +2031,7 @@ async function searchArcgis(cfg, term, type, res, { numberList = null } = {}) {
     : [];
   const storedUpper = Boolean(cfg.valuesUpperCase);
 
-  function numberClauses(step) {
+  function numberClauses(step, fieldsForStep = numberFields) {
     // OR across every identifier column on the layer. A string column takes a
     // substring LIKE; a numeric one can only take equality, so it contributes a
     // clause only when the term is all digits.
@@ -2031,17 +2041,18 @@ async function searchArcgis(cfg, term, type, res, { numberList = null } = {}) {
     // comparison. That used to be a hard 400 telling the user to "enter digits
     // only", even when a perfectly good string column sat right beside it.
     const clauses = [];
-    for (const f of numberFields) {
-      if (isStringType(f) && storedUpper) {
-        // BLM: an exact rung is a real equality and a prefix a bare LIKE, both
-        // answered from the serial index in about a second. (Elsewhere the first
-        // rung has always been a contains match, kept as it was.)
+    for (const f of fieldsForStep) {
+      if (cfg.exactNumberFirst && step.derived) continue;
+      if (isStringType(f) && (storedUpper || cfg.exactNumberFirst)) {
+        // Ontario and BLM must exhaust genuine equality before fuzzy number
+        // matches. Other jurisdictions retain their established behavior.
         clauses.push(step.match === 'exact'
           ? equalsClause(f.name, step.term, { storedUpper })
           : likeClause(f.name, step.term, { prefix: step.match === 'prefix', storedUpper }));
       } else if (isStringType(f)) {
         clauses.push(likeClause(f.name, step.term, { prefix: step.match === 'prefix' }));
-      } else if (/^\d+$/.test(step.term) && !step.derived) {
+      } else if (/^\d+$/.test(step.term) && !step.derived
+        && (!cfg.exactNumberFirst || !/^0[0-9]/.test(step.term))) {
         clauses.push(`${f.name} = ${step.term}`);
       }
       // A numeric identifier cannot take a LIKE, so "starts with" becomes a set
@@ -2122,8 +2133,17 @@ async function searchArcgis(cfg, term, type, res, { numberList = null } = {}) {
         .map((p) => ({ term: `${p}${effectiveTerm}`, derived: false, match: 'exact' }));
       ladder = [ladder[0], ...prefixed, ...ladder.slice(1)];
     }
+    if (cfg.exactNumberFirst) {
+      const exact = ladder.filter((step) => step.match === 'exact');
+      const remaining = ladder.filter((step) => step.match !== 'exact');
+      // Treat a current tenure ID as more authoritative than a coincidental
+      // exact hit in a secondary identifier, without relabeling aliases.
+      ladder = [...exact.map((step) => ({ ...step, canonicalOnly: true })), ...exact, ...remaining];
+    }
     for (const step of ladder) {
-      const clauses = numberClauses(step);
+      const fieldsForStep = step.canonicalOnly ? numberFields.slice(0, 1)
+        : cfg.exactNumberFirst && step.match === 'exact' ? numberFields.slice(1) : numberFields;
+      const clauses = numberClauses(step, fieldsForStep);
       if (!clauses.length || clauses.every((c) => issued.has(c))) continue;
       clauses.forEach((c) => issued.add(c));
       steps.push({ ...step, where: orJoin(clauses) });
@@ -2196,14 +2216,16 @@ async function searchArcgis(cfg, term, type, res, { numberList = null } = {}) {
     // answer is capped. Bounding it at FETCH time rather than slicing after
     // means a three-digit prefix costs one page instead of paging a province
     // back to throw most of it away.
-    maxTotal: attempt !== steps[0] && type === 'number' ? NEAR_MISS_LIMIT : undefined,
+    maxTotal: type === 'number' && (cfg.exactNumberFirst ? attempt.match !== 'exact' : attempt !== steps[0])
+      ? NEAR_MISS_LIMIT : undefined,
   }));
   if (cfg.provider) meta.provider = cfg.provider;
 
   // The exact number is not a current claim: before offering near misses, see
   // whether it is a pre-conversion legacy claim and answer with the current
   // claims on its ground.
-  if (type === 'number' && cfg.legacyClaims && step !== steps[0]) {
+  const numberMissedExact = cfg.exactNumberFirst ? step?.match !== 'exact' : step !== steps[0];
+  if (type === 'number' && cfg.legacyClaims && numberMissedExact) {
     const legacy = await legacyClaimResult(cfg, layerUrl, effectiveTerm).catch(() => null);
     if (legacy) {
       return res.status(200).json({
@@ -2216,7 +2238,7 @@ async function searchArcgis(cfg, term, type, res, { numberList = null } = {}) {
 
   // Widened only if the rung that answered was not the first one. The first
   // rung is what the user asked for; anything past it has to say so.
-  const widened = step && step !== steps[0];
+  const widened = step && (type === 'number' && cfg.exactNumberFirst ? numberMissedExact : step !== steps[0]);
   const shown = widened && type === 'number' ? features.slice(0, NEAR_MISS_LIMIT) : features;
   // The near-miss list was cut short either here or at the fetch cap above —
   // `truncated` is how fetchAllPages reports hitting a ceiling with more to
@@ -2361,6 +2383,7 @@ function qcRowToFeature(row) {
       GOOD_TO_DATE: row.good_to_date,
       TITLE_TYPE_DESCRIPTION: row.title_type,
       STATUS: row.status,
+      ...(row.source_updated_at ? { SOURCE_ARCHIVE_RETRIEVED: row.source_updated_at } : {}),
     },
   };
 }
@@ -2855,7 +2878,30 @@ export function mergeQcCoOwners({ features, meta }) {
     const { QC_ROW, ...p } = f.properties;
     const hit = byTag.get(p.TAG_NUMBER);
     if (!hit) byTag.set(p.TAG_NUMBER, { ...f, properties: { ...p, OWNERS: p.OWNER_NAME ? [p.OWNER_NAME] : [] } });
-    else if (p.OWNER_NAME && !hit.properties.OWNERS.includes(p.OWNER_NAME)) hit.properties.OWNERS.push(p.OWNER_NAME);
+    else {
+      const props = hit.properties;
+      if (p.OWNER_NAME && !props.OWNERS.includes(p.OWNER_NAME)) props.OWNERS.push(p.OWNER_NAME);
+
+      // One title can have several co-owner rows. Never advertise a precise
+      // retrieval date or status from the first row if the rest disagree (or
+      // lack those fields). Keep conflicting nonempty status/date values so
+      // downstream consumers can describe the ambiguity, not infer expiry.
+      if (!p.SOURCE_ARCHIVE_RETRIEVED || props.SOURCE_ARCHIVE_RETRIEVED !== p.SOURCE_ARCHIVE_RETRIEVED) {
+        delete props.SOURCE_ARCHIVE_RETRIEVED;
+      }
+      for (const [field, conflict] of [
+        ['STATUS', 'QC_ARCHIVE_STATUSES'],
+        ['GOOD_TO_DATE', 'QC_RECORDED_DATES'],
+      ]) {
+        const value = p[field] || null;
+        if (props[conflict] || (props[field] || null) !== value) {
+          const values = props[conflict] || [props[field] || null];
+          if (!values.includes(value)) values.push(value);
+          props[conflict] = values;
+          delete props[field];
+        }
+      }
+    }
   }
   const merged = [...byTag.values()];
   for (const f of merged) if (f.properties.OWNERS.length > 1) f.properties.OWNER_NAME = f.properties.OWNERS.join('; ');
@@ -2905,7 +2951,7 @@ async function searchQc(term, type, res, { numberList = null } = {}) {
     ...(maxTotal ? { maxTotal } : {}),
     idField: 'QC_ROW',
     fetchPage: async (offset, count) => {
-      const url = `${base}/rest/v1/qc_claims?select=${QC_COLUMNS}&${filter}&order=${QC_COLUMNS}&limit=${count}&offset=${offset}`;
+      const url = `${base}/rest/v1/qc_claims?select=${QC_COLUMNS},source_updated_at&${filter}&order=${QC_COLUMNS},source_updated_at&limit=${count}&offset=${offset}`;
       const r = await fetch(url, {
         headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json' },
         signal: AbortSignal.timeout(20000),

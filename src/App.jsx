@@ -102,7 +102,7 @@ import { trackSearch, trackEvent, trackEventOnce } from './utils/track';
 import { isPhoneDevice } from './utils/device';
 import { readNudgeState, writeNudgeState, shouldShowMapTypeNudge } from './utils/mapTypeNudge';
 import { createSaveCoordinator, runGuardedSave, isMissingProjectError } from './utils/saveCoordinator';
-import { US_CLAIMS_ENABLED, US_STATES, US_GROUP_LABEL, US_GEOMETRY_DISCLAIMER, isUsJurisdiction } from './utils/jurisdictions';
+import { US_CLAIMS_ENABLED, US_STATES, US_GROUP_LABEL, US_GEOMETRY_DISCLAIMER, isUsJurisdiction, jurisdictionLabel } from './utils/jurisdictions';
 import { parseWorkspacePath, propertyPath } from './utils/workspaceRoutes';
 import { clampExportSize, canExportFormat, maxPixelRatioFor, PRO_MAX_EXPORT_PIXELS } from './utils/entitlements';
 import { verifyCheckoutSession } from './utils/billing';
@@ -110,7 +110,8 @@ import { trackVerifiedPurchase } from './utils/purchaseTracking';
 import { queueAccountSave, loadAccountSave, clearAccountSave } from './utils/projectStorage';
 import { queueFullResExport, loadFullResExport, clearFullResExport, fullResCreditUsed, markFullResCreditUsed } from './utils/fullResExport';
 import { queueFreeVectorExport, loadFreeVectorExport, clearFreeVectorExport, freeVectorUsed, markFreeVectorUsed, isFreeVectorFormat, vectorGateMode, formatLabel as vectorFormatLabel } from './utils/freeVectorExport';
-import { scopingWarning } from './utils/scopingNotice';
+import { officialRegistry, scopingWarning } from './utils/scopingNotice';
+import { locatorJurisdiction, lookupNeedsRecovery, nearbyIdentityMismatch } from './utils/lookupWorkspace';
 import { CLAIM_NAME_CAVEAT } from './utils/claimProvenance';
 import { OVERLAY_DESCRIPTIONS } from './utils/referenceOverlayCredits.js';
 import { BASEMAPS, BASEMAP_KEYS, basemapThumb, basemapConfig } from './utils/basemapConfig.js';
@@ -792,6 +793,7 @@ export default function App({ initialAction = null }) {
   // The last registry search that found nothing, for the card's request form.
   const [lastEmptySearch, setLastEmptySearch] = useState(null);
   const [hasExported, setHasExported] = useState(false);
+  const [lookupHold, setLookupHold] = useState(null);
   // ── Inspector ─────────────────────────────────────────────────────────────
   // Every editing control lives in one of five groups. The tab is only a view
   // over the same controls that were always here — nothing was removed, and
@@ -891,6 +893,9 @@ export default function App({ initialAction = null }) {
   const bootstrappedRef = useRef(false);
   const draftWriteFailedRef = useRef(false);
   const lastSavedSnapshotRef = useRef(JSON.stringify(project));
+  // A restored draft may be newer than its saved row even when both share an ID.
+  const unverifiedLookupDraftId = useRef(initialWorkspace.projectId);
+  const lookupIntentStarted = useRef(false);
   // Revision of the cloud row this tab last read/wrote. Sent with every
   // update so the server can refuse a save that would clobber another
   // tab's work (P1-01). null = no expectation (deliberate overwrite). Seeded
@@ -1173,7 +1178,7 @@ export default function App({ initialAction = null }) {
         snapshot,
         doSave: () => saveCloudProject({ id: projectId, name: currentMapName, payload: project, expectedRevision: projectRevisionRef.current }),
         getCurrentSerialized: () => lastSerializedRef.current,
-        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision); lastSavedSnapshotRef.current = snapshot; setIsDirty(false); flashSaved(); },
+        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision); lastSavedSnapshotRef.current = snapshot; unverifiedLookupDraftId.current = null; setIsDirty(false); flashSaved(); },
         // Saved, but the user kept editing: advance the baseline to what the
         // cloud now holds and stay dirty so the newer edits save next pass.
         onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision); lastSavedSnapshotRef.current = snapshot; },
@@ -2537,18 +2542,20 @@ export default function App({ initialAction = null }) {
     '#0096c7','#52b788','#fb8500','#b5838d',
   ];
 
-  const loadAreaClaims = async (radiusKm) => {
-    const province = areaClaimsProvince;
+  const loadAreaClaims = async (radiusKm, lookup = null) => {
+    const province = lookup?.province || areaClaimsProvince;
     const reqId = ++areaClaimsReqRef.current;
     const stillCurrent = () => areaClaimsReqRef.current === reqId;
     setAreaClaims({ status: 'loading', radius: radiusKm, visible: true, features: [], ownerColors: {}, message: 'Searching for nearby claims…' });
 
     try {
-      // Custom pinned location takes priority; otherwise centroid of the primary claims layer
+      // Custom pin takes priority; otherwise use the midpoint of visible layer bounds.
       let centerLat, centerLng;
-      if (areaClaimsPickCenter) {
-        centerLat = areaClaimsPickCenter.lat;
-        centerLng = areaClaimsPickCenter.lng;
+      const pickCenter = lookup?.point || areaClaimsPickCenter;
+      const origin = pickCenter ? 'pin' : 'layer-center';
+      if (pickCenter) {
+        centerLat = pickCenter.lat;
+        centerLng = pickCenter.lng;
       } else {
         const claimsLayer = project.layers.find((l) => l.role === 'claims' || l.role === 'property') || project.layers[0];
         if (!claimsLayer?.geojson) {
@@ -2561,71 +2568,18 @@ export default function App({ initialAction = null }) {
         // not care about.
         const bounds = geojsonBounds(visibleGeojson(claimsLayer));
         if (!bounds) { setAreaClaims((prev) => ({ ...prev, status: 'error', message: 'Could not compute layer bounds.' })); return; }
+        if (bounds.maxLng - bounds.minLng > 180) throw new Error('The layer spans the dateline or is too wide to choose a center. Pick a nearby search pin.');
         centerLat = (bounds.minLat + bounds.maxLat) / 2;
         centerLng = (bounds.minLng + bounds.maxLng) / 2;
       }
-      const KM_PER_DEG_LAT = 111.32;
-      const KM_PER_DEG_LNG = KM_PER_DEG_LAT * Math.cos((centerLat * Math.PI) / 180);
-      const dLat = radiusKm / KM_PER_DEG_LAT;
-      const dLng = radiusKm / KM_PER_DEG_LNG;
-      const minLng = centerLng - dLng, maxLng = centerLng + dLng;
-      const minLat = centerLat - dLat, maxLat = centerLat + dLat;
-      const bboxStr = `${minLng},${minLat},${maxLng},${maxLat}`;
-
-      let data;
-      if (province === 'bc') {
-        // DataBC GeoServer WFS — BBOX param with lon,lat order + EPSG:4326
-        const wfsBase = 'https://openmaps.gov.bc.ca/geo/pub/wfs'
-          + '?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature'
-          + '&outputFormat=application/json'
-          + '&typeNames=pub:WHSE_MINERAL_TENURE.MTA_ACQUIRED_TENURE_SVW'
-          + '&SRSNAME=EPSG:4326'
-          + '&count=2000'
-          + `&BBOX=${bboxStr},EPSG:4326`;
-
-        // Direct browser fetch is only possible in local dev: production CSP
-        // (connect-src) does not include openmaps.gov.bc.ca, so attempting it
-        // there is a guaranteed CSP failure before the proxy fallback.
-        try {
-          if (!import.meta.env.DEV) throw new Error('prod: use proxy');
-          const directResp = await fetch(wfsBase, { signal: AbortSignal.timeout(30000) });
-          if (!directResp.ok) throw new Error(`WFS ${directResp.status}`);
-          data = await directResp.json();
-        } catch (_directErr) {
-          const proxyResp = await fetch(
-            `/api/bc-claims?bbox=${encodeURIComponent(bboxStr)}`,
-            { signal: AbortSignal.timeout(35000) }
-          );
-          if (!proxyResp.ok) {
-            const errBody = await proxyResp.json().catch(() => null);
-            throw new Error(errBody?.error || `Request failed: ${proxyResp.status}`);
-          }
-          data = await proxyResp.json();
-        }
-      } else {
-        // Non-BC provinces: route through the multi-province proxy (ArcGIS REST spatial query)
-        const proxyResp = await fetch(
-          `/api/claims?bbox=${encodeURIComponent(bboxStr)}&province=${province}`,
-          { signal: AbortSignal.timeout(45000) }
-        );
-        if (!proxyResp.ok) {
-          const errBody = await proxyResp.json().catch(() => null);
-          throw new Error(errBody?.error || `Request failed: ${proxyResp.status}`);
-        }
-        data = await proxyResp.json();
-      }
-
-      if (!stillCurrent()) return; // a newer nearby search (or reset) took over
-      const features = (data.features || []).filter((f) => f.geometry);
+      const { queryNearbyClaims } = await import('./utils/nearbyRadius.js');
+      if (!stillCurrent()) return;
+      const { features, candidates, countMessage } = await queryNearbyClaims(province, centerLat, centerLng, radiusKm, origin);
+      if (!stillCurrent()) return;
       trackSearch({
         kind: 'nearby', province, mode: 'radius', resultCount: features.length,
         outcome: features.length ? 'ok' : 'empty',
       });
-      if (features.length === 0) {
-        setAreaClaims((prev) => ({ ...prev, status: 'loaded', features: [], message: `No claims found within ${radiusKm} km. Try a larger radius.` }));
-        return;
-      }
-
       // BC WFS field for owner/holder is OWNER_NAME; fall back to scanning
       // properties. US federal claims carry no claimant in the spatial data —
       // group the overlay by claim name instead so the legend stays useful.
@@ -2640,13 +2594,34 @@ export default function App({ initialAction = null }) {
       owners.forEach((owner, i) => { ownerColors[owner] = AREA_CLAIMS_COLORS[i % AREA_CLAIMS_COLORS.length]; });
 
       if (!stillCurrent()) return;
-      const truncNote = data.meta?.truncated
-        ? ` (large area — showing the first ${features.length}${data.meta.totalKnown ? ` of ${data.meta.totalKnown}` : ''}; try a smaller radius)`
-        : '';
-      // The nearby overlay draws claims on the map, so it declares a degraded
-      // US state scope exactly like an imported claim layer does.
-      const scoping = scopingWarning(data.meta);
-      setAreaClaims({ status: 'loaded', radius: radiusKm, visible: true, features, ownerColors, ownerLabels: {}, hiddenOwners: [], showInLegend: false, ownerField, center: { lat: centerLat, lng: centerLng }, message: `${features.length} claims found within ${radiusKm} km${truncNote}`, scoping, province });
+      // Keep any degraded jurisdiction warning from either wrapped search box.
+      const scoping = candidates.map((data) => scopingWarning(data.meta)).find(Boolean) || null;
+      const data = candidates[0];
+      const standalone = Boolean((lookup?.point || project.areaClaims?.standalone) && project.layers.length === 0);
+      const label = jurisdictionLabel(province) || province.toUpperCase();
+      const nearbyTitle = `${label} Nearby Claims`;
+      const region = standalone ? (lookup?.region || await detectRegion({ minLng: centerLng, maxLng: centerLng, minLat: centerLat, maxLat: centerLat }).catch(() => null)) : null;
+      if (!stillCurrent()) return;
+      const resolvedRegion = locatorJurisdiction(region) === province ? region : null;
+      const provenance = {
+        province,
+        dataSource: isUsJurisdiction(province)
+          ? `${label} — BLM MLRS (federal claims)`
+          : `${label} — ${officialRegistry(province)?.name || 'claims registry'}`,
+        retrievedAt: new Date().toISOString().slice(0, 10),
+        ...(data.meta?.mirrorRetrievedAt ? { snapshotDate: data.meta.mirrorRetrievedAt } : {}),
+        ...(data.meta?.scopingMethod ? { scopingMethod: data.meta.scopingMethod } : {}),
+      };
+      const loaded = { status: 'loaded', radius: radiusKm, visible: true, features, ownerColors, ownerLabels: {}, hiddenOwners: [], showInLegend: standalone, ownerField, center: { lat: centerLat, lng: ((centerLng + 180) % 360 + 360) % 360 - 180 }, message: countMessage, scoping, province, standalone, provenance };
+      setProject(prev => {
+        if (!stillCurrent()) return prev;
+        if (!standalone || prev.layers.length > 0) return { ...prev, areaClaims: { ...loaded, standalone: false } };
+        return { ...prev, areaClaims: loaded, layout: {
+          ...prev.layout, title: nearbyTitle, subtitle: `${radiusKm} km from search point`,
+          autoInsetRegion: resolvedRegion, insetLabel: label,
+          exportSettings: { ...prev.layout.exportSettings, filename: nearbyTitle },
+        } };
+      });
     } catch (err) {
       if (!stillCurrent()) return;
       // A failed nearby search used to record NOTHING — the throw above skips
@@ -2774,7 +2749,9 @@ export default function App({ initialAction = null }) {
   // The point decides the jurisdiction when it falls in one we search, since a
   // pasted coordinate is often in a different province from the dropdown.
   const searchClaimsNear = async ({ lat, lng, radiusKm = 25, province, label }) => {
+    const lookupGeneration = ++areaClaimsReqRef.current;
     const region = await detectRegion({ minLng: lng, maxLng: lng, minLat: lat, maxLat: lat }).catch(() => null);
+    if (lookupGeneration !== areaClaimsReqRef.current) return;
     const code = region ? (region.country === 'CA' ? region.abbrev.toLowerCase() : `us-${region.abbrev.toLowerCase()}`) : null;
     const nearbyCodes = ['bc', 'on', 'qc', 'sk', 'mb', 'nl', 'yt', ...(US_CLAIMS_ENABLED ? US_STATES.map((st) => st.value) : [])];
     const where = nearbyCodes.includes(code) ? code : province;
@@ -2783,8 +2760,8 @@ export default function App({ initialAction = null }) {
     setAreaClaimsProvince(where);
     setCollapsedSections((s) => ({ ...s, areaClaims: false }));
     setAreaClaimsPickCenter({ lat, lng });
-    setAreaDeepLink({ province: where, point: { lat, lng }, radiusKm });
-    setUploadStatus({ type: 'info', message: `Showing claims within ${radiusKm} km of ${label}. Change the radius or move the pin under Nearby Claims.` });
+    setAreaDeepLink({ province: where, point: { lat, lng }, radiusKm, region });
+    setUploadStatus({ type: 'info', message: `Searching within ${radiusKm} km of ${label}. Change the radius or move the pin under Nearby Claims.` });
   };
 
   // From an empty holder search that looked like a place name ("Chapel",
@@ -2806,7 +2783,7 @@ export default function App({ initialAction = null }) {
     const { point, province, radiusKm = 25 } = areaDeepLink;
     const view = point ? [[point.lat, point.lng], radiusKm > 30 ? 8 : 10] : PROVINCE_VIEWS[province];
     if (view) leafletMapRef.current.setView(...view);
-    if (point) loadAreaClaims(radiusKm);
+    if (point) loadAreaClaims(radiusKm, areaDeepLink);
     setAreaDeepLink(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [areaDeepLink, mapReady]);
@@ -3667,6 +3644,12 @@ export default function App({ initialAction = null }) {
     const params = new URLSearchParams(window.location.search);
     const intent = params.get('intent');
     const demo = params.get('demo');
+    if (lookupIntentStarted.current) return;
+    if (intent && intent !== 'resume' && !demo && authLoading &&
+        (unverifiedLookupDraftId.current || lookupNeedsRecovery(project, projectId, JSON.stringify(project), lastSavedSnapshotRef.current))) {
+      return; // Keep the original search URL and draft until account ownership is known.
+    }
+    lookupIntentStarted.current = true;
     // A sign-in link sent from the export gate carries the map it was sent
     // from (utils/signupHandoff.js); claimed once the account is signed in.
     if (params.get('handoff')) {
@@ -3685,7 +3668,7 @@ export default function App({ initialAction = null }) {
       return;
     }
     setScreen('editor');
-    if (intent !== 'resume') leaveSavedMap();
+    if (intent !== 'resume' && !startLookupWorkspace()) return;
     const linkMode = params.get('mode');
     const linkQ = params.get('q')?.trim();
     if (intent === 'claims' && linkMode === 'area' && REGION_TO_PROVINCE[(params.get('region') || '').toLowerCase()]) {
@@ -3734,7 +3717,7 @@ export default function App({ initialAction = null }) {
       setUploadStatus({ type: 'info', message: 'Start with your drill hole or sample CSV.' });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [authLoading]);
 
   const hexToHsl = (hex) => {
     const r = parseInt(hex.slice(1, 3), 16) / 255;
@@ -4827,6 +4810,7 @@ export default function App({ initialAction = null }) {
         import('./export/renderScene'),
       ]);
       // Visible nearby claims as layers, so they appear in the export (utils/nearbyClaims.js)
+      if (nearbyIdentityMismatch(project)) throw new Error('The nearby-claims registry does not match the map locator. Hide the other claim context or start a new map before exporting.');
       const exportLayers = layersWithNearbyClaims(project);
       const scene = buildScene(mapContainerRef.current, { ...project, layers: exportLayers, layout: { ...project.layout, legendItems: allLegendItems } }, leafletMapRef.current);
       // Entitlements decide the OUTPUT, not just which buttons are visible.
@@ -5332,7 +5316,7 @@ export default function App({ initialAction = null }) {
         snapshot,
         doSave: () => saveCloudProject({ id: accountSave ? null : projectId, name: nameToSave, payload: payloadToSave, expectedRevision: accountSave ? null : projectRevisionRef.current }),
         getCurrentSerialized: () => lastSerializedRef.current,
-        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; setIsDirty(false); },
+        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; unverifiedLookupDraftId.current = null; setIsDirty(false); },
         onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; },
         onError: (err) => {
           if (err?.code === 'SAVE_CONFLICT') {
@@ -5503,6 +5487,12 @@ export default function App({ initialAction = null }) {
     }
     if (!openTicket.stillCurrent()) return { status: 'stale' };
     if (!payload) return { status: 'error', err: new Error('The saved map has no project data.') };
+    ++areaClaimsReqRef.current;
+    regionAttemptRef.current = '';
+    setAreaDeepLink(null);
+    setAreaClaimsPickCenter(null);
+    setAreaClaimsPicking(false);
+    setAreaClaimsProvince(payload.areaClaims?.province || 'bc');
     resetHistory();
     skipAutoFitRef.current = true;
     projectRevisionRef.current = revision;
@@ -5521,6 +5511,7 @@ export default function App({ initialAction = null }) {
     saveDraft({ payload, projectId: entry.id, projectName: entry.name });
     lastSavedSnapshotRef.current = JSON.stringify(payload);
     setIsDirty(false);
+    unverifiedLookupDraftId.current = null; // Explicit open has verified the stored row.
     if (entry.id) trackEvent('project_opened', { project_id: entry.id, source: 'recent' });
     setUploadStatus({ type: 'success', message: `Opened project: ${entry.name}` });
     return { status: 'opened', result: { id: entry.id, name: entry.name } };
@@ -5637,6 +5628,17 @@ export default function App({ initialAction = null }) {
 
 
   const startNewProject = () => {
+    setLookupHold(null);
+    ++areaClaimsReqRef.current;
+    regionAttemptRef.current = '';
+    projectRevisionRef.current = null;
+    setAreaDeepLink(null);
+    setAreaClaimsPickCenter(null);
+    setAreaClaimsProvince('bc');
+    setAreaClaimsPicking(false);
+    setHasExported(false);
+    setPreflight(null);
+    closeAddClaimsModal();
     demoLoadRef.current = false;
     const base = createInitialProjectState();
     const blank = { ...base, layout: seedLayoutWithSettings(base.layout) };
@@ -5658,10 +5660,42 @@ export default function App({ initialAction = null }) {
     setIsDirty(false);
     setUploadStatus({ type: 'success', message: 'Started a new blank project workspace.' });
   };
-  // A registry search or upload begun from the home page, the dashboard or an
-  // ?intent= link starts a new map. It used to land in the last saved map, so
-  // the new claims, and autosave, went into a map nobody had opened.
-  const leaveSavedMap = () => { if (projectId) startNewProject(); };
+  // A new home/dashboard search must never inherit an existing figure, even
+  // if it was never saved (projectId is null). Preserve real work before clearing.
+  const startLookupWorkspace = () => {
+    const serialized = JSON.stringify(project);
+    const restored = Boolean(projectId && unverifiedLookupDraftId.current === projectId);
+    const localSaved = restored && !authLoading && !user ? listProjects().find((entry) => entry.id === projectId) : null;
+    const verifiedSnapshot = restored ? (localSaved ? JSON.stringify(localSaved.payload) : null) : lastSavedSnapshotRef.current;
+    const needsRecovery = lookupNeedsRecovery(project, projectId, serialized, verifiedSnapshot);
+    let recovery = null;
+    if (needsRecovery) {
+      if (authLoading || (restored && !user && !localSaved)) {
+        setScreen('editor');
+        setLookupHold(authLoading ? 'Wait for sign-in to finish before starting a new search. Your current map is still open.'
+          : 'Sign in to verify this restored map before starting a new search. Your current map is still open.');
+        return false;
+      }
+      if (user) {
+        // Do not silently copy or upload an authenticated user's edited figure.
+        setScreen('editor');
+        setLookupHold('Save your current map before starting a new home search. No map data was replaced.');
+        return false;
+      }
+      try {
+        recovery = duplicateProjectRecord({ sourcePayload: project, name: `${currentMapName} (recovered before new search)` });
+      } catch (_) { /* A storage failure leaves the current workspace intact. */ }
+      if (!recovery?.storage?.ok) {
+        setScreen('editor');
+        setLookupHold('Could not preserve your current map in this browser. Save or export it, or free up browser storage, before starting a new search. No map data was replaced.');
+        return false;
+      }
+      setRecentProjects(listProjects());
+    }
+    startNewProject();
+    if (recovery) setUploadStatus({ type: 'info', message: `Started a new map. Your earlier figure is in Recent Projects: ${recovery.name}.` });
+    return true;
+  };
 
   // "New map in this property": the row is created in the property first, so
   // every save after this goes to the company, then the editor opens it.
@@ -5918,7 +5952,19 @@ export default function App({ initialAction = null }) {
         onOpenTenureMonitor={(filter = null) => { setTenureInitialFilter(filter); setScreen('tenure'); }}
         onOpenAccount={() => setScreen('account')}
         onOpenBrandKits={() => { setScreen('editor'); setShowBrandKitManager(true); }}
-        onSearchClaims={() => { leaveSavedMap(); setScreen('editor'); setAddClaimsModalPath('registry'); setShowAddClaimsModal(true); }}
+        onSearchClaims={async () => {
+          if (projectId && unverifiedLookupDraftId.current === projectId) {
+            // The dashboard opened with a restored draft, not proof that it is clean.
+            const ticket = saveCoordRef.current.begin();
+            const snapshot = JSON.stringify(project);
+            const matches = await import('./utils/verifyLookupDraft')
+              .then(({ verifyLookupDraft }) => verifyLookupDraft(loadCloudProject, projectId, snapshot)).catch(() => false);
+            if (!ticket.stillCurrent() || projectIdRef.current !== projectId || lastSerializedRef.current !== snapshot || window.location.pathname !== '/dashboard') return;
+            if (matches) unverifiedLookupDraftId.current = null;
+          }
+          if (!startLookupWorkspace()) return;
+          setScreen('editor'); setAddClaimsModalPath('registry'); setShowAddClaimsModal(true);
+        }}
         onOpenWorkspace={() => setScreen('workspace')}
         onOpenProperty={openProperty}
         onExit={goToLanding}
@@ -5931,7 +5977,7 @@ export default function App({ initialAction = null }) {
     return (
       <>
         <LandingPage
-          onOpenEditor={() => { leaveSavedMap(); setScreen('editor'); setAddClaimsModalPath('registry'); setShowAddClaimsModal(true); }}
+          onOpenEditor={() => { if (!startLookupWorkspace()) return; setScreen('editor'); setAddClaimsModalPath('registry'); setShowAddClaimsModal(true); }}
           onLoadSample={loadSampleData}
           onLoadSampleStyle={(styleId) => loadSampleData(styleId)}
           recentProjects={recentProjects}
@@ -5940,7 +5986,7 @@ export default function App({ initialAction = null }) {
           onSearchBCClaims={(query) => {
             // The landing page's hero lookup passes the term the visitor typed;
             // the plain CTAs pass a click event, hence the string check.
-            leaveSavedMap();
+            if (!startLookupWorkspace()) return;
             setScreen('editor');
             setAddClaimsModalPath('registry');
             if (typeof query === 'string' && query.trim()) {
@@ -5949,7 +5995,7 @@ export default function App({ initialAction = null }) {
             }
             setShowAddClaimsModal(true);
           }}
-          onUploadFile={() => { leaveSavedMap(); setScreen('editor'); setAddClaimsModalPath('upload'); setShowAddClaimsModal(true); }}
+          onUploadFile={() => { if (!startLookupWorkspace()) return; setScreen('editor'); setAddClaimsModalPath('upload'); setShowAddClaimsModal(true); }}
           onOpenAccount={() => setScreen('dashboard')}
           onOpenTenureMonitor={() => { setTenureInitialFilter(null); setScreen('tenure'); }}
         />
@@ -6180,7 +6226,7 @@ export default function App({ initialAction = null }) {
             </h2>
             {!collapsedSections.areaClaims && (
               <div id="section-areaClaims" className="control-grid">
-                <p className="small-note">Load mineral tenure claims within a radius of your project area. Each claim owner is shown in a distinct colour.</p>
+                <p className="small-note">Show claims whose mapped geometry falls inside or touches the search radius. Distance is measured from the selected point, not from your project boundary.</p>
                 <div className="control-row">
                   <label htmlFor="nearby-claims-jurisdiction">{US_CLAIMS_ENABLED ? 'Jurisdiction' : 'Province'}</label>
                   <select id="nearby-claims-jurisdiction" data-em="nearby-claims-jurisdiction" value={areaClaimsProvince} onChange={(e) => setAreaClaimsProvince(e.target.value)}>
@@ -6244,7 +6290,7 @@ export default function App({ initialAction = null }) {
                       </>
                     )}
                   </div>
-                  {!areaClaimsPickCenter && <span className="small-note">Defaults to your claims layer. Drop a pin to search anywhere.</span>}
+                  {!areaClaimsPickCenter && <span className="small-note">Default center: midpoint of the visible claims layer bounds. Drop a pin to search from a different point.</span>}
                 </div>
                 {areaClaims && (
                   <>
@@ -8085,6 +8131,7 @@ export default function App({ initialAction = null }) {
       </Sidebar>
 
       <div className="editor-main">
+        {lookupHold && <div className="storage-warning-banner" role="alert">{lookupHold} <button type="button" onClick={() => setLookupHold(null)}>Dismiss</button></div>}
         {localRecoveries.length > 0 && <React.Suspense fallback={null}>
           <LocalRecoveryNotice records={localRecoveries} onDismiss={() => setLocalRecoveries([])} />
         </React.Suspense>}

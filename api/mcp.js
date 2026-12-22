@@ -420,7 +420,9 @@ function sourceWarnings(jurisdiction, featureCollection) {
   if (featureCollection?.meta?.degraded) {
     warnings.push('The registry response used degraded jurisdiction scoping; verify the mapped claims before relying on the figure.');
   }
-  if (featureCollection?.meta?.relaxed) {
+  if (featureCollection?.meta?.relaxedKind === 'number') {
+    warnings.push('No exact claim number matched. Returned claims are similar numbers, not the requested title.');
+  } else if (featureCollection?.meta?.relaxed || featureCollection?.meta?.relaxedKind) {
     warnings.push('The registry search was relaxed from the exact phrase supplied. Review the returned owners/claims.');
   }
   return warnings;

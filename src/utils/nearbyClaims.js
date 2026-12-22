@@ -61,7 +61,7 @@ export function layersWithNearbyClaims(project) {
       claimInfo: true,
       // Which registry the claims came from, so the figure and the share page
       // carry that registry's licence notice (shared/registryNotices.js).
-      ...(areaClaims.province ? { provenance: { province: areaClaims.province } } : {}),
+      ...(areaClaims.province ? { provenance: { province: areaClaims.province, ...areaClaims.provenance } } : {}),
     };
   });
   return [...layers, ...claimLayers];

@@ -391,6 +391,23 @@ describe('adding results without ticking any', () => {
     expect(onImport.mock.calls[1][0][0].geojson.features.map((f) => f.properties.CLAIM_NAME)).toEqual(['NORTH 2']);
   });
 
+  it('requires a deliberate selection to import Ontario number suggestions', async () => {
+    const onImport = vi.fn();
+    useClaimsState.results = {
+      features: [caClaim(1, -81, 48), caClaim(2, -82, 48)],
+      meta: { relaxedKind: 'number', relaxedMatch: 'prefix', relaxedFrom: '10', relaxedTo: '10' },
+    };
+    await renderRegistry(false, { initialProvince: 'on', onImport });
+    fireEvent.click(screen.getByRole('button', { name: 'Claim #' }));
+    const blocked = await screen.findByRole('button', { name: 'Select a matching claim before adding' });
+    expect(blocked).toBeDisabled();
+    fireEvent.click(blocked);
+    expect(onImport).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('NORTH 2'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 claim to map' }));
+    expect(onImport.mock.calls[0][0][0].geojson.features.map((f) => f.properties.CLAIM_NAME)).toEqual(['NORTH 2']);
+  });
+
   it('adds every area of a company search', async () => {
     const onImport = vi.fn();
     useClaimsState.results = { features: [caClaim(1, -128, 56), caClaim(2, -128.01, 56), caClaim(3, -84, 48)], meta: {} };
