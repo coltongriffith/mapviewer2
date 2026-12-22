@@ -8838,7 +8838,7 @@ export default function App({ initialAction = null }) {
             onConfirm={handleExportModalConfirm}
             onWithWatermark={handleExportModalWithWatermark}
             onClose={() => setShowExportModal(false)}
-            onFreePdf={!isFreeVectorFormat(pendingExportFormat) && vectorGateMode({ format: 'pdf', user, cleanExport: entitlements.clean_export }) === 'email'
+            onFreePdf={pendingExportFormat === 'png' && vectorGateMode({ format: 'pdf', user, cleanExport: entitlements.clean_export }) === 'email'
               ? openFreePdfFromGate
               : null}
           />
