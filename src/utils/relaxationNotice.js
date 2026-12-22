@@ -36,6 +36,19 @@ export function relaxationNotice(meta, { query, jurisdictionLabel, province, cou
         : 'The ground may have lapsed, or been taken to lease or patent. Check MLAS for its current status.',
     };
   }
+  // A cell claim number that has left the register (lapsed, cancelled or
+  // taken to lease): MLAS keeps it in claim history, and the server answers
+  // with whatever current claims now cover that ground.
+  if (meta?.formerClaim) {
+    const n = meta.formerClaim.currentClaims;
+    return {
+      headline: `${meta.formerClaim.number} is no longer an active Ontario claim; it is in the MLAS claim history. `
+        + (n ? `Showing the ${n === 1 ? 'current claim' : `${n} current claims`} on its ground.` : 'No current claim covers its ground.'),
+      detail: n
+        ? 'These are today\'s claims and carry different numbers; check the holder on each before adding them to a map.'
+        : 'The ground may be open, or taken to lease or patent. Check MLAS for its current status.',
+    };
+  }
   if (!meta?.relaxedTo) return null;
   const asked = meta.relaxedFrom || query || '';
   const ran = meta.relaxedTo;

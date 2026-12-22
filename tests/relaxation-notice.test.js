@@ -27,6 +27,11 @@ beforeEach(() => {
       queries.push(u);
       return json({ type: 'FeatureCollection', features: /CLAIM_NUM = '1198474'/.test(u) ? [{ type: 'Feature', properties: { CLAIM_NUM: '1198474' }, geometry: square(-81.4, 46.2, 0.03) }] : [] });
     }
+    if (/MapServer\/9\?f=json/.test(u)) return json({ name: 'Mining Claim - History', maxRecordCount: 2000, objectIdField: 'OBJECTID', advancedQueryCapabilities: { supportsPagination: true }, fields: [] });
+    if (/MapServer\/9\/query/.test(u)) {
+      queries.push(u);
+      return json({ type: 'FeatureCollection', features: /TENURE_NUMBER_ID = '255734'/.test(u) ? [{ type: 'Feature', properties: { TENURE_NUMBER_ID: '255734' }, geometry: square(-81.4, 46.2, 0.03) }] : [] });
+    }
     if (/MapServer\/1\/query/.test(u)) {
       queries.push(u);
       // Spatial query: two cells inside the legacy outline, one neighbour whose
@@ -68,5 +73,33 @@ describe('Ontario legacy claim numbers', () => {
     expect(n.headline).toMatch(/1198474 is a legacy Ontario claim number/);
     expect(n.headline).toMatch(/8 current claims on its ground/);
     expect(relaxationNotice({ legacyClaim: { number: '1', currentClaims: 0 } }).headline).toMatch(/No current claim covers its ground/);
+  });
+});
+
+// Ontario cell claims that have left the register.
+//
+// 2026-12-22: a Toronto visitor searched 255734 three times and got nothing.
+// It was a real single-cell claim; it lapsed off the Mining Claim layer and
+// lives on in MLAS layer 9, "Mining Claim - History".
+describe('Ontario claim numbers no longer on the register', () => {
+  it('answers a former cell claim with the current claims on its ground', async () => {
+    const r = await search('255734', 'number', '10.1.0.3');
+    expect(r.statusCode).toBe(200);
+    expect(r.body.meta.formerClaim).toEqual({ number: '255734', currentClaims: 2 });
+    expect(r.body.meta.legacyClaim).toBeUndefined();
+    expect(r.body.features).toHaveLength(2);
+  });
+
+  it('still prefers the legacy answer for a pre-2018 number', async () => {
+    const r = await search('1198474', 'number', '10.1.0.4');
+    expect(r.body.meta.legacyClaim?.number).toBe('1198474');
+    expect(r.body.meta.formerClaim).toBeUndefined();
+  });
+
+  it('says the claim is no longer active, never that it was found', () => {
+    const n = relaxationNotice({ formerClaim: { number: '255734', currentClaims: 1 } });
+    expect(n.headline).toMatch(/255734 is no longer an active Ontario claim/);
+    expect(n.headline).toMatch(/the current claim on its ground/);
+    expect(relaxationNotice({ formerClaim: { number: '255734', currentClaims: 0 } }).detail).toMatch(/may be open/);
   });
 });
