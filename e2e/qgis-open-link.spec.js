@@ -107,6 +107,6 @@ test('a QGIS map load is retried once, then leaves nothing pending', async ({ pa
 
   calls.failReads = 2;
   await page.goto(`/?project=${projectId}`);
-  await expect(page.getByText(/could not be loaded. It is saved in your account/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/could not be loaded. Use Project/)).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate(() => localStorage.getItem('em_pending_project'))).toBeNull();
 });

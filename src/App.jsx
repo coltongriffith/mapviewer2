@@ -5710,6 +5710,7 @@ export default function App({ initialAction = null }) {
     } catch { /* storage unavailable */ }
     return null;
   });
+  const qgisLinkId = !user && linkedProject?.fromLink && linkedProject.id;
   useEffect(() => {
     if (!linkedProject || authLoading) return;
     const forget = () => { try { localStorage.removeItem('em_pending_project'); } catch { /* noop */ } };
@@ -5728,20 +5729,14 @@ export default function App({ initialAction = null }) {
     forget();
     setScreen('editor');
     setShowAuthFromGate(false);
-    // PGRST116: no such row for this account. Anything else may be a dropped
-    // connection, so it gets one more try; nothing stays pending after that,
+    // A dropped connection gets one more try; nothing stays pending after that,
     // because a later reload must not replace whatever was started since.
-    const notFound = (err) => err?.code === 'PGRST116';
     loadCloudProject(linkedProject.id)
-      .catch(async (err) => {
-        if (notFound(err)) throw err;
-        await new Promise((resolve) => { setTimeout(resolve, 1000); });
-        return loadCloudProject(linkedProject.id);
-      })
+      .catch(() => new Promise((resolve) => { setTimeout(resolve, 1000); }).then(() => loadCloudProject(linkedProject.id)))
       .then((full) => openProjectFromRecent({ id: full.id, name: full.name, payload: full.payload, revision: full.revision ?? null }))
-      .catch((err) => setUploadStatus({ type: 'error', message: notFound(err)
-        ? 'That map could not be opened. It may belong to a different account than the one signed in here.'
-        : 'Your map could not be loaded. It is saved in your account: use Project → Open to try again.' }));
+      .catch((err) => setUploadStatus({ type: 'error', message: err?.code === 'PGRST116' // no such row for this account
+        ? 'That map could not be opened. It may belong to a different account.'
+        : 'Your map could not be loaded. Use Project → Open to try again.' }));
   // openProjectFromRecent is a fresh closure each render; this runs once per link and sign-in.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkedProject, authLoading, user]);
@@ -8869,23 +8864,26 @@ export default function App({ initialAction = null }) {
           </div>
         </div>
       )}
-      {showAuthFromGate && (linkedProject?.fromLink && !user ? (
+      {showAuthFromGate && (
         // A map sent from QGIS: the link itself carries the map, so it opens in
         // whichever browser the email opens in, not only the one QGIS opened.
         <AuthModal
+          resumeEditor={!qgisLinkId}
           onClose={() => {
             setShowAuthFromGate(false);
             // Later sign-in prompts are about whatever map is open then.
             setLinkedProject((p) => p && { ...p, fromLink: false });
           }}
-          redirectPath={`/?project=${linkedProject.id}`}
-          linkContext="qgis_open"
-          context="Sign in to open the map you sent from QGIS. It is saved to your account."
-          sentMessage={(email) => `We emailed a sign-in link to ${email}. Open it and your QGIS map opens in the editor.`}
+          {...(qgisLinkId && {
+            redirectPath: `/?project=${qgisLinkId}`,
+            linkContext: 'qgis_open',
+            sentMessage: (email) => `We emailed a sign-in link to ${email}. Open it and your QGIS map opens in the editor.`,
+          })}
+          context={qgisLinkId
+            ? 'Sign in to open the map you sent from QGIS. It is saved to your account.'
+            : 'Sign in on this device to save your map to your account. Once it is saved, you can open it from your dashboard on desktop.'}
         />
-      ) : (
-        <AuthModal resumeEditor onClose={() => setShowAuthFromGate(false)} context="Sign in on this device to save your map to your account. Once it is saved, you can open it from your dashboard on desktop." />
-      ))}
+      )}
       {saveAsName != null && <React.Suspense fallback={null}>
         <NameDialog title="Save as a new map" label="Map name" initialValue={saveAsName} onSubmit={saveAsProject} onClose={() => setSaveAsName(null)} />
       </React.Suspense>}
