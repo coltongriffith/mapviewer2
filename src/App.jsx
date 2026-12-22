@@ -5724,21 +5724,24 @@ export default function App({ initialAction = null }) {
       return;
     }
     if (linkedProject.fromLink) { try { window.history.replaceState({}, '', '/'); } catch { /* noop */ } }
-    // Kept until the map has loaded, so a dropped connection can be retried by reloading.
-    try { localStorage.setItem('em_pending_project', JSON.stringify({ id: linkedProject.id, at: Date.now() })); } catch { /* noop */ }
     setLinkedProject(null);
+    forget();
     setScreen('editor');
     setShowAuthFromGate(false);
+    // PGRST116: no such row for this account. Anything else may be a dropped
+    // connection, so it gets one more try; nothing stays pending after that,
+    // because a later reload must not replace whatever was started since.
+    const notFound = (err) => err?.code === 'PGRST116';
     loadCloudProject(linkedProject.id)
-      .then((full) => { forget(); return openProjectFromRecent({ id: full.id, name: full.name, payload: full.payload, revision: full.revision ?? null }); })
-      .catch((err) => {
-        // PGRST116: no such row for this account. Anything else may be temporary.
-        const notFound = err?.code === 'PGRST116';
-        if (notFound) forget();
-        setUploadStatus({ type: 'error', message: notFound
-          ? 'That map could not be opened. It may belong to a different account than the one signed in here.'
-          : 'Your map could not be loaded. Reload the page to try again.' });
-      });
+      .catch(async (err) => {
+        if (notFound(err)) throw err;
+        await new Promise((resolve) => { setTimeout(resolve, 1000); });
+        return loadCloudProject(linkedProject.id);
+      })
+      .then((full) => openProjectFromRecent({ id: full.id, name: full.name, payload: full.payload, revision: full.revision ?? null }))
+      .catch((err) => setUploadStatus({ type: 'error', message: notFound(err)
+        ? 'That map could not be opened. It may belong to a different account than the one signed in here.'
+        : 'Your map could not be loaded. It is saved in your account: use Project → Open to try again.' }));
   // openProjectFromRecent is a fresh closure each render; this runs once per link and sign-in.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkedProject, authLoading, user]);

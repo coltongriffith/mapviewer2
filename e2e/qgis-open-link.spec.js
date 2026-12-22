@@ -98,12 +98,15 @@ test('a dismissed QGIS prompt does not take over a later save', async ({ page })
   expect(await page.evaluate(() => localStorage.getItem('em_pending_project'))).toBeNull();
 });
 
-test('a QGIS map that fails to load once opens after a reload', async ({ page }) => {
+test('a QGIS map load is retried once, then leaves nothing pending', async ({ page }) => {
   const calls = await setup(page);
-  calls.failReads = 1;
   await page.addInitScript((s) => localStorage.setItem('sb-example-auth-token', JSON.stringify(s)), session);
+  calls.failReads = 1;
   await page.goto(`/?project=${projectId}`);
-  await expect(page.getByText('Your map could not be loaded. Reload the page to try again.')).toBeVisible({ timeout: 30_000 });
-  await page.reload();
   await expect(page.getByText('Opened project: Claims in extent – Mineral Claims')).toBeVisible({ timeout: 30_000 });
+
+  calls.failReads = 2;
+  await page.goto(`/?project=${projectId}`);
+  await expect(page.getByText(/could not be loaded. It is saved in your account/)).toBeVisible({ timeout: 30_000 });
+  expect(await page.evaluate(() => localStorage.getItem('em_pending_project'))).toBeNull();
 });
