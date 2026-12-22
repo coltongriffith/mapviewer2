@@ -5391,6 +5391,9 @@ export default function App({ initialAction = null }) {
     }
     accountSaveTicketRef.current = { nonce: result.request.nonce, ticket: saveCoordRef.current.begin() };
     saveDraft({ payload: project, projectId, projectName });
+    // Signing in to save this map must not swap it for one sent from QGIS earlier.
+    setLinkedProject(null);
+    try { localStorage.removeItem('em_pending_project'); } catch { /* noop */ }
     setShowAuthFromGate(true);
   };
 
@@ -5707,6 +5710,7 @@ export default function App({ initialAction = null }) {
     } catch { /* storage unavailable */ }
     return null;
   });
+  const qgisLinkId = !user && linkedProject?.fromLink && linkedProject.id;
   useEffect(() => {
     if (!linkedProject || authLoading) return;
     const forget = () => { try { localStorage.removeItem('em_pending_project'); } catch { /* noop */ } };
@@ -5725,9 +5729,14 @@ export default function App({ initialAction = null }) {
     forget();
     setScreen('editor');
     setShowAuthFromGate(false);
+    // A dropped connection gets one more try; nothing stays pending after that,
+    // because a later reload must not replace whatever was started since.
     loadCloudProject(linkedProject.id)
+      .catch(() => new Promise((resolve) => { setTimeout(resolve, 1000); }).then(() => loadCloudProject(linkedProject.id)))
       .then((full) => openProjectFromRecent({ id: full.id, name: full.name, payload: full.payload, revision: full.revision ?? null }))
-      .catch(() => setUploadStatus({ type: 'error', message: 'That map could not be opened. It may belong to a different account than the one signed in here.' }));
+      .catch((err) => setUploadStatus({ type: 'error', message: err?.code === 'PGRST116' // no such row for this account
+        ? 'That map could not be opened. It may belong to a different account.'
+        : 'Your map could not be loaded. Use Project → Open to try again.' }));
   // openProjectFromRecent is a fresh closure each render; this runs once per link and sign-in.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkedProject, authLoading, user]);
@@ -8855,7 +8864,26 @@ export default function App({ initialAction = null }) {
           </div>
         </div>
       )}
-      {showAuthFromGate && <AuthModal resumeEditor onClose={() => setShowAuthFromGate(false)} context="Sign in on this device to save your map to your account. Once it is saved, you can open it from your dashboard on desktop." />}
+      {showAuthFromGate && (
+        // A map sent from QGIS: the link itself carries the map, so it opens in
+        // whichever browser the email opens in, not only the one QGIS opened.
+        <AuthModal
+          resumeEditor={!qgisLinkId}
+          onClose={() => {
+            setShowAuthFromGate(false);
+            // Later sign-in prompts are about whatever map is open then.
+            setLinkedProject((p) => p && { ...p, fromLink: false });
+          }}
+          {...(qgisLinkId && {
+            redirectPath: `/?project=${qgisLinkId}`,
+            linkContext: 'qgis_open',
+            sentMessage: (email) => `We emailed a sign-in link to ${email}. Open it and your QGIS map opens in the editor.`,
+          })}
+          context={qgisLinkId
+            ? 'Sign in to open the map you sent from QGIS. It is saved to your account.'
+            : 'Sign in on this device to save your map to your account. Once it is saved, you can open it from your dashboard on desktop.'}
+        />
+      )}
       {saveAsName != null && <React.Suspense fallback={null}>
         <NameDialog title="Save as a new map" label="Map name" initialValue={saveAsName} onSubmit={saveAsProject} onClose={() => setSaveAsName(null)} />
       </React.Suspense>}
