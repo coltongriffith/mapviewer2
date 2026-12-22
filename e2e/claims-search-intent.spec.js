@@ -100,7 +100,8 @@ test('an area link loads the claims around its point', async ({ page }) => {
   const [w, s, e, n] = bboxes[0].bbox.split(',').map(Number);
   expect((w + e) / 2).toBeCloseTo(-74.4, 3);
   expect((s + n) / 2).toBeCloseTo(49.9, 3);
-  await expect(page.getByText(/1 claims found within 25 km/)).toBeVisible();
+  await expect(page.getByText('1 claim within 25 km of the pin.', { exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.EMAP?.getProject()?.areaClaims?.features?.map(f => f.properties.TAG_NUMBER))).toEqual(['2351771']);
 });
 
 test('the existing claims link still opens an empty Quebec search', async ({ page }) => {

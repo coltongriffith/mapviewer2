@@ -99,7 +99,19 @@ test.describe('a Quebec map made in the editor', () => {
 
   test('carries the three items in the editor, in PNG, SVG and PDF, and on its share and embed pages', async ({ page }, testInfo) => {
     const db = await fixtures(page);
-    await page.goto(`/?intent=claims&region=quebec&mode=number&q=${TAGS.join('+')}`);
+    // This fixture already contains an edited map. Import into that map from
+    // its own editor; an unrelated home deep link must not replace it.
+    await page.goto('/?intent=resume');
+    await page.waitForFunction(() => !!window.EMAP);
+    await expect.poll(() => page.evaluate(() => window.EMAP?.getState()?.title?.title)).toBe('Lac Example Project');
+    await page.getByRole('tab', { name: 'Data' }).click();
+    await page.getByRole('button', { name: 'Add Claims', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: /Search Claims Registry/ }).click();
+    await dialog.locator('.claims-province-select').selectOption('qc');
+    await dialog.getByRole('button', { name: 'Claim #', exact: true }).click();
+    await dialog.getByRole('textbox', { name: 'Claim number' }).fill(TAGS.join(' '));
+    await dialog.getByRole('button', { name: 'Search', exact: true }).click();
     await page.getByRole('button', { name: /^Add all 3 claims to map$/ }).click();
     await page.waitForFunction(() => window.EMAP, null, { timeout: 30_000 });
     await page.evaluate(() => EMAP.ready());

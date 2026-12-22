@@ -1,5 +1,6 @@
 import { describe,expect,it } from 'vitest';
 import { locatorJurisdiction, lookupNeedsRecovery, nearbyIdentityMismatch } from '../src/utils/lookupWorkspace';
+import { sameLookupPayload } from '../src/utils/verifyLookupDraft';
 import { layersWithNearbyClaims } from '../src/utils/nearbyClaims';
 import { exportCreditLines } from '../src/utils/claimProvenance';
 const us={abbrev:'NV',country:'US'};
@@ -23,4 +24,11 @@ describe('Lookup isolation identity',()=>{
  it('carries nearby source into export credits',()=>{
   expect(exportCreditLines(layersWithNearbyClaims({areaClaims:area}))).toEqual(['Source: British Columbia — Mineral Titles Online · retrieved 2026-12-22']);
  });
+});
+
+it('verifies restored JSON against JSONB key order while preserving actual changes',()=>{
+  expect(sameLookupPayload({title:'Tower',coords:[[1,2]],layer:{a:1,b:2}},{layer:{b:2,a:1},coords:[[1,2]],title:'Tower'})).toBe(true);
+  expect(sameLookupPayload({title:'Edited'}, {title:'Tower'})).toBe(false);
+  expect(sameLookupPayload({coords:[[1,2]]}, {coords:[[2,1]]})).toBe(false);
+  expect(sameLookupPayload([1], {'0':1})).toBe(false);
 });

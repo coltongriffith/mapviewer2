@@ -5952,7 +5952,19 @@ export default function App({ initialAction = null }) {
         onOpenTenureMonitor={(filter = null) => { setTenureInitialFilter(filter); setScreen('tenure'); }}
         onOpenAccount={() => setScreen('account')}
         onOpenBrandKits={() => { setScreen('editor'); setShowBrandKitManager(true); }}
-        onSearchClaims={() => { if (!startLookupWorkspace()) return; setScreen('editor'); setAddClaimsModalPath('registry'); setShowAddClaimsModal(true); }}
+        onSearchClaims={async () => {
+          if (projectId && unverifiedLookupDraftId.current === projectId) {
+            // The dashboard opened with a restored draft, not proof that it is clean.
+            const ticket = saveCoordRef.current.begin();
+            const snapshot = JSON.stringify(project);
+            const matches = await import('./utils/verifyLookupDraft')
+              .then(({ verifyLookupDraft }) => verifyLookupDraft(loadCloudProject, projectId, snapshot)).catch(() => false);
+            if (!ticket.stillCurrent() || projectIdRef.current !== projectId || lastSerializedRef.current !== snapshot || window.location.pathname !== '/dashboard') return;
+            if (matches) unverifiedLookupDraftId.current = null;
+          }
+          if (!startLookupWorkspace()) return;
+          setScreen('editor'); setAddClaimsModalPath('registry'); setShowAddClaimsModal(true);
+        }}
         onOpenWorkspace={() => setScreen('workspace')}
         onOpenProperty={openProperty}
         onExit={goToLanding}
