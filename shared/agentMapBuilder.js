@@ -54,7 +54,8 @@ function holderLabelSpots(groups, subject, max) {
         // Text runs along a line, so labels need more room sideways than up and down.
         && placed.every((q) => Math.abs(q.at.y - at.y) > span * 0.08 || Math.abs(q.at.x - at.x) > span * 0.5))
       .sort((a, b) => apart(a.at, middle) - apart(b.at, middle))[0];
-    if (spot) placed.push({ holder, ...spot });
+    // West of the property the name runs west, away from the subject's claims.
+    if (spot) placed.push({ holder, west: spot.at.x < middle.x, ...spot });
   }
   return placed;
 }
@@ -212,9 +213,9 @@ export function createAgentMapProject(input, {
     }
   }
   const neighbourLabels = holderLabelSpots(holderGroups, featureCollection.features, input.neighbours?.max_holders ?? 8)
-    .map(({ holder, anchor: at }) => ({
+    .map(({ holder, west, anchor: at }) => ({
       id: id(), type: 'plain', priority: 3, text: holderName(holder),
-      anchor: at, offset: { x: 8, y: -8 }, boxWidth: 180,
+      anchor: at, offset: { x: west ? -8 - Math.min(180, Math.round(holder.length * 6.5) + 16) : 8, y: -8 }, boxWidth: 180,
       // Dark on every base: plain labels carry a white halo.
       style: { textColor: '#374151', fontSize: 11 },
     }));

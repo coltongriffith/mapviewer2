@@ -38,6 +38,7 @@ describe('house style', () => {
     );
     const map = createAgentMapProject(claimsInput({ neighbours: { label_holders: true, max_holders: 2 } }), { featureCollection: collect(claimAt('a', 'Star', -130, 57)), neighbours });
     expect(map.callouts.slice(1).map((c) => c.text)).toEqual(['KSM Mining ULC', 'Pretium Resources Ltd.']);
+    expect(map.callouts[1].offset.x).toBeGreaterThan(0); // east of the property: runs east
   });
 
   it('lists the property first in the legend and keeps disclaimers off the figure', () => {
