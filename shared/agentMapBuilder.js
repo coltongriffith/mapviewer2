@@ -31,7 +31,6 @@ function referenceOverlays(include = []) {
   return next;
 }
 
-const flat = (p) => ({ x: p.lng * Math.cos(p.lat * Math.PI / 180), y: p.lat });
 const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /**
@@ -39,7 +38,11 @@ const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
  * the subject's ground and of the labels already placed. Biggest holders first.
  */
 function holderLabelSpots(groups, subject, max) {
-  const own = subject.map(claimCentroid).filter(Boolean).map(flat);
+  const centres = subject.map(claimCentroid).filter(Boolean);
+  // One latitude for the whole map, so distances compare.
+  const scale = Math.cos((centres[0]?.lat || 0) * Math.PI / 180);
+  const flat = (p) => ({ x: p.lng * scale, y: p.lat });
+  const own = centres.map(flat);
   const xs = own.map((p) => p.x), ys = own.map((p) => p.y);
   const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 0.02);
   const middle = { x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 };
@@ -50,12 +53,12 @@ function holderLabelSpots(groups, subject, max) {
     if (placed.length >= max) break;
     const spot = features.map(claimCentroid).filter(Boolean)
       .map((anchor) => ({ anchor, at: flat(anchor) }))
-      .filter(({ at }) => own.every((p) => apart(p, at) > span * 0.1)
+      // The name is centred on the spot: keep its whole width off the subject.
+      .filter(({ at }) => own.every((p) => Math.abs(p.y - at.y) > span * 0.06 || Math.abs(p.x - at.x) > span * 0.17)
         // Text runs along a line, so labels need more room sideways than up and down.
         && placed.every((q) => Math.abs(q.at.y - at.y) > span * 0.08 || Math.abs(q.at.x - at.x) > span * 0.5))
       .sort((a, b) => apart(a.at, middle) - apart(b.at, middle))[0];
-    // West of the property the name runs west, away from the subject's claims.
-    if (spot) placed.push({ holder, west: spot.at.x < middle.x, ...spot });
+    if (spot) placed.push({ holder, ...spot });
   }
   return placed;
 }
@@ -213,9 +216,9 @@ export function createAgentMapProject(input, {
     }
   }
   const neighbourLabels = holderLabelSpots(holderGroups, featureCollection.features, input.neighbours?.max_holders ?? 8)
-    .map(({ holder, west, anchor: at }) => ({
+    .map(({ holder, anchor: at }) => ({
       id: id(), type: 'plain', priority: 3, text: holderName(holder),
-      anchor: at, offset: { x: west ? -8 - Math.min(180, Math.round(holder.length * 6.5) + 16) : 8, y: -8 }, boxWidth: 180,
+      anchor: at, offset: { x: -Math.round(Math.min(180, holder.length * 6.2 + 16) / 2), y: -14 }, boxWidth: 180,
       // Dark on every base: plain labels carry a white halo.
       style: { textColor: '#374151', fontSize: 11 },
     }));

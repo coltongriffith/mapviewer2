@@ -88,27 +88,29 @@ const GROUP_GAP_KM = 20;
  * the claims nearest its middle first.
  */
 export function claimGroups(features) {
-  const points = (features || []).map((feature) => {
-    const c = claimCentroid(feature);
-    return { feature, x: c ? c.lng * 111.32 * Math.cos(c.lat * Math.PI / 180) : null, y: c ? c.lat * 110.57 : null };
-  });
-  const open = new Set(points.filter((p) => p.x !== null));
+  const points = (features || []).map((feature) => ({ feature, at: claimCentroid(feature) }));
+  // Longitude is scaled at the pair's own latitude. Scaling each point by its own
+  // would move two claims on one meridian apart, by 20 km for 0.1 degrees of latitude.
+  const km = (a, b) => Math.hypot((a.lng - b.lng) * 111.32 * Math.cos((a.lat + b.lat) * Math.PI / 360), (a.lat - b.lat) * 110.57);
+  const open = new Set(points.filter((p) => p.at));
   const groups = [];
   while (open.size) {
     const group = [open.values().next().value];
     open.delete(group[0]);
     for (let i = 0; i < group.length; i += 1) {
       for (const p of open) {
-        if (Math.hypot(p.x - group[i].x, p.y - group[i].y) <= GROUP_GAP_KM) { group.push(p); open.delete(p); }
+        if (km(p.at, group[i].at) <= GROUP_GAP_KM) { group.push(p); open.delete(p); }
       }
     }
-    const mx = group.reduce((s, p) => s + p.x, 0) / group.length;
-    const my = group.reduce((s, p) => s + p.y, 0) / group.length;
-    groups.push(group.sort((a, b) => Math.hypot(a.x - mx, a.y - my) - Math.hypot(b.x - mx, b.y - my)).map((p) => p.feature));
+    const middle = {
+      lng: group.reduce((s, p) => s + p.at.lng, 0) / group.length,
+      lat: group.reduce((s, p) => s + p.at.lat, 0) / group.length,
+    };
+    groups.push(group.sort((a, b) => km(a.at, middle) - km(b.at, middle)).map((p) => p.feature));
   }
   groups.sort((a, b) => b.length - a.length);
   // Records with no usable position stay with the main area rather than vanish.
-  const rest = points.filter((p) => p.x === null).map((p) => p.feature);
+  const rest = points.filter((p) => !p.at).map((p) => p.feature);
   if (rest.length) { if (groups.length) groups[0].push(...rest); else groups.push(rest); }
   return groups;
 }

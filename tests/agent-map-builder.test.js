@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createAgentMapProject } from '../shared/agentMapBuilder.js';
+import { claimGroups } from '../shared/claimData.js';
 
 const fc = {
   type: 'FeatureCollection',
@@ -20,6 +21,16 @@ const claimAt = (id, holder, lng, lat, d = 0.02) => ({ type: 'Feature', properti
 const collect = (...features) => ({ type: 'FeatureCollection', features });
 const claimsInput = (extra) => ({ map_type: 'claims', title: 'Star', jurisdiction: 'bc', search: { query: 'Star' }, include: ['claims'], basemap: 'light_grey', neighbours: { label_holders: true, max_holders: 4 }, ...extra });
 
+describe('claim areas', () => {
+  it('measures distance the same way north to south as east to west', () => {
+    // 11 km apart on one meridian is one area; 40 km apart is two.
+    expect(claimGroups([claimAt('a', 'S', -130, 57), claimAt('b', 'S', -130, 57.1)])).toHaveLength(1);
+    expect(claimGroups([claimAt('a', 'S', -130, 57), claimAt('b', 'S', -130, 57.36)])).toHaveLength(2);
+    expect(claimGroups([claimAt('a', 'S', -130, 57), claimAt('b', 'S', -130.25, 57)])).toHaveLength(1);
+    expect(claimGroups([claimAt('a', 'S', -130, 57), claimAt('b', 'S', -130.7, 57)])).toHaveLength(2);
+  });
+});
+
 describe('house style', () => {
   it('frames the largest of several areas and keeps the rest on the map', () => {
     const featureCollection = collect(claimAt('far', 'Star', -120, 50), claimAt('a', 'Star', -130, 57), claimAt('b', 'Star', -130.02, 57));
@@ -38,7 +49,6 @@ describe('house style', () => {
     );
     const map = createAgentMapProject(claimsInput({ neighbours: { label_holders: true, max_holders: 2 } }), { featureCollection: collect(claimAt('a', 'Star', -130, 57)), neighbours });
     expect(map.callouts.slice(1).map((c) => c.text)).toEqual(['KSM Mining ULC', 'Pretium Resources Ltd.']);
-    expect(map.callouts[1].offset.x).toBeGreaterThan(0); // east of the property: runs east
   });
 
   it('lists the property first in the legend and keeps disclaimers off the figure', () => {
