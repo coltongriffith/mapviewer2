@@ -57,3 +57,17 @@ export function saveAccountMap({ userId, source, payload, existing, create }) {
   };
   return globalThis.navigator?.locks ? navigator.locks.request('em-account-map', run) : run();
 }
+
+
+export function sameAccountPayload(a, b) {
+  const encode = (v) => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x)
+    ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
+  return encode(a) === encode(b);
+}
+
+export async function saveKnownAccountMap({ cloudId, payload, baseline, load, save, stored }) {
+  if (baseline?.id === cloudId && baseline.revision != null) return save(cloudId, baseline.revision);
+  const row = await load(cloudId);
+  if (row?.id === cloudId && (sameAccountPayload(row.payload, payload) || (stored && sameAccountPayload(stored(row.payload), payload)))) return row;
+  throw Object.assign(new Error('The cloud version differs from this draft.'), { code: 'SAVE_CONFLICT' });
+}

@@ -137,12 +137,11 @@ import {
   duplicateProjectRecord,
   listProjects,
   loadDraft,
-  rememberCloudRevision,
-  rememberedCloudRevision,
   renameProjectRecord,
   resolveInitialWorkspace,
   saveDraft as saveDraftRecord,
   updateDraftBaseRevision,
+  storedProjectPayload,
   saveProjectRecord,
   touchLastOpenedProject,
   updateProjectThumbnailRecord,
@@ -625,9 +624,9 @@ function fitMapToLayer(map, layer) {
   return fitMapToAreaClaims(map, layer.geojson);
 }
 
-function initialWorkspaceState() {
+function blankWorkspaceProject() {
   const base = createInitialProjectState();
-  const fallback = {
+  return {
     ...base,
     layout: {
       ...base.layout,
@@ -635,7 +634,10 @@ function initialWorkspaceState() {
       subtitle: 'Claims, drillholes, and targets',
     },
   };
-  return resolveInitialWorkspace(fallback);
+}
+
+function initialWorkspaceState() {
+  return resolveInitialWorkspace(blankWorkspaceProject());
 }
 
 // ─── NI 43-101 live tick overlay ────────────────────────────────────────────
@@ -892,17 +894,8 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
   const bootstrappedRef = useRef(false);
   const draftWriteFailedRef = useRef(false);
   const lastSavedSnapshotRef = useRef(JSON.stringify(project));
-  // Revision of the cloud row this tab last read/wrote. Sent with every
-  // update so the server can refuse a save that would clobber another
-  // tab's work (P1-01). null = no expectation (deliberate overwrite). Seeded
-  // from the revision this browser last saved/opened the restored project at.
-  // A draft records the revision it was edited from; only drafts written
-  // before that existed fall back to the browser-wide remembered revision,
-  // which another tab may have moved past this draft's content (ED-5).
-  const initialRevision = useMemo(() => (initialWorkspace.baseRevision !== undefined
-    ? initialWorkspace.baseRevision
-    : rememberedCloudRevision(initialWorkspace.projectId)), [initialWorkspace]);
-  const projectRevisionRef = useRef(initialRevision);
+  // Never infer the restored payload's revision from another tab's latest revision.
+  const projectRevisionRef = useRef(initialWorkspace.baseRevision ?? null);
   // Every draft write records the revision its payload is based on.
   const saveDraft = (draft) => saveDraftRecord({ ...draft, baseRevision: projectRevisionRef.current });
   // Set when a save is refused because the row changed elsewhere.
@@ -1153,7 +1146,7 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
   // cloud after ~10s of quiet so an hour of edits isn't stranded in one browser
   // until the user remembers to click Save. Manual Save/Save As still work.
   useEffect(() => {
-    if (!user || !projectId || !isDirty || !supabase || projectHome?.readOnly) return;
+    if (!user || !projectId || !isDirty || !supabase || projectHome?.readOnly || projectRevisionRef.current == null) return;
     const t = window.setTimeout(async () => {
       const snapshot = JSON.stringify(project);
       // Ticket + snapshot captured at fire time. After the await, the
@@ -1174,10 +1167,10 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
         snapshot,
         doSave: () => saveCloudProject({ id: projectId, name: currentMapName, payload: project, expectedRevision: projectRevisionRef.current }),
         getCurrentSerialized: () => lastSerializedRef.current,
-        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision); lastSavedSnapshotRef.current = snapshot; setIsDirty(false); flashSaved(); },
+        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision, snapshot); lastSavedSnapshotRef.current = snapshot; setIsDirty(false); flashSaved(); },
         // Saved, but the user kept editing: advance the baseline to what the
         // cloud now holds and stay dirty so the newer edits save next pass.
-        onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision); lastSavedSnapshotRef.current = snapshot; },
+        onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision, snapshot); lastSavedSnapshotRef.current = snapshot; },
         onError: () => {},
       }));
       if (outcome.status === 'error') {
@@ -1364,7 +1357,7 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
     const ticket = saveCoordRef.current.begin();
     (async () => {
       const pending = loadAccountSave();
-      const [{ runCloudMigrationExclusive }, { saveAccountMap }] = await Promise.all([import('./utils/cloudMigration'), import('./utils/accountMapOnce')]);
+      const [{ runCloudMigrationExclusive }, { saveAccountMap, saveKnownAccountMap, sameAccountPayload }] = await Promise.all([import('./utils/cloudMigration'), import('./utils/accountMapOnce')]);
       const openAtStart = projectIdRef.current;
       const result = await runCloudMigrationExclusive({
         userId: user.id,
@@ -1376,7 +1369,7 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
         draft: pending ? null : loadDraft(),
         uploadProject: ({ name, payload, source }) => saveAccountMap({
           userId: user.id, source, payload,
-          existing: ({ cloudId, revision }) => ({ id: cloudId, revision }),
+          existing: ({ cloudId }) => saveKnownAccountMap({ cloudId, payload, load: loadCloudProject }),
           create: () => saveCloudProject({ id: null, name, payload, silent: true }),
         }),
       });
@@ -1387,8 +1380,12 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
       // manual Save during the pass already gave it a cloud row (ED-6).
       const moved = result.uploaded?.[openAtStart || 'draft'];
       if (moved?.id && ticket.stillCurrent() && projectIdRef.current === openAtStart) {
-        setProjectId(moved.id);
-        projectRevisionRef.current = moved.revision;
+        const saved = await loadCloudProject(moved.id).catch(() => null);
+        if (saved && ticket.stillCurrent() && projectIdRef.current === openAtStart
+            && sameAccountPayload(saved.payload, JSON.parse(lastSerializedRef.current))) {
+          setProjectId(saved.id);
+          projectRevisionRef.current = saved.revision;
+        }
       }
       if (result.migrated > 0) {
         listCloudProjects().then(setRecentProjects).catch(() => {});
@@ -5187,15 +5184,17 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
 
         const name = claimed.projectName || claimed.payload?.layout?.title || 'Untitled map';
         trackEvent('signup_handoff_claimed', { layers: claimed.payload?.layers?.length || 0 }, user.id);
-        let saved = null;
-        let saveError = null;
+        let saved, saveError;
+        const { saveAccountMap, sameAccountPayload } = await import('./utils/accountMapOnce');
         try {
-          const { saveAccountMap } = await import('./utils/accountMapOnce');
           saved = await saveAccountMap({
             userId: user.id, source: claimed.extras?.migrationSource, payload: claimed.payload,
             // Another tab saved it first, perhaps with later edits: open that one.
             existing: async ({ cloudId }) => {
               const { id, payload, revision } = await loadCloudProject(cloudId);
+              if (!sameAccountPayload(payload, claimed.payload)) {
+                throw Object.assign(new Error('The cloud copy differs from the emailed draft.'), { code: 'SAVE_CONFLICT' });
+              }
               return { id, payload, revision };
             },
             create: () => saveCloudProject({ id: null, name, payload: claimed.payload, silent: true }),
@@ -5210,8 +5209,8 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
             // edits made after the link was sent and prevents a reload from
             // treating that draft as another map to migrate.
             const draft = loadDraft();
-            if (draft?.payload && (source === 'draft' ? !draft.projectId : draft.projectId === source)) {
-              saveDraft({
+            if (draft?.payload && sameAccountPayload(draft.payload, saved.payload || claimed.payload) && (source === 'draft' ? !draft.projectId : draft.projectId === source)) {
+              saveDraftRecord({
                 payload: draft.payload,
                 projectId: saved.id,
                 projectName: draft.projectName || name,
@@ -5228,16 +5227,18 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
         // Replace the workspace only if it is the one we started with and
         // holds nothing unsaved: empty, or an unchanged saved map.
         const now = lastSerializedRef.current;
-        let nowLayers = 0;
-        try { nowLayers = JSON.parse(now || 'null')?.layers?.length || 0; } catch { nowLayers = 1; }
-        const canReplace = ticket.stillCurrent()
-          && (nowLayers === 0 || (now === startSnapshot && Boolean(projectIdRef.current)));
+        let open;
+        try { open = JSON.parse(now); } catch { /* Unverified state: do not replace it. */ }
+        const sourcePayload = saved?.payload || claimed.payload;
+        const exact = sameAccountPayload(open, sourcePayload);
+        const openId = projectIdRef.current;
+        const matchingSource = openId === saved?.id || (openId || 'draft') === (claimed.extras?.migrationSource || 'draft');
+        const canReplace = ticket.stillCurrent() && now === startSnapshot &&
+          ((!openId && sameAccountPayload(open, blankWorkspaceProject())) ||
+            (matchingSource && (exact || sameAccountPayload(open, storedProjectPayload(sourcePayload)))));
 
         if (!canReplace) {
-          const { sameMap } = await import('./utils/accountMapOnce');
-          let open = null;
-          try { open = JSON.parse(now || 'null'); } catch { /* not a map */ }
-          if (saved && (claimed.extras?.migrationSource || 'draft') === (projectIdRef.current || 'draft') && sameMap(open, claimed.payload)) {
+          if (ticket.stillCurrent() && saved && exact && matchingSource) {
             // It is the map on screen: from here on it saves to that copy.
             lastSavedSnapshotRef.current = JSON.stringify(saved.payload || claimed.payload);
             projectRevisionRef.current = saved.revision ?? null;
@@ -5359,23 +5360,28 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
         snapshot,
         doSave: async () => {
           const save = (id, expectedRevision) => saveCloudProject({ id, name: nameToSave, payload: payloadToSave, expectedRevision });
-          const { findAccountMap, saveAccountMap } = await import('./utils/accountMapOnce');
+          const { findAccountMap, saveAccountMap, saveKnownAccountMap } = await import('./utils/accountMapOnce');
           const id = accountSave ? null : projectId;
           const map = { userId: user.id, source: accountSave ? accountSave.projectId : projectId, payload: payloadToSave };
-          if (id && !findAccountMap(map)) return save(id, projectRevisionRef.current);
+          const baseline = id && id === projectIdRef.current ? { id, revision: projectRevisionRef.current } : null;
+          const knownSave = (cloudId) => saveKnownAccountMap({ cloudId, payload: payloadToSave, baseline, load: loadCloudProject, save, stored: accountSave && storedProjectPayload });
+          if (id && !findAccountMap(map)) return knownSave(id);
           return saveAccountMap({
             ...map,
             // The sign-in already made this map's copy; a newer one is a conflict to choose about.
-            existing: ({ cloudId, revision }) => save(cloudId, revision).catch((err) => {
-              if (err?.code === 'SAVE_CONFLICT' && ticket.stillCurrent()) setProjectId(cloudId);
+            existing: ({ cloudId }) => knownSave(cloudId).catch((err) => {
+              if (err?.code === 'SAVE_CONFLICT' && ticket.stillCurrent() && cloudId !== projectIdRef.current) {
+                projectRevisionRef.current = null;
+                setProjectId(cloudId);
+              }
               throw err;
             }),
-            create: () => save(id, id ? projectRevisionRef.current : null),
+            create: () => id ? knownSave(id) : save(null, null),
           });
         },
         getCurrentSerialized: () => lastSerializedRef.current,
-        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; setIsDirty(false); },
-        onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; },
+        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = JSON.stringify(r?.payload || payloadToSave); setIsDirty(false); },
+        onMismatch: (r) => { if (r?.payload) return; projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; },
         onError: (err) => {
           if (err?.code === 'SAVE_CONFLICT') {
             setSaveConflict({ name: nameToSave });
@@ -5389,16 +5395,23 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
         },
       }));
       if ((outcome.status === 'saved' || outcome.status === 'saved-but-dirty') && ticket.stillCurrent()) {
+        if (outcome.status === 'saved-but-dirty' && outcome.result.payload) return outcome;
         const cloudId = outcome.result.id;
+        const savedPayload = outcome.result.payload || payloadToSave;
+        if (outcome.result.payload) setProject(savedPayload);
         setProjectId(cloudId);
-        setProjectName(nameToSave);
+        const savedName = outcome.result.name || nameToSave;
+        setProjectName(savedName);
         const pending = loadAccountSave();
         const requested = accountSaveTicketRef.current;
         if (pending && (JSON.stringify(pending.payload) === snapshot
           || (requested?.nonce === pending.nonce && requested.ticket.stillCurrent()))) clearAccountSave(pending.nonce);
-        saveDraft({ payload: payloadToSave, projectId: cloudId, projectName: nameToSave });
+        const stored = loadDraft();
+        if (!stored?.payload || JSON.stringify(stored.payload) === snapshot) {
+          saveDraft({ payload: savedPayload, projectId: cloudId, projectName: savedName });
+        }
         listCloudProjects().then(setRecentProjects).catch(() => {});
-        setUploadStatus({ type: 'success', message: projectHome?.propertyName && projectId === cloudId ? `Saved to ${projectHome.propertyName}: ${nameToSave}` : `Saved to cloud: ${nameToSave}` });
+        setUploadStatus({ type: 'success', message: outcome.result.payload ? `Already saved in your account: ${savedName}` : `Saved to ${projectHome?.propertyName && projectId === cloudId ? projectHome.propertyName : 'cloud'}: ${savedName}` });
         captureAndStoreThumbnail(cloudId, true);
       }
       return outcome;
@@ -5549,7 +5562,6 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
     resetHistory();
     skipAutoFitRef.current = true;
     projectRevisionRef.current = revision;
-    rememberCloudRevision(entry.id, revision);
     setProject(payload);
     setProjectId(entry.id);
     setProjectName(entry.name);
@@ -5964,7 +5976,7 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
         onRenamedProject={(id, name, revision) => {
           if (id !== projectIdRef.current) return;
           setProjectName(name);
-          if (revision != null) { projectRevisionRef.current = revision; updateDraftBaseRevision(id, revision); }
+          if (projectRevisionRef.current != null && revision === projectRevisionRef.current + 1) projectRevisionRef.current = revision;
         }}
         onOpenProject={(entry) => { openProjectFromRecent(entry); setScreen('editor'); }}
         onNewProject={() => { startNewProject(); setScreen('editor'); }}
@@ -8663,7 +8675,6 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
                     resetHistory();
                     setProject(full.payload);
                     projectRevisionRef.current = full.revision ?? null;
-                    rememberCloudRevision(projectId, full.revision);
                     lastSavedSnapshotRef.current = JSON.stringify(full.payload);
                     setIsDirty(false);
                     setUploadStatus({ type: 'success', message: 'Reloaded the newer version from the cloud.' });
@@ -8718,8 +8729,8 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
                     snapshot,
                     doSave: () => saveCloudProject({ id: targetId, name: currentMapName, payload: payloadToSave, expectedRevision: null }),
                     getCurrentSerialized: () => lastSerializedRef.current,
-                    onSaved: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(targetId, r?.revision); lastSavedSnapshotRef.current = snapshot; setIsDirty(false); },
-                    onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(targetId, r?.revision); lastSavedSnapshotRef.current = snapshot; },
+                    onSaved: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(targetId, r?.revision, snapshot); lastSavedSnapshotRef.current = snapshot; setIsDirty(false); },
+                    onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(targetId, r?.revision, snapshot); lastSavedSnapshotRef.current = snapshot; },
                     onError: (e) => setUploadStatus({ type: 'error', message: `Overwrite failed: ${e.message}` }),
                   }));
                   if (outcome.status === 'saved' || outcome.status === 'saved-but-dirty') {
@@ -8765,7 +8776,7 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
           onRename={(id, newName) => {
             if (user) {
               renameCloudProject(id, newName).then((r) => {
-                if (id === projectIdRef.current && r?.revision != null) { projectRevisionRef.current = r.revision; updateDraftBaseRevision(id, r.revision); }
+                if (id === projectIdRef.current && projectRevisionRef.current != null && r?.revision === projectRevisionRef.current + 1) projectRevisionRef.current = r.revision;
                 return listCloudProjects().then(setRecentProjects);
               }).catch(() => {});
             } else {

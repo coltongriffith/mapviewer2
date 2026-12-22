@@ -153,7 +153,7 @@ Invariants the code intends:
 | manual Save | any signed-in state | !readOnly | SAVING+1 | id = projectId or null(insert), expected=revRef | :4901-4921 |
 | manual ok | SAVING | ticket current | CLEAN | revRef, projectId, saveDraft, may clear the account save | :4935-4950 |
 | Save As / Duplicate | any | - | SAVING+1 then a new projectId | insert | :5010-5060, :5181-5222 |
-| open recent | any | openTicket current after load | CLEAN(P) | switchWorkspace, revRef = loaded, rememberCloudRevision | :5066-5112 |
+| open recent | any | openTicket current after load | CLEAN(P) | switchWorkspace, revRef = loaded | :5066-5112 |
 | new / demo / deep link / fork | any | - | CLOUD_UNSAVED or ANON | switchWorkspace, projectId = null | :5226, :3042, :3256, :5144 |
 | delete open project (Recent modal) | any | id === projectId | CLOUD_UNSAVED | **no switchWorkspace** | :8197-8201 |
 | delete or rename open project from the Dashboard | any | - | **unchanged** (becomes ORPHAN / stale name) | App is not told | DashboardPage.jsx:402-403 |
@@ -177,9 +177,9 @@ States: ACTIVE(rev n), TRASHED(deleted_at), and implicitly gone after 30 days (r
 #### 1D. Local persistence (projectStorage.js)
 - DRAFT_KEY: one key per browser, shared by all tabs. Last writer wins.
 - PROJECTS_KEY: read-modify-write inside one synchronous call, so it cannot interleave.
-- `em_cloud_revisions`: projectId → revision, shared by all tabs. Written on save (cloudStorage.js:130, :152) and on open (App.jsx:5095).
+- The old browser-wide `em_cloud_revisions` key is left on disk for compatibility, but the app no longer reads or writes it. A shared revision cannot establish which payload a tab edited.
 - Recovery: when a record will not parse, its bytes are copied to `<key>.recovery`. The first copy wins (:119-126). Only PROJECTS and DRAFT are listed for the user (:132). A corrupt pending account save goes to `mapviewer.pendingAccountSave.v1.recovery` and is never shown.
-- Boot: workspace = draft (payload, projectId), revision = rememberedCloudRevision(projectId) (App.jsx:871-872, projectStorage.js:362-377).
+- Boot: workspace = draft (payload, projectId), revision = that draft’s recorded base, or unknown.
 
 #### 1E. Account save intent
 States: NONE, then PENDING(nonce) (queueAccountSave :317), then SAVING (resume, under a Web Lock), then NONE (statuses saved, saved-but-dirty and stale clear it, resumeAccountSave.js:13) or back to PENDING on error (kept, retried at the next sign-in).
@@ -210,8 +210,8 @@ Second pass:
 | event | from | guard | to | side effects | where |
 |---|---|---|---|---|---|
 | draft write | any | - | - | stores `baseRevision` = the revision the payload was edited from | `saveDraft` |
-| boot with draft | page load | draft has `baseRevision` | CLOUD_* at that revision | legacy drafts fall back to `em_cloud_revisions` | `App.jsx` initial revision |
-| save lands | SAVING | - | - | the stored draft's base moves to the new revision | `updateDraftBaseRevision` |
+| boot with draft | page load | draft has `baseRevision` | CLOUD_* at that revision | legacy drafts without a known base must verify the cloud payload or enter conflict | `App.jsx` initial revision |
+| save lands | SAVING | - | - | the stored draft’s base moves only if its ID and payload match the acknowledged save | `updateDraftBaseRevision` |
 | rename (Dashboard, Recent) | ACTIVE(n) | name changed | ACTIVE(n+1) | the renaming tab adopts n+1 and the name; other tabs get SAVE_CONFLICT | `ws_d_rename_revision` trigger |
 | migration pass | sign-in | Web Lock held by another tab | skipped | - | `runCloudMigrationExclusive` |
 | migration pass | sign-in | lock acquired | done when every map is uploaded | at most 10 uploads a pass; re-points the open map only if it is unchanged since the pass began | `runCloudMigration` |
