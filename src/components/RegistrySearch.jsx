@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { lazyGuarded } from '../utils/preloadGuard';
-import { useClaims, NETWORK_ERROR } from '../hooks/useClaims';
+import { useClaims, RETRYABLE_ERRORS } from '../hooks/useClaims';
 import { trackSearch, trackEvent } from '../utils/track';
 import {
   US_CLAIMS_ENABLED, US_STATES, US_GROUP_LABEL,
@@ -10,6 +10,7 @@ import { bestJurisdictionHit, autoAdoptionNotice } from '../utils/claimRanking';
 import { scopingWarning, emptyResultMessage, officialRegistry } from '../utils/scopingNotice';
 import { parseClaimNumbers, MAX_CLAIM_NUMBERS } from '../../shared/claimNumbers.js';
 import { relaxationNotice } from '../utils/relaxationNotice';
+import { isExactHolderMatch, topHolder } from '../utils/holderMatch';
 import { searchProgressMessage } from '../utils/searchProgress';
 import { claimNamePrefix, sourceCredit, CLAIM_NAME_CAVEAT } from '../utils/claimProvenance';
 import QuebecRegistryNotice from './RegistryNotice.jsx';
@@ -378,14 +379,18 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
       // surface in the feature, for the weakest kind of match. Restore it once
       // company search resolves against claimant records.
       const sweepable = !isUsJurisdiction(pending.province);
-      if (!error && sweepable && results?.features?.length === 0 && pending.mode !== 'map') {
+      // A loose company match gets the same check: B.C. holding something
+      // merely similar must not hide the company itself in another province.
+      const found = results?.features?.length || 0;
+      const loose = found > 0 && pending.mode === 'company' && !isExactHolderMatch(results, pending.query);
+      if (!error && sweepable && (found === 0 || loose) && pending.mode !== 'map') {
         // Deep-link auto-searches adopt a cross-province hit automatically —
         // the province was a page's guess, not the visitor's choice, so
         // leaving them on "No claims found in <wrong province>" is a dead end.
         // Remember what was ASKED for, so an adopted switch can attribute
         // itself ("Showing Nevada — no BC claims found …").
         autoAdoptRef.current = pending.auto
-          ? { requestedProvince: pending.province, query: pending.query }
+          ? { requestedProvince: pending.province, query: pending.query, loose }
           : null;
         searchOtherProvinces(
           pending.query,
@@ -418,8 +423,15 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     if (crossProvinceHits?.length) {
       // Rank by materiality (total area, then most recent recording date), not
       // by claim count — see utils/claimRanking.js.
-      const top = bestJurisdictionHit(crossProvinceHits);
+      // The company by name beats anything merely similar, however large.
+      const exact = crossProvinceHits.filter((h) => isExactHolderMatch(h.data, request.query));
+      // Similar claims are already on screen: only the real name replaces them,
+      // and never under someone who has started choosing.
+      if (request.loose && (!exact.length || selectedOwner || selectedGroups.size || selectedFlat.size)) return;
+      const top = bestJurisdictionHit(exact.length ? exact : crossProvinceHits);
       if (!top) return;
+      // A near spelling is a different company until the visitor says otherwise.
+      if (!exact.length && top.data?.meta?.relaxedMatch === 'spelling') return;
       // A claim-name-resolved hit is never adopted automatically. It has not
       // been linked to an owner, so silently switching the user to it — and
       // onward into the editor — would present a name coincidence as a
@@ -434,7 +446,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
       const requestedLabel = ALL_JURISDICTIONS.find((p) => p.value === request.requestedProvince)?.label
         || request.requestedProvince;
       handleSwitchProvince(top, {
-        message: autoAdoptionNotice(top.province.label, requestedLabel, request.query),
+        message: autoAdoptionNotice(top.province.label, requestedLabel, request.query, { loose: request.loose }),
         requestedProvince: request.requestedProvince,
         requestedLabel,
         adoptedProvince: top.province.value,
@@ -454,6 +466,8 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     setManualMode(false);
     setMode(autoDetectMode(query, hit.province.modes));
     adoptResults(hit.data);
+    // The notices above the list describe the province now on screen.
+    setSubmitted((prev) => prev && { ...prev, province: hit.province.value });
     clearSelections();
     setAdoptionNotice(notice);
   }
@@ -656,6 +670,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     }
     setSearchNotice(notice);
     clearSelections();
+    autoAdoptRef.current = null;
     pendingSearchRef.current = { province, mode: m, query: q, ...(auto ? { auto: true } : {}) };
     setSubmitted({ province, mode: m, query: q });
     search(q, m, province);
@@ -870,6 +885,42 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
   const showGroups = mode === 'company' && !!activeOwner;
   const showFlatList = mode !== 'company' && results && allFeatures.length > 0;
 
+  // Other provinces: under an empty result, or above one that is only similar.
+  const elsewhere = (
+    <>
+      {crossProvinceLoading && (
+        <p className="claims-cross-province-checking">Checking other provinces…</p>
+      )}
+      {crossProvinceHits && crossProvinceHits.length > 0 && (
+        <div className="claims-cross-province-hits">
+          <p className="claims-cross-province-label">{allFeatures.length ? `Also found for "${recoverySearch.query}":` : 'Found elsewhere:'}</p>
+          {crossProvinceHits.map((hit) => (
+            <button
+              key={hit.province.value}
+              type="button"
+              className="claims-cross-province-row"
+              onClick={() => handleSwitchProvince(hit)}
+            >
+              <span>
+                {hit.province.label} — {hit.count} claim{hit.count !== 1 ? 's' : ''} found
+                {/* A hit found by a WIDENED search is not the thing that was
+                    typed, and this row is the first place it is offered.
+                    Saying it here keeps the qualifier attached from the
+                    first mention rather than only after the switch. */}
+                {hit.data?.meta?.relaxedTo ? (
+                  <span className="claims-cross-province-approx">
+                    {' '}· closest match: {(hit.data.meta.relaxedKind === 'owner' && topHolder(hit.data)) || hit.data.meta.relaxedTo}
+                  </span>
+                ) : null}
+              </span>
+              <span className="claims-cross-province-switch">Switch &amp; view →</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <>
       <h3 className="export-hd-title">Claims Registry Search</h3>
@@ -1005,7 +1056,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
         </div>
       )}
 
-      {error && <p className="claims-error">⚠ {error}{error === NETWORK_ERROR && submitted?.query && (
+      {error && <p className="claims-error">⚠ {error}{RETRYABLE_ERRORS.includes(error) && submitted?.query && (
         <> <button type="button" className="claims-error-retry" disabled={loading}
           onClick={retrySearch}>Try again</button></>
       )}</p>}
@@ -1060,6 +1111,8 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
           ) : null}
         </p>
       )}
+
+      {allFeatures.length > 0 && elsewhere}
 
       {/* Not shown when the near-miss cap is what cut the list short: the
           relaxation notice above already says "capped at 50", and telling
@@ -1119,36 +1172,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
               trackEvent('search_recovery_clicked', { province: recoverySearch.province, mode: recoverySearch.mode, action: 'help' });
             }}>Need help finding this claim?</button>
           </div>
-          {crossProvinceLoading && (
-            <p className="claims-cross-province-checking">Checking other provinces…</p>
-          )}
-          {crossProvinceHits && crossProvinceHits.length > 0 && (
-            <div className="claims-cross-province-hits">
-              <p className="claims-cross-province-label">Found elsewhere:</p>
-              {crossProvinceHits.map((hit) => (
-                <button
-                  key={hit.province.value}
-                  type="button"
-                  className="claims-cross-province-row"
-                  onClick={() => handleSwitchProvince(hit)}
-                >
-                  <span>
-                    {hit.province.label} — {hit.count} claim{hit.count !== 1 ? 's' : ''} found
-                    {/* A hit found by a WIDENED search is not the thing that was
-                        typed, and this row is the first place it is offered.
-                        Saying it here keeps the qualifier attached from the
-                        first mention rather than only after the switch. */}
-                    {hit.data?.meta?.relaxedTo ? (
-                      <span className="claims-cross-province-approx">
-                        {' '}· closest match: {hit.data.meta.relaxedTo}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="claims-cross-province-switch">Switch &amp; view →</span>
-                </button>
-              ))}
-            </div>
-          )}
+          {elsewhere}
         </>
       )}
 
@@ -1157,10 +1181,6 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
           initialMessage={`I need help finding a claim in ${recoveryCfg.label}. `}
           context={{ province: recoverySearch.province, mode: recoverySearch.mode, outcome: 'empty' }} />
       </React.Suspense>}
-
-      {allFeatures.length >= 500 && (
-        <p className="claims-limit-warning">⚠ Showing first 500 results — try a more specific search if your target is missing.</p>
-      )}
 
       {/* US claim-type filter (lode/placer/mill/tunnel). Applies to whichever
           list renders below — US company results are grouped geographically,

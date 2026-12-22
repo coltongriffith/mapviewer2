@@ -141,9 +141,25 @@ describe('open endpoint', () => {
     const save = sb.calls.find((c) => c.name === 'create_agent_project_and_share').args;
     expect(save).toMatchObject({ p_user_id: 'u1', p_api_key_id: 'key-1', p_name: 'Goliath Resources Ltd. – Mineral Claims' });
     expect(save.p_payload.layers.map((l) => l.name)).toEqual(['Neighbouring claims', 'Goliath Resources Ltd.', 'Drill collars']);
-    expect(save.p_payload.layout.title).toBe('Goliath Resources Ltd. – Mineral Claims');
+    expect(save.p_payload.layout).toMatchObject({ title: 'Goliath Resources Ltd.', basemap: 'light_grey', insetMode: 'province_state' });
+    expect(save.p_payload.callouts[0]).toMatchObject({ text: 'Goliath Resources Ltd.', subtext: '2 claims · 841 ha' });
+    expect(save.p_payload.agent.request).toMatchObject({ map_type: 'claims', claim_numbers: ['1001', '1002'] });
     expect(save.p_payload.layers[1].provenance.source).toBe('BC Mineral Titles Online');
     expect(sb.events.at(-1)).toMatchObject({ event: 'open_map', status: 'ok', user_id: 'u1', province: 'bc', email_domain: 'junior.ca' });
+  });
+
+  it('uses the account\'s only brand kit', async () => {
+    const from = sb.from;
+    const kit = { id: 'k', name: 'Goliath', is_default: false, config: { accentColor: '#112233', logo: 'data:image/png;base64,AA==' } };
+    sb.from = (name) => {
+      if (name !== 'templates') return from(name);
+      const api = { select: () => api, eq: () => api, maybeSingle: async () => ({ data: kit }), then: (ok) => Promise.resolve({ data: [kit], error: null }).then(ok) };
+      return api;
+    };
+    await call(handler(), { body: goodBody() });
+    const map = sb.calls.find((c) => c.name === 'create_agent_project_and_share').args.p_payload;
+    expect(map.layout).toMatchObject({ accentColor: '#112233', logo: kit.config.logo, title: 'Goliath Resources Ltd.' });
+    expect(map.layers[1].style.fill).toBe('#112233');
   });
 
   it('explains the saved-map limit instead of failing silently', async () => {

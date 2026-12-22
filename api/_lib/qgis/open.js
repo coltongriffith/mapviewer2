@@ -7,6 +7,8 @@
 // input differs, because the plugin already holds the registry features.
 import { createAgentMapProject } from '../../../shared/agentMapBuilder.js';
 import { validateCreateMapInput } from '../../../shared/agentSchema.js';
+import { firstMap, storedRequest } from '../../../shared/mcpImprove.js';
+import { accountLook, applyAccountLook } from '../account-look.js';
 import { applyCors, handleMethods, rateLimited, rateLimitedShared } from '../guard.js';
 import { authenticateAgent } from '../agent-auth.js';
 import { agentError, requestId } from '../agent-response.js';
@@ -149,17 +151,21 @@ export function createOpenHandler({ supabase = serverSupabase, authenticate = (r
 
     const holders = [...new Set(plan.primary.features.map((f) => f.properties.OWNER_NAME).filter(Boolean))];
     const company = request.holder || (holders.length === 1 ? holders[0] : '');
-    const hectares = plan.primary.features.reduce((sum, f) => sum + (f.properties.AREA_IN_HECTARES || 0), 0);
-    const input = validateCreateMapInput({
+    // The same house rules as a map made by an assistant (shared/mcpImprove.js).
+    const args = firstMap({
       map_type: 'claims',
-      title: request.title,
+      // The plugin names every map "<holder> – Mineral Claims"; the subtitle says that already.
+      title: request.title.replace(/\s*[–—-]\s*Mineral Claims$/i, '') || request.title,
       ...(request.subtitle ? { subtitle: request.subtitle } : {}),
       jurisdiction: request.province,
       ...(company ? { company: { name: company } } : {}),
       // Only satisfies the schema's "what to map" rule; the features are supplied below.
       search: { type: 'company', query: company || request.title },
-      facts_panel: { claims: plan.primary.features.length, ...(hectares > 0 ? { hectares } : {}) },
     });
+    // The account's default brand kit, when there is one. A map without it still opens.
+    const look = await accountLook(sb, auth.apiKey.userId).catch(() => null);
+    const accent = look?.config?.accentColor;
+    const input = validateCreateMapInput({ ...args, ...(/^#[0-9a-f]{6}$/i.test(accent || '') ? { branding: { primary_color: accent } } : {}) });
     if (!input.ok) return agentError(res, 400, 'INVALID_REQUEST', 'The map request is invalid.', false, input.errors);
 
     const base = { api_key_id: auth.apiKey.id, user_id: auth.apiKey.userId, province: request.province };
@@ -170,7 +176,14 @@ export function createOpenHandler({ supabase = serverSupabase, authenticate = (r
         neighbours: plan.neighbours,
         source: plan.registry,
         extraLayers: plan.extraLayers,
+        // A holder search can return claims far apart; open on the largest group.
+        focusMainArea: Boolean(request.holder),
       });
+      if (look?.config) project.layout = applyAccountLook(project.layout, look);
+      // Lets "Improve this map" rebuild it. Without a holder, only the exact claims can.
+      const kept = storedRequest(args, plan.primary);
+      if (!company) delete kept.search;
+      project.agent = { v: 1, request: kept, claims: plan.primary.features.length, ...(request.holder ? { main_area: true } : {}) };
       const { data, error } = await sb.rpc('create_agent_project_and_share', {
         p_user_id: auth.apiKey.userId,
         p_name: request.title,

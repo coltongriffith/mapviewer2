@@ -378,10 +378,26 @@ export function redirectTarget(fromUrl, response) {
   return { error: new RegistryMovedError(fromUrl, location, status) };
 }
 
+// Provincial servers refuse a long GET: Ontario answers 404 past about 2,000
+// characters and B.C. 414. The one-typo holder search runs well past that, so
+// "Treasury Metals" was reported as the registry blocking us. ArcGIS query and
+// GeoServer WFS both take the same parameters as a form POST.
+const MAX_GET_URL = 1900;
+
+/** How to send a registry query: as given, or as a form POST when the URL is too long. */
+export function registryRequest(url) {
+  if (url.length <= MAX_GET_URL) return { url, init: {} };
+  const { origin, pathname, search, hostname } = new URL(url);
+  const takesPost = !hostname.endsWith('blm.gov') && (/\/MapServer\/\d+\/query$/.test(pathname) || /\/wfs$/.test(pathname));
+  if (!takesPost) return { url, init: {} };
+  return { url: `${origin}${pathname}`, init: { method: 'POST', body: new URLSearchParams(search) } };
+}
+
 async function fetchFollowingSafeRedirects(url, init) {
   let current = url;
   for (let hop = 0; hop < 3; hop++) {
-    const r = await fetch(current, { ...init, redirect: 'manual' });
+    const request = registryRequest(current);
+    const r = await fetch(request.url, { ...init, ...request.init, redirect: 'manual' });
     const redirect = redirectTarget(current, r);
     if (!redirect) return r;
     if (redirect.error) throw redirect.error;
@@ -2767,7 +2783,16 @@ export async function runLadder(steps, run) {
   for (let i = 0; i < steps.length; i += 1) {
     // Deliberately sequential: each rung only runs because the one before it
     // found nothing.
-    const r = await run(steps[i]);
+    let r;
+    try {
+      r = await run(steps[i]);
+    } catch (e) {
+      // The exact rungs already answered "nothing". A failed guess at a typo
+      // does not turn that answer into an outage.
+      if (i === 0 || !steps[i].fuzzy) throw e;
+      console.warn('[claims] spelling search failed:', e?.message);
+      break;
+    }
     if (r.features.length) return { ...r, step: steps[i], stepIndex: i };
     last = r;
   }
