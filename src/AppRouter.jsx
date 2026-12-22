@@ -12,10 +12,14 @@ const OAuthConsentPage = lazyGuarded(() => import('./components/OAuthConsentPage
 const QgisConnectPage = lazyGuarded(() => import('./components/QgisConnectPage'), { page: true });
 const EmbedMapPage = lazyGuarded(() => import('./components/EmbedMapPage'), { page: true });
 
+// Auth sends an expired or already used sign-in link back with the error in the
+// address. Read here, before the auth client or the editor tidies it away.
+const failedSignInLink = /[#&?]error_(code|description)=/.test(window.location.hash + window.location.search);
+
 export function needsWorkspace(location = window.location) {
   const params = new URLSearchParams(location.search);
   return location.pathname !== '/' || ['intent', 'demo', 'claims', 'tenure', 'billing', 'code', 'project'].some((key) => params.has(key))
-    || /access_token=|type=recovery/.test(location.hash || '');
+    || /access_token=|type=recovery|error_(code|description)=/.test((location.hash || '') + location.search);
 }
 
 // Keep the workspace mounted once opened, so a trip home cannot lose edits.
@@ -69,7 +73,7 @@ export default function AppRouter() {
   if (adminEntry) return <React.Suspense fallback={<div className="shared-map-loading" role="status">Opening analytics…</div>}>
     <AdminPage onExit={() => { window.history.pushState({}, '', '/'); setAdminEntry(false); }} />
   </React.Suspense>;
-  if (workspace) return <React.Suspense fallback={<div className="shared-map-loading" role="status">Opening your workspace…</div>}><EditorApp initialAction={initialAction} /></React.Suspense>;
+  if (workspace) return <React.Suspense fallback={<div className="shared-map-loading" role="status">Opening your workspace…</div>}><EditorApp initialAction={initialAction} failedSignInLink={failedSignInLink} /></React.Suspense>;
   return <>
     <LandingPage
       recentProjects={recentProjects}
