@@ -79,7 +79,8 @@ export function bestJurisdictionHit(hits) {
 // Attribution for an auto-adopted jurisdiction switch. This text follows the
 // claims into the editor and out through an export, so a reader can never
 // mistake "Nevada, because we found nothing in BC" for "Nevada, as requested".
-export function autoAdoptionNotice(adoptedLabel, requestedLabel, query) {
+export function autoAdoptionNotice(adoptedLabel, requestedLabel, query, { loose = false } = {}) {
   const who = query ? ` for ${query}` : ' for this company';
+  if (loose) return `Showing ${adoptedLabel}: ${requestedLabel} only had similar names${who}`;
   return `Showing ${adoptedLabel} — no ${requestedLabel} claims found${who}`;
 }
