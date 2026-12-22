@@ -68,15 +68,35 @@ const DEFAULT_SUBTITLE = /^(?:Mineral claims · .+|Mineral exploration project)$
 const BANNED = /\b(?:per company|approx\.?|approximate|schematic|disclaimer|for illustration|world[- ]class|tier[- ]one|game[- ]changing)\b|\(approx/i;
 const UNVERIFIED = /\b(?:\d+(?:\.\d+)?\s*(?:g\/t|%|ppm|oz|moz|mt|lb)|resource|reserve|inferred|indicated|measured)\b/i;
 
+// The first map from an assistant or from QGIS follows the same house rules as
+// an improved one: whatever the caller left open is filled in, and nothing they
+// chose is changed.
+const FIRST_BASEMAP = { claims: 'light_grey', investor: 'terrain', infrastructure: 'terrain' };
+export function firstMap(args) {
+  if (!isObj(args)) return args;
+  const r = { ...args };
+  r.map_type ||= 'claims';
+  // Imagery hides claim lines and labels, so it is only used when asked for.
+  if (!r.basemap && FIRST_BASEMAP[r.map_type]) r.basemap = FIRST_BASEMAP[r.map_type];
+  const basemap = String(r.basemap || 'white');
+  if (basemap.startsWith('satellite')) r.basemap_opacity ??= 0.8;
+  // Roads and towns on a flat base; place names elsewhere. No unlabelled extras.
+  if (r.include == null || r.include === 'all') r.include = ['white', 'light_grey'].includes(basemap) ? ['claims', 'roads', 'settlements'] : ['claims', 'labels'];
+  r.inset = { basemap: 'white', ...r.inset };
+  r.neighbours = { max_holders: 4, ...r.neighbours };
+  return r;
+}
+
 // Fixes that need no new facts. Returns the request and what changed.
 export function finish(request, { claimsCount = null } = {}) {
-  const r = mergeRequest({}, request);
+  const r = firstMap(mergeRequest({}, request));
   const applied = [];
-  const type = r.map_type || 'investor';
-  const basemap = r.basemap || (type === 'investor' ? 'satellite' : type === 'infrastructure' ? 'terrain' : 'white');
+  const type = r.map_type;
+  const basemap = r.basemap || 'white';
+  if (!request?.basemap) applied.push(`Quiet ${basemap} basemap.`);
   if (type === 'claims' && !['white', 'light_grey'].includes(basemap)) { r.basemap = 'light_grey'; applied.push('Claims map on a quiet light_grey basemap.'); }
   else if (['dark', 'geology'].includes(basemap) && type !== 'claims') { r.basemap = 'terrain'; applied.push('Dark or geology basemap swapped for terrain so the claims lead.'); }
-  else if (basemap.startsWith('satellite') && !(r.basemap_opacity < 1)) { r.basemap_opacity = 0.8; applied.push('Satellite softened to 80% so the claims stay dominant.'); }
+  else if (basemap.startsWith('satellite') && !(request.basemap_opacity < 1)) { r.basemap_opacity = 0.8; applied.push('Satellite softened to 80% so the claims stay dominant.'); }
   if (r.inset?.show === false) { r.inset = { ...r.inset, show: true }; applied.push('Locator inset turned on.'); }
   if (r.neighbours?.show === false) { r.neighbours = { ...r.neighbours, show: true }; applied.push('Neighbouring claims shown as subdued context.'); }
   if (!(r.neighbours?.max_holders <= 5)) { r.neighbours = { ...r.neighbours, max_holders: 4 }; applied.push('Neighbour holder labels kept to four.'); }
@@ -87,15 +107,14 @@ export function finish(request, { claimsCount = null } = {}) {
   if (Number.isInteger(r.facts_panel?.claims) && Number.isInteger(claimsCount) && r.facts_panel.claims !== claimsCount) {
     r.facts_panel = { ...r.facts_panel, claims: claimsCount }; applied.push(`Facts claim count set to the ${claimsCount} mapped claims.`);
   }
-  if (!r.style) r.style = 'atlas';
   return { request: r, applied };
 }
 
 // The review: each check is the house rule, its weight, and what the assistant should supply to fix it.
 export function review(request, { claimsCount = null, logo = false } = {}) {
   const r = request || {};
-  const type = r.map_type || 'investor';
-  const basemap = r.basemap || (type === 'investor' ? 'satellite' : type === 'infrastructure' ? 'terrain' : 'white');
+  const type = r.map_type || 'claims';
+  const basemap = r.basemap || FIRST_BASEMAP[type] || 'white';
   const facts = r.facts_panel || {};
   const fields = r.claims_callout?.fields || {};
   const title = String(r.title || '').trim();
@@ -131,7 +150,7 @@ export const IMPROVE_PROMPT = `Improve an ExplorationMaps map so it reads like a
 
 2. Research verifiable facts from the company's own website and its latest news release about this project, and nothing else besides the registry data. Note the source of each: project name as the company writes it, commodity, number of claims and hectares, ownership or option terms exactly as stated, access (only if stated), tickers, and the company's HTTPS website. If a fact cannot be verified, leave it out. Do not infer ownership from the registry holder.
 
-3. Choose settings. map_type: claims for tenure and land, investor for a property story, infrastructure for access. Basemap: white or light_grey for claims maps; terrain or hillshade for the others; satellite only if asked, at basemap_opacity 0.6-0.8. Keep style atlas unless the brand needs another. Keep inset.show and neighbours.show true, with neighbours.max_holders 3-5.
+3. Choose settings. map_type: claims for tenure and land, investor for a property story, infrastructure for access. Basemap: white or light_grey for claims maps; terrain or hillshade for the others; satellite only if asked, at basemap_opacity 0.6-0.8. Leave style out unless the brand needs a different one. Keep inset.show and neighbours.show true, with neighbours.max_holders 3-5.
 
 4. Title and subtitle. company.name: the company's real name (atlas shows it above the title, so do not repeat it in the title). title: the project name only, 2-5 words, about 40 characters, with no disclaimers or marketing words. subtitle: one line on what the map shows and where, e.g. "Mineral claims, Golden Triangle, British Columbia".
 

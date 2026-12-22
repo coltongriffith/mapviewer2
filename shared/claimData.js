@@ -79,3 +79,36 @@ export function claimSummary(feature) {
     centroid: claimCentroid(feature),
   };
 }
+
+const GROUP_GAP_KM = 20;
+
+/**
+ * Claims grouped into separate areas: claims within GROUP_GAP_KM of each other
+ * (centre to centre, chained) belong together. Largest area first, and in each
+ * the claims nearest its middle first.
+ */
+export function claimGroups(features) {
+  const points = (features || []).map((feature) => {
+    const c = claimCentroid(feature);
+    return { feature, x: c ? c.lng * 111.32 * Math.cos(c.lat * Math.PI / 180) : null, y: c ? c.lat * 110.57 : null };
+  });
+  const open = new Set(points.filter((p) => p.x !== null));
+  const groups = [];
+  while (open.size) {
+    const group = [open.values().next().value];
+    open.delete(group[0]);
+    for (let i = 0; i < group.length; i += 1) {
+      for (const p of open) {
+        if (Math.hypot(p.x - group[i].x, p.y - group[i].y) <= GROUP_GAP_KM) { group.push(p); open.delete(p); }
+      }
+    }
+    const mx = group.reduce((s, p) => s + p.x, 0) / group.length;
+    const my = group.reduce((s, p) => s + p.y, 0) / group.length;
+    groups.push(group.sort((a, b) => Math.hypot(a.x - mx, a.y - my) - Math.hypot(b.x - mx, b.y - my)).map((p) => p.feature));
+  }
+  groups.sort((a, b) => b.length - a.length);
+  // Records with no usable position stay with the main area rather than vanish.
+  const rest = points.filter((p) => p.x === null).map((p) => p.feature);
+  if (rest.length) { if (groups.length) groups[0].push(...rest); else groups.push(rest); }
+  return groups;
+}

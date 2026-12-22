@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { shareIdFrom, recoverRequest, review, finish, storedRequest, improvePromptMessages } from '../shared/mcpImprove.js';
+import { shareIdFrom, recoverRequest, review, finish, firstMap, storedRequest, improvePromptMessages } from '../shared/mcpImprove.js';
 
 const db = vi.hoisted(() => ({ saved: [], stored: null, rpcCalls: [] }));
 
@@ -53,7 +53,10 @@ describe('MCP improve this map', () => {
   it('saves the request with each preview and returns a review that offers an improvement', async () => {
     const out = await call('preview_exploration_map', { search: { query: 'Star Copper' }, jurisdiction: 'bc' });
     expect(db.saved[0].agent.request).toMatchObject({ search: { query: 'Star Copper' }, claim_numbers: ['71071', '71072'] });
-    expect(out.review.score).toBeLessThan(6);
+    expect(out.review.score).toBeLessThan(7);
+    // The first map already follows the house rules; only facts and branding are left.
+    expect(out.review.passed).toEqual(expect.arrayContaining(['quiet_basemap', 'inset', 'neighbours_subdued']));
+    expect(db.saved[0].layout).toMatchObject({ basemap: 'light_grey', insetMode: 'province_state', title: 'Star Copper' });
     expect(out.review.to_fix.map((c) => c.id)).toEqual(expect.arrayContaining(['title_set', 'facts', 'website']));
     expect(out.review.improve).toMatch(/improve_exploration_map/);
   });
@@ -82,7 +85,7 @@ describe('MCP improve this map', () => {
     expect(state.layout.title).toBe('Star Project');
     expect(state.agent.request.claim_numbers).toEqual(['71071', '71072']);
     expect(state.agent.request.facts_panel.claims).toBe(2);
-    expect(state.agent.request.basemap_opacity).toBe(0.8); // investor default is satellite: softened
+    expect(state.agent.request.basemap).toBe('light_grey');
     expect(state.agent.request.neighbours.show).toBe(true);
     expect(out.score_before).toBeLessThan(out.review.score);
     expect(out.applied.join(' ')).toMatch(/2 mapped claims/);
@@ -101,6 +104,17 @@ describe('MCP improve this map', () => {
     const got = await rpc('prompts/get', { name: 'improve_exploration_map', arguments: { map: 'https://www.explorationmaps.com/map/x' } });
     expect(got.result.messages[0].content.text).toMatch(/Never invent facts[\s\S]*Map to improve: https:/);
     expect((await rpc('prompts/get', { name: 'nope' })).error.code).toBe(-32602);
+  });
+});
+
+describe('first map', () => {
+  it('fills in the house style and changes nothing that was asked for', () => {
+    expect(firstMap({ search: { query: 'x' } })).toMatchObject({ map_type: 'claims', basemap: 'light_grey', include: ['claims', 'roads', 'settlements'], inset: { basemap: 'white' }, neighbours: { max_holders: 4 } });
+    expect(firstMap({ map_type: 'investor', include: 'all' })).toMatchObject({ basemap: 'terrain', include: ['claims', 'labels'] });
+    const asked = { map_type: 'investor', basemap: 'satellite', basemap_opacity: 1, include: ['claims', 'rail'], inset: { show: false, basemap: 'dark' }, neighbours: { show: false, max_holders: 8 } };
+    expect(firstMap(asked)).toEqual(asked);
+    expect(firstMap({ basemap: 'satellite' }).basemap_opacity).toBe(0.8);
+    expect(firstMap(null)).toBeNull();
   });
 });
 
@@ -130,7 +144,9 @@ describe('improve helpers', () => {
 
   it('fixes only what needs no new facts', () => {
     const { request, applied } = finish({ map_type: 'claims', basemap: 'satellite', inset: { show: false }, include: ['claims', 'geology'] });
-    expect(request).toMatchObject({ basemap: 'light_grey', inset: { show: true }, include: ['claims'], style: 'atlas' });
+    expect(request).toMatchObject({ basemap: 'light_grey', inset: { show: true }, include: ['claims'] });
+    // Left out, so an account's brand kit keeps its own theme.
+    expect(request.style).toBeUndefined();
     expect(applied.length).toBeGreaterThan(2);
     expect(request.title).toBeUndefined();
   });
