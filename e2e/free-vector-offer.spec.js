@@ -78,3 +78,21 @@ test('an account that has used its free vector export gets the Pro prompt', asyn
   await expect(page.getByRole('heading', { name: 'Upgrade to Pro' })).toBeVisible();
   await expect(page.getByRole('dialog', { name: /SVG/ })).toHaveCount(0);
 });
+
+test('the anonymous PNG gate offers the free PDF and carries the typed email', async ({ page }) => {
+  const { calls } = await setup(page);
+  await openDemo(page);
+  await page.getByRole('button', { name: 'Export PNG', exact: true }).first().click();
+  const gate = page.getByRole('dialog', { name: /Export PNG/ });
+  await expect(gate).toBeVisible();
+  await gate.getByLabel('Work email').fill(baseUser.email);
+  await gate.getByRole('button', { name: 'Get this map as a PDF' }).click();
+  await expect(gate).toHaveCount(0);
+  const offer = page.getByRole('dialog', { name: 'Get this map as PDF, free' });
+  await expect(offer).toBeVisible();
+  await expect(offer.getByLabel('Work email')).toHaveValue(baseUser.email);
+  await offer.getByRole('button', { name: 'Email me the link' }).click();
+  await expect(page.getByRole('dialog', { name: 'Check your email' })).toContainText(baseUser.email);
+  expect(calls.otp).toHaveLength(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mapviewer.pendingFreeVectorExport.v1')).format)).toBe('pdf');
+});

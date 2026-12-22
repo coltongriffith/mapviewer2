@@ -994,6 +994,9 @@ button, input, select, textarea { font: inherit; }
   transition: background-color 0.1s ease, border-color 0.1s ease;
 }
 .export-hd-skip:hover { background: var(--ui-surface-subtle); border-color: var(--ui-text-muted); color: var(--ui-text); }
+.export-hd-alt { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-border); }
+.export-hd-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--ui-action); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.export-hd-link:hover { color: var(--ui-text); }
 /* Publication check: one summary line, findings on demand. */
 .pubcheck-card { width: min(480px, 92vw); }
 .pubcheck-summary { color: var(--ui-text); }
