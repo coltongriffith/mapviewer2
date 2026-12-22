@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import Dialog from './Dialog';
 
-export default function AuthModal({ onClose, context = '', resumeEditor = false }) {
+// redirectPath: where the emailed link lands, for a sign-in that must work in
+// whichever browser opens the email (a map sent from QGIS carries its id there).
+export default function AuthModal({ onClose, context = '', resumeEditor = false, redirectPath = null, linkContext = null, sentMessage = null }) {
   const { signIn, signUp, signInWithMagicLink, resetPassword } = useAuth();
   // 'magic' is the default: one email, no password, no confirm round-trip.
   const [mode, setMode] = useState('magic'); // 'magic' | 'signin' | 'signup' | 'reset'
@@ -25,9 +27,9 @@ export default function AuthModal({ onClose, context = '', resumeEditor = false 
     setLoading(true);
     try {
       if (mode === 'magic') {
-        await signInWithMagicLink(email, { resumeEditor });
+        await signInWithMagicLink(email, { resumeEditor, redirectPath, context: linkContext });
         setLinkSent(true);
-        setInfo(`We emailed a sign-in link to ${email}. Open it on this device — your map will still be here.`);
+        setInfo(sentMessage ? sentMessage(email) : `We emailed a sign-in link to ${email}. Open it on this device — your map will still be here.`);
       } else if (mode === 'signin') {
         await signIn(email, password);
         onClose();

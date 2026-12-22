@@ -78,6 +78,13 @@
       if (!anchor) return;
       try {
         var target = new URL(anchor.href, window.location.origin);
+        // A plugin or package download (the QGIS plugin ZIP): the file name only.
+        if (target.origin === window.location.origin && /\.zip$/i.test(target.pathname)) {
+          fetch('/api/track', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ kind: 'event', session_id: session(), event: 'file_download_clicked', props: { path: window.location.pathname, file: target.pathname.split('/').pop().slice(0, 80) }, automated: navigator.webdriver === true || undefined })
+          }).catch(function () { /* optional */ });
+          return;
+        }
         if (target.origin !== window.location.origin || !target.searchParams.has('utm_campaign')) return;
         if (!['blog', 'companies'].includes(target.searchParams.get('utm_source'))) return;
         var props = { path: window.location.pathname, campaign: target.searchParams.get('utm_campaign'),

@@ -8855,7 +8855,19 @@ export default function App({ initialAction = null }) {
           </div>
         </div>
       )}
-      {showAuthFromGate && <AuthModal resumeEditor onClose={() => setShowAuthFromGate(false)} context="Sign in on this device to save your map to your account. Once it is saved, you can open it from your dashboard on desktop." />}
+      {showAuthFromGate && (linkedProject && !user ? (
+        // A map sent from QGIS: the link itself carries the map, so it opens in
+        // whichever browser the email opens in, not only the one QGIS opened.
+        <AuthModal
+          onClose={() => setShowAuthFromGate(false)}
+          redirectPath={`/?project=${linkedProject.id}`}
+          linkContext="qgis_open"
+          context="Sign in to open the map you sent from QGIS. It is saved to your account."
+          sentMessage={(email) => `We emailed a sign-in link to ${email}. Open it and your QGIS map opens in the editor.`}
+        />
+      ) : (
+        <AuthModal resumeEditor onClose={() => setShowAuthFromGate(false)} context="Sign in on this device to save your map to your account. Once it is saved, you can open it from your dashboard on desktop." />
+      ))}
       {saveAsName != null && <React.Suspense fallback={null}>
         <NameDialog title="Save as a new map" label="Map name" initialValue={saveAsName} onSubmit={saveAsProject} onClose={() => setSaveAsName(null)} />
       </React.Suspense>}

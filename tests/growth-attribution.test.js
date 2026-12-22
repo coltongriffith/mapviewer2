@@ -27,6 +27,22 @@ describe('acquisition across the static site, app, and email', () => {
     expect(window.emAcquisition.get().utm_source).toBe('bing');
     vi.unstubAllGlobals();
   });
+  it('records a plugin ZIP download by file name and tracks the developer landing pages', () => {
+    const send=vi.fn().mockResolvedValue({ok:true});
+    vi.stubGlobal('fetch',send);
+    window.history.replaceState({},'', '/qgis/');
+    document.body.innerHTML='<a href="/qgis/explorationmaps-0.2.0.zip">Download</a>';
+    boot();
+    const click=new MouseEvent('click',{bubbles:true,cancelable:true});
+    click.preventDefault();
+    document.querySelector('a').dispatchEvent(click);
+    const events=send.mock.calls.map(([,o])=>JSON.parse(o.body));
+    expect(events.find(e=>e.event==='file_download_clicked').props).toEqual({path:'/qgis/',file:'explorationmaps-0.2.0.zip'});
+    for (const page of ['qgis','agent','mcp','muse']) {
+      expect(fs.readFileSync(`public/${page}/index.html`,'utf8')).toContain('<script defer src="/acquisition.js"></script>');
+    }
+    vi.unstubAllGlobals();
+  });
   it('sends page_engaged once, on the first real interaction with a static page, and never on load alone', () => {
     const send=vi.fn().mockResolvedValue({ok:true});
     vi.stubGlobal('fetch',send);
