@@ -1738,7 +1738,7 @@
       },
       {
         "h3": "When a number is not found",
-        "body": "Check the number against your source, then look it up in the MLAS Map Viewer — the search links to it. A claim that has lapsed or been cancelled is no longer on the public claim layer."
+        "body": "An exact Ontario title takes priority over similar numbers. If the search shows near matches, check the full identifier and location in the linked MLAS Map Viewer before selecting one. Do not use a near match to infer the requested claim’s holder, boundaries or anniversary date. A lapsed or cancelled claim may no longer appear on the public claim layer."
       },
       {
         "h2": "Look up Ontario claims by holder (company)",

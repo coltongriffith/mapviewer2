@@ -13,6 +13,7 @@ import { relaxationNotice } from '../utils/relaxationNotice';
 import { searchProgressMessage } from '../utils/searchProgress';
 import { claimNamePrefix, sourceCredit, CLAIM_NAME_CAVEAT } from '../utils/claimProvenance';
 import QuebecRegistryNotice from './RegistryNotice.jsx';
+import { qcArchiveLabel, qcClaimDetails, qcConflict, qcDatePassed } from '../utils/qcRegistryStatus.js';
 import { claimNotices } from '../utils/claimNotices';
 import ClaimNoticeStrip from './ClaimNoticeStrip';
 import ClaimRequestForm from './ClaimRequestForm';
@@ -56,7 +57,7 @@ function compassLabels(clusters) {
   return clusterLabels(clusters, SEARCH_GROUP_GRID, 'Claim Area');
 }
 
-function clusterClaims(features) {
+function clusterClaims(features, province) {
   const today = new Date().toISOString().slice(0, 10);
   return clusterFeatures(features, SEARCH_CLUSTER_KM)
     .map((c) => {
@@ -68,9 +69,11 @@ function clusterClaims(features) {
         totalHa,
         // Soonest still-valid expiry (the risk-relevant date), the horizon,
         // and how many claims are already expired.
-        earliestExpiry: upcoming[0]?.slice(0, 10),
-        latestExpiry: expiries[expiries.length - 1]?.slice(0, 10),
-        expiredCount: expiries.length - upcoming.length,
+        earliestExpiry: province === 'qc' ? undefined : upcoming[0]?.slice(0, 10),
+        latestExpiry: province === 'qc' ? undefined : expiries[expiries.length - 1]?.slice(0, 10),
+        expiredCount: province === 'qc' ? 0 : expiries.length - upcoming.length,
+        qcVerifyCount: province === 'qc'
+          ? c.features.filter(({ properties: p }) => qcDatePassed(p, today) || qcConflict(p)).length : 0,
       };
     })
     .sort((a, b) => b.features.length - a.features.length);
@@ -531,6 +534,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     });
   }, [results, submitted, query, mode, province, provinceCfg]);
   const recoverySearch = submitted || { mode, query, province };
+  const requireExplicitNumberPick = recoverySearch.province === 'on' && results?.meta?.relaxedKind === 'number';
   const recoveryCfg = ALL_JURISDICTIONS.find(p => p.value === recoverySearch.province) || provinceCfg;
 
   // Tell the parent which search came back empty (or that the last one did
@@ -581,7 +585,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
     [allFeatures, activeOwner, ownerFallbackLabel]
   );
   const groups = useMemo(() => {
-    const clusters = clusterClaims(companyFeatures);
+    const clusters = clusterClaims(companyFeatures, province);
     const labels = province === 'bc'
       ? clusters.map(c => bcRegionLabel(c.centroid))
       : compassLabels(clusters);
@@ -776,6 +780,9 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
   // made, and whether the app (not the user) chose the jurisdiction. Always
   // returns a value — the export credit needs a source and a date for every
   // registry layer, not only the degraded ones.
+  const qcSourceArchive = province === 'qc' ? qcArchiveLabel(allFeatures) : null;
+  const qcArchiveConflicts = province === 'qc' && allFeatures.some((f) => qcConflict(f.properties));
+
   function importProvenance() {
     const warning = scopingWarning(results?.meta);
     const resolvedAgainst = results?.resolution?.resolvedAgainst || null;
@@ -783,7 +790,9 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
       province,
       provinceLabel: provinceCfg.label,
       registry: provinceCfg.registry,
-      dataSource: sourceCredit(provinceCfg, results?.meta, results?.resolution),
+      dataSource: qcSourceArchive
+        ? `${sourceCredit(provinceCfg, results?.meta, results?.resolution)} · ${qcSourceArchive}${qcArchiveConflicts ? ' · conflicting archive rows; verify GESTIM' : ''}`
+        : sourceCredit(provinceCfg, results?.meta, results?.resolution),
       // Live-queried registries: the response IS the snapshot, so retrieval
       // time is the snapshot time. A claimant-resolved set also carries the
       // claimant extract's own snapshot date, which the export credit prefers —
@@ -846,6 +855,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
   }
 
   function handleAddFlat() {
+    if (requireExplicitNumberPick && selectedFlat.size === 0) return;
     const features = selectedFlat.size
       ? [...selectedFlat].sort((a, b) => a - b).map(i => allFeatures[i])
       : allFeatures;
@@ -1238,6 +1248,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
                           <span className="claims-group-meta">
                             {group.features.length} claim{group.features.length !== 1 ? 's' : ''} · {group.totalHa > 0 ? `${group.totalHa.toFixed(0)} ha` : ''}
                             {group.earliestExpiry ? ` · exp. ${group.earliestExpiry}${group.latestExpiry && group.latestExpiry !== group.earliestExpiry ? `–${group.latestExpiry}` : ''}` : ''}{group.expiredCount > 0 ? ` · ${group.expiredCount} expired` : ''}
+                            {group.qcVerifyCount > 0 ? ` · ${group.qcVerifyCount} with past dates or conflicting archive rows; verify status in GESTIM` : ''}
                           </span>
                         </div>
                         <button className="claims-group-expand" type="button" onClick={e => toggleExpand(gi, e)} title={isExp ? 'Collapse' : 'Expand claims'}>
@@ -1255,7 +1266,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
                                 <span className="claims-result-type">{p.TITLE_TYPE_DESCRIPTION || ''}</span>
                                 <span className="claims-result-meta">
                                   {p.AREA_IN_HECTARES ? `${Number(p.AREA_IN_HECTARES).toFixed(1)} ha` : ''}
-                                  {p.GOOD_TO_DATE ? ` · ${String(p.GOOD_TO_DATE).slice(0, 10)}` : ''}
+                                  {province === 'qc' ? qcClaimDetails(p) : p.GOOD_TO_DATE ? ` · ${String(p.GOOD_TO_DATE).slice(0, 10)}` : ''}
                                 </span>
                               </div>
                             );
@@ -1329,8 +1340,8 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
                     <span className="claims-result-number">{p.TAG_NUMBER || p.TENURE_NUMBER_ID || '—'}</span>
                     <span className="claims-result-holder">{p.CLAIM_NAME || p.OWNER_NAME || '—'}</span>
                     <span className="claims-result-meta">
-                      {p.TITLE_TYPE_DESCRIPTION || ''}{p.STATUS ? ` · ${p.STATUS}` : ''} · {p.AREA_IN_HECTARES ? `${Number(p.AREA_IN_HECTARES).toFixed(1)} ha` : ''}
-                      {p.GOOD_TO_DATE ? ` · exp. ${String(p.GOOD_TO_DATE).slice(0, 10)}` : ''}
+                      {p.TITLE_TYPE_DESCRIPTION || ''}{province !== 'qc' && p.STATUS ? ` · ${p.STATUS}` : ''} · {p.AREA_IN_HECTARES ? `${Number(p.AREA_IN_HECTARES).toFixed(1)} ha` : ''}
+                      {province === 'qc' ? qcClaimDetails(p) : p.GOOD_TO_DATE ? ` · exp. ${String(p.GOOD_TO_DATE).slice(0, 10)}` : ''}
                     </span>
                   </div>
                 </label>
@@ -1339,16 +1350,21 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
           </div>
 
           <div className="claims-add-bar">
-            <button className="share-generate-btn" disabled={importBlocked} onClick={handleAddFlat}>
+            <button className="share-generate-btn" disabled={importBlocked || (requireExplicitNumberPick && selectedFlat.size === 0)} onClick={handleAddFlat}>
               {importBlocked
                 ? 'Confirm the claim-name notice above to continue'
-                : `Add ${countLabel(selectedFlat.size || allFeatures.length, selectedFlat.size ? '' : 'all ')} to map`}
+                : requireExplicitNumberPick && selectedFlat.size === 0
+                  ? 'Select a matching claim before adding'
+                  : `Add ${countLabel(selectedFlat.size || allFeatures.length, selectedFlat.size ? '' : 'all ')} to map`}
             </button>
           </div>
         </>
       )}
 
-      {province === 'qc' && allFeatures.length > 0 && <QuebecRegistryNotice className="claims-registry-notice" />}
+      {province === 'qc' && allFeatures.length > 0 && <>
+        <p className="claims-registry-notice">{qcSourceArchive}. Check the <a href="https://gestim.mines.gouv.qc.ca/" target="_blank" rel="noopener noreferrer">current GESTIM record</a>; a recorded date alone does not establish present status.</p>
+        <QuebecRegistryNotice className="claims-registry-notice" />
+      </>}
 
       <button className="export-hd-skip" onClick={onBack}>← Back</button>
     </>

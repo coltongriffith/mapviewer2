@@ -104,3 +104,27 @@ test('a failed cloud save keeps the requested map recoverable', async ({ page },
   await expect(page.locator('.leaflet-container').first()).toBeVisible();
   expect(calls.creates).toHaveLength(2); // one failed attempt and one successful retry
 });
+
+test('signed-in dirty map holds an unrelated home lookup without replacing the figure', async ({ page }) => {
+  await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  const calls = await setup(page, { migrated: true });
+  await page.addInitScript(s => localStorage.setItem('sb-example-auth-token', JSON.stringify(s)), session);
+  let nearby = 0;
+  await page.route('**/api/bc-claims?*', route => {
+    nearby += 1;
+    return route.fulfill({ json: { type: 'FeatureCollection', features: [] } });
+  });
+  await page.goto('/?demo=1');
+  await page.waitForFunction(() => Boolean(window.EMAP?.ready));
+  await page.evaluate(() => window.EMAP.ready());
+  await expect(page.getByTitle(`${user.email} — open dashboard`)).toBeAttached();
+  await page.evaluate(() => window.EMAP.setTitle({ title: 'Fixture: unsaved signed-in map' }));
+  await expect.poll(() => page.evaluate(() => window.EMAP.getState().title.title)).toBe('Fixture: unsaved signed-in map');
+  await page.getByRole('button', { name: 'Exploration Maps — back to the home page' }).click();
+  await page.getByRole('searchbox', { name: 'Search mineral claims' }).fill('56.656111,-130.493333');
+  await page.getByRole('button', { name: 'Map it', exact: true }).click();
+  await expect(page.getByText(/Save your current map before starting a new home search/)).toBeVisible();
+  expect(await page.evaluate(() => window.EMAP.getState().title.title)).toBe('Fixture: unsaved signed-in map');
+  expect(nearby).toBe(0);
+  expect(calls.creates).toHaveLength(0);
+});
