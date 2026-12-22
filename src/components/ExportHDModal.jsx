@@ -19,6 +19,9 @@ export default function ExportHDModal({
   // the copy must not promise one. Only clean_export removes the credit.
   cleanExport = false, maxExportPixels = FREE_MAX_EXPORT_PIXELS,
   onConfirm, onWithWatermark, onClose,
+  // Anonymous raster exports only: switches to the free-PDF offer, carrying
+  // whatever email is already typed. Omitted when the offer doesn't apply.
+  onFreePdf = null,
 }) {
   const [email, setEmail] = useState(() => userEmail || getLastLeadEmail() || '');
   const [error, setError] = useState('');
@@ -109,7 +112,7 @@ export default function ExportHDModal({
           <>
             <h3 id="hd-modal-title" className="export-hd-title">Export {formatLabel} — remove the watermark</h3>
             <p className="export-hd-desc">
-              Enter your email to remove the large watermark. A small <em>explorationmaps.com</em>
+              Enter your email to remove the large watermark. A small <em>explorationmaps.com</em>{' '}
               credit stays in the corner on the free plan, and free exports are capped at{' '}
               {FREE_MAX_EXPORT_PIXELS.toLocaleString()} px — Pro removes the credit and raises the
               resolution. We'll also email you a one-click sign-in link (no password) so you can save this map to your free account and reuse it on this device.
@@ -145,6 +148,14 @@ export default function ExportHDModal({
                 </button>
               )}
             </div>
+            {onFreePdf && (
+              <p className="export-hd-small export-hd-alt">
+                Need a print-ready file? Your first PDF is free with an account.{' '}
+                <button type="button" className="export-hd-link" onClick={() => onFreePdf(email.trim())}>
+                  Get this map as a PDF
+                </button>
+              </p>
+            )}
           </>
         )}
       </div>

@@ -5275,6 +5275,14 @@ export default function App({ initialAction = null }) {
     await handleExport(pendingExportFormat, { noWatermark: true, ...extraOpts });
   };
 
+  // The PNG gate's way into the free PDF: the same offer an SVG/PDF click opens.
+  const openFreePdfFromGate = (email) => {
+    setShowExportModal(false);
+    setFreeVectorLink(null);
+    setFreeVectorOffer({ mode: 'email', format: 'pdf', defaultEmail: email || '' });
+    trackEvent('free_vector_offer_shown', { mode: 'email', format: 'pdf', from: 'export_gate', gate_format: pendingExportFormat }, null);
+  };
+
   const handleExportModalWithWatermark = () => {
     setShowExportModal(false);
     handleExport(pendingExportFormat, { noWatermark: false });
@@ -8767,7 +8775,7 @@ export default function App({ initialAction = null }) {
         {freeVectorOffer && (
           <FreeVectorOfferModal
             {...freeVectorOffer}
-            defaultEmail={getLastLeadEmail() || ''}
+            defaultEmail={freeVectorOffer.defaultEmail || getLastLeadEmail() || ''}
             link={freeVectorLink}
             onSendLink={sendFreeVectorLink}
             onUseCredit={spendFreeVector}
@@ -8821,6 +8829,9 @@ export default function App({ initialAction = null }) {
             onConfirm={handleExportModalConfirm}
             onWithWatermark={handleExportModalWithWatermark}
             onClose={() => setShowExportModal(false)}
+            onFreePdf={!isFreeVectorFormat(pendingExportFormat) && vectorGateMode({ format: 'pdf', user, cleanExport: entitlements.clean_export }) === 'email'
+              ? openFreePdfFromGate
+              : null}
           />
         ) : null}
         {showHelpModal && <HowToUseModal onClose={() => setShowHelpModal(false)} />}
