@@ -128,3 +128,55 @@ test('signed-in dirty map holds an unrelated home lookup without replacing the f
   expect(nearby).toBe(0);
   expect(calls.creates).toHaveLength(0);
 });
+
+test('restored cloud draft survives auth hydration and failed save before unrelated lookup', async ({ page }) => {
+  await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  const calls = await setup(page, { migrated: true, failCreate: true });
+  let releaseAuth;
+  const authGate = new Promise(resolve => { releaseAuth = resolve; });
+  let refreshRequests = 0;
+  await page.route('https://example.supabase.co/auth/v1/token?grant_type=refresh_token', async route => {
+    refreshRequests++;
+    await authGate;
+    return route.fulfill({ json: session });
+  });
+  let failedWrites = 0;
+  await page.route('https://example.supabase.co/rest/v1/rpc/save_cloud_project', route => {
+    failedWrites++;
+    return route.fulfill({ status: 503, json: { message: 'Fixture write rejected', code: '503' } });
+  });
+  let nearby = 0;
+  await page.route('**/api/bc-claims?*', route => {
+    nearby++;
+    return route.fulfill({ json: { type: 'FeatureCollection', features: [] } });
+  });
+  const { createInitialProjectState } = await import('../shared/projectState.js');
+  const fresh = createInitialProjectState();
+  const title = 'Recovered edited cloud fixture B';
+  const draft = { schemaVersion: 1, payload: { ...fresh, layout: { ...fresh.layout, title } }, projectId: cloudId, projectName: 'Stored cloud fixture A' };
+  await page.addInitScript(({ s, draft }) => {
+    localStorage.setItem('sb-example-auth-token', JSON.stringify(s));
+    localStorage.setItem('mapviewer.draft.v1',JSON.stringify(draft));
+  }, { s: { ...session, expires_at: 1 }, draft });
+  try {
+    await page.goto('/?intent=claims&region=bc&mode=area&q=56.656111,-130.493333');
+    await expect.poll(() => refreshRequests).toBeGreaterThan(0);
+    expect(nearby).toBe(0);
+    expect(await page.evaluate(() => localStorage.getItem('mapviewer.projects.v1'))).toBeNull();
+  } finally { releaseAuth(); }
+  await expect(page.getByText(/Save your current map before starting a new home search/)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.EMAP?.getState()?.title?.title)).toBe(title);
+  expect(await page.evaluate(() => localStorage.getItem('mapviewer.projects.v1'))).toBeNull();
+  expect(calls.creates).toHaveLength(0);
+  expect(calls.updates).toHaveLength(0);
+  expect(nearby).toBe(0);
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save', exact: true }).click();
+  await expect.poll(() => failedWrites).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Exploration Maps — back to the home page' }).click();
+  await page.getByRole('searchbox', { name: 'Search mineral claims' }).fill('56.656111,-130.493333');
+  await page.getByRole('button', { name: 'Map it', exact: true }).click();
+  await expect(page.getByText(/Save your current map before starting a new home search/)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.EMAP?.getState()?.title?.title)).toBe(title);
+  expect(nearby).toBe(0);
+});

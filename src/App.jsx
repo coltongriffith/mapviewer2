@@ -893,6 +893,9 @@ export default function App({ initialAction = null }) {
   const bootstrappedRef = useRef(false);
   const draftWriteFailedRef = useRef(false);
   const lastSavedSnapshotRef = useRef(JSON.stringify(project));
+  // A restored draft may be newer than its saved row even when both share an ID.
+  const unverifiedLookupDraftId = useRef(initialWorkspace.projectId);
+  const lookupIntentStarted = useRef(false);
   // Revision of the cloud row this tab last read/wrote. Sent with every
   // update so the server can refuse a save that would clobber another
   // tab's work (P1-01). null = no expectation (deliberate overwrite). Seeded
@@ -1175,7 +1178,7 @@ export default function App({ initialAction = null }) {
         snapshot,
         doSave: () => saveCloudProject({ id: projectId, name: currentMapName, payload: project, expectedRevision: projectRevisionRef.current }),
         getCurrentSerialized: () => lastSerializedRef.current,
-        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision); lastSavedSnapshotRef.current = snapshot; setIsDirty(false); flashSaved(); },
+        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision); lastSavedSnapshotRef.current = snapshot; unverifiedLookupDraftId.current = null; setIsDirty(false); flashSaved(); },
         // Saved, but the user kept editing: advance the baseline to what the
         // cloud now holds and stay dirty so the newer edits save next pass.
         onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? null; updateDraftBaseRevision(projectId, r?.revision); lastSavedSnapshotRef.current = snapshot; },
@@ -3641,6 +3644,12 @@ export default function App({ initialAction = null }) {
     const params = new URLSearchParams(window.location.search);
     const intent = params.get('intent');
     const demo = params.get('demo');
+    if (lookupIntentStarted.current) return;
+    if (intent && intent !== 'resume' && !demo && authLoading &&
+        (unverifiedLookupDraftId.current || lookupNeedsRecovery(project, projectId, JSON.stringify(project), lastSavedSnapshotRef.current))) {
+      return; // Keep the original search URL and draft until account ownership is known.
+    }
+    lookupIntentStarted.current = true;
     // A sign-in link sent from the export gate carries the map it was sent
     // from (utils/signupHandoff.js); claimed once the account is signed in.
     if (params.get('handoff')) {
@@ -3708,7 +3717,7 @@ export default function App({ initialAction = null }) {
       setUploadStatus({ type: 'info', message: 'Start with your drill hole or sample CSV.' });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [authLoading]);
 
   const hexToHsl = (hex) => {
     const r = parseInt(hex.slice(1, 3), 16) / 255;
@@ -5307,7 +5316,7 @@ export default function App({ initialAction = null }) {
         snapshot,
         doSave: () => saveCloudProject({ id: accountSave ? null : projectId, name: nameToSave, payload: payloadToSave, expectedRevision: accountSave ? null : projectRevisionRef.current }),
         getCurrentSerialized: () => lastSerializedRef.current,
-        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; setIsDirty(false); },
+        onSaved: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; unverifiedLookupDraftId.current = null; setIsDirty(false); },
         onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; },
         onError: (err) => {
           if (err?.code === 'SAVE_CONFLICT') {
@@ -5502,6 +5511,7 @@ export default function App({ initialAction = null }) {
     saveDraft({ payload, projectId: entry.id, projectName: entry.name });
     lastSavedSnapshotRef.current = JSON.stringify(payload);
     setIsDirty(false);
+    unverifiedLookupDraftId.current = null; // Explicit open has verified the stored row.
     if (entry.id) trackEvent('project_opened', { project_id: entry.id, source: 'recent' });
     setUploadStatus({ type: 'success', message: `Opened project: ${entry.name}` });
     return { status: 'opened', result: { id: entry.id, name: entry.name } };
@@ -5653,9 +5663,19 @@ export default function App({ initialAction = null }) {
   // A new home/dashboard search must never inherit an existing figure, even
   // if it was never saved (projectId is null). Preserve real work before clearing.
   const startLookupWorkspace = () => {
-    const needsRecovery = lookupNeedsRecovery(project, projectId, JSON.stringify(project), lastSavedSnapshotRef.current);
+    const serialized = JSON.stringify(project);
+    const restored = Boolean(projectId && unverifiedLookupDraftId.current === projectId);
+    const localSaved = restored && !authLoading && !user ? listProjects().find((entry) => entry.id === projectId) : null;
+    const verifiedSnapshot = restored ? (localSaved ? JSON.stringify(localSaved.payload) : null) : lastSavedSnapshotRef.current;
+    const needsRecovery = lookupNeedsRecovery(project, projectId, serialized, verifiedSnapshot);
     let recovery = null;
     if (needsRecovery) {
+      if (authLoading || (restored && !user && !localSaved)) {
+        setScreen('editor');
+        setLookupHold(authLoading ? 'Wait for sign-in to finish before starting a new search. Your current map is still open.'
+          : 'Sign in to verify this restored map before starting a new search. Your current map is still open.');
+        return false;
+      }
       if (user) {
         // Do not silently copy or upload an authenticated user's edited figure.
         setScreen('editor');
