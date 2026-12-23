@@ -2593,7 +2593,7 @@ SHOW_ALL.addEventListener('click', toggleAllView);
 document.addEventListener('click', (e) => { if (!SHOW_MENU.hidden && !e.target.closest('#show-wrap')) showMenu(false); });
 SHOW_MENU.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); showMenu(false); SHOW_BTN.focus(); } });
 document.addEventListener('keydown', (e) => {
-  if (e.key.toLowerCase() !== 'h' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.defaultPrevented) return;
+  if ((e.key || '').toLowerCase() !== 'h' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.defaultPrevented) return;
   if (e.target.closest?.('input, textarea, select, [contenteditable]')) return; // typing an H is not a command
   e.preventDefault(); toggleAllView();
 });
@@ -3039,7 +3039,7 @@ function applySnap(snap) {
 }
 const TEXT_ENTRY = 'textarea, [contenteditable], input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=button]):not([type=file])';
 document.addEventListener('keydown', (e) => {
-  const k = e.key.toLowerCase(); if (!(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y') || e.target.matches?.(TEXT_ENTRY)) return; // text fields keep their own undo
+  const k = (e.key || '').toLowerCase(); if (!(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y') || e.target.matches?.(TEXT_ENTRY)) return; // text fields keep their own undo
   e.preventDefault(); historyAction(k === 'y' || e.shiftKey ? 'redo' : 'undo').catch((error) => { if (error.code !== 'PROJECT_CHANGED') status(error.message); });
 });
 $('hist-btn').addEventListener('click', (e) => { e.stopPropagation(); const el = $('hist'), open = el.hidden; el.hidden = !open; $('hist-btn').setAttribute('aria-expanded', String(open)); if (open) histLoad().then((h) => h.render()); });
