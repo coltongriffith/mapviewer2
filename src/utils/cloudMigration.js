@@ -96,7 +96,7 @@ export async function runCloudMigration({ userId, localProjects, draft, uploadPr
     if (uploads >= maxUploads || limitHit) continue;
     uploads += 1;
     try {
-      const result = await uploadProject({ name: job.name, payload: job.payload });
+      const result = await uploadProject({ name: job.name, payload: job.payload, source: job.key });
       const cloudId = typeof result === 'object' ? result?.id : result;
       state.projects[job.key] = { status: 'done', cloudId, at: new Date().toISOString() };
       uploaded[job.key] = { id: cloudId, revision: typeof result === 'object' ? result?.revision ?? null : null };

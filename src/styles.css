@@ -994,6 +994,9 @@ button, input, select, textarea { font: inherit; }
   transition: background-color 0.1s ease, border-color 0.1s ease;
 }
 .export-hd-skip:hover { background: var(--ui-surface-subtle); border-color: var(--ui-text-muted); color: var(--ui-text); }
+.export-hd-alt { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-border); }
+.export-hd-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--ui-action); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.export-hd-link:hover { color: var(--ui-text); }
 /* Publication check: one summary line, findings on demand. */
 .pubcheck-card { width: min(480px, 92vw); }
 .pubcheck-summary { color: var(--ui-text); }
@@ -2220,7 +2223,6 @@ select.sidebar-account-action-btn {
 .claims-request-more { justify-self: start; font-size: 12px; }
 .claims-request { display: grid; gap: 8px; }
 .claims-request > .claims-request-line:empty { display: none; }
-.claims-limit-warning { margin: 0; font-size: 12px; color: var(--ui-warning); }
 .claims-province-hint { margin: 4px 0 0; font-size: 11.5px; color: var(--ui-text-muted); }
 .claims-cross-province-checking { margin: 8px 0 0; font-size: 12px; color: var(--ui-text-muted); }
 .claims-cross-province-hits { margin: 8px 0 0; display: grid; gap: 6px; }

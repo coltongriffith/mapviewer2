@@ -1,4 +1,4 @@
-import { claimIdentifiers, claimCentroid } from '../../shared/claimData.js';
+import { claimIdentifiers, claimCentroid, claimGroups } from '../../shared/claimData.js';
 
 function dedupe(features) {
   const seen = new Set();
@@ -128,7 +128,8 @@ export async function resolveMapClaims(input, search, clientIp) {
     primary = nearby.features.filter((feature) => sameClaim(feature, searchedKeys));
   }
 
-  primary = dedupe(primary).map(compact);
+  // The main area leads, from its middle out: neighbours are looked up around the first claim.
+  primary = claimGroups(dedupe(primary).map(compact)).flat();
   if (!primary.length) return { primary: { type: 'FeatureCollection', features: [] }, neighbours: { type: 'FeatureCollection', features: [] }, meta: searched?.meta || null };
   const primaryBytes = Buffer.byteLength(JSON.stringify(primary), 'utf8');
 

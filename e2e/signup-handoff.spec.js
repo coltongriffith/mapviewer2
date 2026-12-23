@@ -20,7 +20,7 @@ const jwt = `${Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toStrin
 const session = { user, access_token: jwt, refresh_token: 'synthetic-refresh', expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, token_type: 'bearer' };
 
 async function setup(page) {
-  const calls = { otp: [], stashes: [], claims: [], acks: [], creates: [], tracks: [] };
+  const calls = { otp: [], stashes: [], claims: [], acks: [], creates: [], updates: [], tracks: [] };
   await page.route('**/api/track', route => {
     calls.tracks.push(route.request().postDataJSON());
     return route.fulfill({ status: 204 });
@@ -49,6 +49,10 @@ async function setup(page) {
     if (fn === 'create_cloud_project') {
       calls.creates.push(request.postDataJSON());
       return reply(cloudId);
+    }
+    if (fn === 'save_cloud_project') {
+      calls.updates.push(request.postDataJSON());
+      return reply(2);
     }
     if (fn === 'user_plans') return reply({ plan: 'free', source: 'signup', status: 'active' });
     if (fn === 'token') return reply(session);
@@ -152,4 +156,91 @@ test('a map the account cannot save stays on the server for a retry', async ({ p
   // Not deleted from the server, and the token is kept for the next visit.
   expect(calls.acks).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('em_signup_handoff'))).toBe(handoffToken);
+});
+
+async function exportWithEmail(page) {
+  await page.goto('/companies/got/');
+  await page.getByRole('link', { name: /Open this company's claims map/ }).click();
+  await expect(page.locator('.leaflet-container').first()).toBeVisible();
+  await page.getByRole('tab', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'Export PNG', exact: true }).first().click();
+  await page.getByLabel('Work email').fill(user.email);
+  await page.getByRole('button', { name: 'Email sign-in link & download PNG' }).click();
+}
+
+const save = async (page) => {
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save', exact: true }).click();
+};
+
+test('Save after an export sign-in link updates the map it made', async ({ page }) => {
+  const calls = await setup(page);
+  await exportWithEmail(page);
+  await expect.poll(() => calls.otp.length).toBe(1);
+  await page.evaluate(s => localStorage.setItem('sb-example-auth-token', JSON.stringify(s)), session);
+  await page.goto(calls.otp[0].redirect);
+  await expect.poll(() => calls.acks.length).toBe(1);
+  await expect(page.getByText(/map from before you signed in is saved to your account/i)).toBeVisible();
+  await save(page);
+  await expect.poll(() => calls.updates.length).toBe(1);
+  expect(calls.updates[0].p_id).toBe(cloudId);
+  expect(calls.creates).toHaveLength(1);
+});
+
+test('a queued account save and the export link make one map', async ({ page }) => {
+  const calls = await setup(page);
+  await exportWithEmail(page);
+  await expect.poll(() => calls.otp.length).toBe(1);
+  await page.getByRole('button', { name: 'Save to a free account' }).click();
+  await expect.poll(() => page.evaluate(() => Boolean(localStorage.getItem('mapviewer.pendingAccountSave.v1')))).toBe(true);
+  await page.evaluate(s => localStorage.setItem('sb-example-auth-token', JSON.stringify(s)), session);
+  await page.goto(calls.otp[0].redirect);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mapviewer.pendingAccountSave.v1'))).toBeNull();
+  await expect.poll(() => calls.acks.length).toBe(1);
+  await page.waitForTimeout(500);
+  expect(calls.creates).toHaveLength(1);
+});
+
+test('the tab left open saves to the map the link already made', async ({ page }) => {
+  const calls = await setup(page);
+  await exportWithEmail(page);
+  await expect.poll(() => calls.otp.length).toBe(1);
+  // The link opened in another tab of this browser and saved the map there.
+  await page.evaluate(({ uid, cloudId, layers }) => localStorage.setItem('em_account_maps', JSON.stringify([
+    { userId: uid, source: 'draft', layers, cloudId, revision: 1 },
+  ])), { uid, cloudId, layers: calls.stashes[0].p_payload.layers.map((l) => l.id) });
+  await page.getByRole('button', { name: 'Save to a free account' }).click();
+  await page.getByRole('button', { name: 'Use a password instead' }).click();
+  await page.getByLabel('Email', { exact: true }).fill(user.email);
+  await page.getByLabel('Password', { exact: true }).fill('synthetic-test-password');
+  await page.getByRole('button', { name: 'Sign in with password', exact: true }).click();
+  await expect.poll(() => calls.updates.length).toBe(1);
+  expect(calls.updates[0].p_id).toBe(cloudId);
+  expect(calls.creates).toHaveLength(0);
+});
+
+test('"Save to account" sends a link that carries the map', async ({ page }) => {
+  const calls = await setup(page);
+  await page.goto('/companies/got/');
+  await page.getByRole('link', { name: /Open this company's claims map/ }).click();
+  await page.getByRole('button', { name: 'Save to a free account' }).click();
+  await page.getByLabel('Email', { exact: true }).fill(user.email);
+  await page.getByRole('button', { name: 'Email me a sign-in link', exact: true }).click();
+  await expect(page.getByText(/Open it on any device and your map will be there/)).toBeVisible();
+  expect(calls.otp[0].redirect).toContain(`handoff=${handoffToken}`);
+});
+
+test('an expired sign-in link says so and offers a new one that keeps the map', async ({ page }) => {
+  const calls = await setup(page);
+  await page.goto(`/?intent=resume&handoff=${handoffToken}#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired`);
+  await expect(page.getByText(/sign-in link has expired or was already used/)).toBeVisible();
+  await page.getByLabel('Email', { exact: true }).fill(user.email);
+  await page.getByRole('button', { name: 'Email me a sign-in link', exact: true }).click();
+  await expect.poll(() => calls.otp.length).toBe(1);
+  expect(calls.otp[0].redirect).toContain(`handoff=${handoffToken}`);
+  // From the home page, with no map on the link, it is not silent either.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('about:blank');
+  await page.goto('/#error=access_denied&error_code=otp_expired');
+  await expect(page.getByText(/sign-in link has expired or was already used/)).toBeVisible();
 });

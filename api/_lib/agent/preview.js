@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { validateCreateMapInput, AGENT_JURISDICTIONS } from '../../../shared/agentSchema.js';
+import { firstMap } from '../../../shared/mcpImprove.js';
 import { createAgentMapProject } from '../../../shared/agentMapBuilder.js';
 import { applyCors, clientIp, handleMethods, rateLimited, rateLimitedShared } from '../guard.js';
 import { runClaimsSearch } from '../claims-internal.js';
@@ -47,7 +48,7 @@ export default async function handler(req, res) {
     return agentError(res, 401, 'ACCOUNT_REQUIRED', 'Connect an ExplorationMaps account to map supplied GeoJSON or drill data.', false);
   }
 
-  const checked = validateCreateMapInput(body);
+  const checked = validateCreateMapInput(firstMap(body));
   if (!checked.ok) {
     return agentError(res, 400, 'INVALID_REQUEST', 'The map request is invalid.', false, checked.errors);
   }
@@ -85,6 +86,7 @@ export default async function handler(req, res) {
     }
 
     const project = createAgentMapProject(input, {
+      focusMainArea: Boolean(input.search.query && !input.claim_numbers.length && !input.location.bbox && !input.data),
       featureCollection: claims,
       source: jurisdiction?.registry,
       sourceMeta: claims.meta || null,

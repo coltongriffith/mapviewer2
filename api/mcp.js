@@ -5,10 +5,10 @@ import { createAgentMapProject } from '../shared/agentMapBuilder.js';
 import { runClaimsSearch } from './_lib/claims-internal.js';
 import { resolveMapClaims } from './_lib/map-claims.js';
 import { resolveBranding } from './_lib/branding.js';
-import { BRAND_KIT_SAVEABLE_KEYS, applyBrandKitConfig } from '../shared/brandKit.js';
-import { claimSummary } from '../shared/claimData.js';
+import { accountLook, applyAccountLook } from './_lib/account-look.js';
+import { claimGroups, claimNumber, claimSummary } from '../shared/claimData.js';
 import { MAP_CARD_URI, MAP_CARD_MIME, MAP_CARD_META, MAP_CARD_HTML } from '../shared/mcpWidget.js';
-import { IMPROVE_PROMPTS, improvePromptMessages, shareIdFrom, storedRequest, recoverRequest, mergeRequest, finish, review } from '../shared/mcpImprove.js';
+import { IMPROVE_PROMPTS, improvePromptMessages, shareIdFrom, storedRequest, recoverRequest, mergeRequest, firstMap, finish, review } from '../shared/mcpImprove.js';
 import { serverSupabase, userSupabase } from './_lib/supabase-server.js';
 import { authenticateUserBearer } from './_lib/user-auth.js';
 import { clientIp, rateLimited, rateLimitedShared } from './_lib/guard.js';
@@ -33,7 +33,7 @@ const LIMIT_TEXT = {
 
 const SERVER_NAME = 'ExplorationMaps';
 const SERVER_VERSION = '1.2.0'; // keep in step with server.json
-const SERVER_INSTRUCTIONS = `ExplorationMaps creates mineral exploration maps from public registry records. For a request naming a company or project, identify the specific project before mapping. Search its claims, group records geographically, and pass verified claim_numbers to preview_exploration_map so unrelated projects stay out. If the project cannot be identified reliably, ask the user. When available, pass the company's HTTPS website in branding and verified project facts in facts_panel and claims_callout; do not invent ownership, grades, targets or coordinates. Choose a map type and basemap that match the request. The preview defaults to supported context overlays, nearby claims, a locator inset and a claim callout. After the call, report claims_found_primary separately from claims_found_neighbours, describe only layers_applied, and give the share_url. For an image file, give png_download_url: opening it downloads the map as a PNG in the user's browser. This tool does not return image data itself. Public registry data is informational and is not a legal title opinion or survey. Each preview returns a review score; offer the user "Improve this map". When they accept, follow the improve_exploration_map prompt: call improve_exploration_map with review_only true, research verified facts and branding from the company's own website and latest release, then call it again with them.`;
+const SERVER_INSTRUCTIONS = `ExplorationMaps creates mineral exploration maps from public registry records. Make the first map a finished figure, not a draft: if you have a skill for exploration map figures (such as exploration-map-package or exploration-map-pipeline), load and follow it before the first preview. Pass title (the project name only, 2-5 words), subtitle (what and where), company.name and branding.website. Leave map_type, basemap, include, inset and neighbours out unless the user asked for something specific: the server then applies the house style (claims dominant on a quiet light base, subdued named neighbours, locator inset, short callout). Use satellite only when asked. For a request naming a company or project, identify the specific project before mapping. Search its claims, group records geographically, and pass verified claim_numbers to preview_exploration_map so unrelated projects stay out. If the project cannot be identified reliably, ask the user. When available, pass the company's HTTPS website in branding and verified project facts in facts_panel and claims_callout; do not invent ownership, grades, targets or coordinates. After the call, report claims_found_primary separately from claims_found_neighbours, describe only layers_applied, and give the share_url. For an image file, give png_download_url: opening it downloads the map as a PNG in the user's browser. This tool does not return image data itself. Public registry data is informational and is not a legal title opinion or survey. Each preview returns a review score; offer the user "Improve this map". When they accept, follow the improve_exploration_map prompt: call improve_exploration_map with review_only true, research verified facts and branding from the company's own website and latest release, then call it again with them.`;
 const LIMIT_INSTRUCTIONS = {
   anonymous: ` Free use allows ${PREVIEWS_PER_HOUR.anonymous} map previews per hour: tell the user how many remain after each preview, and if the limit is reached, give them the reset time and links from the error. This connection is anonymous: it cannot see the user's ExplorationMaps account, brand kit or saved maps. If the user wants their account branding or saved maps, tell them to add ${CONNECTOR_ORIGIN}/mcp/account as a custom connector (Settings, Connectors, Add custom connector) and sign in there.`,
   account: ` The user is signed in to ExplorationMaps: ${PREVIEWS_PER_HOUR.free} map previews per hour on the Free plan, ${PREVIEWS_PER_HOUR.pro} on Pro. Company uses 200 only when server support is confirmed; otherwise 30. Tell the user how many remain after each preview, and if the limit is reached, give them the reset time and links from the error. Previews use the user's default brand kit (logo, colours, fonts, layout), or their only kit, automatically; omit style so the kit's theme applies. If the user has several kits and none is the default, none is applied: call list_my_maps, pick the kit for the company being mapped and pass its id as brand_kit, and ask the user if it is unclear. To match one of the user's saved maps, pass its id as style_from_map. Previews are saved to the user's account.`,
@@ -66,18 +66,18 @@ const PREVIEW_INPUT_SCHEMA = {
     map_type: {
       type: 'string',
       enum: ['claims', 'investor', 'infrastructure'],
-      default: 'investor',
-      description: 'The mining-specific map format to create.',
+      default: 'claims',
+      description: 'The mining-specific map format to create. claims (default): the property and its neighbours on a light base. investor: the property on terrain. infrastructure: access.',
     },
     title: {
       type: 'string',
       maxLength: 160,
-      description: 'Optional finished-map title.',
+      description: 'The project name as the company writes it, 2-5 words. Defaults to the search text.',
     },
     subtitle: {
       type: 'string',
       maxLength: 160,
-      description: 'Optional subtitle shown in the map frame.',
+      description: 'One line on what the map shows and where, e.g. "Mineral claims, Golden Triangle, British Columbia".',
     },
     jurisdiction: {
       type: 'string',
@@ -125,7 +125,7 @@ const PREVIEW_INPUT_SCHEMA = {
         { type: 'array', uniqueItems: true, maxItems: 8, items: { type: 'string', enum: ['claims', 'roads', 'settlements', 'labels', 'rail', 'geology'] } },
       ],
       default: 'all',
-      description: 'Reference overlays. "all" enables those that suit the basemap: labels and rail always, roads/settlements only on white or light_grey, geology except on satellite and claims maps. Pass a list to choose exactly.',
+      description: 'Reference overlays. "all" (default) picks those that suit the basemap: roads and settlements on white or light_grey, place names on the others. Pass a list to choose exactly, e.g. to add rail or geology.',
     },
     style: {
       type: 'string',
@@ -140,10 +140,10 @@ const PREVIEW_INPUT_SCHEMA = {
         name: { type: 'string', maxLength: 160 },
       },
     },
-    basemap: { type: 'string', enum: AGENT_BASEMAPS, description: 'Main map basemap. Defaults by map type; geology uses the published bedrock overlay.' },
-    basemap_opacity: { type: 'number', minimum: 0, maximum: 1, default: 1 },
+    basemap: { type: 'string', enum: AGENT_BASEMAPS, description: 'Main map basemap. Default light_grey for claims maps and terrain for the others. Use satellite only when the user asks for it; geology uses the published bedrock overlay.' },
+    basemap_opacity: { type: 'number', minimum: 0, maximum: 1, description: 'Default 1, or 0.8 on satellite so the claims lead.' },
     inset: { type: 'object', additionalProperties: false, properties: { show: { type: 'boolean', default: true }, basemap: { type: 'string', enum: AGENT_BASEMAPS } } },
-    neighbours: { type: 'object', additionalProperties: false, properties: { show: { type: 'boolean', default: true }, label_holders: { type: 'boolean', default: true }, max_holders: { type: 'integer', minimum: 0, maximum: 8 } } },
+    neighbours: { type: 'object', additionalProperties: false, properties: { show: { type: 'boolean', default: true }, label_holders: { type: 'boolean', default: true }, max_holders: { type: 'integer', minimum: 0, maximum: 8, default: 4 } } },
     branding: { type: 'object', additionalProperties: false, properties: {
       website: { type: 'string', format: 'uri' }, logo_url: { type: 'string', format: 'uri' }, logo_url_dark: { type: 'string', format: 'uri' },
       primary_color: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }, accent_color: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }, font: { type: 'string', maxLength: 80 },
@@ -604,20 +604,22 @@ async function overToolLimit(sb, req, toolName, { perCaller, perIp, bucket }) {
   return rateLimitedShared(sb, req, { max: perIp, windowSeconds: 60 * 60, bucket: `${bucket}-ip`, subject: ipSubject(req, toolName) });
 }
 
-async function createPreview(req, args) {
+async function createPreview(req, asked = {}, { mainArea = null, extraLayers = [] } = {}) {
+  // Every map, the first included, starts from the house rules.
+  const args = firstMap(asked || {});
   if (args?.map_type && !['claims', 'investor', 'infrastructure'].includes(args.map_type)) {
     const error = new Error('Anonymous MCP previews support claims, investor, and infrastructure map types.');
     error.code = 'INVALID_REQUEST';
     throw error;
   }
   const normalizedBody = {
-    map_type: args?.map_type || 'investor',
+    map_type: args?.map_type,
     title: args?.title,
     subtitle: args?.subtitle,
     jurisdiction: args?.jurisdiction || 'bc',
     search: args?.search,
     location: args?.location,
-    include: args?.include ?? 'all',
+    include: args?.include,
     style: args?.style || 'atlas',
     company: args?.company,
     claim_numbers: args?.claim_numbers,
@@ -672,23 +674,28 @@ async function createPreview(req, args) {
     throw error;
   }
 
-  const accountChoice = req.account ? await accountLook(req, args) : null;
+  const accountChoice = req.account ? await accountLook(userSupabase(req.account.token), req.account.user.id, asked) : null;
   const look = accountChoice?.config ? accountChoice : null;
   // The kit's accent also colours the callout and markers the builder draws.
   if (look && !input.branding?.primary_color && !input.branding?.accent_color && /^#[0-9a-f]{6}$/i.test(look.config.accentColor || '')) {
     input.branding = { ...input.branding, primary_color: look.config.accentColor };
   }
   input.branding = await resolveBranding({ ...input.branding, logo_url: input.style === 'modern_dark' ? input.branding.logo_url_dark || input.branding.logo_url : input.branding.logo_url });
+  // A company search can span several projects; exact claim numbers are a choice.
+  const areas = (mainArea ?? !input.claim_numbers.length) && input.search.query && !input.location.bbox && !Number.isInteger(input.facts_panel?.claims)
+    ? claimGroups(claims.features) : [];
   const project = createAgentMapProject(input, {
+    focusMainArea: areas.length > 1,
+    extraLayers,
     featureCollection: claims,
     neighbours,
     source: jurisdiction?.registry,
     sourceMeta: claims.meta || null,
   });
-  if (look) project.layout = applyAccountLook(project.layout, look, args);
+  if (look) project.layout = applyAccountLook(project.layout, look, asked);
   // The request rides with the map so improve_exploration_map can rebuild it.
   const request = storedRequest(args, claims);
-  project.agent = { v: 1, request };
+  project.agent = { v: 1, request, claims: claims.features.length, ...(areas.length > 1 ? { main_area: true } : {}) };
 
   // Signed-in previews are created as the user, so the map is owned by the
   // account and does not expire; anonymous ones carry the caller's key.
@@ -721,6 +728,7 @@ async function createPreview(req, args) {
   const warnings = [
     ...sourceWarnings(input.jurisdiction, claims),
     ...(neighboursWarning ? [neighboursWarning] : []),
+    ...(areas.length > 1 ? [`These claims fall in ${areas.length} separate areas. The map is framed on the largest (${areas[0].length} claims); the others are on it, outside the frame: ${areas.slice(1, 6).map((g) => `${g.length} claim${g.length === 1 ? '' : 's'} near ${claimNumber(g[0])}`).join('; ')}. If the user meant another project, pass its claim_numbers.`] : []),
     'This map is generated from public registry data and is not a legal title opinion or legal survey.',
     req.account ? 'This map is saved to your ExplorationMaps account and does not expire.' : 'Anonymous preview links expire after 30 days.',
     ...(accountChoice?.unchosenKits ? [`No brand kit applied: the account has ${accountChoice.unchosenKits} brand kits and ${accountChoice.defaultKits > 1 ? `${accountChoice.defaultKits} are marked default` : 'none is the default'}. Pass brand_kit with the kit for this company (list_my_maps lists them), or set a default kit in ExplorationMaps.`] : []),
@@ -789,77 +797,22 @@ async function improveMap(req, args) {
     throw error;
   }
   const primary = (state.layers || []).find((l) => l.id === state.layout?.primaryLayerId);
-  const claimsCount = primary?.geojson?.features?.length ?? base.claim_numbers?.length ?? null;
+  const claimsCount = state.agent?.claims ?? primary?.geojson?.features?.length ?? base.claim_numbers?.length ?? null;
   const before = review(base, { claimsCount, logo: Boolean(state.layout?.logo) });
   if (args.review_only) {
     return { status: 'review', map: `${siteUrl()}/map/${id}`, settings: base, claims_mapped: claimsCount, review: before };
   }
   const { map: _map, review_only: _ro, ...overrides } = args;
   const { request, applied } = finish(mergeRequest(base, overrides), { claimsCount });
-  const result = await createPreview(req, request);
+  const result = await createPreview(req, request, {
+    mainArea: Boolean(state.agent?.main_area) && !overrides.claim_numbers,
+    // Layers the user brought (from QGIS) stay on the rebuilt map.
+    extraLayers: (state.layers || []).filter((l) => l.dataSource === 'upload').map((l) => ({ name: l.displayName || l.name, role: l.role, source: l.provenance?.source, geojson: l.geojson })),
+  });
   return { ...result, improved_from: `${siteUrl()}/map/${id}`, score_before: before.score, applied };
 }
 
-// ── Account look and saved maps (signed in only) ────────────────────────────
-// Keys that describe this map's content or type rather than the account's look.
-const LOOK_CONTENT_KEYS = ['templateId', 'mode', 'compositionPreset', 'referenceOverlays', 'referenceOpacity', 'insetMode', 'footerText'];
-
-function notFound(message) {
-  const error = new Error(message);
-  error.code = 'NOT_FOUND';
-  return error;
-}
-
-// The look a signed-in preview takes: a saved map's (style_from_map), a chosen
-// kit (brand_kit), or the account's default kit. Read as the user, so RLS
-// limits it to their own rows.
-async function accountLook(req, args) {
-  if (args.use_brand_kit === false && !args.style_from_map) return null;
-  const db = userSupabase(req.account.token);
-  const userId = req.account.user.id;
-  if (args.style_from_map) {
-    const { data } = await db.from('projects').select('name, layout:payload->layout')
-      .eq('id', args.style_from_map).eq('user_id', userId).is('deleted_at', null).maybeSingle();
-    if (!data) throw notFound('style_from_map is not one of your saved maps. Call list_my_maps for ids.');
-    const layout = data.layout || {};
-    const config = Object.fromEntries(BRAND_KIT_SAVEABLE_KEYS.filter((k) => layout[k] !== undefined).map((k) => [k, layout[k]]));
-    if (layout.fonts) config.fonts = layout.fonts;
-    return { config, source: `saved map: ${data.name}` };
-  }
-  if (args.brand_kit) {
-    const { data } = await db.from('templates').select('name, config')
-      .eq('id', args.brand_kit).eq('user_id', userId).maybeSingle();
-    if (!data) throw notFound('brand_kit is not one of your brand kits. Call list_my_maps for ids.');
-    return { config: data.config || {}, source: `brand kit: ${data.name}` };
-  }
-  // Unasked, only an unambiguous kit applies: the default, or the only one.
-  // Someone mapping for several companies keeps a kit per company, and the
-  // most recent one would put another company's logo on the map.
-  const { data: kits, error } = await db.from('templates').select('id, name, is_default').eq('user_id', userId);
-  if (error || !kits?.length) return null;
-  // Two defaults can exist (defaults change in separate updates); that is as
-  // ambiguous as none.
-  const defaults = kits.filter((k) => k.is_default);
-  const chosen = defaults.length === 1 ? defaults[0] : (!defaults.length && kits.length === 1 ? kits[0] : null);
-  if (!chosen) return { unchosenKits: kits.length, defaultKits: defaults.length };
-  const { data } = await db.from('templates').select('name, config')
-    .eq('id', chosen.id).eq('user_id', userId).maybeSingle();
-  return data ? { config: data.config || {}, source: `brand kit: ${data.name}` } : null;
-}
-
-// Branding the caller passed explicitly wins over the account's look.
-function applyAccountLook(layout, look, args) {
-  const config = { ...look.config };
-  for (const key of LOOK_CONTENT_KEYS) delete config[key];
-  const branding = args.branding || {};
-  if (branding.logo_url || branding.logo_url_dark || branding.website) delete config.logo;
-  if (branding.primary_color || branding.accent_color) delete config.accentColor;
-  if (branding.font) delete config.fonts;
-  if (args.style) delete config.themeId;
-  const next = applyBrandKitConfig(config, layout);
-  return { ...next, exportSettings: { ...next.exportSettings, filename: layout.exportSettings?.filename } };
-}
-
+// ── Saved maps (signed in only) ─────────────────────────────────────────────
 async function listMyMaps(req) {
   const db = userSupabase(req.account.token);
   const userId = req.account.user.id;

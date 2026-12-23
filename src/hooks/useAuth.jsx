@@ -158,11 +158,11 @@ export function AuthProvider({ children }) {
     if (error) throw error;
   }
 
-  async function signUp(email, password) {
+  async function signUp(email, password, { redirectPath = null } = {}) {
     if (!supabase) throw new Error('Auth not configured');
     // Return the user to the page they signed up from (e.g. a /map/:id share
     // link) after they confirm their email, so a pending "edit a copy" resumes.
-    const emailRedirectTo = typeof window !== 'undefined' ? authRedirectUrl(window.location.href) : undefined;
+    const emailRedirectTo = typeof window !== 'undefined' ? authRedirectUrl(redirectPath ? new URL(redirectPath, window.location.origin).href : window.location.href) : undefined;
     const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo, data: { em_acquisition: getAttribution() } } });
     if (error) throw error;
   }
@@ -204,12 +204,12 @@ export function AuthProvider({ children }) {
     if (local?.error) throw local.error;
   }
 
-  async function resetPassword(email) {
+  async function resetPassword(email, { redirectPath = '/' } = {}) {
     if (!supabase) throw new Error('Auth not configured');
     // Send the user back to this origin so the PASSWORD_RECOVERY listener and
     // the reset form can pick the session up. Without redirectTo, Supabase
     // falls back to the project's Site URL, which may not be this deployment.
-    const redirectTo = typeof window !== 'undefined' ? authRedirectUrl(`${window.location.origin}/`) : undefined;
+    const redirectTo = typeof window !== 'undefined' ? authRedirectUrl(new URL(redirectPath || '/', window.location.origin).href) : undefined;
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
     // Do NOT surface "user not found" — that discloses whether an address has
     // an account. Supabase already returns success for unknown addresses;

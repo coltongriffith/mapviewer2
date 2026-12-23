@@ -18,8 +18,12 @@ async function fetchProvince(query, type, province, signal) {
 // Safari, "NetworkError when attempting to fetch resource." in Firefox), which says nothing a reader can act
 // on. The search form offers Try again beside it (RegistrySearch.jsx).
 export const NETWORK_ERROR = "Couldn't reach the claims registry. Check your connection and try again.";
+// "Upstream 502: …" is the proxy's note on a registry that failed, not something to act on.
+export const REGISTRY_ERROR = "The claims registry isn't responding right now. Try again in a minute.";
+export const RETRYABLE_ERRORS = [NETWORK_ERROR, REGISTRY_ERROR];
 export function friendlySearchError(e) {
   if (e?.name === 'TypeError' && /failed to fetch|load failed|networkerror/i.test(e.message || '')) return NETWORK_ERROR;
+  if (/\bUpstream \d{3}\b|aborted due to timeout/i.test(e?.message || '')) return REGISTRY_ERROR;
   return String(e?.message || 'Search failed').slice(0, 200);
 }
 
@@ -60,6 +64,8 @@ export function useClaims() {
     setError(null);
     setResults(null);
     setCrossProvinceHits(null);
+    // The sweep this search just cancelled can no longer clear its own flag.
+    setCrossProvinceLoading(false);
     try {
       const data = await fetchProvince(query, type, province, signal);
       if (requestIdRef.current !== id) return;   // a newer search took over

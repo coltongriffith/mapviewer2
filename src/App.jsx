@@ -665,7 +665,7 @@ const PROVINCE_VIEWS = {
   mb: [[55, -97.5], 5], nl: [[53.5, -60], 5], yt: [[63.5, -135.5], 5],
 };
 
-export default function App({ initialAction = null }) {
+export default function App({ initialAction = null, failedSignInLink = false }) {
   const mapContainerRef = useRef(null);
   const mapViewportRef = useRef(null);
   const leafletMapRef = useRef(null);
@@ -694,6 +694,7 @@ export default function App({ initialAction = null }) {
   const signupHandoffModuleRef = useRef(null);
   // Fixed for this mount: URL cleanup happens before entitlement resolution,
   // but bulk migration must keep yielding to the handoff for the whole visit.
+  const handoffDoneRef = useRef(null);
   const signupHandoffActiveRef = useRef(new URLSearchParams(window.location.search).has('handoff'));
   // Set when a visitor arrives from a company page's "Claim this page" CTA
   // (/?claims=TICKER&claim=1). After their claims load we prompt account
@@ -1363,7 +1364,7 @@ export default function App({ initialAction = null }) {
     const ticket = saveCoordRef.current.begin();
     (async () => {
       const pending = loadAccountSave();
-      const { runCloudMigrationExclusive } = await import('./utils/cloudMigration');
+      const [{ runCloudMigrationExclusive }, { saveAccountMap }] = await Promise.all([import('./utils/cloudMigration'), import('./utils/accountMapOnce')]);
       const openAtStart = projectIdRef.current;
       const result = await runCloudMigrationExclusive({
         userId: user.id,
@@ -1373,7 +1374,11 @@ export default function App({ initialAction = null }) {
         unlimited: tier === 'pro' || tier === 'company',
         // The explicit account-save handoff owns this draft, including retries.
         draft: pending ? null : loadDraft(),
-        uploadProject: ({ name, payload }) => saveCloudProject({ id: null, name, payload, silent: true }),
+        uploadProject: ({ name, payload, source }) => saveAccountMap({
+          userId: user.id, source, payload,
+          existing: ({ cloudId, revision }) => ({ id: cloudId, revision }),
+          create: () => saveCloudProject({ id: null, name, payload, silent: true }),
+        }),
       });
       // If the open map was just uploaded, point the workspace at its cloud copy.
       // Left on the local id, Save failed ("not found") and autosave's fallback
@@ -5051,7 +5056,9 @@ export default function App({ initialAction = null }) {
   // The map travels with the sign-in link, so it is waiting in the account
   // even when the email opens in a different browser from this one.
   const linkTarget = async (email, extras = null) => {
-    const { stashSignupHandoff, handoffRedirectPath } = await import('./utils/signupHandoff');
+    const { stashSignupHandoff, handoffRedirectPath, peekPendingHandoff } = await import('./utils/signupHandoff');
+    // Nothing open, but an expired link's map is still waiting: carry that one.
+    if (!project.layers.length) return handoffRedirectPath(peekPendingHandoff()?.token);
     return handoffRedirectPath(await stashSignupHandoff({
       email,
       payload: project,
@@ -5165,7 +5172,7 @@ export default function App({ initialAction = null }) {
     // opens or edits while the map is fetched and saved wins over it.
     const ticket = saveCoordRef.current.begin();
     const startSnapshot = lastSerializedRef.current;
-    (async () => {
+    handoffDoneRef.current = (async () => {
       const handoff = await (signupHandoffModuleRef.current || import('./utils/signupHandoff'));
       await handoff.withHandoffLock(async () => {
         const pending = handoff.peekPendingHandoff();
@@ -5183,7 +5190,16 @@ export default function App({ initialAction = null }) {
         let saved = null;
         let saveError = null;
         try {
-          saved = await saveCloudProject({ id: null, name, payload: claimed.payload, silent: true });
+          const { saveAccountMap } = await import('./utils/accountMapOnce');
+          saved = await saveAccountMap({
+            userId: user.id, source: claimed.extras?.migrationSource, payload: claimed.payload,
+            // Another tab saved it first, perhaps with later edits: open that one.
+            existing: async ({ cloudId }) => {
+              const { id, payload, revision } = await loadCloudProject(cloudId);
+              return { id, payload, revision };
+            },
+            create: () => saveCloudProject({ id: null, name, payload: claimed.payload, silent: true }),
+          });
         } catch (err) { saveError = err; }
         if (saved) {
           const source = claimed.extras?.migrationSource;
@@ -5218,7 +5234,18 @@ export default function App({ initialAction = null }) {
           && (nowLayers === 0 || (now === startSnapshot && Boolean(projectIdRef.current)));
 
         if (!canReplace) {
-          if (saved) {
+          const { sameMap } = await import('./utils/accountMapOnce');
+          let open = null;
+          try { open = JSON.parse(now || 'null'); } catch { /* not a map */ }
+          if (saved && (claimed.extras?.migrationSource || 'draft') === (projectIdRef.current || 'draft') && sameMap(open, claimed.payload)) {
+            // It is the map on screen: from here on it saves to that copy.
+            lastSavedSnapshotRef.current = JSON.stringify(saved.payload || claimed.payload);
+            projectRevisionRef.current = saved.revision ?? null;
+            setProjectId(saved.id);
+            setIsDirty(now !== lastSavedSnapshotRef.current);
+            listCloudProjects().then(setRecentProjects).catch(() => {});
+            setUploadStatus({ type: 'success', message: `Your map from before you signed in is saved to your account: ${name}` });
+          } else if (saved) {
             listCloudProjects().then(setRecentProjects).catch(() => {});
             setUploadStatus({ type: 'success', message: `Your map from before you signed in is saved to your account: ${name}. Open it from your maps.` });
           } else {
@@ -5229,7 +5256,7 @@ export default function App({ initialAction = null }) {
         }
 
         if (saved) {
-          await openProjectFromRecent({ id: saved.id, name, payload: claimed.payload, revision: saved.revision ?? null });
+          await openProjectFromRecent({ id: saved.id, name, payload: saved.payload || claimed.payload, revision: saved.revision ?? null });
           listCloudProjects().then(setRecentProjects).catch(() => {});
           setUploadStatus({ type: 'success', message: `Your map from before you signed in is saved to your account: ${name}` });
         } else {
@@ -5273,6 +5300,14 @@ export default function App({ initialAction = null }) {
       try { sessionStorage.setItem('em_post_export_nudge', '1'); } catch { /* noop */ }
     }
     await handleExport(pendingExportFormat, { noWatermark: true, ...extraOpts });
+  };
+
+  // The PNG gate's way into the free PDF: the same offer an SVG/PDF click opens.
+  const openFreePdfFromGate = (email) => {
+    setShowExportModal(false);
+    setFreeVectorLink(null);
+    setFreeVectorOffer({ mode: 'email', format: 'pdf', defaultEmail: email || '' });
+    trackEvent('free_vector_offer_shown', { mode: 'email', format: 'pdf', from: 'export_gate', gate_format: pendingExportFormat }, null);
   };
 
   const handleExportModalWithWatermark = () => {
@@ -5322,7 +5357,22 @@ export default function App({ initialAction = null }) {
       const outcome = await saveCoordRef.current.serialize(() => runGuardedSave({
         ticket,
         snapshot,
-        doSave: () => saveCloudProject({ id: accountSave ? null : projectId, name: nameToSave, payload: payloadToSave, expectedRevision: accountSave ? null : projectRevisionRef.current }),
+        doSave: async () => {
+          const save = (id, expectedRevision) => saveCloudProject({ id, name: nameToSave, payload: payloadToSave, expectedRevision });
+          const { findAccountMap, saveAccountMap } = await import('./utils/accountMapOnce');
+          const id = accountSave ? null : projectId;
+          const map = { userId: user.id, source: accountSave ? accountSave.projectId : projectId, payload: payloadToSave };
+          if (id && !findAccountMap(map)) return save(id, projectRevisionRef.current);
+          return saveAccountMap({
+            ...map,
+            // The sign-in already made this map's copy; a newer one is a conflict to choose about.
+            existing: ({ cloudId, revision }) => save(cloudId, revision).catch((err) => {
+              if (err?.code === 'SAVE_CONFLICT' && ticket.stillCurrent()) setProjectId(cloudId);
+              throw err;
+            }),
+            create: () => save(id, id ? projectRevisionRef.current : null),
+          });
+        },
         getCurrentSerialized: () => lastSerializedRef.current,
         onSaved: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; setIsDirty(false); },
         onMismatch: (r) => { projectRevisionRef.current = r?.revision ?? 1; lastSavedSnapshotRef.current = snapshot; },
@@ -5383,12 +5433,16 @@ export default function App({ initialAction = null }) {
     }
     accountSaveTicketRef.current = { nonce: result.request.nonce, ticket: saveCoordRef.current.begin() };
     saveDraft({ payload: project, projectId, projectName });
+    // Signing in to save this map must not swap it for one sent from QGIS earlier.
+    setLinkedProject(null);
+    try { localStorage.removeItem('em_pending_project'); } catch { /* noop */ }
     setShowAuthFromGate(true);
   };
 
   useEffect(() => {
     if (!user || !supabase || !loadAccountSave()) return;
-    import('./utils/resumeAccountSave').then(({ resumeAccountSave }) => resumeAccountSave(request => {
+    // After the link's own copy is in the account, so this updates it.
+    Promise.resolve(handoffDoneRef.current).catch(() => {}).then(() => import('./utils/resumeAccountSave')).then(({ resumeAccountSave }) => resumeAccountSave(request => {
       const original = accountSaveTicketRef.current;
       const sameWorkspace = original?.nonce === request.nonce
         ? original.ticket.stillCurrent() : JSON.stringify(project) === JSON.stringify(request.payload);
@@ -5699,6 +5753,7 @@ export default function App({ initialAction = null }) {
     } catch { /* storage unavailable */ }
     return null;
   });
+  const qgisLinkId = !user && linkedProject?.fromLink && linkedProject.id;
   useEffect(() => {
     if (!linkedProject || authLoading) return;
     const forget = () => { try { localStorage.removeItem('em_pending_project'); } catch { /* noop */ } };
@@ -5717,12 +5772,28 @@ export default function App({ initialAction = null }) {
     forget();
     setScreen('editor');
     setShowAuthFromGate(false);
+    // A dropped connection gets one more try; nothing stays pending after that,
+    // because a later reload must not replace whatever was started since.
     loadCloudProject(linkedProject.id)
+      .catch(() => new Promise((resolve) => { setTimeout(resolve, 1000); }).then(() => loadCloudProject(linkedProject.id)))
       .then((full) => openProjectFromRecent({ id: full.id, name: full.name, payload: full.payload, revision: full.revision ?? null }))
-      .catch(() => setUploadStatus({ type: 'error', message: 'That map could not be opened. It may belong to a different account than the one signed in here.' }));
+      .catch((err) => setUploadStatus({ type: 'error', message: err?.code === 'PGRST116' // no such row for this account
+        ? 'That map could not be opened. It may belong to a different account.'
+        : 'Your map could not be loaded. Use Project → Open to try again.' }));
   // openProjectFromRecent is a fresh closure each render; this runs once per link and sign-in.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkedProject, authLoading, user]);
+
+  // An expired or already used sign-in link used to land on a signed-out page
+  // with no word of what went wrong.
+  const [linkFailed, setLinkFailed] = useState(failedSignInLink);
+  useEffect(() => {
+    if (!linkFailed || authLoading) return;
+    try { window.history.replaceState({}, '', window.location.pathname); } catch { /* noop */ }
+    if (user) { setLinkFailed(false); return; }
+    if (window.location.pathname === '/') setScreen('editor');
+    setShowAuthFromGate(true);
+  }, [linkFailed, authLoading, user]);
 
   const initialActionHandled = useRef(false);
   useEffect(() => {
@@ -8767,7 +8838,7 @@ export default function App({ initialAction = null }) {
         {freeVectorOffer && (
           <FreeVectorOfferModal
             {...freeVectorOffer}
-            defaultEmail={getLastLeadEmail() || ''}
+            defaultEmail={freeVectorOffer.defaultEmail || getLastLeadEmail() || ''}
             link={freeVectorLink}
             onSendLink={sendFreeVectorLink}
             onUseCredit={spendFreeVector}
@@ -8821,12 +8892,17 @@ export default function App({ initialAction = null }) {
             onConfirm={handleExportModalConfirm}
             onWithWatermark={handleExportModalWithWatermark}
             onClose={() => setShowExportModal(false)}
+            onFreePdf={!isFreeVectorFormat(pendingExportFormat) && vectorGateMode({ format: 'pdf', user, cleanExport: entitlements.clean_export }) === 'email'
+              ? openFreePdfFromGate
+              : null}
           />
         ) : null}
         {showHelpModal && <HowToUseModal onClose={() => setShowHelpModal(false)} />}
       </React.Suspense>
       {claimPrompt && !user && (
         <AuthModal
+          resumeEditor
+          linkFor={linkTarget}
           onClose={() => setClaimPrompt(null)}
           context={claimPrompt.loaded
             ? `Save a copy of the ${claimPrompt.company} map to a free account. Customize it and download a PNG with credit. Pro removes the credit.`
@@ -8844,7 +8920,27 @@ export default function App({ initialAction = null }) {
           </div>
         </div>
       )}
-      {showAuthFromGate && <AuthModal resumeEditor onClose={() => setShowAuthFromGate(false)} context="Sign in on this device to save your map to your account. Once it is saved, you can open it from your dashboard on desktop." />}
+      {showAuthFromGate && (
+        // A map sent from QGIS: the link itself carries the map, so it opens in
+        // whichever browser the email opens in, not only the one QGIS opened.
+        <AuthModal
+          resumeEditor={!qgisLinkId}
+          onClose={() => {
+            setShowAuthFromGate(false);
+            setLinkFailed(false);
+            // Later sign-in prompts are about whatever map is open then.
+            setLinkedProject((p) => p && { ...p, fromLink: false });
+          }}
+          {...(!qgisLinkId ? { linkFor: linkTarget } : {
+            redirectPath: `/?project=${qgisLinkId}`,
+            linkContext: 'qgis_open',
+            sentMessage: (email) => `We emailed a sign-in link to ${email}. Open it and your QGIS map opens in the editor.`,
+          })}
+          context={linkFailed ? "That sign-in link has expired or was already used. Enter your email and we'll send a new one." : qgisLinkId
+            ? 'Sign in to open the map you sent from QGIS. It is saved to your account.'
+            : 'Sign in on this device to save your map to your account. Once it is saved, you can open it from your dashboard on desktop.'}
+        />
+      )}
       {saveAsName != null && <React.Suspense fallback={null}>
         <NameDialog title="Save as a new map" label="Map name" initialValue={saveAsName} onSubmit={saveAsProject} onClose={() => setSaveAsName(null)} />
       </React.Suspense>}

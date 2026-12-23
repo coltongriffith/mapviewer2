@@ -197,7 +197,7 @@ export function validateCreateMapInput(body) {
     !item || typeof item.label !== 'string' || !Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lng)) || Math.abs(Number(item.lat)) > 90 || Math.abs(Number(item.lng)) > 180))) {
     errors.push('annotations must contain at most 30 labelled latitude/longitude points.');
   }
-  const title = cleanString(body.title, MAX_TITLE) || (query ? `${query} Project Map` : 'Exploration Project Map');
+  const title = cleanString(body.title, MAX_TITLE) || (query ? (searchType === 'number' ? `Claim ${query}` : query) : 'Exploration Project Map');
   const subtitle = cleanString(body.subtitle, MAX_TITLE);
   const companyName = cleanString(body.company?.name, MAX_TITLE);
 
