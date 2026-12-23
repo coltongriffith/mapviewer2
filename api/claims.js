@@ -53,6 +53,11 @@ const ARCGIS_PROVINCES = {
     // old outlines on this layer; see legacyClaimResult. Verified Sept 2026:
     // layer 8 "Legacy Claim", string CLAIM_NUM.
     legacyClaims: { layerId: 8, numberField: 'CLAIM_NUM' },
+    // A cell claim that has since lapsed, been cancelled or gone to lease drops
+    // off the Mining Claim layer but stays on layer 9 "Mining Claim - History"
+    // with its outline. Verified Dec 2026 (255734, searched three times by one
+    // visitor and answered with nothing): string TENURE_NUMBER_ID.
+    historyClaims: { layerId: 9, numberField: 'TENURE_NUMBER_ID' },
     // Offset paging three at a time took 21-23 s for a 9,238-claim holder
     // (AGNICO, Dec 2026). Ids first (~3.5 s), then 180-id batches six at a
     // time (~2 s), returns the same rows. MLAS 404s a GET over ~2,000
@@ -2229,6 +2234,19 @@ async function searchArcgis(cfg, term, type, res, { numberList = null } = {}) {
       });
     }
   }
+  // Not current and not pre-2018: a cell claim that has left the register.
+  // Same answer — the current claims on its ground — so near misses with
+  // unrelated numbers never stand in for it.
+  if (type === 'number' && cfg.historyClaims && step !== steps[0]) {
+    const former = await legacyClaimResult(cfg, layerUrl, effectiveTerm, cfg.historyClaims).catch(() => null);
+    if (former) {
+      return res.status(200).json({
+        type: 'FeatureCollection',
+        features: former.features.map((f) => ({ ...f, properties: normalizeProps(f.properties || {}, cfg) })),
+        meta: { ...former.meta, provider: cfg.provider || 'arcgis', formerClaim: { number: effectiveTerm, currentClaims: former.features.length } },
+      });
+    }
+  }
 
   // Widened only if the rung that answered was not the first one. The first
   // rung is what the user asked for; anything past it has to say so.
@@ -2285,11 +2303,12 @@ function featureCentre(feature) {
  * The legacy outline itself is not returned: it is not current tenure, and a
  * map of it would read as a live claim. Cells are kept when their centre lies
  * inside the legacy outline, so neighbours that merely touch its edge stay out.
- * Returns null when the number is not a legacy claim either.
+ * Returns null when the number is not a legacy claim either. `source` picks
+ * the layer the number is looked up on (legacy by default, or claim history).
  */
-async function legacyClaimResult(cfg, currentLayerUrl, term) {
+async function legacyClaimResult(cfg, currentLayerUrl, term, source = cfg.legacyClaims) {
   if (!/^[A-Za-z0-9-]{3,20}$/.test(term)) return null;
-  const { layerId, numberField } = cfg.legacyClaims;
+  const { layerId, numberField } = source;
   const legacyUrl = `${cfg.service}/${layerId}`;
   const found = await arcgisQueryAll(legacyUrl, {
     where: `${numberField} = '${escapeSql(term)}'`,
