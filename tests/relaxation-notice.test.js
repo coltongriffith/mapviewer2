@@ -90,6 +90,13 @@ describe('Ontario claim numbers no longer on the register', () => {
     expect(r.body.features).toHaveLength(2);
   });
 
+  it('reads a number copied with a mining-division prefix ("CB 255734", "S.255734")', async () => {
+    for (const [q, type, ip] of [['CB 255734', 'company', '10.1.0.5'], ['S.255734', 'number', '10.1.0.6']]) {
+      const r = await search(q, type, ip);
+      expect(r.body.meta.formerClaim?.number).toBe('255734');
+    }
+  });
+
   it('still prefers the legacy answer for a pre-2018 number', async () => {
     const r = await search('1198474', 'number', '10.1.0.4');
     expect(r.body.meta.legacyClaim?.number).toBe('1198474');
