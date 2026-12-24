@@ -1,6 +1,6 @@
 {
  "source": "Smithsonian Global Volcanism Program",
- "fetched": "2026-12-03",
+ "fetched": "2026-12-24",
  "through": "2026-11-15",
  "stale": false,
  "volcanoes": [
@@ -99,6 +99,14 @@
    "lo": 127.6324,
    "since": "2008-04-05",
    "last": "2026-11-11"
+  },
+  {
+   "id": 284120,
+   "n": "Ioto",
+   "la": 24.7503,
+   "lo": 141.2892,
+   "since": "2026-10-27",
+   "last": "2026-11-15"
   },
   {
    "id": 272020,
@@ -241,7 +249,7 @@
    "n": "Pelorus Reef",
    "la": -22.846,
    "lo": -176.43,
-   "since": "2026-11-13",
+   "since": "2026-11-12",
    "last": "2026-11-15"
   },
   {
