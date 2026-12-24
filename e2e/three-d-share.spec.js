@@ -175,7 +175,9 @@ test.describe('sharing', () => {
     expect((await state(page)).terrain.status).toBe('ready');
     await expect.poll(() => posts.filter((p) => p.event === 'three_d_share_viewed').length).toBe(1);
     await page.waitForTimeout(2500);
-    expect(posts.filter((p) => p.kind === 'event').map((p) => p.event)).toEqual(['three_d_share_viewed']);
+    // page_engaged is the site-wide "a person is here" ping (public/acquisition.js), sent on the first
+    // scroll, pointer move or touch; a mobile viewport can scroll as the figure fits. It is not usage.
+    expect(posts.filter((p) => p.kind === 'event' && p.event !== 'page_engaged').map((p) => p.event)).toEqual(['three_d_share_viewed']);
   });
 
   test('signed out: share, view read-only, download, update the same link, embed and revoke', async ({ page, context }, testInfo) => {

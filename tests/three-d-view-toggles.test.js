@@ -60,7 +60,7 @@ describe('3D Show menu (view-only overlay switches)', () => {
   });
 
   it('H toggles hide-all but ignores typing, selects and modifiers', () => {
-    const at = studio.indexOf("e.key.toLowerCase() !== 'h'");
+    const at = studio.indexOf("(e.key || '').toLowerCase() !== 'h'");
     expect(at).toBeGreaterThan(0);
     const h = studio.slice(at - 60, at + 520);
     expect(h).toMatch(/e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey/);
