@@ -66,6 +66,8 @@ function trimCoordinatePrecision(str) {
   return JSON.stringify(record);
 }
 
+export const storedProjectPayload = (payload) => JSON.parse(trimCoordinatePrecision(JSON.stringify({ payload }))).payload;
+
 function compress(str) {
   try {
     const trimmed = trimCoordinatePrecision(str);
@@ -340,42 +342,11 @@ export function clearAccountSave(nonce) {
   try { localStorage.removeItem(ACCOUNT_SAVE_KEY); } catch { /* keep the snapshot on storage failure */ }
 }
 
-// The cloud revision this browser last saved, or opened, each project at. A
-// reload restores the draft but not the in-memory revision, so without this the
-// restored project saved with no expectation and silently overwrote edits made
-// on another device in the meantime. Written on save and on open only — never
-// on a background read, which could vouch for a revision the draft isn't based on.
-const CLOUD_REVISION_KEY = 'em_cloud_revisions';
-const MAX_REMEMBERED_REVISIONS = 50;
-
-export function rememberCloudRevision(projectId, revision) {
-  if (!projectId || revision == null) return;
-  try {
-    const all = JSON.parse(localStorage.getItem(CLOUD_REVISION_KEY)) || {};
-    delete all[projectId];
-    all[projectId] = revision;
-    const ids = Object.keys(all);
-    for (const id of ids.slice(0, Math.max(0, ids.length - MAX_REMEMBERED_REVISIONS))) delete all[id];
-    localStorage.setItem(CLOUD_REVISION_KEY, JSON.stringify(all));
-  } catch { /* best-effort: a missing value only means "no expectation" */ }
-}
-
-export function rememberedCloudRevision(projectId) {
-  if (!projectId) return null;
-  try {
-    return JSON.parse(localStorage.getItem(CLOUD_REVISION_KEY))?.[projectId] ?? null;
-  } catch { return null; }
-}
-
-/**
- * A save landed: the stored draft of that project is now based on `revision`.
- * Only the base moves; the payload may hold newer edits, which descend from
- * what was saved.
- */
-export function updateDraftBaseRevision(projectId, revision) {
+// Only the stored payload acknowledged by this save may adopt its revision.
+export function updateDraftBaseRevision(projectId, revision, acknowledgedSnapshot) {
   if (!projectId || revision == null) return;
   const draft = loadDraft();
-  if (!draft?.payload || draft.projectId !== projectId) return;
+  if (!draft?.payload || draft.projectId !== projectId || JSON.stringify(draft.payload) !== acknowledgedSnapshot) return;
   saveDraft({ payload: draft.payload, projectId, projectName: draft.projectName, baseRevision: revision });
 }
 

@@ -20,12 +20,15 @@ const jwt = `${Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toStrin
 const session = { user, access_token: jwt, refresh_token: 'synthetic-refresh', expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, token_type: 'bearer' };
 
 async function setup(page) {
+  let row = null;
   const calls = { otp: [], stashes: [], claims: [], acks: [], creates: [], updates: [], tracks: [] };
+  calls.cloudRow = () => row;
+  calls.savedElsewhere = (payload) => { row = { id: cloudId, payload, name: 'Goliath claims', revision: 1 }; };
   await page.route('**/api/track', route => {
     calls.tracks.push(route.request().postDataJSON());
     return route.fulfill({ status: 204 });
   });
-  await page.route('https://example.supabase.co/**', route => {
+  await page.route('https://example.supabase.co/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
     const fn = url.pathname.split('/').at(-1);
@@ -40,6 +43,7 @@ async function setup(page) {
     }
     if (fn === 'peek_signup_handoff') {
       calls.claims.push(request.postDataJSON());
+      await calls.beforePeek?.();
       return reply(calls.acks.length ? null : { payload: calls.stashes[0].p_payload, project_name: 'Goliath claims', extras: calls.stashes[0].p_extras });
     }
     if (fn === 'ack_signup_handoff') {
@@ -47,13 +51,21 @@ async function setup(page) {
       return reply(true);
     }
     if (fn === 'create_cloud_project') {
-      calls.creates.push(request.postDataJSON());
+      const args = request.postDataJSON();
+      calls.creates.push(args);
+      row = { id: cloudId, payload: args.p_payload, name: args.p_name, revision: 1 };
       return reply(cloudId);
     }
     if (fn === 'save_cloud_project') {
-      calls.updates.push(request.postDataJSON());
-      return reply(2);
+      const args = request.postDataJSON();
+      calls.updates.push(args);
+      if (row?.id !== args.p_id || (args.p_expected_revision != null && args.p_expected_revision !== row.revision)) {
+        return reply({ message: 'SAVE_CONFLICT', code: 'P0001' }, 409);
+      }
+      row = { ...row, payload: args.p_payload, name: args.p_name, revision: row.revision + 1 };
+      return reply(row.revision);
     }
+    if (fn === 'projects' && url.searchParams.get('id') === 'eq.' + cloudId) return row ? reply(row) : reply({ code: 'PGRST116' }, 406);
     if (fn === 'user_plans') return reply({ plan: 'free', source: 'signup', status: 'active' });
     if (fn === 'token') return reply(session);
     if (fn === 'user') return reply(user);
@@ -201,11 +213,12 @@ test('a queued account save and the export link make one map', async ({ page }) 
   expect(calls.creates).toHaveLength(1);
 });
 
-test('the tab left open saves to the map the link already made', async ({ page }) => {
+test('the tab left open verifies and reuses the exact map already saved by the link', async ({ page }) => {
   const calls = await setup(page);
   await exportWithEmail(page);
   await expect.poll(() => calls.otp.length).toBe(1);
-  // The link opened in another tab of this browser and saved the map there.
+  // The link opened in another tab and saved this exact fixture payload.
+  calls.savedElsewhere(calls.stashes[0].p_payload);
   await page.evaluate(({ uid, cloudId, layers }) => localStorage.setItem('em_account_maps', JSON.stringify([
     { userId: uid, source: 'draft', layers, cloudId, revision: 1 },
   ])), { uid, cloudId, layers: calls.stashes[0].p_payload.layers.map((l) => l.id) });
@@ -214,9 +227,11 @@ test('the tab left open saves to the map the link already made', async ({ page }
   await page.getByLabel('Email', { exact: true }).fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill('synthetic-test-password');
   await page.getByRole('button', { name: 'Sign in with password', exact: true }).click();
-  await expect.poll(() => calls.updates.length).toBe(1);
-  expect(calls.updates[0].p_id).toBe(cloudId);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mapviewer.lastProjectId.v1'))).toBe(cloudId);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mapviewer.pendingAccountSave.v1'))).toBeNull();
+  expect(calls.updates).toHaveLength(0);
   expect(calls.creates).toHaveLength(0);
+  expect(calls.cloudRow()).toEqual({ id: cloudId, payload: calls.stashes[0].p_payload, name: 'Goliath claims', revision: 1 });
 });
 
 test('"Save to account" sends a link that carries the map', async ({ page }) => {
@@ -243,4 +258,48 @@ test('an expired sign-in link says so and offers a new one that keeps the map', 
   await page.goto('about:blank');
   await page.goto('/#error=access_denied&error_code=otp_expired');
   await expect(page.getByText(/sign-in link has expired or was already used/)).toBeVisible();
+});
+
+
+test('a delayed handoff does not replace another workspace opened while it waits', async ({ page }) => {
+  const calls = await setup(page);
+  await exportWithEmail(page);
+  await expect.poll(() => calls.otp.length).toBe(1);
+  let release;
+  calls.beforePeek = () => new Promise(resolve => { release = resolve; });
+  await page.evaluate(s => localStorage.setItem('sb-example-auth-token', JSON.stringify(s)), session);
+  await page.goto(calls.otp[0].redirect);
+  await expect.poll(() => calls.claims.length).toBe(1);
+  try {
+    await page.getByRole('button', { name: 'Project', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'New map', exact: false }).click();
+    await page.waitForFunction(() => !!window.EMAP?.ready);
+    await page.evaluate(() => window.EMAP.setTitle({ title: 'Separate edited map' }));
+  } finally { release?.(); }
+  await expect.poll(() => calls.acks.length).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.EMAP?.getState()?.title?.title)).toBe('Separate edited map');
+  expect(await page.evaluate(() => localStorage.getItem('mapviewer.lastProjectId.v1'))).not.toBe(cloudId);
+  expect(calls.creates).toHaveLength(1);
+  expect(calls.updates).toHaveLength(0);
+});
+
+test('handoff leaves a distinct saved map with identical content attached to its original ID', async ({ page }) => {
+  const calls = await setup(page);
+  await exportWithEmail(page);
+  await expect.poll(() => calls.otp.length).toBe(1);
+  const duplicateId = '00000000-0000-4000-8000-0000000000b6';
+  await page.evaluate(({ s, payload, duplicateId }) => {
+    localStorage.setItem('sb-example-auth-token', JSON.stringify(s));
+    localStorage.setItem('mapviewer.lastProjectId.v1', duplicateId);
+    localStorage.setItem('mapviewer.draft.v1', JSON.stringify({
+      schemaVersion: 1, projectId: duplicateId, projectName: 'Separate saved copy', payload, baseRevision: 1,
+    }));
+  }, { s: session, payload: calls.stashes[0].p_payload, duplicateId });
+  await page.goto(calls.otp[0].redirect);
+  await expect.poll(() => calls.acks.length).toBe(1);
+  await expect(page.getByText(/Open it from your maps/)).toBeVisible();
+  await expect(page.locator('.ed-doc-name')).toHaveText('Separate saved copy');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mapviewer.lastProjectId.v1'))).toBe(duplicateId);
+  expect(calls.creates).toHaveLength(1);
+  expect(calls.updates).toHaveLength(0);
 });

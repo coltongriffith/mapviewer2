@@ -138,11 +138,11 @@ describe('draft base revision', () => {
     const storage = await import('../src/utils/projectStorage');
     storage.saveDraft({ payload: { layers: [], layout: { title: 'B edits' } }, projectId: 'P', projectName: 'P', baseRevision: 5 });
     // Tab A saved revision 6 after tab B's draft was written.
-    storage.rememberCloudRevision('P', 6);
+    localStorage.setItem('em_cloud_revisions', JSON.stringify({ P: 6 }));
     expect(storage.resolveInitialWorkspace({ layers: [] }).baseRevision).toBe(5);
   });
 
-  it('a draft written before base revisions existed reports none, so the caller falls back', async () => {
+  it('a legacy draft without a trusted base reports none', async () => {
     const storage = await import('../src/utils/projectStorage');
     localStorage.setItem(DRAFT_KEY, JSON.stringify({ schemaVersion: STORAGE_SCHEMA_VERSION, payload: { layers: [] }, projectId: 'P' }));
     const ws = storage.resolveInitialWorkspace({ layers: [] });
@@ -155,10 +155,19 @@ describe('draft base revision', () => {
     storage.saveDraft({ payload: { layers: [], layout: { title: 'x' } }, projectId: 'P', projectName: 'P', baseRevision: 5 });
     storage.updateDraftBaseRevision('Q', 9);
     expect(storage.resolveInitialWorkspace({ layers: [] }).baseRevision).toBe(5);
-    storage.updateDraftBaseRevision('P', 6);
+    storage.updateDraftBaseRevision('P', 6, JSON.stringify({ layers: [], layout: { title: 'x' } }));
     const ws = storage.resolveInitialWorkspace({ layers: [] });
     expect(ws.baseRevision).toBe(6);
     expect(ws.project.layout.title).toBe('x');
+  });
+
+  it('an acknowledgement cannot retag another tab’s stale draft after reload', async () => {
+    const storage = await import('../src/utils/projectStorage');
+    storage.saveDraft({ payload: { layers: [], layout: { title: 'stale B' } }, projectId: 'P', baseRevision: 1 });
+    storage.updateDraftBaseRevision('P', 2, JSON.stringify({ layers: [], layout: { title: 'newer A' } }));
+    const ws = storage.resolveInitialWorkspace({ layers: [] });
+    expect(ws.baseRevision).toBe(1);
+    expect(ws.project.layout.title).toBe('stale B');
   });
 
   it('a local map has no base revision', async () => {
