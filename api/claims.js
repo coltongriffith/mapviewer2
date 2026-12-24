@@ -3738,7 +3738,7 @@ export default async function handler(req, res) {
   // "S.81007"). Searching that text matched nothing (Toronto, 2026-12-23);
   // drop the letters and search the number.
   if (province === 'on' && (!type || type === 'company' || type === 'number')) {
-    const lettered = /^[A-Za-z]{1,3}[\s.\-]*(\d{4,})$/.exec(term);
+    const lettered = /^[A-Za-z]{1,3}[\s.-]*(\d{4,})$/.exec(term);
     if (lettered) { term = lettered[1]; type = 'number'; }
   }
 
