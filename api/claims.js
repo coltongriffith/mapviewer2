@@ -3733,6 +3733,14 @@ export default async function handler(req, res) {
   // search is a claim number (the one failed Ontario session of 2026-09-22
   // tried exactly that first).
   if ((type || 'company') === 'company' && /^\d{5,}$/.test(term)) type = 'number';
+  // Ontario numbers are digits only, but people copy them from old plans and
+  // assessment files with a mining-division letter in front ("CB 139161",
+  // "S.81007"). Searching that text matched nothing (Toronto, 2026-12-23);
+  // drop the letters and search the number.
+  if (province === 'on' && (!type || type === 'company' || type === 'number')) {
+    const lettered = /^[A-Za-z]{1,3}[\s.-]*(\d{4,})$/.exec(term);
+    if (lettered) { term = lettered[1]; type = 'number'; }
+  }
 
   // Read the Claim # box the way a person means it (see claimNumberRequest).
   let numberList = null;
