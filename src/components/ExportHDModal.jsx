@@ -29,7 +29,7 @@ export default function ExportHDModal({
   const [pdfSize, setPdfSize] = useState(suggestedPdfSize);
 
   const isPdf = format === 'pdf';
-  const formatLabel = format === 'svg' ? 'SVG' : format === 'pdf' ? 'PDF' : 'PNG';
+  const formatLabel = format === 'layers' ? 'layers (ZIP)' : format === 'svg' ? 'SVG' : isPdf ? 'PDF' : 'PNG';
 
   const handleSignedInExport = () => {
     onConfirm(userEmail || getLastLeadEmail() || '', { pdfSize, noWatermark: true });
