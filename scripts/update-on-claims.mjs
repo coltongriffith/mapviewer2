@@ -5,8 +5,7 @@
 //   node scripts/update-on-claims.mjs                          # full load
 //   node scripts/update-on-claims.mjs --only-if-older-than 7   # skip a recent copy
 //
-// Refuses to run unless ONTARIO_CLAIMS_COPY=on: Ontario's terms allow
-// non-commercial copying only (docs/ontario-claims-copy.md).
+// Background and how to switch it off: docs/ontario-claims-copy.md.
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, IMPORT_DB_SIZE_CEILING_MB.
 
 import { randomUUID } from 'node:crypto';
@@ -96,10 +95,6 @@ export async function publish(rows, rpc, { loadId = randomUUID(), today = new Da
 }
 
 async function main() {
-  if (process.env.ONTARIO_CLAIMS_COPY !== 'on') {
-    console.log('ONTARIO_CLAIMS_COPY is not "on"; nothing copied. See docs/ontario-claims-copy.md.');
-    return;
-  }
   const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required');

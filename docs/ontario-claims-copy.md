@@ -1,24 +1,22 @@
-# Ontario claims: outages and the saved copy
+# Ontario claims: outages, the saved copy, and the hourly check
 
 On 2026-12-28 (02:36 UTC) Ontario's MLAS map service began answering every query,
 on every layer, with "Unable to complete operation". Every Ontario search failed.
 
-**Live now.** When a provincial search fails, `/api/claims` asks the registry for
-a bare row count. If that fails too, the visitor is told the province's registry
-is down (`code: registry_down`) and gets a Try again button.
+**Outage message.** When a provincial search fails, `/api/claims` asks the registry
+for a bare row count. If that fails too, the visitor is told the province's
+registry is down (`code: registry_down`) and gets a Try again button.
 
-**Built, switched off.** `public.on_claims` can hold a weekly copy, used only when
-live MLAS fails. Results from it say so and give the copy's date. It stays empty
-because Ontario's copyright page allows non-commercial reproduction only (see
-"Registry licences" in `qgis-plugin.md`). A licence was requested from
-Copyright@ontario.ca on 2026-12-16.
+**Saved copy.** `update-on-claims.yml` copies Ontario's claims weekly into
+`public.on_claims`, trying four times a day until it succeeds. The copy is used
+only when live MLAS fails, and results from it say so and give its date. The
+first load needs MLAS to be up. Ontario's published terms allow non-commercial
+reproduction only; permission was requested from Copyright@ontario.ca on
+2026-12-16, and the owner reported on 2026-12-29 that Ontario agreed.
 
-To switch it on, once Ontario has agreed:
-
-1. Actions → Apply migration → `20261229120000_on_claims_copy.sql`.
-2. Settings → Secrets and variables → Actions → Variables: `ONTARIO_CLAIMS_COPY` = `on`.
-3. Actions → Update Ontario Claims Copy → Run workflow. MLAS must be up for the
-   first load; while it is down, the job retries daily.
-
-To switch it off, delete the variable and run
+To switch the copy off, disable the workflow in Actions and run
 `update on_claims_state set load_id = null, row_count = null, retrieved_on = null; truncate on_claims;`
+
+**Hourly check.** `registry-check.yml` searches every registry through the live
+site and emails hello@explorationmaps.com when one goes down, falls back to a
+saved copy or comes back, and once a week either way.

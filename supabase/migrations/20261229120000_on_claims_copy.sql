@@ -6,10 +6,8 @@
 --   Ontario search failed. /api/claims can answer from this copy when the live
 --   service cannot. Live MLAS always goes first.
 --
--- NOT LOADED YET, ON PURPOSE
---   Ontario's terms allow non-commercial copying only (docs/qgis-plugin.md,
---   docs/ontario-claims-copy.md). The loader refuses to run until the repo
---   variable ONTARIO_CLAIMS_COPY is "on". Empty tables mean "no copy".
+-- Empty tables mean "no copy": nothing changes until the first load, which
+-- needs MLAS to be up (docs/ontario-claims-copy.md).
 --
 -- HOW A LOAD WORKS (scripts/update-on-claims.mjs)
 --   Rows are written under a new load_id beside the current ones, then

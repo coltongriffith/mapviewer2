@@ -131,11 +131,6 @@ describe('loader', () => {
     await expect(publish([{}], rpc)).rejects.toThrow('boom');
     expect(calls).toEqual(['prune_on_claims', 'load_on_claims', 'prune_on_claims']);
   });
-
-  it('runs only when Ontario has been switched on', () => {
-    expect(readFileSync('.github/workflows/update-on-claims.yml', 'utf8')).toMatch(/if: vars\.ONTARIO_CLAIMS_COPY == 'on'/);
-    expect(readFileSync('scripts/update-on-claims.mjs', 'utf8')).toMatch(/process\.env\.ONTARIO_CLAIMS_COPY !== 'on'/);
-  });
 });
 
 it('on_claims migration: one load is visible at a time, and only to the service role', async () => {

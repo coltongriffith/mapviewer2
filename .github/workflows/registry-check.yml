@@ -1,0 +1,45 @@
+name: Claims search check
+
+# Searches every claims registry through the live site each hour and emails
+# hello@explorationmaps.com when one goes down or comes back, plus a weekly
+# all-clear. See scripts/registry-check.mjs.
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: registry-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Last result
+        uses: actions/cache/restore@v4
+        with:
+          path: .registry-check
+          key: registry-check-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: registry-check-
+      - name: Check every registry
+        env:
+          REGISTRY_ALERT_TO: hello@explorationmaps.com
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: node scripts/registry-check.mjs
+      - name: Keep this result
+        uses: actions/cache/save@v4
+        with:
+          path: .registry-check
+          key: registry-check-${{ github.run_id }}-${{ github.run_attempt }}

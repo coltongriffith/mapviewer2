@@ -2031,9 +2031,8 @@ async function provinceErrorResponse(res, e, province, cfg) {
 // ── Ontario saved copy (public.on_claims) ───────────────────────────────────
 // Used only when live MLAS fails, never instead of it, and only for searches
 // the copy has claims for: "not in an old copy" is not "no such claim", so a
-// miss leaves the outage message standing. The table stays empty until Ontario
-// licenses it (docs/ontario-claims-copy.md), and empty means no copy. It is
-// closed to the browser's anon key, so these reads need the service-role key.
+// miss leaves the outage message standing. An empty or missing table means no
+// copy (docs/ontario-claims-copy.md). It is closed to the browser's anon key, so these reads need the service-role key.
 const ON_COPY_MAX_AGE_DAYS = 60;
 const ON_COPY_SELECT = 'id,number,holder,title_type,status,issue_date,anniversary_date,due_date,geometry';
 const ON_COPY_PAGE_ROWS = 1000; // PostgREST's max-rows on this project
