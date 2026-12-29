@@ -20,7 +20,9 @@ async function fetchProvince(query, type, province, signal) {
 export const NETWORK_ERROR = "Couldn't reach the claims registry. Check your connection and try again.";
 // "Upstream 502: …" is the proxy's note on a registry that failed, not something to act on.
 export const REGISTRY_ERROR = "The claims registry isn't responding right now. Try again in a minute.";
-export const RETRYABLE_ERRORS = [NETWORK_ERROR, REGISTRY_ERROR];
+// The proxy confirmed the province's own service is failing (code registry_down in api/claims.js),
+// or the search failed in one of the ways above.
+export const isRetryableError = (message) => message === NETWORK_ERROR || message === REGISTRY_ERROR || /registry is down/.test(message);
 export function friendlySearchError(e) {
   if (e?.name === 'TypeError' && /failed to fetch|load failed|networkerror/i.test(e.message || '')) return NETWORK_ERROR;
   if (/\bUpstream \d{3}\b|aborted due to timeout/i.test(e?.message || '')) return REGISTRY_ERROR;
