@@ -110,7 +110,7 @@ import { trackVerifiedPurchase } from './utils/purchaseTracking';
 import { queueAccountSave, loadAccountSave, clearAccountSave } from './utils/projectStorage';
 import { queueFullResExport, loadFullResExport, clearFullResExport, fullResCreditUsed, markFullResCreditUsed } from './utils/fullResExport';
 import { queueFreeVectorExport, loadFreeVectorExport, clearFreeVectorExport, freeVectorUsed, markFreeVectorUsed, isFreeVectorFormat, vectorGateMode, formatLabel as vectorFormatLabel } from './utils/freeVectorExport';
-import { scopingWarning } from './utils/scopingNotice';
+import { savedCopyNotice, scopingWarning } from './utils/scopingNotice';
 import { CLAIM_NAME_CAVEAT } from './utils/claimProvenance';
 import { OVERLAY_DESCRIPTIONS } from './utils/referenceOverlayCredits.js';
 import { BASEMAPS, BASEMAP_KEYS, basemapThumb, basemapConfig } from './utils/basemapConfig.js';
@@ -2651,7 +2651,7 @@ export default function App({ initialAction = null, failedSignInLink = false }) 
       // The nearby overlay draws claims on the map, so it declares a degraded
       // US state scope exactly like an imported claim layer does.
       const scoping = scopingWarning(data.meta);
-      setAreaClaims({ status: 'loaded', radius: radiusKm, visible: true, features, ownerColors, ownerLabels: {}, hiddenOwners: [], showInLegend: false, ownerField, center: { lat: centerLat, lng: centerLng }, message: `${features.length} claims found within ${radiusKm} km${truncNote}`, scoping, province });
+      setAreaClaims({ status: 'loaded', radius: radiusKm, visible: true, features, ownerColors, ownerLabels: {}, hiddenOwners: [], showInLegend: false, ownerField, center: { lat: centerLat, lng: centerLng }, message: `${features.length} claims found within ${radiusKm} km${truncNote}. ${savedCopyNotice(data.meta) || ''}`, scoping, province });
     } catch (err) {
       if (!stillCurrent()) return;
       // A failed nearby search used to record NOTHING — the throw above skips

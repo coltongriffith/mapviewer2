@@ -468,7 +468,8 @@ const BUDGETS = {
   // 2026-12-22: finding companies registered in another province, one cloud copy per map
   // across a sign-in, links that carry the map, and the expired-link message: measured 1174.240
   // with CI's commit stamp.
-  totalJsGzipKb: 1174.5,
+  // 2026-12-29: registry-down message with Try again, and the dated saved-copy notice: +0.2 measured.
+  totalJsGzipKb: 1174.8,
   // Web 3D export: encoder worker + lazy export chunks, measured 272 kB gzip (Dec 2026).
   web3dExportJsGzipKb: 285,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
@@ -928,7 +929,8 @@ const BUDGETS = {
   // 2026-12-22: finding companies registered in another province, one cloud copy per map
   // across a sign-in, links that carry the map, and the expired-link message: measured 313.733
   // with CI's commit stamp.
-  claimsJsGzipKb: 314.0,
+  // 2026-12-29: registry-down message with Try again, and the dated saved-copy notice.
+  claimsJsGzipKb: 314.3,
   // Live investor web map (/embed/map/<id>): map, legend, layer list, drill-result callouts and the drill plan
   // (its overlay loaded only when published with one), no editor; measured 243.9 configured, 177.5 plain with main.
   // MapCanvas opt-in key/annotation hand-off: measured 244.2 configured;

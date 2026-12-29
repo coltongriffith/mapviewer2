@@ -1,0 +1,41 @@
+name: Update Ontario Claims Copy
+
+# A weekly saved copy of Ontario's mining claims, which /api/claims uses only
+# when the province's own service is down. OFF until the repository variable
+# ONTARIO_CLAIMS_COPY is "on": see docs/ontario-claims-copy.md.
+
+on:
+  schedule:
+    # Daily at 08:40 UTC, clear of the other registry imports. Does nothing
+    # while the copy is under 7 days old, so an outage is retried every day.
+    - cron: '40 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One bulk registry import against the database at a time.
+  group: registry-db-import
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: vars.ONTARIO_CLAIMS_COPY == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install (locked)
+        run: npm ci
+      - name: Copy Ontario's claims
+        env:
+          ONTARIO_CLAIMS_COPY: ${{ vars.ONTARIO_CLAIMS_COPY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          IMPORT_DB_SIZE_CEILING_MB: ${{ vars.IMPORT_DB_SIZE_CEILING_MB }}
+        run: node scripts/update-on-claims.mjs ${{ github.event_name == 'schedule' && '--only-if-older-than 7' || '' }}

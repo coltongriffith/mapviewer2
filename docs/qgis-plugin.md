@@ -173,7 +173,7 @@ company does not work there.
 
 The same Ontario and Quebec data is already served by `/api/claims` to the web
 editor, which predates this work. Ontario there has not been reviewed; the same
-terms apply to it. Quebec's authorisation covers the web app on the same four
+terms apply to it, which is why the saved copy in `ontario-claims-copy.md` is off. Quebec's authorisation covers the web app on the same four
 conditions, checked below.
 
 ### Quebec in the web app

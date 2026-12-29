@@ -49,13 +49,14 @@ async function put(group, sets) {
 // by owner, or the numbers given; else the holder of the claim under the block, or of the project's claims
 // already on the figure) and the neighbours. The inset turns to the claim map unless inset: false.
 export async function find(o = {}) {
-  const province = String(o.province || form.province || 'bc').toLowerCase(), type = o.type || 'company', credit = claimsCredit(province), registry = registryOf(province);
+  const province = String(o.province || form.province || 'bc').toLowerCase(), type = o.type || 'company', registry = registryOf(province);
   if (!JURISDICTIONS.some(([v]) => v === province) && !/^us-[a-z]{2}$/.test(province)) throw new Error(`province must be one of ${JURISDICTIONS.map(([v]) => v).join(', ')} (or a us- state).`);
-  let fc, project, neighbours = null;
+  let fc, project, neighbours = null, answers;
   const numbers = (Array.isArray(o.numbers) ? o.numbers : String(o.numbers || '').split(/[\s,;]+/)).filter(Boolean);
   if (o.around) {
     const ll = footprint(); if (!ll) throw new Error('Set the coordinate system first (step 1): claims around the model are found by where it is.');
-    fc = toClaims(await claimsInBbox(bboxAround(ll, o.pad ?? 0.5), province));
+    answers = [await claimsInBbox(bboxAround(ll, o.pad ?? 0.5), province)];
+    fc = toClaims(answers[0]);
     const c = ll.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]), had = claimsOf('project').flatMap((x) => asGeoJSON(x).features);
     const owner = o.owner ?? (numbers.length ? null : had.find((f) => f.properties.owner)?.properties.owner || fc.features.find((f) => claimContains(f, c))?.properties.owner);
     ({ project, neighbours } = splitClaims(fc, { owner, numbers: [...numbers, ...had.map((f) => f.properties.number)] }));
@@ -64,9 +65,12 @@ export async function find(o = {}) {
     const q = String(o.query ?? '').trim(); if (!q) throw new Error('findClaims needs a query (a holder, claim numbers or a claim name), or around: true.');
     if (!['company', 'number', 'name'].includes(type)) throw new Error('type must be "company" (the holder), "number" (claim numbers, several at once) or "name".');
     const terms = type === 'number' ? q.split(/[\s,;]+/).filter(Boolean).slice(0, 20) : [q];
-    fc = mergeClaims(...await Promise.all(terms.map((t) => searchClaims(t, type, province))));
+    answers = await Promise.all(terms.map((t) => searchClaims(t, type, province)));
+    fc = mergeClaims(...answers);
     project = o.owner ? splitClaims(fc, { owner: o.owner }).project : fc;
   }
+  // When the registry was down and an older saved copy answered, the credit carries the copy's date.
+  const copied = answers.map((a) => a?.meta?.mirrorStale && a.meta.mirrorRetrievedAt).filter(Boolean).sort()[0], credit = claimsCredit(province, copied || undefined);
   const owners = ownersOf(project), who = owners.length === 1 && owners[0].owner !== 'Unknown' ? owners[0].owner : '';
   const ids = await put('project', [{ name: `Project claims${who ? ` (${who})` : ''}`.slice(0, 80), label: 'Project claims', fc: project, credit, color: S.accent }]);
   if (neighbours) {
@@ -77,7 +81,7 @@ export async function find(o = {}) {
   }
   if (o.inset !== false && (ids.length || claimsOf('project').length)) await H.setStyle({ insetStyle: 'claims' });
   const r = { registry, province, found: fc.features.length, project: project.features.length, neighbours: neighbours?.features.length ?? 0, owners: ownersOf(fc).slice(0, 12), overlays: ids, credit };
-  H.status(r.found ? `${registry}: ${r.project} project ${r.project === 1 ? 'claim' : 'claims'}${neighbours ? ` and ${r.neighbours} neighbouring` : ''} added.` : `${registry}: no claims found.`);
+  H.status(r.found ? `${registry}: ${r.project} project ${r.project === 1 ? 'claim' : 'claims'}${neighbours ? ` and ${r.neighbours} neighbouring` : ''} added.${copied ? ` Registry down: saved copy of ${copied}.` : ''}` : `${registry}: no claims found.`);
   return r;
 }
 

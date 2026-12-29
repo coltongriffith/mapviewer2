@@ -128,6 +128,7 @@ export default async function handler(req, res) {
       warnings: [
         ...(jurisdiction?.caveat ? [jurisdiction.caveat] : []),
         ...(claims?.meta?.degraded ? ['The registry response used degraded jurisdiction scoping; verify the mapped claims before relying on the figure.'] : []),
+        ...(claims?.meta?.mirrorStale ? [`The live registry is down; these claims are from a saved copy of ${claims.meta.mirrorRetrievedAt}. Later changes are not shown.`] : []),
         ...(claims?.meta?.relaxed ? ['The registry search was relaxed from the exact phrase supplied. Review the returned owners/claims.'] : []),
         'Anonymous preview links expire after 30 days. Connect an ExplorationMaps account to save and edit the map.',
       ],

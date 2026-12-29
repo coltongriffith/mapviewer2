@@ -44,6 +44,7 @@ const ARCGIS_PROVINCES = {
   on: {
     service: 'https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/MLAS/mlas_op/MapServer',
     layerMatch: /mining\s*claim/i,
+    probeLayerId: 1, // Mining Claim, asked for a bare count by registryIsDown
     // Verified post-deploy: layer 1, fields HOLDER + TENURE_NUMBER_ID
     ownerFields: ['HOLDER', 'CLAIM_HOLDER', 'RECORDED_HOLDER', 'HOLDER_NAME', 'OWNER_NAME', 'OWNER', 'CLIENT_NAME'],
     numberFields: ['TENURE_NUMBER_ID', 'CLAIM_NUMBER', 'CLAIMNUM', 'CLAIM_NUM', 'TENURE_NUMBER', 'CLAIM_ID', 'CELL_CLAIM_NUMBER'],
@@ -1981,6 +1982,179 @@ async function searchUsMirrorBbox(cfg, minLng, minLat, maxLng, maxLat, res) {
   return usMirrorResponse(res, cfg, rows, meta);
 }
 
+// ── When a province's registry is down ──────────────────────────────────────
+// Ontario's MLAS service failed from 2026-12-28 02:36 UTC: its pages loaded but
+// every query on every layer answered "Unable to complete operation". Searchers
+// were told we had "failed to reach the provincial registry", which reads as our
+// fault or theirs. So a failed search is followed by the simplest question the
+// service can be asked (how many rows?). If that fails too, the registry is down
+// and the answer says so; if it works, the fault was in this search.
+const PROVINCE_NAMES = {
+  on: 'Ontario', sk: 'Saskatchewan', mb: 'Manitoba', nl: 'Newfoundland and Labrador', yt: 'Yukon',
+};
+
+async function registryIsDown(province, cfg) {
+  const layerId = cfg?.probeLayerId ?? cfg?.layerId;
+  if (!PROVINCE_NAMES[province] || layerId == null || !cfg.service) return false;
+  const cacheKey = `registry-down:${province}`;
+  const cached = cacheGet(cacheKey);
+  if (cached !== undefined) return cached.down;
+  let down;
+  try {
+    const r = await fetch(`${cfg.service}/${layerId}/query?where=1%3D1&returnCountOnly=true&f=json`, {
+      headers: FETCH_HEADERS, signal: AbortSignal.timeout(8000), redirect: 'manual',
+    });
+    // A refusal (4xx, or ArcGIS's token and permission codes) may be aimed at us
+    // in particular, and so may a connection that never opens: neither is
+    // called the province's outage.
+    const failure = r.ok ? (await r.json())?.error : null;
+    down = r.ok ? Boolean(failure) && ![401, 403, 498, 499].includes(Number(failure.code)) : r.status >= 500;
+  } catch {
+    down = false;
+  }
+  cacheSet(cacheKey, { down }, META_DEGRADED_TTL_MS);
+  return down;
+}
+
+async function provinceErrorResponse(res, e, province, cfg) {
+  if (!e?.registryMoved && await registryIsDown(province, cfg)) {
+    console.error(`[claims] ${province} registry is down:`, String(e?.message || e).slice(0, 200));
+    return res.status(502).json({
+      // useClaims shows this as is, with a Try again button (isRetryableError).
+      error: `${PROVINCE_NAMES[province]}'s claims registry is down right now. The problem is on the province's side. Try again later, or search another province.`,
+      code: 'registry_down',
+    });
+  }
+  return upstreamErrorResponse(res, e, 'Failed to reach the provincial registry.');
+}
+
+// ── Ontario saved copy (public.on_claims) ───────────────────────────────────
+// Used only when live MLAS fails, never instead of it, and only for searches
+// the copy has claims for: "not in an old copy" is not "no such claim", so a
+// miss leaves the outage message standing. The table stays empty until Ontario
+// licenses it (docs/ontario-claims-copy.md), and empty means no copy. It is
+// closed to the browser's anon key, so these reads need the service-role key.
+const ON_COPY_MAX_AGE_DAYS = 60;
+const ON_COPY_SELECT = 'id,number,holder,title_type,status,issue_date,anniversary_date,due_date,geometry';
+const ON_COPY_PAGE_ROWS = 1000; // PostgREST's max-rows on this project
+
+function onCopyCreds() {
+  const base = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return base && key ? { base, key } : null;
+}
+
+async function onCopyFetch(path, init = {}) {
+  const { base, key } = onCopyCreds();
+  const r = await fetch(`${base}/rest/v1/${path}`, {
+    ...init,
+    headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: 'application/json', 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) throw new Error(`Ontario claims copy ${r.status}`);
+  return r.json();
+}
+
+/** { retrievedAt, ageDays } of the published copy, or null when there is none to use. */
+async function onCopyStatus() {
+  if (!onCopyCreds()) return null;
+  const cached = cacheGet('on-copy-status');
+  if (cached !== undefined) return cached.status;
+  let status = null;
+  try {
+    const date = (await onCopyFetch('on_claims_state?select=retrieved_on&limit=1'))?.[0]?.retrieved_on || null;
+    const ageDays = date ? Math.floor((Date.now() - Date.parse(`${date}T00:00:00Z`)) / 86400000) : null;
+    if (ageDays != null && ageDays <= ON_COPY_MAX_AGE_DAYS) status = { retrievedAt: date, ageDays };
+  } catch { /* table not created yet, or the store is down: no copy */ }
+  cacheSet('on-copy-status', { status }, META_DEGRADED_TTL_MS);
+  return status;
+}
+
+/** A copied row under MLAS's own attribute names, dates in epoch ms as MLAS sends them. */
+function onCopyFeature(row, cfg) {
+  const ms = (d) => (d ? Date.parse(`${d}T00:00:00Z`) : null);
+  return {
+    type: 'Feature',
+    geometry: row.geometry,
+    properties: normalizeProps({
+      TENURE_NUMBER_ID: row.number,
+      TITLE_TYPE_DESC: row.title_type,
+      TENURE_STATUS_DESC: row.status,
+      ISSUE_DATE: ms(row.issue_date),
+      ANNIVERSARY_DATE: ms(row.anniversary_date),
+      CLAIM_DUE_DATE: ms(row.due_date),
+      HOLDER: row.holder,
+      OBJECTID: row.id,
+    }, cfg),
+  };
+}
+
+/** Every row a page fetcher yields, up to `max`. */
+async function onCopyRows(fetchPage, max = MAX_TOTAL_FEATURES) {
+  const rows = [];
+  while (rows.length < max) {
+    const page = await fetchPage(rows.length, Math.min(ON_COPY_PAGE_ROWS, max - rows.length));
+    rows.push(...page);
+    if (page.length < ON_COPY_PAGE_ROWS) return { rows, truncated: false };
+  }
+  return { rows, truncated: true };
+}
+
+const onCopyFilter = (filter, max) => onCopyRows(
+  (offset, limit) => onCopyFetch(`on_claims_v?select=${ON_COPY_SELECT}&${filter}&order=id&limit=${limit}&offset=${offset}`), max,
+);
+
+function sendOnCopy(res, cfg, status, { rows, truncated }, extraMeta = {}) {
+  const features = rows.map((row) => onCopyFeature(row, cfg));
+  res.status(200).json({
+    type: 'FeatureCollection',
+    features,
+    meta: {
+      totalKnown: truncated ? null : rows.length, truncated, returned: rows.length,
+      source: 'mirror', mirrorStale: true, mirrorRetrievedAt: status.retrievedAt, mirrorAgeDays: status.ageDays,
+      ...(typeof extraMeta === 'function' ? extraMeta(features) : extraMeta),
+    },
+  });
+  return true;
+}
+
+/** Answers a search from the copy; false when there is no copy or it holds nothing for it. */
+async function searchOnCopy(cfg, term, type, res, { numberList = null } = {}) {
+  const status = await onCopyStatus();
+  if (!status) return false;
+  if (type === 'number') {
+    const numbers = [...new Set((numberList ? numberList.numbers : [term]).map(mirrorIdent).filter((n) => /^[A-Z0-9]+$/.test(n)))];
+    if (!numbers.length) return false;
+    const found = await onCopyFilter(`number=in.(${numbers.join(',')})`);
+    if (!found.rows.length) return false;
+    return sendOnCopy(res, cfg, status, found, numberList
+      ? (features) => ({ numberList: numberListMeta(numberList, features, (f) => [f.properties.TAG_NUMBER]) })
+      : {});
+  }
+  const tokens = ownerSearchTokens(term);
+  if (!tokens.length) return false;
+  const sets = relaxedTokenSetsPreservingSpelling(tokens);
+  for (const set of sets) {
+    const words = set.map(mirrorText).filter((w) => w.length >= 2);
+    if (!words.length) continue;
+    const found = await onCopyFilter(words.map((w) => `holder=ilike.${encodeURIComponent(`*${w}*`)}`).join('&'));
+    if (!found.rows.length) continue;
+    return sendOnCopy(res, cfg, status, found, set === sets[0] ? {}
+      : relaxationMeta({ kind: 'owner', match: 'tokens', from: term, to: set.join(' ') }) || {});
+  }
+  return false;
+}
+
+async function searchOnCopyBbox(cfg, [minLng, minLat, maxLng, maxLat], res) {
+  const status = await onCopyStatus();
+  if (!status) return false;
+  const body = JSON.stringify({ min_lng: minLng, min_lat: minLat, max_lng: maxLng, max_lat: maxLat });
+  const found = await onCopyRows((offset, limit) => onCopyFetch(
+    `rpc/on_claims_in_bbox?order=id&limit=${limit}&offset=${offset}`, { method: 'POST', body },
+  ));
+  return found.rows.length ? sendOnCopy(res, cfg, status, found) : false;
+}
+
 async function searchArcgis(cfg, term, type, res, { numberList = null } = {}) {
   const { layerUrl, fields } = await resolveLayerAndFields(cfg, type);
 
@@ -3547,7 +3721,9 @@ export default async function handler(req, res) {
     // Live BLM answers. If it fails, a US copy past its freshness limit
     // answers instead and says how old it is.
     const staleUs = cfg.provider === 'blm-mlrs' ? usStaleMirror() : null;
-    const liveRes = !staleUs ? res : withFallbackOnFailure(res, async () => {
+    const liveRes = province === 'on'
+      ? withFallbackOnFailure(res, () => searchOnCopyBbox(cfg, checked.bbox, res))
+      : !staleUs ? res : withFallbackOnFailure(res, async () => {
       console.warn(`[claims] live BLM bbox failed, answering from the ${staleUs.ageDays}-day-old mirror`);
       await searchUsMirrorBbox(cfg, minLng, minLat, maxLng, maxLat, withExtraMeta(res, usMirrorMeta(staleUs)));
       return true;
@@ -3587,7 +3763,7 @@ export default async function handler(req, res) {
         meta: { ...withScopingMeta(meta, scoping), ...(cfg.provider === 'blm-mlrs' ? { source: 'live' } : {}) },
       });
     } catch (e) {
-      return await upstreamErrorResponse(liveRes, e, 'Failed to reach the provincial registry.');
+      return await provinceErrorResponse(liveRes, e, province, cfg);
     }
   }
 
@@ -3775,7 +3951,14 @@ export default async function handler(req, res) {
         return await upstreamErrorResponse(liveOut, e, 'Failed to reach the provincial registry.');
       }
     }
-    return await searchArcgis(cfg, term, type, out, { numberList });
+    // Ontario: live MLAS answers; a saved copy, if there is one, only when it cannot.
+    const provinceOut = province !== 'on' ? out
+      : withFallbackOnFailure(out, () => searchOnCopy(cfg, term, type, out, { numberList }));
+    try {
+      return await searchArcgis(cfg, term, type, provinceOut, { numberList });
+    } catch (e) {
+      return await provinceErrorResponse(provinceOut, e, province, cfg);
+    }
   } catch (e) {
     if (process.env.NODE_ENV !== 'production') console.warn('[claims]', e?.message);
     return upstreamErrorResponse(res, e, 'Failed to reach the provincial registry.');
