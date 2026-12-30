@@ -66,7 +66,10 @@ const pad3 = (n) => String(n).padStart(3, '0');
 // "093A", "33A08", "082J002", "41I11C177" → the sheet and its centre.
 //   sizeKm is the search radius that covers the sheet.
 export function parseMapSheet(raw) {
-  const t = String(raw ?? '').trim().replace(/[\s.\-_/]+/g, '').toUpperCase();
+  // People label the sheet the way it is printed: "NTS 032E03", "Sheet 93A".
+  // The label is not part of the number (Mississauga, 2026-12-29).
+  const t = String(raw ?? '').trim().replace(/[\s.\-_/]+/g, '').toUpperCase()
+    .replace(/^(?:NTS|BCGS|SHEET|MAPSHEET|MAP)(?=\d)/, '');
   let m;
   // Ontario MLAS cell ID: 1:50k sheet + cell. "41111C177" is the same ID with
   // the letter I typed as a 1, which the telemetry shows more than once.
