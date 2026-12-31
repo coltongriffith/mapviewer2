@@ -9,8 +9,12 @@ registry is down (`code: registry_down`) and gets a Try again button.
 
 **Saved copy.** `update-on-claims.yml` copies Ontario's claims weekly into
 `public.on_claims`, trying four times a day until it succeeds. The copy is used
-only when live MLAS fails, and results from it say so and give its date. The
-first load needs MLAS to be up. Ontario's published terms allow non-commercial
+only when live MLAS fails, and results from it say so and give its date. When MLAS is unavailable and the copy is empty, the loader tries the
+[Ontario operational download](https://www.geologyontario.mines.gov.on.ca/mmd/mines/documents/claimaps/mlas_operational_gis_data.zip).
+Only Operational_Cell_Claims is eligible. The stored date comes from the DBF
+header. The loader rejects data over 30 days old, checks the schema and row
+counts, then uses the same storage checks and publication process as live
+MLAS. Later refreshes still use MLAS exclusively. Ontario's published terms allow non-commercial
 reproduction only; permission was requested from Copyright@ontario.ca on
 2026-12-16, and the owner reported on 2026-12-29 that Ontario agreed.
 
