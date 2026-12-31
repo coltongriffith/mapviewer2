@@ -351,7 +351,8 @@ const BUDGETS = {
   // 2026-12-22: finding companies registered in another province, one cloud copy per map
   // across a sign-in, links that carry the map, and the expired-link message: measured 1245.676
   // with CI's commit stamp.
-  totalAuthJsGzipKb: 1245.9,
+  // 2026-12-29: registry-down message, and the saved copy's date in the 3D claims credit.
+  totalAuthJsGzipKb: 1246.2,
 
   // 1009.4 → 1026.3 (measured 1026.0): lazy XLSX reader (~13.8 KiB), sheet/header preview
   // (~1.1 KiB), import wiring and numeric-format handling. Shared fflate adds ~1.2 KiB
@@ -468,7 +469,8 @@ const BUDGETS = {
   // 2026-12-22: finding companies registered in another province, one cloud copy per map
   // across a sign-in, links that carry the map, and the expired-link message: measured 1174.240
   // with CI's commit stamp.
-  totalJsGzipKb: 1174.5,
+  // 2026-12-29: registry-down message with Try again, and the dated saved-copy notice: +0.2 measured.
+  totalJsGzipKb: 1174.8,
   // Web 3D export: encoder worker + lazy export chunks, measured 272 kB gzip (Dec 2026).
   web3dExportJsGzipKb: 285,
   // World map series pages: Leaflet (~42 kB) + topojson-client + the page's map script, all lazy.
@@ -765,7 +767,8 @@ const BUDGETS = {
   // Dec 2026: the landing's real terrain (setTerrain/loadTerrain and the satellite shader in landing-scene.js) and
   // the simple editor's plain labels (simple-run.js); measured 167.7.
   // Dec 2026: landing idle pause (pauses the hero tour after 3 min without input): measured 167.9+.
-  threeDLazyJsGzipKb: 168.2,
+  // 2026-12-29: registry-down message, and the saved copy's date in the 3D claims credit.
+  threeDLazyJsGzipKb: 168.5,
   // Self-contained 3D Tour export: separate lazy Three global source plus
   // template/builder/dialog: measured 173.4. Not part of the maker's initial load.
   // Model palette/derived-field handoff, existing envelope geometry and layer toggles: ~176.2 KiB.
@@ -928,7 +931,8 @@ const BUDGETS = {
   // 2026-12-22: finding companies registered in another province, one cloud copy per map
   // across a sign-in, links that carry the map, and the expired-link message: measured 313.733
   // with CI's commit stamp.
-  claimsJsGzipKb: 314.0,
+  // 2026-12-29: registry-down message with Try again, and the dated saved-copy notice.
+  claimsJsGzipKb: 314.3,
   // Live investor web map (/embed/map/<id>): map, legend, layer list, drill-result callouts and the drill plan
   // (its overlay loaded only when published with one), no editor; measured 243.9 configured, 177.5 plain with main.
   // MapCanvas opt-in key/annotation hand-off: measured 244.2 configured;

@@ -1,13 +1,13 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { lazyGuarded } from '../utils/preloadGuard';
-import { useClaims, RETRYABLE_ERRORS } from '../hooks/useClaims';
+import { useClaims, isRetryableError } from '../hooks/useClaims';
 import { trackSearch, trackEvent } from '../utils/track';
 import {
   US_CLAIMS_ENABLED, US_STATES, US_GROUP_LABEL,
   US_CLAIM_TYPES, isUsJurisdiction,
 } from '../utils/jurisdictions';
 import { bestJurisdictionHit, autoAdoptionNotice } from '../utils/claimRanking';
-import { scopingWarning, emptyResultMessage, officialRegistry } from '../utils/scopingNotice';
+import { savedCopyNotice, scopingWarning, emptyResultMessage, officialRegistry } from '../utils/scopingNotice';
 import { parseClaimNumbers, MAX_CLAIM_NUMBERS } from '../../shared/claimNumbers.js';
 import { relaxationNotice } from '../utils/relaxationNotice';
 import { isExactHolderMatch, topHolder } from '../utils/holderMatch';
@@ -1056,7 +1056,7 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
         </div>
       )}
 
-      {error && <p className="claims-error">⚠ {error}{RETRYABLE_ERRORS.includes(error) && submitted?.query && (
+      {error && <p className="claims-error">⚠ {error}{isRetryableError(error) && submitted?.query && (
         <> <button type="button" className="claims-error-retry" disabled={loading}
           onClick={retrySearch}>Try again</button></>
       )}</p>}
@@ -1094,6 +1094,10 @@ export default function RegistrySearch({ onImport, onBack, initialProvince, init
           nameMatched: false,
         })}
       />
+
+      {allFeatures.length > 0 && savedCopyNotice(results?.meta) && (
+        <p className="claims-relaxed" role="status">{savedCopyNotice(results.meta)}</p>
+      )}
 
       {relaxNotice && allFeatures.length > 0 && (
         // These results are NOT what was typed, so they have to say so before

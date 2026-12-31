@@ -95,6 +95,7 @@ function warningList(input, claims) {
   const jurisdiction = AGENT_JURISDICTIONS[input.jurisdiction];
   if (jurisdiction?.caveat) warnings.push(jurisdiction.caveat);
   if (claims?.meta?.degraded) warnings.push('The registry response used degraded jurisdiction scoping; verify the mapped claims before relying on the figure.');
+  if (claims?.meta?.mirrorStale) warnings.push(`The live registry is down; these claims are from a saved copy of ${claims.meta.mirrorRetrievedAt}. Later changes are not shown.`);
   if (claims?.meta?.relaxed) warnings.push('The registry search was relaxed from the exact phrase supplied. Review the returned owners/claims.');
   return warnings;
 }

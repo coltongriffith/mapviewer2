@@ -45,6 +45,8 @@ export const GROWTH_FACTORS = {
   tenure: { preflight: 2, promote: 1 },
   // us.preflight/publish: same shape as Quebec (jsonb staging + the new copy).
   us: { preflight: 2, publish: 1 },
+  // on: rows go straight into on_claims beside the old load, so one extra copy.
+  on: { preflight: 1 },
 };
 
 /**
@@ -55,7 +57,7 @@ export const GROWTH_FACTORS = {
  */
 export const LIVE_WINDOW_MINUTES = { qc: 30, tenure: 75, us: 70 };
 
-const LABEL = { qc: 'Quebec claims refresh', tenure: 'B.C. tenure full sync', us: 'U.S. claims mirror refresh' };
+const LABEL = { qc: 'Quebec claims refresh', tenure: 'B.C. tenure full sync', us: 'U.S. claims mirror refresh', on: 'Ontario claims copy' };
 
 // Snapshot keys: the size an import rewrites, and its in-progress marker.
 const BASE_KEY = { qc: 'qc_claims_bytes', tenure: 'tenure_bytes', us: 'us_claims_bytes' };

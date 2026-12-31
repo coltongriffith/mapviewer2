@@ -184,3 +184,9 @@ export function emptyResultMessage({ resolution, query, jurisdictionLabel, isUs,
         + 'project, or a claim number.',
   };
 }
+
+/** The registry was down and an older saved copy answered (meta.mirrorStale): say so, with its date. */
+export function savedCopyNotice(meta) {
+  if (!meta?.mirrorStale || !meta.mirrorRetrievedAt) return null;
+  return `The live registry is down. These claims are from our saved copy of ${meta.mirrorRetrievedAt}, so later changes are missing.`;
+}
