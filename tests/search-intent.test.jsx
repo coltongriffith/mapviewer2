@@ -25,6 +25,15 @@ describe('reading what a claim search query is', () => {
     expect(parseMapSheet('062P01-SW-East')).toMatchObject({ label: '062P01' });
   });
 
+  it('reads a sheet typed with its label in front ("NTS 032E03")', () => {
+    expect(parseMapSheet('Nts 032E03')).toMatchObject({ kind: 'nts', label: '032E03' });
+    expect(parseMapSheet('NTS 93A')).toMatchObject({ label: '093A' });
+    expect(parseMapSheet('Sheet 033A08')).toMatchObject({ label: '033A08' });
+    expect(readSearchQuery('Nts 032E03')).toMatchObject({ type: 'sheet', label: '032E03' });
+    // A holder whose name starts with those letters is still a name.
+    expect(parseMapSheet('Mapleleaf Gold')).toBeNull();
+  });
+
   it('reads Ontario cell IDs as their sheet, including I typed as 1', () => {
     expect(parseMapSheet('41I11C177')).toMatchObject({ kind: 'cell', label: '041I11' });
     expect(parseMapSheet('41111C177')).toMatchObject({ kind: 'cell', label: '041I11' });
