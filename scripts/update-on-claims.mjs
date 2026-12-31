@@ -94,6 +94,53 @@ export async function publish(rows, rpc, { loadId = randomUUID(), today = new Da
   }
 }
 
+// Only bootstrap an empty copy. Never replace an existing snapshot with a ZIP.
+const ARCHIVE = 'https://www.geologyontario.mines.gov.on.ca/mmd/mines/documents/claimaps/mlas_operational_gis_data.zip';
+
+export async function seedFromArchive(fetchImpl = fetch, now = Date.now()) {
+  const { default: JSZip } = await import('jszip');
+  const { default: shp } = await import('shpjs');
+  const response = await fetchImpl(ARCHIVE, { redirect: 'error', signal: AbortSignal.timeout(240000) });
+  if (!response.ok) throw new Error('Ontario download HTTP ' + response.status);
+  const zip = await JSZip.loadAsync(await response.arrayBuffer());
+  const read = async ext => {
+    const file = zip.file('MLAS_Operational_GIS_Data/Operational_Cell_Claims.' + ext);
+    if (!file) throw new Error('Missing operational claims ' + ext);
+    return file.async('nodebuffer');
+  };
+  if (!(await read('prj')).toString().startsWith('GEOGCS["GCS_North_American_1983_CSRS"') ||
+      (await read('CPG')).toString().trim() !== 'UTF-8') throw new Error('Unexpected Ontario projection or encoding');
+  const dbf = await read('dbf');
+  const date = Date.UTC(1900 + dbf[1], dbf[2] - 1, dbf[3]);
+  if (date > now || now - date > MAX_STALE_DAYS * 86400000) throw new Error('Ontario archive outside freshness window');
+  const count = dbf.readUInt32LE(4), start = dbf.readUInt16LE(8), width = dbf.readUInt16LE(10);
+  if (count < MIN_ROWS || start + count * width > dbf.length) throw new Error('Incomplete Ontario table');
+  // Validate the exact DBF schema before interpreting truncated field names.
+  const schema = [];
+  for (let i = 32; i < start - 1; i += 32) {
+    schema.push(dbf.toString('ascii', i, i + 11).split('\0')[0] + ':' + dbf[i + 16]);
+  }
+  if (width !== 425 || schema.join(',') !== 'TENURE_NUM:12,TITLE_TYPE:4,TITLE_TY_1:60,TENURE_STA:2,TENURE_S_1:60,ISSUE_DATE:8,ANNIVERSAR:8,EXTENSION_:8,CLAIM_DUE_:8,HOLDER:254')
+    throw new Error('Ontario DBF schema changed');
+  const shapes = shp.parseShp(await read('shp'));
+  if (shapes.length !== count) throw new Error('Ontario shape and table counts differ');
+  const rows = [];
+  for (let i = 0; i < count; i++) {
+    const pos = start + i * width;
+    if (dbf[pos] !== 32) throw new Error('Unexpected Ontario DBF record marker');
+    const field = (offset, len) => dbf.toString('utf8', pos + offset, pos + offset + len).trim();
+    const iso = offset => field(offset, 8).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') || null;
+    const row = rowFromFeature({ geometry: shapes[i], properties: {
+      TENURE_NUMBER_ID: field(1, 12), TITLE_TYPE_DESC: field(17, 60), TENURE_STATUS_DESC: field(79, 60),
+      ISSUE_DATE: iso(139), ANNIVERSARY_DATE: iso(147), CLAIM_DUE_DATE: iso(163), HOLDER: field(171, 254),
+    } });
+    if (row) rows.push(row);
+  }
+  if (rows.length < Math.max(MIN_ROWS, count * 0.97) || !rows.some(r => r.holder))
+    throw new Error('Ontario archive failed row validation');
+  return { rows, today: new Date(date).toISOString().slice(0, 10) };
+}
+
 async function main() {
   const url = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -112,21 +159,25 @@ async function main() {
   const age = mirrorAgeDays(lastDate);
   if (at > 0 && age != null && age < Number(process.argv[at + 1])) { console.log(`Copy is ${age} day(s) old; nothing to do.`); return; }
 
-  let rows;
+  let rows, today;
   try {
     rows = await loadAll();
   } catch (e) {
     if (!isSourceUnavailable(e)) throw e;
     const outage = judgeOutage({ lastSuccessAt: lastDate, maxStaleDays: MAX_STALE_DAYS });
     const summary = describeOutage('Ontario MLAS', e, outage, MAX_STALE_DAYS);
-    // With no copy yet there is nothing going stale: keep retrying quietly.
     if (outage.stale && lastDate) throw new Error(summary, { cause: e });
-    announceSkippedRun('Ontario claims copy skipped', summary);
-    return;
+    if (lastDate) {
+      announceSkippedRun('Ontario claims copy skipped', summary);
+      return;
+    }
+    console.log('MLAS unavailable, trying Ontario operational cell claims.');
+    ({ rows, today } = await seedFromArchive());
+    console.log('Ontario archive dated ' + today);
   }
   const headroom = await checkImportHeadroom(() => rpc('import_headroom', {}), { importer: 'on', phase: 'preflight', minBaseBytes: rows.length * 1024 });
   if (!headroom.ok) throw new Error(describeRefusal(headroom));
-  console.log(`Published ${await publish(rows, rpc)} Ontario claims.`);
+  console.log(`Published ${await publish(rows, rpc, { today })} Ontario claims.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
