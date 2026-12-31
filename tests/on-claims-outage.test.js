@@ -3,7 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isRetryableError, friendlySearchError } from '../src/hooks/useClaims.js';
 import { savedCopyNotice } from '../src/utils/scopingNotice.js';
-import { getMlas, loadAll, publish, rowFromFeature } from '../scripts/update-on-claims.mjs';
+import { getMlas, loadAll, publish, rowFromFeature, seedFromArchive } from '../scripts/update-on-claims.mjs';
 
 // Ontario's MLAS outage of 2026-12-28, and the saved copy that can stand in.
 
@@ -176,3 +176,26 @@ it('on_claims migration: one load is visible at a time, and only to the service 
     }
   } finally { await db.close(); }
 }, 60000);
+
+describe('Ontario bootstrap archive safeguards', () => {
+  async function archive(date, layer = 'Operational_Cell_Claims') {
+    const { default: JSZip } = await import('jszip');
+    const zip = new JSZip();
+    const prefix = 'MLAS_Operational_GIS_Data/' + layer + '.';
+    zip.file(prefix + 'prj', 'GEOGCS["GCS_North_American_1983_CSRS"]');
+    zip.file(prefix + 'CPG', 'UTF-8');
+    zip.file(prefix + 'dbf', Buffer.from([3, ...date, 0, 0, 0, 0, 0, 0, 0, 0]));
+    const data = await zip.generateAsync({ type: 'nodebuffer' });
+    return async () => new Response(data);
+  }
+  const now = Date.UTC(2026, 11, 31);
+  it('never picks a cancelled claim layer', async () => {
+    await expect(seedFromArchive(await archive([126, 12, 24], 'Cancelled_Claim_Polygons'), now)).rejects.toThrow(/Missing operational/);
+  });
+  it('uses the data date even when the download is fresh', async () => {
+    await expect(seedFromArchive(await archive([126, 10, 31]), now)).rejects.toThrow(/freshness/);
+  });
+  it('refuses an empty operational table', async () => {
+    await expect(seedFromArchive(await archive([126, 12, 24]), now)).rejects.toThrow(/Incomplete Ontario table/);
+  });
+});
